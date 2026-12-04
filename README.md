@@ -7,7 +7,7 @@ Butiki permet à un commerçant d'ouvrir sa boutique en ligne en quelques minute
 ```
 apps/        Applications front : back-office commerçant, vitrine, administration
 packages/    Code front partagé (@butiki/ui : design system)
-services/    Back-end Java 21 / Spring Boot 3 : passerelle, identité, commerce, paiements, notifications
+services/    Back-end Java 21 / Spring Boot 4 : passerelle, identité, commerce, paiements, notifications
 infra/       Environnement de développement (Docker Compose) et déploiement
 contracts/   Contrats d'API (OpenAPI) et schémas des événements
 docs/        Architecture, décisions (ADR), design system, marque
@@ -20,7 +20,7 @@ Les dossiers se remplissent au fil des tickets du Lot 0.
 | Couche | Choix |
 | --- | --- |
 | Front | React, Vite, TypeScript, Tailwind CSS v4, shadcn/ui ; Next.js pour la vitrine |
-| Back | Java 21, Spring Boot 3, Spring Cloud Gateway, Maven multi-modules |
+| Back | Java 21, Spring Boot 4, Spring Cloud Gateway, Maven multi-modules |
 | Données | PostgreSQL 16 (une base par service), Valkey, RabbitMQ, stockage S3 |
 | Outillage | pnpm 9, Docker, GitHub Actions |
 
