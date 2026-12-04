@@ -2,7 +2,7 @@
 
 Chaque décision importante est consignée dans un court document : le contexte, la décision, le compromis accepté et l'alternative écartée. Une décision n'est jamais modifiée après coup : si elle change, un nouvel ADR la remplace et l'ancien passe au statut « remplacée ».
 
-Les ADR 0001 à 0012 reprennent la synthèse du cahier des charges (B.13). Les ADR 0013 et 0014 consignent les écarts décidés avec la maquette validée.
+Les ADR 0001 à 0012 reprennent la synthèse du cahier des charges (B.13). Les ADR 0013 et 0014 consignent les écarts décidés avec la maquette validée ; l'ADR 0015, un écart technique (version de Spring Boot).
 
 | N° | Décision |
 | --- | --- |
@@ -20,6 +20,7 @@ Les ADR 0001 à 0012 reprennent la synthèse du cahier des charges (B.13). Les A
 | [0012](0012-recherche-dans-postgresql-avant-opensearch.md) | Recherche dans PostgreSQL avant OpenSearch |
 | [0013](0013-butiki-n-encaisse-jamais-chaque-commercant-recoit.md) | Butiki n'encaisse jamais : chaque commerçant reçoit l'argent sur son propre compte |
 | [0014](0014-ecarts-de-la-maquette-validee-sur-l.md) | Écarts de la maquette validée sur l'identité et la langue |
+| [0015](0015-spring-boot-4-au-lieu-de-spring-boot-3.md) | Spring Boot 4 au lieu de Spring Boot 3 |
 
 ## Ajouter un ADR
 

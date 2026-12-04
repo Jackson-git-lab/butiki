@@ -61,7 +61,7 @@ flowchart TB
 
   gateway["Passerelle API<br/>Spring Cloud Gateway<br/>JWT, limitation de débit, corrélation"]
 
-  subgraph services["Services Spring Boot 3 (Java 21), réseau privé"]
+  subgraph services["Services Spring Boot 4 (Java 21), réseau privé"]
     identity["Identité<br/>comptes, OTP, Google, TOTP, JWT"]
     commerce["Commerce<br/>boutique, catalogue, commandes, abonnements"]
     payments["Paiements<br/>sessions, webhooks, journal immuable"]
