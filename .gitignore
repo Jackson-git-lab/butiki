@@ -1,0 +1,44 @@
+# Système
+.DS_Store
+Thumbs.db
+
+# Node / front
+node_modules/
+dist/
+dist-playground/
+.vite/
+.next/
+out/
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Java / Maven
+target/
+*.class
+hs_err_pid*
+!.mvn/wrapper/maven-wrapper.jar
+
+# Environnement et secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# IDE
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Python (outils QA)
+__pycache__/
+*.pyc
+.venv/
+tools/qa/out/
