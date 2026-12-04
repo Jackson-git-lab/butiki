@@ -1,0 +1,152 @@
+# Architecture de Butiki
+
+Ce document donne la vue d'ensemble technique. Les raisons de chaque choix sont dans les [décisions d'architecture](adr/README.md) ; le détail des écrans et de ce qu'ils attendent du serveur est dans [DEVELOPPEMENT.md](DEVELOPPEMENT.md).
+
+## Principes directeurs
+
+1. **Lire vite, écrire sûr.** La lecture de vitrine (95 % du trafic) est servie par le CDN et le cache ; les écritures passent par des transactions et des messages fiables.
+2. **Sans état.** Toutes les instances applicatives sont sans état ; l'authentification repose sur des JWT ([ADR 0009](adr/0009-authentification-sans-etat-jwt-rs256-et-cookie.md)).
+3. **Pas d'attente synchrone vers l'extérieur.** SMS, e-mails et suites de paiement passent par RabbitMQ.
+4. **Savoir récupérer.** Timeouts, retries idempotents, circuit breakers, sauvegardes testées.
+5. **Commencer simple, découper au bon endroit.** Trois déployables métier au lancement, avec les frontières des neuf services ([ADR 0003](adr/0003-services-spring-boot-par-domaine-trois-deployables.md)).
+6. **Open source et frugalité.** 20 000 FCFA par mois au lancement ([ADR 0010](adr/0010-demarrer-sur-deux-vps-avec-docker-compose.md), [ADR 0011](adr/0011-logiciels-open-source-et-offres-gratuites-remplacables.md)).
+
+## Niveau 1 : contexte
+
+```mermaid
+flowchart TB
+  acheteur(["Acheteur<br/>smartphone, réseau mobile"])
+  commercant(["Commerçant et son équipe"])
+  equipe(["Équipe Butiki<br/>support, administration"])
+
+  butiki["Butiki<br/>vitrines, back-office, commandes,<br/>paiements, abonnements"]
+
+  wave["Wave Business<br/>compte du commerçant"]
+  carte["Prestataire carte<br/>compte marchand du commerçant"]
+  sms["Opérateur SMS / WhatsApp"]
+  mail["Service d'e-mail"]
+  google["Google<br/>OpenID Connect"]
+
+  acheteur -- "consulte une boutique, commande, paie" --> butiki
+  commercant -- "gère sa boutique, ses produits, ses commandes" --> butiki
+  equipe -- "modère, assiste (VPN)" --> butiki
+  butiki -- "sessions de paiement, vérification" --> wave
+  butiki -- "page de paiement hébergée" --> carte
+  wave -- "webhooks" --> butiki
+  carte -- "webhooks" --> butiki
+  butiki -- "OTP, alertes de commande" --> sms
+  butiki -- "confirmations, factures" --> mail
+  butiki -- "connexion" --> google
+```
+
+L'argent va directement du client au compte Wave ou au compte marchand du commerçant : Butiki ne le détient jamais ([ADR 0013](adr/0013-butiki-n-encaisse-jamais-chaque-commercant-recoit.md)).
+
+## Niveau 2 : conteneurs
+
+```mermaid
+flowchart TB
+  subgraph internet["Internet"]
+    navigateur(["Navigateurs<br/>acheteurs et commerçants"])
+    psp["Wave, prestataire carte"]
+  end
+
+  cdn["CDN Cloudflare<br/>cache, anti-DDoS"]
+  caddy["Caddy<br/>TLS Let's Encrypt, domaines des commerçants"]
+
+  subgraph front["Applications front"]
+    vitrine["Vitrine<br/>Next.js (SSR), PWA"]
+    backoffice["Back-office<br/>React + Vite (SPA)"]
+    admin["Administration<br/>React + Vite, VPN seulement"]
+  end
+
+  gateway["Passerelle API<br/>Spring Cloud Gateway<br/>JWT, limitation de débit, corrélation"]
+
+  subgraph services["Services Spring Boot 3 (Java 21), réseau privé"]
+    identity["Identité<br/>comptes, OTP, Google, TOTP, JWT"]
+    commerce["Commerce<br/>boutique, catalogue, commandes, abonnements"]
+    payments["Paiements<br/>sessions, webhooks, journal immuable"]
+    notifications["Notifications (worker)<br/>SMS, WhatsApp, e-mail"]
+  end
+
+  subgraph donnees["Données (réseau privé WireGuard)"]
+    pg[("PostgreSQL 16<br/>une base par service")]
+    valkey[("Valkey<br/>cache, OTP, débit, révocation")]
+    rabbit[["RabbitMQ<br/>événements, DLQ"]]
+    s3[("Garage (S3)<br/>images")]
+  end
+
+  navigateur --> cdn --> caddy
+  caddy --> vitrine
+  caddy --> backoffice
+  caddy --> admin
+  caddy --> gateway
+  psp -- "webhooks" --> caddy
+  vitrine --> gateway
+  gateway --> identity
+  gateway --> commerce
+  gateway --> payments
+  gateway -. "compteurs, révocation" .-> valkey
+
+  identity --> pg
+  identity --> valkey
+  commerce --> pg
+  commerce --> valkey
+  commerce --> s3
+  payments --> pg
+  payments -- "appels sortants (Resilience4j)" --> psp
+
+  commerce <--> rabbit
+  payments <--> rabbit
+  identity --> rabbit
+  rabbit --> notifications
+  notifications --> pg
+```
+
+| Conteneur | Rôle | Données |
+| --- | --- | --- |
+| Passerelle | Point d'entrée unique : routage, validation des JWT, limitation de débit, `X-Correlation-Id`, CORS | Valkey (compteurs) |
+| Identité | Comptes, rôles, appartenance aux boutiques, OTP SMS, Google, TOTP, émission des JWT, JWKS | `identity`, Valkey |
+| Commerce | Boutiques, catalogue, stock, commandes (saga), abonnements, en modules séparés | `commerce` (un schéma par module) |
+| Paiements | Sessions Wave et carte avec les identifiants du commerçant, webhooks, rapprochement | `payments` |
+| Notifications | Consomme les événements et envoie SMS, WhatsApp, e-mails, avec nouvelles tentatives | `notifications` |
+
+## Flux critique : une commande payée par Wave
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor A as Acheteur
+  participant C as Commerce (commandes)
+  participant K as Commerce (catalogue)
+  participant P as Paiements
+  participant W as Wave (compte du commerçant)
+  participant N as Notifications
+
+  A->>C: Valider la commande
+  C->>C: Commande EN_ATTENTE_PAIEMENT + outbox CommandeCréée (même transaction)
+  C-->>K: CommandeCréée
+  K->>K: Réserver le stock 15 min
+  K-->>P: StockRéservé
+  P->>W: Créer la session (clé d'idempotence = id de commande)
+  W-->>A: Page ou QR code de paiement
+  A->>W: Payer
+  W->>P: Webhook signé
+  P->>W: Vérifier le statut
+  P-->>C: PaiementConfirmé
+  C->>C: Commande PAYÉE
+  C-->>N: CommandePayée
+  N-->>A: SMS de confirmation
+```
+
+En cas d'échec ou d'expiration, `PaiementÉchoué` déclenche la compensation : le stock est libéré et la commande annulée ([ADR 0008](adr/0008-saga-outbox-et-idempotence-pour-le-paiement.md)).
+
+## Organisation du dépôt
+
+```
+apps/        backoffice, vitrine, admin
+packages/ui  design system partagé (@butiki/ui)
+services/    gateway, identity, commerce, payments, notifications
+infra/       compose de développement, déploiement
+contracts/   OpenAPI et schémas d'événements
+docs/        ce document, ADR, design system, marque
+```
