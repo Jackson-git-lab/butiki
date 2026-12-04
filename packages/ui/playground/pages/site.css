@@ -1,0 +1,12 @@
+/* Site public : un seul moment orchestré au chargement, coupé si l'on réduit les animations. */
+@keyframes site-rise {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+.hero-title { animation: site-rise 0.9s var(--ease-apple, cubic-bezier(0.25, 1, 0.5, 1)) both; }
+.hero-sub { animation: site-rise 0.9s var(--ease-apple, cubic-bezier(0.25, 1, 0.5, 1)) 0.12s both; }
+.hero-rise { animation: site-rise 1.1s var(--ease-apple, cubic-bezier(0.25, 1, 0.5, 1)) 0.25s both; }
+.hero-rise-late { animation: site-rise 1.1s var(--ease-apple, cubic-bezier(0.25, 1, 0.5, 1)) 0.5s both; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-title, .hero-sub, .hero-rise, .hero-rise-late { animation: none; }
+}

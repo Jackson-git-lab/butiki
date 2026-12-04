@@ -1,0 +1,4 @@
+Régénérer les SVG :
+  pip install fonttools
+  python3 brandgen.py BricolageGrotesque[opsz,wdth,wght].ttf ../logo
+Police : Bricolage Grotesque, SIL Open Font License 1.1 (github.com/google/fonts, ofl/bricolagegrotesque).

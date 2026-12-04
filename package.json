@@ -1,0 +1,13 @@
+{
+  "name": "butiki",
+  "private": true,
+  "author": "Koffi Koffi Jacques-son (https://github.com/Jackson-git-lab)",
+  "license": "MIT",
+  "packageManager": "pnpm@9.15.9",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "pnpm --filter @butiki/ui dev",
+    "build": "pnpm --filter @butiki/ui build",
+    "typecheck": "pnpm -r typecheck"
+  }
+}

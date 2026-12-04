@@ -24,6 +24,18 @@ Les dossiers se remplissent au fil des tickets du Lot 0.
 | Données | PostgreSQL 16 (une base par service), Valkey, RabbitMQ, stockage S3 |
 | Outillage | pnpm 9, Docker, GitHub Actions |
 
+## Démarrer
+
+Prérequis : Node.js 20 ou plus, pnpm 9.
+
+```bash
+pnpm install
+pnpm dev        # prototype validé (espace commerçant, vitrine, admin) sur http://localhost:5173
+pnpm typecheck
+```
+
+La maquette et le design system sont décrits dans [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md) et [docs/ARCHITECTURE-INTERFACES.md](docs/ARCHITECTURE-INTERFACES.md). L'audit qualité du prototype (accessibilité, débordements, typographie) se lance avec `tools/qa/audit.py`.
+
 ## Contribuer
 
 Les conventions (branches, commits, pull requests) sont décrites dans [CONTRIBUTING.md](CONTRIBUTING.md).

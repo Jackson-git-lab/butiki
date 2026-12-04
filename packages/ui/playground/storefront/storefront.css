@@ -1,0 +1,148 @@
+/*
+ * Boutique côté client : polices des modèles et animations.
+ * Les polices sont hébergées avec la boutique (aucun appel à un service externe) et ne se chargent
+ * que si le modèle qui les utilise est affiché.
+ */
+@import "@fontsource-variable/bodoni-moda/index.css";
+@import "@fontsource-variable/bricolage-grotesque/index.css";
+@import "@fontsource-variable/manrope/index.css";
+
+/* --------------------------------- Modèles --------------------------------- */
+
+.sf,
+body.store-theme {
+  --sf-display: inherit;
+  --sf-body: inherit;
+  --sf-radius: 1rem;
+  --sf-card-radius: 1rem;
+  --sf-btn-radius: 999px;
+  font-family: var(--sf-body);
+}
+.sf-display {
+  font-family: var(--sf-display);
+}
+
+/* Élégance : magazine de mode, angles nets, sérif à fort contraste pour les titres. */
+:is(.sf, body.store-theme)[data-template="mode"] {
+  --sf-display: "Bodoni Moda Variable", "Didot", Georgia, serif;
+  --sf-radius: 0px;
+  --sf-card-radius: 2px;
+  --sf-btn-radius: 0px;
+}
+:is(.sf, body.store-theme)[data-template="mode"] .sf-display {
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+/* Marché : chaleureux et rond, titres en grotesque expressive. */
+:is(.sf, body.store-theme)[data-template="alimentation"] {
+  --sf-display: "Bricolage Grotesque Variable", var(--font-sans);
+  --sf-radius: 1.75rem;
+  --sf-card-radius: 1.25rem;
+  --sf-btn-radius: 999px;
+}
+:is(.sf, body.store-theme)[data-template="alimentation"] .sf-display {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variation-settings: "wdth" 90;
+}
+
+/* Galerie : lumineux et précis, grotesque géométrique. */
+:is(.sf, body.store-theme)[data-template="general"] {
+  --sf-display: "Manrope Variable", var(--font-sans);
+  --sf-body: "Manrope Variable", var(--font-sans);
+  --sf-radius: 1.5rem;
+  --sf-card-radius: 1rem;
+  --sf-btn-radius: 0.875rem;
+}
+:is(.sf, body.store-theme)[data-template="general"] .sf-display {
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.sf-r { border-radius: var(--sf-radius); }
+.sf-card-r { border-radius: var(--sf-card-radius); }
+.sf-btn-r { border-radius: var(--sf-btn-radius); }
+
+/* -------------------------------- Animations -------------------------------- */
+
+/* Apparition douce au défilement, une seule fois. */
+.sf-reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.7s var(--ease-apple), transform 0.7s var(--ease-apple);
+  transition-delay: var(--sf-delay, 0ms);
+}
+.sf-reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Bandeau défilant. */
+@keyframes sf-marquee {
+  to { transform: translateX(-50%); }
+}
+.sf-marquee-track {
+  animation: sf-marquee var(--sf-marquee-duration, 32s) linear infinite;
+}
+.sf-marquee:hover .sf-marquee-track,
+.sf-marquee:focus-within .sf-marquee-track,
+.sf-marquee[data-paused="true"] .sf-marquee-track {
+  animation-play-state: paused;
+}
+
+/* Zoom lent de l'image active du carrousel. */
+@keyframes sf-kenburns {
+  from { transform: scale(1.07); }
+  to { transform: scale(1); }
+}
+.sf-kenburns {
+  animation: sf-kenburns 7s var(--ease-apple) both;
+}
+
+/* Barre de progression de la bannière active. */
+@keyframes sf-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.sf-progress {
+  transform-origin: left;
+  animation: sf-progress var(--sf-slide-duration, 6s) linear both;
+}
+.sf-paused .sf-progress {
+  animation-play-state: paused;
+}
+
+/* Pastille du panier qui rebondit après un ajout. */
+@keyframes sf-bump {
+  0%, 100% { transform: scale(1); }
+  40% { transform: scale(1.35); }
+}
+.sf-bump { animation: sf-bump 0.45s var(--ease-apple); }
+
+/* Cœur des favoris. */
+@keyframes sf-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+.sf-pop { animation: sf-pop 0.35s var(--ease-apple); }
+
+/* Image en cours de chargement. */
+@keyframes sf-shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+.sf-shimmer {
+  background: var(--muted);
+  background: linear-gradient(90deg, var(--muted) 30%, color-mix(in oklab, var(--muted) 60%, var(--background)) 50%, var(--muted) 70%);
+  background-size: 200% 100%;
+  animation: sf-shimmer 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-reveal { opacity: 1; transform: none; transition: none; }
+  .sf-marquee-track { animation: none; }
+  .sf-kenburns, .sf-bump, .sf-pop, .sf-shimmer { animation: none; }
+  .sf-progress { animation: none; transform: scaleX(1); }
+}
