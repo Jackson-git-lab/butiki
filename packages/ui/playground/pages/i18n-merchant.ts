@@ -1,7 +1,7 @@
 /*
  * Espace commerçant en anglais (Ouganda, Gambie, Sierra Leone, ou au choix dans Paramètres).
  * Même principe que la boutique (storefront/i18n.ts) : dictionnaire français → anglais appliqué au texte affiché.
- * En production : clés de traduction dans le code (voir docs/DEVELOPPEMENT.md).
+ * En production : clés de traduction dans le code.
  * Les textes bruts des SMS ([data-sms]) ne sont pas traduits : leurs modèles par langue viendront du serveur.
  */
 

@@ -1,16 +1,8 @@
-## Ticket
-
-T-xxx : <titre du ticket>
-
-## Ce qui change
+## Changements
 
 -
 
-## Checklist du ticket
-
-- [ ]
-
-## Comment vérifier
+## Vérifier
 
 ```bash
 

@@ -1,6 +1,6 @@
 # Données : migrations et conventions
 
-Ces règles s'appliquent à toutes les bases de Butiki. Elles découlent du cahier des charges (B.4, B.5, B.8) et des ADR [0003](adr/0003-services-spring-boot-par-domaine-trois-deployables.md), [0004](adr/0004-multi-locataire-par-shop-id-et-row.md) et [0005](adr/0005-postgresql-comme-base-principale.md).
+Ces règles s'appliquent à toutes les bases de Butiki. Elles découlent des ADR [0003](adr/0003-services-spring-boot-par-domaine-trois-deployables.md), [0004](adr/0004-multi-locataire-par-shop-id-et-row.md) et [0005](adr/0005-postgresql-comme-base-principale.md).
 
 ## Une base par service, un schéma par module
 
@@ -42,7 +42,7 @@ Le code (entités, API) est en anglais ; les commentaires SQL (`COMMENT ON`) et 
 
 - **Toute table métier porte `shop_id uuid NOT NULL`**, sauf les tables qui n'appartiennent à aucune boutique (comptes d'Identité, offres d'abonnement de la plateforme).
 - **`shop_id` est en tête de la clé primaire et de chaque index** : `PRIMARY KEY (shop_id, id)`, `INDEX (shop_id, created_at)`. Les clés étrangères incluent `shop_id`, ce qui interdit de relier une ligne à une ligne d'une autre boutique. Cela prépare aussi le partitionnement par `shop_id` (sharding, B.8).
-- Le filtrage est imposé deux fois : filtre Hibernate dans l'application et **Row-Level Security** dans PostgreSQL (politique `USING (shop_id = current_setting('app.shop_id')::uuid)`), mises en place avec les premières tables métier (T-101 et suivants).
+- Le filtrage est imposé deux fois : filtre Hibernate dans l'application et **Row-Level Security** dans PostgreSQL (politique `USING (shop_id = current_setting('app.shop_id')::uuid)`), mises en place avec les premières tables métier.
 
 ## Types
 

@@ -74,7 +74,7 @@ def svg(w, h, inner, title, bg=None):
 def write(name, s):
     open(os.path.join(OUT, name), "w").write(s)
 
-PAD = 0.5 * XH  # clear space = half the x-height on every side (rule documented in BRAND.md)
+PAD = 0.5 * XH  # clear space = half the x-height on every side
 
 def horizontal(name, sym_c, dot_c, word_c, idot_c, bg=None, mono=False):
     base = PAD + ASC
