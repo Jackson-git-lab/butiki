@@ -1,6 +1,6 @@
 # Architecture de Butiki
 
-Ce document donne la vue d'ensemble technique. Les raisons de chaque choix sont dans les [décisions d'architecture](adr/README.md) ; le détail des écrans et de ce qu'ils attendent du serveur est dans [DEVELOPPEMENT.md](DEVELOPPEMENT.md).
+Vue d'ensemble technique. Les raisons de chaque choix sont dans les [décisions d'architecture](adr/).
 
 ## Principes directeurs
 

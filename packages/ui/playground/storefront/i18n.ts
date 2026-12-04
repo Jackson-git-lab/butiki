@@ -1,7 +1,7 @@
 /*
  * Boutique côté client en anglais (Ouganda, Gambie, Sierra Leone).
  * Prototype : la traduction s'applique au texte affiché, à partir d'un dictionnaire français → anglais.
- * En production, les textes passeront par des clés de traduction (voir docs/TON-ET-LEXIQUE.md).
+ * En production, les textes passeront par des clés de traduction.
  */
 
 import { MERCHANT_EN, merchantRules } from "../pages/i18n-merchant"

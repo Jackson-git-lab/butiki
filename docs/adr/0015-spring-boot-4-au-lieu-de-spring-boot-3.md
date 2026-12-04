@@ -2,7 +2,6 @@
 
 - **Statut :** acceptée
 - **Date :** 2026-12-04
-- **Source :** cahier des charges v1.3, A.8 et B.4 ; précise l'ADR 0003
 
 ## Contexte
 

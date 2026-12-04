@@ -2,7 +2,6 @@
 
 - **Statut :** acceptée
 - **Date :** 2026-12-04
-- **Source :** cahier des charges v1.3, B.6, B.14 ; maquette, décision du 2 décembre 2026
 
 ## Contexte
 
