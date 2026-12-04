@@ -38,6 +38,8 @@ pnpm dev        # prototype validé (espace commerçant, vitrine, admin) sur htt
 pnpm typecheck
 ```
 
+Les dépendances des services (PostgreSQL, Valkey, RabbitMQ, Garage, Mailpit) démarrent avec `make up` depuis [`infra/dev`](infra/dev/README.md) ; les services avec `./mvnw` depuis [`services`](services/README.md).
+
 La maquette et le design system sont décrits dans [docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md) et [docs/ARCHITECTURE-INTERFACES.md](docs/ARCHITECTURE-INTERFACES.md). L'audit qualité du prototype (accessibilité, débordements, typographie) se lance avec `tools/qa/audit.py`.
 
 ## Contribuer
