@@ -1,0 +1,253 @@
+/*
+ * Butiki : thème du design system.
+ * Base : shadcn/ui (Radix + Tailwind CSS v4). Icônes : Hugeicons.
+ * Structure d'admin inspirée des standards e-commerce (fond gris, cartes blanches,
+ * barre latérale, en-tête de page avec action principale) ; finition Apple
+ * (police système, matières translucides, ombres douces, ressorts sans rebond).
+ */
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@source "../";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* Fond « groupé » à la manière d'iOS : les cartes blanches s'en détachent sans bordure lourde. */
+  --background: #f2f2f7;
+  --foreground: #1d1d1f;
+  --card: #ffffff;
+  --card-foreground: #1d1d1f;
+  --popover: #ffffff;
+  --popover-foreground: #1d1d1f;
+
+  /* Indigo Butiki : seule couleur d'action.
+     --primary      = fond des boutons et contrôles actifs (texte blanc dessus)
+     --primary-ink  = indigo utilisé comme texte, icône ou logo sur fond neutre
+     En clair les deux valent #3A2FA8 (9,8:1 sur blanc). */
+  --primary: #3a2fa8;
+  --primary-foreground: #ffffff;
+  --primary-ink: #3a2fa8;
+  --secondary: #ebebf0;
+  --secondary-foreground: #1d1d1f;
+  --muted: #f2f2f7;
+  --muted-foreground: #6e6e73;
+  --accent: #efeff4;
+  --accent-foreground: #1d1d1f;
+  --destructive: #c62828;
+
+  --border: #e5e5ea;
+  --input: #d2d2d7;
+  --ring: #3a2fa8;
+
+  /* États métier (commandes, paiements) */
+  --success: #17663a;
+  --success-soft: #e3f4e8;
+  --warning: #7a4e00;
+  --warning-soft: #fff1d6;
+  --danger: #a12020;
+  --danger-soft: #fde7e7;
+  --info: #3a2fa8;
+  --info-soft: #eeebfb;
+  --safran: #e8a10c;
+  --safran-soft: #fdf3dc;
+
+  --chart-1: #3a2fa8;
+  --chart-2: #8b84d9;
+  --chart-3: #e8a10c;
+  --chart-4: #17663a;
+  --chart-5: #6e6e73;
+
+  --radius: 0.75rem;
+
+  --sidebar: #f2f2f7;
+  --sidebar-foreground: #1d1d1f;
+  --sidebar-primary: #3a2fa8;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ffffff;
+  --sidebar-accent-foreground: #1d1d1f;
+  --sidebar-border: #e5e5ea;
+  --sidebar-ring: #3a2fa8;
+
+  /* Ombres : très douces, à la manière d'Apple */
+  --shadow-card: 0 0 0 1px rgb(0 0 0 / 0.04), 0 1px 2px rgb(0 0 0 / 0.04), 0 1px 1px rgb(0 0 0 / 0.02);
+  --shadow-pop: 0 0 0 1px rgb(0 0 0 / 0.05), 0 12px 32px -4px rgb(0 0 0 / 0.14), 0 4px 8px -2px rgb(0 0 0 / 0.06);
+
+  /* Mouvement : courbe de feuille iOS, sans rebond */
+  --ease-apple: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.dark {
+  --background: #000000;
+  --foreground: #f5f5f7;
+  --card: #1c1c1e;
+  --card-foreground: #f5f5f7;
+  --popover: #2c2c2e;
+  --popover-foreground: #f5f5f7;
+  /* Sombre : fond de bouton plus lumineux mais toujours saturé (texte blanc 5,7:1),
+     texte indigo clair de la charte (#B3A8FF, 8:1 sur carte). */
+  --primary: #5e52db;
+  --primary-foreground: #ffffff;
+  --primary-ink: #b3a8ff;
+  --secondary: #2c2c2e;
+  --secondary-foreground: #f5f5f7;
+  --muted: #1c1c1e;
+  --muted-foreground: #a1a1a6;
+  --accent: #2c2c2e;
+  --accent-foreground: #f5f5f7;
+  --destructive: #ff6961;
+  --border: #38383a;
+  --input: #48484a;
+  --ring: #8f84ff;
+  --success: #6fd495;
+  --success-soft: #12301f;
+  --warning: #ffc966;
+  --warning-soft: #33260a;
+  --danger: #ff8a80;
+  --danger-soft: #3a1414;
+  --info: #b3a8ff;
+  --info-soft: #2a2560;
+  --safran-soft: #3a2c0a;
+  --chart-1: #8f84ff;
+  --chart-2: #5e52db;
+  --sidebar: #000000;
+  --sidebar-foreground: #f5f5f7;
+  --sidebar-primary: #5e52db;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #1c1c1e;
+  --sidebar-accent-foreground: #f5f5f7;
+  --sidebar-border: #38383a;
+  --sidebar-ring: #8f84ff;
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-pop: 0 0 0 1px rgb(255 255 255 / 0.08), 0 12px 32px -4px rgb(0 0 0 / 0.6);
+}
+
+@theme inline {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-ink: var(--primary-ink);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-safran: var(--safran);
+  --color-safran-soft: var(--safran-soft);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
+  --ease-apple: var(--ease-apple);
+}
+
+@media print {
+  /* Impression (bon de commande) : fond blanc, pas d'ombres ni de boutons. */
+  :root { --background: #ffffff; }
+  [data-slot="card"] { box-shadow: 0 0 0 1px #d2d2d7 !important; break-inside: avoid; }
+  button, [data-sonner-toaster] { display: none !important; }
+  [data-slot="sidebar-wrapper"] { display: block !important; }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: "kern", "calt";
+    text-rendering: optimizeLegibility;
+  }
+  /* Approche typographique Apple : plus serrée quand le texte grandit. */
+  h1, h2, h3 {
+    letter-spacing: -0.015em;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  /* Petits textes : approche légèrement ouverte pour la lisibilité (l'approche suit la taille). */
+  :where(.text-xs, .text-\[11px\], .text-\[10px\]) {
+    letter-spacing: 0.01em;
+  }
+  /*
+   * Mouvement réduit (règles Apple) : pas de glissement ni de zoom, mais des fondus courts
+   * qui gardent le sens du changement. Les animations en boucle s'arrêtent.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      --tw-enter-translate-x: 0 !important;
+      --tw-enter-translate-y: 0 !important;
+      --tw-exit-translate-x: 0 !important;
+      --tw-exit-translate-y: 0 !important;
+      --tw-enter-scale: 1 !important;
+      --tw-exit-scale: 1 !important;
+      animation-duration: 150ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 120ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+  /* Transparence réduite : les matières deviennent pleines. */
+  @media (prefers-reduced-transparency: reduce) {
+    [class*="backdrop-blur"] {
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+      background-color: var(--background) !important;
+    }
+  }
+  /* Contraste élevé : bords nets, textes secondaires plus foncés. */
+  @media (prefers-contrast: more) {
+    :root { --muted-foreground: color-mix(in oklab, var(--foreground) 82%, var(--background)); --border: color-mix(in oklab, var(--foreground) 45%, var(--background)); }
+    [data-slot="card"] { box-shadow: 0 0 0 1px var(--foreground) !important; }
+  }
+}
+
+/* Fondu du changement de thème (View Transitions) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 280ms;
+  animation-timing-function: var(--ease-apple);
+}
