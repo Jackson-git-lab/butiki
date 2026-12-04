@@ -24,6 +24,10 @@ Les dossiers se remplissent au fil des tickets du Lot 0.
 | Données | PostgreSQL 16 (une base par service), Valkey, RabbitMQ, stockage S3 |
 | Outillage | pnpm 9, Docker, GitHub Actions |
 
+## Architecture
+
+Vue d'ensemble et schémas : [docs/architecture.md](docs/architecture.md). Décisions et compromis : [docs/adr/](docs/adr/README.md).
+
 ## Démarrer
 
 Prérequis : Node.js 20 ou plus, pnpm 9.
