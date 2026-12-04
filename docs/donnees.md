@@ -1,0 +1,80 @@
+# Données : migrations et conventions
+
+Ces règles s'appliquent à toutes les bases de Butiki. Elles découlent du cahier des charges (B.4, B.5, B.8) et des ADR [0003](adr/0003-services-spring-boot-par-domaine-trois-deployables.md), [0004](adr/0004-multi-locataire-par-shop-id-et-row.md) et [0005](adr/0005-postgresql-comme-base-principale.md).
+
+## Une base par service, un schéma par module
+
+| Service | Base | Schémas | Historique Flyway |
+| --- | --- | --- | --- |
+| Identité | `identity` | `identity` | `identity.flyway_schema_history` |
+| Commerce | `commerce` | `shop`, `catalog`, `orders`, `subscriptions` | un par schéma |
+| Paiements | `payments` | `payments` | `payments.flyway_schema_history` |
+| Notifications | `notifications` | `notifications` | `notifications.flyway_schema_history` |
+
+- Un service ne se connecte qu'à sa base, avec son propre utilisateur (`infra/dev/postgres/init-databases.sh`).
+- Dans Commerce, chaque module a son schéma **et son historique Flyway** (`ModuleMigrations`). Un module ne lit jamais les tables d'un autre : il passe par son API ou par des événements. Il peut ainsi devenir un service en emportant ses migrations.
+
+## Migrations Flyway
+
+- Emplacement : `src/main/resources/db/migration/` (Commerce : `db/migration/<module>/` dans le module concerné).
+- Nom : `V<numéro>__<description_en_snake_case>.sql`, numéros entiers qui se suivent (`V1__baseline.sql`, `V2__create_accounts.sql`).
+- **Une migration fusionnée dans `main` n'est plus jamais modifiée** : on corrige par une nouvelle migration.
+- **Expand / contract** : une migration reste compatible avec la version précédente du code (ajout de colonne nullable, puis remplissage, puis contrainte dans une version suivante). Jamais de renommage ou de suppression dans la même livraison que le code qui cesse de l'utiliser.
+- `V1__baseline.sql` crée la fonction `<schéma>.set_updated_at()`, utilisée par le déclencheur de chaque table.
+- Les migrations sont testées par Testcontainers (PostgreSQL 16, comme en production) : `./mvnw verify`.
+
+## Nommage
+
+| Objet | Règle | Exemple |
+| --- | --- | --- |
+| Table | `snake_case`, au pluriel, en anglais | `products`, `order_lines` |
+| Colonne | `snake_case`, au singulier | `unit_price`, `shop_id` |
+| Clé primaire | `pk_<table>` | `pk_products` |
+| Clé étrangère | `fk_<table>_<table_référencée>` | `fk_order_lines_orders` |
+| Unicité | `uq_<table>_<colonnes>` | `uq_accounts_phone` |
+| Index | `ix_<table>_<colonnes>` | `ix_orders_shop_id_created_at` |
+| Contrôle | `ck_<table>_<règle>` | `ck_products_price_positive` |
+| Déclencheur | `trg_<table>_<rôle>` | `trg_products_updated_at` |
+
+Le code (entités, API) est en anglais ; les commentaires SQL (`COMMENT ON`) et la documentation sont en français.
+
+## Multi-locataire : `shop_id` partout
+
+- **Toute table métier porte `shop_id uuid NOT NULL`**, sauf les tables qui n'appartiennent à aucune boutique (comptes d'Identité, offres d'abonnement de la plateforme).
+- **`shop_id` est en tête de la clé primaire et de chaque index** : `PRIMARY KEY (shop_id, id)`, `INDEX (shop_id, created_at)`. Les clés étrangères incluent `shop_id`, ce qui interdit de relier une ligne à une ligne d'une autre boutique. Cela prépare aussi le partitionnement par `shop_id` (sharding, B.8).
+- Le filtrage est imposé deux fois : filtre Hibernate dans l'application et **Row-Level Security** dans PostgreSQL (politique `USING (shop_id = current_setting('app.shop_id')::uuid)`), mises en place avec les premières tables métier (T-101 et suivants).
+
+## Types
+
+| Donnée | Type | Règle |
+| --- | --- | --- |
+| Identifiant | `uuid` | UUID v7 généré par l'application (ordonné dans le temps, ne révèle pas le volume) |
+| **Montant** | `bigint` | **En FCFA, nombre entier** : le franc CFA n'a pas de subdivision. Jamais de `float`, `double` ni `numeric` pour un montant. Colonne suffixée `_amount` |
+| Devise | `char(3)` | Code ISO 4217 (`XOF`), à côté de tout montant |
+| Date et heure | `timestamptz` | Toujours avec fuseau ; stockée en UTC |
+| Création, modification | `created_at`, `updated_at` | `timestamptz NOT NULL DEFAULT now()` ; `updated_at` mis à jour par `set_updated_at()` |
+| Statut | `text` + `CHECK` | Valeurs en majuscules (`PENDING_PAYMENT`) ; pas de type `ENUM` PostgreSQL, difficile à faire évoluer |
+| Téléphone | `text` | Format E.164 (`+2250700000000`) |
+| Attributs libres | `jsonb` | Seulement pour ce qui n'est pas interrogé (attributs de produit, B.5) |
+| Version | `bigint` | Colonne `version` pour le verrouillage optimiste (stock, B.7) |
+
+## Modèle de table métier
+
+```sql
+CREATE TABLE catalog.products (
+    shop_id          uuid        NOT NULL,
+    id               uuid        NOT NULL,
+    name             text        NOT NULL,
+    unit_price_amount bigint     NOT NULL,
+    currency         char(3)     NOT NULL DEFAULT 'XOF',
+    version          bigint      NOT NULL DEFAULT 0,
+    created_at       timestamptz NOT NULL DEFAULT now(),
+    updated_at       timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT pk_products PRIMARY KEY (shop_id, id),
+    CONSTRAINT ck_products_price_positive CHECK (unit_price_amount >= 0)
+);
+
+CREATE TRIGGER trg_products_updated_at
+    BEFORE UPDATE ON catalog.products
+    FOR EACH ROW EXECUTE FUNCTION catalog.set_updated_at();
+```
