@@ -14,6 +14,10 @@ butiki:
     # Un schéma et un historique Flyway par module (ADR 0003)
     modules: shop, catalog, orders, subscriptions
 
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
 server:
   port: ${PORT:8082}
   shutdown: graceful

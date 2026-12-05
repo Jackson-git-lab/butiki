@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/commerce.order.paid.v1.json",
+  "title": "CommandePayée (commerce.order.paid, v1)",
+  "description": "La commande est payée ; Notifications prévient l'acheteur et le commerçant.",
+  "x-producer": "Commerce (commandes)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "orderId",
+    "orderNumber",
+    "totalAmount",
+    "currency"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "orderNumber": {
+      "type": "string"
+    },
+    "totalAmount": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Montant en FCFA, entier (le franc CFA n'a pas de subdivision)"
+    },
+    "currency": {
+      "type": "string",
+      "const": "XOF"
+    }
+  }
+}

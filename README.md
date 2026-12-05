@@ -7,6 +7,7 @@ Butiki permet à un commerçant d'ouvrir sa boutique en ligne depuis son télép
 ```
 apps/        applications front (back-office, vitrine, administration)
 packages/ui  design system partagé (React, Tailwind CSS, shadcn/ui) et prototype
+contracts/   schémas des événements échangés entre services
 services/    back-end Java 21 / Spring Boot 4 : passerelle, identité, commerce, paiements, notifications
 infra/dev    dépendances de développement (Docker Compose)
 docs/        architecture et décisions techniques
@@ -21,7 +22,7 @@ docs/        architecture et décisions techniques
 | Données | PostgreSQL 16, Valkey, RabbitMQ, stockage S3 (Garage) |
 | Outils | pnpm, Docker Compose, Testcontainers, GitHub Actions |
 
-L'architecture est décrite dans [docs/architecture.md](docs/architecture.md), les choix techniques dans [docs/adr](docs/adr).
+L'architecture est décrite dans [docs/architecture.md](docs/architecture.md), les choix techniques dans [docs/adr](docs/adr), les événements entre services dans [docs/evenements.md](docs/evenements.md).
 
 ## Lancer le projet en local
 
