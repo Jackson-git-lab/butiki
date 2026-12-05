@@ -235,8 +235,8 @@ export const MERCHANT_EN: Record<string, string> = {
   "Vert et jaune": "Green and yellow",
   "Vert canard": "Teal",
   "Rouge grenat": "Garnet red",
-  "Taille L, Bleu canard": "Size L, Peacock blue",
-  "Taille M, Bordeaux": "Size M, Burgundy",
+  "Taille L, Bleu et rouge": "Size L, Blue and red",
+  "Taille M, Jaune et orange": "Size M, Yellow and orange",
   "Quantité disponible": "Quantity available",
   "Quantité totale": "Total quantity",
   "Somme des variantes, à régler dans Options.": "Sum of the variants, set in Options.",
@@ -1065,7 +1065,9 @@ const MONTHS: Record<string, string> = {
 }
 const DAYS: Record<string, string> = {
   "lun.": "Mon", "mar.": "Tue", "mer.": "Wed", "jeu.": "Thu", "ven.": "Fri", "sam.": "Sat", "dim.": "Sun",
-  "lundi": "Monday", "mardi": "Tuesday", "mercredi": "Wednesday", "jeudi": "Thursday", "vendredi": "Friday", "samedi": "Saturday", "dimanche": "Sunday",
+  "lundi": "Monday", "mardi": "Tuesday", "mercredi": "Wednesday", "jeudi": "Thursday", "vendredi": "Friday", "samedi": "Saturday", "dimanche": "Sunday",  "Taille S, Jaune et orange": "Size S, Yellow and orange",
+  "Taille L, Multicolore": "Size L, Multicoloured",
+  
 }
 const M = "(janv\\.|févr\\.|mars|avr\\.|mai|juin|juil\\.|août|sept\\.|oct\\.|nov\\.|déc\\.|janvier|février|avril|juillet|septembre|octobre|novembre|décembre)"
 const MONEY = "([\\d\\s.,]+ ?[A-Z]{3,4})"

@@ -52,39 +52,36 @@ const img = (file: string, alt: string): ProductImage => ({ src: `/exemples/${fi
 
 /** Couleur réelle de chaque coloris, pour les pastilles de la boutique. */
 export const SWATCHES: Record<string, string> = {
-  "Vert et jaune": "#0e7a6d",
-  "Bleu nuit": "#1f3c5a",
-  Bordeaux: "#8b1e3f",
-  "Bleu canard": "#1f5a6b",
-  Vert: "#0e7a6d",
+  "Jaune et orange": "#e3a21a",
+  "Bleu et rouge": "#2f4ea0",
+  Multicolore: "#c2462e",
+  Fleurie: "#3f8f8a",
 }
 
 export const products: ExampleProduct[] = [
   {
     id: "p1",
     addedDaysAgo: 40,
-    name: "Sac cabas en pagne",
+    name: "Sac cabas à fleurs",
     price: 15000,
     compareAt: 18000,
     stock: 12,
     status: "actif",
     category: "Mode",
     images: [
-      img("sac-1", "Sac cabas en pagne vert, motif de cercles jaunes, vu de face"),
-      img("sac-2", "Le même sac ouvert, avec sa poche intérieure"),
-      img("sac-3", "Gros plan sur le tissu et la couture de l’anse"),
-      img("sac-4", "Le sac dans sa version bleu nuit"),
-      img("sac-5", "Les deux coloris côte à côte"),
+      img("sac-1", "Sac cabas en tissu imprimé rouge à fleurs, anses bleues, posé sur un banc"),
+      img("sac-2", "Le sac vu de plus près, avec ses anses"),
+      img("sac-3", "Gros plan sur le tissu à fleurs"),
     ],
     description:
-      "Grand sac cabas cousu à la main à Abidjan dans un pagne 100 % coton. Doublure intérieure, poche zippée et anses renforcées en cuir. Il porte facilement un ordinateur portable de 14 pouces ou les courses de la semaine.",
+      "Grand sac cabas en toile imprimée à fleurs, cousu à la main à Abidjan. Anses en sangle bleue, assez large pour un ordinateur portable de 14 pouces ou les courses de la semaine.",
     details: [
-      { label: "Matière", value: "Pagne 100 % coton, anses en cuir" },
+      { label: "Matière", value: "Toile imprimée, anses en sangle" },
       { label: "Dimensions", value: "40 × 35 × 12 cm" },
       { label: "Fabrication", value: "Cousu main à Abidjan" },
       { label: "Entretien", value: "Lavage à la main, à l’eau froide" },
     ],
-    options: [{ name: "Coloris", values: ["Vert et jaune", "Bleu nuit"] }],
+    options: [],
   },
   {
     id: "p2",
@@ -94,7 +91,7 @@ export const products: ExampleProduct[] = [
     stock: 2,
     status: "actif",
     category: "Bijoux",
-    images: [img("bracelet-1", "Bracelet de perles colorées posé en cercle"), img("bracelet-2", "Les perles alignées sur leur fil")],
+    images: [img("bracelet-1", "Manchette en perles de verre à motifs géométriques"), img("bracelet-2", "Bracelet de perles rouges, blanches et noires")],
     description: "Bracelet élastique en perles de verre, assemblé à la main. Taille unique, s’adapte à la plupart des poignets.",
     details: [
       { label: "Matière", value: "Perles de verre, fil élastique" },
@@ -110,7 +107,7 @@ export const products: ExampleProduct[] = [
     stock: 1,
     status: "actif",
     category: "Beauté",
-    images: [img("karite-1", "Pot de beurre de karité avec son étiquette")],
+    images: [img("karite-1", "Pot ouvert de beurre de karité")],
     description: "Beurre de karité brut, non raffiné, pour la peau et les cheveux. Pot de 250 g.",
     details: [
       { label: "Contenance", value: "250 g" },
@@ -121,51 +118,51 @@ export const products: ExampleProduct[] = [
   {
     id: "p4",
     addedDaysAgo: 12,
-    name: "Robe longue en pagne",
+    name: "Robe évasée en pagne",
     price: 22000,
     stock: 6,
     status: "actif",
     category: "Mode",
     images: [
-      img("robe-1", "Robe longue en pagne bordeaux à motifs jaunes, vue de face"),
-      img("robe-2", "La même robe dans un pagne bleu canard"),
-      img("robe-3", "La robe portée avec une ceinture"),
+      img("robe-1", "Robe en pagne à rayures jaunes et orange, portée"),
+      img("robe-2", "La robe dans un pagne bleu et rouge"),
+      img("robe-3", "Détail du pagne à rayures"),
     ],
-    description: "Robe longue coupe droite à manches courtes, en pagne wax. Ceinture assortie fournie.",
+    description: "Robe évasée à manches courtes, en pagne wax. Longueur mi-mollet.",
     details: [
       { label: "Matière", value: "Wax 100 % coton" },
-      { label: "Coupe", value: "Droite, longueur cheville" },
+      { label: "Coupe", value: "Évasée, longueur mi-mollet" },
     ],
     options: [
       { name: "Taille", values: ["S", "M", "L", "XL"] },
-      { name: "Coloris", values: ["Bordeaux", "Bleu canard"] },
+      { name: "Coloris", values: ["Jaune et orange", "Bleu et rouge"] },
     ],
   },
   {
     id: "p5",
     addedDaysAgo: 3,
-    name: "Foulard en wax",
+    name: "Foulard de tête en wax",
     price: 4500,
     stock: 0,
     status: "brouillon",
     category: "Mode",
-    images: [img("foulard-1", "Foulard en wax bleu et jaune posé à plat")],
-    description: "Foulard carré en wax, ourlets cousus main.",
+    images: [img("foulard-1", "Foulard en wax bleu noué sur la tête")],
+    description: "Foulard en wax à nouer sur la tête, ourlets cousus main.",
     details: [{ label: "Dimensions", value: "90 × 90 cm" }],
     options: [],
   },
   {
     id: "p6",
     addedDaysAgo: 2,
-    name: "Pochette en pagne",
+    name: "Pochette à fleurs",
     price: 7500,
     stock: 9,
     status: "actif",
     category: "Mode",
-    images: [img("pochette-1", "Pochette en pagne orange à motifs bleus, rabat en cuir"), img("pochette-2", "La pochette avec sa chaînette dorée")],
-    description: "Pochette doublée à rabat aimanté, cousue dans un pagne wax. Chaînette amovible pour la porter à l’épaule.",
+    images: [img("pochette-1", "Pochette zippée en tissu bleu à petites fleurs")],
+    description: "Pochette doublée à fermeture éclair, cousue dans un tissu imprimé. Cordon amovible pour la porter à l’épaule.",
     details: [
-      { label: "Matière", value: "Wax 100 % coton, rabat en cuir" },
+      { label: "Matière", value: "Coton imprimé, doublure en coton" },
       { label: "Dimensions", value: "24 × 14 cm" },
     ],
     options: [],
@@ -178,7 +175,7 @@ export const products: ExampleProduct[] = [
     stock: 7,
     status: "actif",
     category: "Bijoux",
-    images: [img("collier-1", "Collier de perles colorées posé en arc")],
+    images: [img("collier-1", "Colliers de perles de toutes les couleurs")],
     description: "Collier en perles de verre et de bois, fermoir doré. Assemblé à la main.",
     details: [
       { label: "Longueur", value: "45 cm" },
@@ -194,7 +191,7 @@ export const products: ExampleProduct[] = [
     stock: 24,
     status: "actif",
     category: "Beauté",
-    images: [img("savon-1", "Pain de savon noir posé à plat")],
+    images: [img("savon-1", "Boule de savon noir sur son papier d’emballage")],
     description: "Savon noir traditionnel à l’huile de palme et au beurre de karité, pour le corps et le visage.",
     details: [
       { label: "Poids", value: "200 g" },
@@ -205,14 +202,14 @@ export const products: ExampleProduct[] = [
   {
     id: "p9",
     addedDaysAgo: 1,
-    name: "Boucles d’oreilles en wax",
+    name: "Boucles d’oreilles en raphia",
     price: 3500,
     compareAt: 4500,
     stock: 3,
     status: "actif",
     category: "Bijoux",
-    images: [img("boucles-1", "Paire de boucles d’oreilles rondes en wax bordeaux, cerclées de doré")],
-    description: "Boucles d’oreilles légères, tissu wax tendu sur un cercle doré. Crochets sans nickel.",
+    images: [img("boucles-1", "Paire de boucles d’oreilles fleurs en raphia")],
+    description: "Boucles d’oreilles légères en raphia tressé, perles en bois. Crochets sans nickel.",
     details: [
       { label: "Diamètre", value: "5 cm" },
       { label: "Attache", value: "Crochet sans nickel" },
@@ -222,12 +219,12 @@ export const products: ExampleProduct[] = [
   {
     id: "p10",
     addedDaysAgo: 4,
-    name: "Chemise en wax",
+    name: "Chemise en pagne",
     price: 16000,
     stock: 10,
     status: "actif",
     category: "Mode",
-    images: [img("chemise-1", "Chemise à manches courtes en wax bleu nuit, vue de face"), img("chemise-2", "La même chemise en wax vert")],
+    images: [img("chemise-1", "Chemise à manches courtes en pagne multicolore, portée"), img("chemise-2", "Chemise à fleurs, portée en duo")],
     description: "Chemise coupe droite à manches courtes, boutons nacrés. Coupée et cousue à Abidjan.",
     details: [
       { label: "Matière", value: "Wax 100 % coton" },
@@ -235,7 +232,7 @@ export const products: ExampleProduct[] = [
     ],
     options: [
       { name: "Taille", values: ["M", "L", "XL", "XXL"] },
-      { name: "Coloris", values: ["Bleu nuit", "Vert"] },
+      { name: "Coloris", values: ["Multicolore", "Fleurie"] },
     ],
   },
   {
@@ -246,7 +243,7 @@ export const products: ExampleProduct[] = [
     stock: 0,
     status: "actif",
     category: "Beauté",
-    images: [img("coco-1", "Flacon d’huile de coco avec étiquette verte")],
+    images: [img("coco-1", "Pot d’huile de coco entre deux noix ouvertes")],
     description: "Huile de coco pressée à froid, pour les cheveux, la peau et la cuisine. Flacon de 250 ml.",
     details: [{ label: "Contenance", value: "250 ml" }],
     options: [],
@@ -259,7 +256,7 @@ export const products: ExampleProduct[] = [
     stock: 8,
     status: "actif",
     category: "Maison",
-    images: [img("panier-1", "Panier en fibres tressées avec une bande bordeaux et deux anses")],
+    images: [img("panier-1", "Paniers tressés à anses gainées de cuir")],
     description: "Panier tressé à la main en fibres de rônier, solide et léger. Pour le marché, le linge ou comme rangement.",
     details: [
       { label: "Matière", value: "Fibres de rônier" },
@@ -276,7 +273,7 @@ export const products: ExampleProduct[] = [
     stock: 6,
     status: "actif",
     category: "Maison",
-    images: [img("coussin-1", "Coussin carré en bogolan brun à motifs blancs")],
+    images: [img("coussin-1", "Coussins en bogolan noir et blanc sur un canapé")],
     description: "Housse en bogolan teinte à la boue, motifs peints à la main. Garnissage inclus.",
     details: [
       { label: "Dimensions", value: "45 × 45 cm" },
@@ -292,7 +289,7 @@ export const products: ExampleProduct[] = [
     stock: 15,
     status: "actif",
     category: "Maison",
-    images: [img("bougie-1", "Bougie dans un verre vert sombre, étiquette Vétiver, flamme allumée")],
+    images: [img("bougie-1", "Bougie allumée dans un verre")],
     description: "Cire végétale et racines de vétiver. Environ 40 heures de combustion.",
     details: [
       { label: "Poids", value: "200 g" },
@@ -308,7 +305,7 @@ export const products: ExampleProduct[] = [
     stock: 30,
     status: "actif",
     category: "Épicerie",
-    images: [img("bissap-1", "Sachet kraft de fleurs de bissap séchées, quelques fleurs posées à côté")],
+    images: [img("bissap-1", "Fleurs de bissap séchées sortant d’un sachet kraft")],
     description: "Fleurs d’hibiscus séchées au soleil, pour le jus de bissap ou l’infusion.",
     details: [
       { label: "Poids", value: "250 g" },
@@ -324,7 +321,7 @@ export const products: ExampleProduct[] = [
     stock: 2,
     status: "actif",
     category: "Épicerie",
-    images: [img("miel-1", "Pot de miel ambré avec couvercle sombre")],
+    images: [img("miel-1", "Pot de miel ambré")],
     description: "Miel récolté dans les parcs à karité, non chauffé, non filtré.",
     details: [{ label: "Contenance", value: "500 g" }],
     options: [],
@@ -337,7 +334,7 @@ export const products: ExampleProduct[] = [
     stock: 22,
     status: "actif",
     category: "Épicerie",
-    images: [img("cafe-1", "Sachet noir de café Touba moulu, grains posés à côté")],
+    images: [img("cafe-1", "Sac de toile rempli de grains de café")],
     description: "Café torréfié au djar (poivre de Guinée) et clou de girofle, moulu.",
     details: [{ label: "Poids", value: "250 g" }],
     options: [],
@@ -478,21 +475,21 @@ function build(d: Draft, c: Country): ExampleOrder {
 
 const DRAFTS: Draft[] = [
   { id: "1048", date: "Aujourd’hui, 14:32", today: true, time: "14:32", customer: "Client exemple 1", client: 1, payment: "reussi", method: "Wave", status: "payee", at: [0, 0],
-    items: [["p4", 1, "Taille M, Bordeaux"], ["p2", 1]] },
+    items: [["p4", 1, "Taille M, Jaune et orange"], ["p2", 1]] },
   { id: "1047", date: "Aujourd’hui, 11:05", today: true, time: "11:05", customer: "Client exemple 2", client: 2, payment: "a_la_livraison", method: "À la livraison", status: "nouvelle", at: [1, 0], refusedElsewhere: 2,
     items: [["p6", 1]] },
   { id: "1046", date: "Aujourd’hui, 09:47", today: true, time: "09:47", customer: "Client exemple 3", client: 3, payment: "en_attente", method: "Wave", status: "nouvelle", at: [0, 2],
-    items: [["p4", 1, "Taille L, Bleu canard"], ["p1", 1, "Vert et jaune"]] },
+    items: [["p4", 1, "Taille L, Bleu et rouge"], ["p1", 1]] },
   { id: "1045", date: "Hier, 18:20", today: false, time: "18:20", customer: "Client exemple 4", client: 4, payment: "reussi", method: "Carte Visa", status: "en_preparation", at: [0, 1],
-    items: [["p1", 1, "Bleu nuit"]] },
+    items: [["p1", 1]] },
   { id: "1044", date: "Hier, 16:02", today: false, time: "16:02", customer: "Client exemple 5", client: 5, payment: "reussi", method: "Wave", status: "expediee", at: [2, 0],
-    items: [["p10", 1, "Taille L, Bleu nuit"], ["p7", 1], ["p2", 2]] },
+    items: [["p10", 1, "Taille L, Multicolore"], ["p7", 1], ["p2", 2]] },
   { id: "1043", date: "Hier, 10:14", today: false, time: "10:14", customer: "Client exemple 6", client: 6, payment: "echoue", method: "Wave", status: "annulee", at: [1, 1],
     items: [["p9", 1], ["p8", 1]] },
   { id: "1042", date: "29 nov., 15:40", today: false, time: "15:40", customer: "Client exemple 7", client: 7, payment: "reussi", method: "Wave", status: "livree", at: [0, 3],
     items: [["p3", 1], ["p8", 2]] },
   { id: "1041", date: "28 nov., 12:09", today: false, time: "12:09", customer: "Client exemple 1", client: 1, payment: "rembourse", method: "Carte Visa", status: "remboursee", at: [0, 0],
-    items: [["p4", 2, "Taille S, Bordeaux"], ["p6", 1]] },
+    items: [["p4", 2, "Taille S, Jaune et orange"], ["p6", 1]] },
 ] satisfies Draft[]
 
 export let orders: ExampleOrder[] = DRAFTS.map((d) => build(d, getCountry()))
@@ -682,26 +679,26 @@ export const adImage = (image: string, template: TemplateId) =>
 export const DEMO_SLIDES: Record<TemplateId, AdSlide[]> = {
   mode: [
     { id: "s1", image: "@1", title: "Collection Harmattan", text: "Des pagnes choisis un à un, cousus à la main en petites séries.", cta: "Découvrir", href: "#/boutique/collection/Mode", tone: "sombre", active: true, until: null },
-    { id: "s2", image: "@2", title: "Les robes de la saison", text: "Coupes longues, wax 100 % coton, du S au XL.", cta: "Voir les robes", href: "#/boutique/produit/p4", tone: "clair", active: true, until: null },
-    { id: "s3", image: "@3", title: "−10 % sur votre première commande", text: "Avec le code BIENVENUE10, sur tous les bijoux et accessoires.", cta: "Voir les bijoux", href: "#/boutique/collection/Bijoux", tone: "clair", active: true, until: "2026-12-31", terms: "Sur la première commande, sans minimum d’achat. Un seul code par commande." },
+    { id: "s2", image: "@2", title: "Les robes de la saison", text: "Coupes longues, wax 100 % coton, du S au XL.", cta: "Voir les robes", href: "#/boutique/produit/p4", tone: "sombre", active: true, until: null },
+    { id: "s3", image: "@3", title: "−10 % sur votre première commande", text: "Avec le code BIENVENUE10, sur tous les bijoux et accessoires.", cta: "Voir les bijoux", href: "#/boutique/collection/Bijoux", tone: "sombre", active: true, until: "2026-12-31", terms: "Sur la première commande, sans minimum d’achat. Un seul code par commande." },
   ],
   alimentation: [
-    { id: "s1", image: "@1", title: "Le marché, livré chez vous", text: "Karité, miel, bissap\u00a0: des produits choisis chez les producteurs.", cta: "Faire mes courses", href: "#/boutique/collection/Épicerie", tone: "clair", active: true, until: null },
-    { id: "s2", image: "@2", title: "Café Touba fraîchement moulu", text: "Torréfié au djar, livré en 24 h.", cta: "Commander", href: "#/boutique/produit/p17", tone: "clair", active: true, until: null },
-    { id: "s3", image: "@3", title: "−10 % sur la première commande", text: "Avec le code BIENVENUE10.", cta: "J’en profite", href: "#/boutique/collection", tone: "clair", active: true, until: "2026-12-31", terms: "Sur la première commande, sans minimum d’achat. Un seul code par commande." },
+    { id: "s1", image: "@1", title: "Le marché, livré chez vous", text: "Karité, miel, bissap\u00a0: des produits choisis chez les producteurs.", cta: "Faire mes courses", href: "#/boutique/collection/Épicerie", tone: "sombre", active: true, until: null },
+    { id: "s2", image: "@2", title: "Café Touba fraîchement moulu", text: "Torréfié au djar, livré en 24 h.", cta: "Commander", href: "#/boutique/produit/p17", tone: "sombre", active: true, until: null },
+    { id: "s3", image: "@3", title: "−10 % sur la première commande", text: "Avec le code BIENVENUE10.", cta: "J’en profite", href: "#/boutique/collection", tone: "sombre", active: true, until: "2026-12-31", terms: "Sur la première commande, sans minimum d’achat. Un seul code par commande." },
   ],
   general: [
-    { id: "s1", image: "@1", title: "Fait main, pour la maison", text: "Paniers, bougies et coussins de nos ateliers.", cta: "Découvrir", href: "#/boutique/collection/Maison", tone: "clair", active: true, until: null },
-    { id: "s2", image: "@2", title: "Le bogolan revient", text: "Coussins teints à la boue, motifs peints à la main.", cta: "Voir les coussins", href: "#/boutique/produit/p13", tone: "clair", active: true, until: null },
-    { id: "s3", image: "@3", title: "−10 % sur la première commande", text: "Avec le code BIENVENUE10, sur toute la boutique.", cta: "Voir la boutique", href: "#/boutique/collection", tone: "clair", active: true, until: "2026-12-31", terms: "Sur la première commande, sans minimum d’achat. Un seul code par commande." },
+    { id: "s1", image: "@1", title: "Fait main, pour la maison", text: "Paniers, bougies et coussins de nos ateliers.", cta: "Découvrir", href: "#/boutique/collection/Maison", tone: "sombre", active: true, until: null },
+    { id: "s2", image: "@2", title: "Le bogolan revient", text: "Coussins teints à la boue, motifs peints à la main.", cta: "Voir les coussins", href: "#/boutique/produit/p13", tone: "sombre", active: true, until: null },
+    { id: "s3", image: "@3", title: "−10 % sur la première commande", text: "Avec le code BIENVENUE10, sur toute la boutique.", cta: "Voir la boutique", href: "#/boutique/collection", tone: "sombre", active: true, until: "2026-12-31", terms: "Sur la première commande, sans minimum d’achat. Un seul code par commande." },
   ],
 }
 
 export const DEMO_TILES: AdTile[] = [
   { id: "t1", image: "/exemples/promo-mode.webp", title: "La mode en wax", text: "Robes, chemises et pochettes", href: "#/boutique/collection/Mode", tone: "sombre", active: true },
   { id: "t2", image: "/exemples/promo-bijoux.webp", title: "Bijoux en perles", text: "Dès 3 500 FCFA", href: "#/boutique/collection/Bijoux", tone: "sombre", active: true },
-  { id: "t3", image: "/exemples/promo-maison.webp", title: "Maison", text: "Bogolan, paniers, bougies", href: "#/boutique/collection/Maison", tone: "clair", active: true },
-  { id: "t4", image: "/exemples/promo-epicerie.webp", title: "Épicerie", text: "Bissap, miel, café Touba", href: "#/boutique/collection/Épicerie", tone: "clair", active: true },
+  { id: "t3", image: "/exemples/promo-maison.webp", title: "Maison", text: "Bogolan, paniers, bougies", href: "#/boutique/collection/Maison", tone: "sombre", active: true },
+  { id: "t4", image: "/exemples/promo-epicerie.webp", title: "Épicerie", text: "Bissap, miel, café Touba", href: "#/boutique/collection/Épicerie", tone: "sombre", active: true },
 ]
 
 /** Messages du bandeau défilant, écrits par le commerçant. */

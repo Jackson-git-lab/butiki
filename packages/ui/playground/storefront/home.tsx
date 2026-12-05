@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { ArrowRight01Icon, DeliveryReturn01Icon, DeliveryTruck01Icon, FlashIcon, Wallet01Icon, WhatsappIcon } from "@hugeicons/core-free-icons"
+import { ArrowRight01Icon, DeliveryReturn01Icon, DeliveryTruck01Icon, Wallet01Icon, WhatsappIcon } from "@hugeicons/core-free-icons"
 
 import { cn, formatFCFA } from "../../src/lib/utils"
 import { waHref } from "../../src/lib/countries"
@@ -26,7 +26,7 @@ function Wrap({ children, className }: { children: React.ReactNode; className?: 
 }
 
 /** Engagements de la boutique : livraison, paiement, échange. Valeurs réglées par le commerçant. */
-function Promises({ template }: { template: TemplateId }) {
+function Promises() {
   const proto = useProto()
   const methods = [proto.wave.connected && "Wave", proto.card.connected && "carte Visa", proto.cod && "à la livraison"].filter(Boolean) as string[]
   const items = [
@@ -35,13 +35,11 @@ function Promises({ template }: { template: TemplateId }) {
     { icon: DeliveryReturn01Icon, t: "Échange sous 7 jours", s: "Si la taille ne convient pas" },
   ]
   return (
-    <section aria-label="Nos engagements" className={cn(template === "alimentation" ? "sf-r bg-card" : "border-y border-border/60")}>
+    <section aria-label="Nos engagements" className="border-y border-border/60">
       <ul className="grid gap-4 px-5 py-5 text-sm sm:grid-cols-3 md:px-8 md:py-6">
         {items.map((r) => (
           <li key={r.t} className="flex items-center gap-3">
-            <span className={cn("grid size-11 shrink-0 place-items-center rounded-full", "bg-muted")}>
-              <HugeiconsIcon icon={r.icon} strokeWidth={1.7} className="size-5" />
-            </span>
+            <HugeiconsIcon icon={r.icon} strokeWidth={1.6} className="size-6 shrink-0" />
             <span className="flex flex-col">
               <span className="font-semibold">{r.t}</span>
               <span className="text-muted-foreground">{r.s}</span>
@@ -65,36 +63,26 @@ function FlashSale({ template, onQuickView }: { template: TemplateId; onQuickVie
     [c.seconds, "s"],
   ] as const
   return (
-    <section aria-labelledby="flash" className={cn("sf-r overflow-hidden", template === "mode" ? "border border-border/70" : "bg-card shadow-card")}>
-      <div className="flex flex-col gap-6 p-5 md:p-10">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex flex-col gap-2">
-            <p className="inline-flex items-center gap-1.5 text-sm font-semibold">
-              <HugeiconsIcon icon={FlashIcon} strokeWidth={2} className="size-4" />
-              Vente flash
-            </p>
-            <h2 id="flash" className="sf-display text-[1.75rem] leading-tight md:text-[2.5rem]">Prix réduits, pour peu de temps</h2>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <p className="text-xs">Se termine dans</p>
-            {/* Lu une seule fois par les lecteurs d'écran, pas à chaque seconde */}
-            <p className="sr-only">{`${c.days} jours, ${c.hours} heures et ${c.minutes} minutes`}</p>
-            <ol aria-hidden className="flex gap-1.5">
-              {cells.map(([v, u]) => (
-                <li key={u} className="flex min-w-14 items-baseline justify-center gap-0.5 rounded-xl bg-foreground px-2.5 py-2 text-background">
-                  <span className="text-2xl font-semibold tabular">{String(v).padStart(2, "0")}</span>
-                  <span className="text-xs opacity-70">{u}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
+    <section aria-labelledby="flash" className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-semibold">Vente flash</p>
+          <h2 id="flash" className="sf-display text-[1.75rem] leading-tight md:text-[2.5rem]">Prix réduits, pour peu de temps</h2>
         </div>
-        <ProductRail items={onSale} template={template} onQuickView={onQuickView} label="Produits en vente flash" />
-        <a href={`${collectionHref()}?tri=promotions`} className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold underline-offset-4 hover:underline">
-          Toutes les promotions
-          <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} className="size-4" />
-        </a>
+        {/* Lu une seule fois par les lecteurs d'écran, pas à chaque seconde */}
+        <p className="sr-only">{`Se termine dans ${c.days} jours, ${c.hours} heures et ${c.minutes} minutes`}</p>
+        <p aria-hidden className="flex items-baseline gap-2 text-sm text-muted-foreground">
+          Se termine dans
+          <span className="text-lg font-semibold text-foreground tabular">
+            {cells.map(([v, u]) => `${String(v).padStart(2, "0")}${NB}${u}`).join(" ")}
+          </span>
+        </p>
       </div>
+      <ProductRail items={onSale} template={template} onQuickView={onQuickView} label="Produits en vente flash" />
+      <a href={`${collectionHref()}?tri=promotions`} className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold underline-offset-4 hover:underline">
+        Toutes les promotions
+        <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} className="size-4" />
+      </a>
     </section>
   )
 }
@@ -140,7 +128,7 @@ function HomeElegance({ q }: { q: (p: ExampleProduct) => void }) {
         </Reveal>
 
         <Reveal as="section" aria-labelledby="story" className="grid items-center gap-8 md:grid-cols-[1.1fr_1fr] md:gap-16">
-          <SmartImage src="/exemples/robe-d.webp" alt="Robe longue en pagne sur un cintre, dans l’atelier" width={1000} height={1250} loading="lazy" wrapperClassName="sf-card-r overflow-hidden" className="aspect-[4/5] w-full object-cover" />
+          <SmartImage src="/exemples/robe-d.webp" alt="Robes en pagne suspendues dans l’atelier" width={1000} height={1250} loading="lazy" wrapperClassName="sf-card-r overflow-hidden" className="aspect-[4/5] w-full object-cover" />
           <div className="flex flex-col gap-5">
             <h2 id="story" className="sf-display text-[2.25rem] leading-[1.05] text-balance md:text-[3.5rem]">Coupé et cousu à la main, en petites séries</h2>
             <p className="max-w-md text-pretty text-muted-foreground md:text-lg">
@@ -185,7 +173,7 @@ function HomeElegance({ q }: { q: (p: ExampleProduct) => void }) {
         </Reveal>
 
         <RecentlyViewed template="mode" onQuickView={q} />
-        <Promises template="mode" />
+        <Promises />
         <AskUs template="mode" />
       </Wrap>
     </>
@@ -206,10 +194,10 @@ function HomeMarche({ q }: { q: (p: ExampleProduct) => void }) {
           {[{ c: "Promotions", href: `${collectionHref()}?tri=promotions`, img: undefined }, ...categories.map((c) => ({ c, href: collectionHref(c), img: cover(c) }))].map(({ c, href, img }) => (
             <li key={c} className="shrink-0">
               <a href={href} className="group flex w-24 flex-col items-center gap-2 rounded-2xl text-center md:w-28">
-                <span className="grid size-24 place-items-center overflow-hidden rounded-full bg-muted ring-offset-2 ring-offset-background transition-shadow group-hover:ring-2 group-hover:ring-primary md:size-28">
-                  {img ? <SmartImage src={img.src} alt="" loading="lazy" wrapperClassName="size-full" className="size-full object-cover" /> : <span aria-hidden className="grid size-full place-items-center bg-[#b3261e] text-3xl font-bold text-white">%</span>}
+                <span className="grid size-24 place-items-center overflow-hidden rounded-full bg-muted ring-offset-2 ring-offset-background transition-shadow group-hover:ring-1 group-hover:ring-foreground/40 md:size-28">
+                  {img ? <SmartImage src={img.src} alt="" loading="lazy" wrapperClassName="size-full" className="size-full object-cover" /> : <span aria-hidden className="grid size-full place-items-center text-2xl font-semibold text-foreground">%</span>}
                 </span>
-                <span className="text-sm font-semibold">{c}</span>
+                <span className="text-sm font-medium">{c}</span>
               </a>
             </li>
           ))}
@@ -239,7 +227,7 @@ function HomeMarche({ q }: { q: (p: ExampleProduct) => void }) {
       )}
 
       <RecentlyViewed template="alimentation" onQuickView={q} />
-      <Promises template="alimentation" />
+      <Promises />
       <AskUs template="alimentation" />
     </Wrap>
   )
@@ -310,7 +298,7 @@ function HomeGalerie({ q }: { q: (p: ExampleProduct) => void }) {
       <FlashSale template="general" onQuickView={q} />
 
       <Reveal as="section" aria-labelledby="story" className="sf-r grid overflow-hidden bg-card shadow-card md:grid-cols-2">
-        <SmartImage src="/exemples/hero-galerie-2.webp" alt="Un coussin en bogolan et un sac en pagne posés sur des socles" width={2000} height={1000} loading="lazy" className="aspect-[4/3] w-full object-cover object-[72%_50%] md:aspect-auto md:h-full" wrapperClassName="md:h-full" />
+        <SmartImage src="/exemples/hero-galerie-2.webp" alt="Coussins en bogolan sur un canapé" width={2000} height={1000} loading="lazy" className="aspect-[4/3] w-full object-cover object-[72%_50%] md:aspect-auto md:h-full" wrapperClassName="md:h-full" />
         <div className="flex flex-col justify-center gap-4 p-6 md:p-14">
           <h2 id="story" className="sf-display text-[1.75rem] leading-tight text-balance md:text-[2.5rem]">Notre histoire</h2>
           <p className="text-pretty text-muted-foreground md:text-lg">Nous choisissons nos tissus au marché, puis l’atelier les transforme en petites séries. Chaque commande est préparée à la main.</p>
@@ -319,7 +307,7 @@ function HomeGalerie({ q }: { q: (p: ExampleProduct) => void }) {
       </Reveal>
 
       <RecentlyViewed template="general" onQuickView={q} />
-      <Promises template="general" />
+      <Promises />
       <AskUs template="general" />
     </Wrap>
   )

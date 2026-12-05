@@ -21,6 +21,11 @@ body.store-theme {
 .sf-display {
   font-family: var(--sf-display);
 }
+/* Fond blanc franc en mode clair, comme une boutique en ligne classique : les photos ressortent mieux que sur le gris de l'administration. */
+html:not(.dark) :is(.sf, body.store-theme) {
+  --background: #ffffff;
+  --muted: #f5f5f5;
+}
 
 /* Élégance : magazine de mode, angles nets, sérif à fort contraste pour les titres. */
 :is(.sf, body.store-theme)[data-template="mode"] {
