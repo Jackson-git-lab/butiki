@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/payments.payment.confirmed.v1.json",
+  "title": "PaiementConfirmé (payments.payment.confirmed, v1)",
+  "description": "Le prestataire a confirmé le paiement (webhook vérifié auprès de son API) ; la commande passe PAID.",
+  "x-producer": "Paiements",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "paymentId",
+    "orderId",
+    "provider",
+    "amount",
+    "currency",
+    "providerReference"
+  ],
+  "properties": {
+    "paymentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "orderId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "provider": {
+      "enum": [
+        "WAVE",
+        "CARD"
+      ]
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Montant en FCFA, entier (le franc CFA n'a pas de subdivision)"
+    },
+    "currency": {
+      "type": "string",
+      "const": "XOF"
+    },
+    "providerReference": {
+      "type": "string"
+    }
+  }
+}

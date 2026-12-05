@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/commerce.order.created.v1.json",
+  "title": "CommandeCréée (commerce.order.created, v1)",
+  "description": "Une commande vient d'être créée au statut PENDING_PAYMENT ; déclenche la réservation du stock.",
+  "x-producer": "Commerce (commandes)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "orderId",
+    "orderNumber",
+    "lines",
+    "totalAmount",
+    "currency",
+    "paymentMethod",
+    "customer"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "orderNumber": {
+      "type": "string"
+    },
+    "lines": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "productId",
+          "quantity",
+          "unitPriceAmount"
+        ],
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "unitPriceAmount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Montant en FCFA, entier (le franc CFA n'a pas de subdivision)"
+          }
+        }
+      }
+    },
+    "totalAmount": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Montant en FCFA, entier (le franc CFA n'a pas de subdivision)"
+    },
+    "currency": {
+      "type": "string",
+      "const": "XOF"
+    },
+    "paymentMethod": {
+      "enum": [
+        "WAVE",
+        "CARD",
+        "CASH_ON_DELIVERY"
+      ]
+    },
+    "customer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phone"
+      ],
+      "properties": {
+        "accountId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "phone": {
+          "type": "string",
+          "pattern": "^\\+[1-9][0-9]{7,14}$"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

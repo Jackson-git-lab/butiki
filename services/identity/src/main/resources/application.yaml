@@ -13,6 +13,10 @@ spring:
     default-schema: identity
     create-schemas: true
 
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
 server:
   port: ${PORT:8081}
   shutdown: graceful
