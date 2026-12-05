@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/envelope.json",
+  "title": "Enveloppe commune des événements",
+  "description": "Tout message publié sur RabbitMQ suit cette enveloppe ; `data` est décrit par le schéma de l'événement nommé dans `type`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "type",
+    "version",
+    "occurredAt",
+    "shopId",
+    "correlationId",
+    "data"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Identifiant unique de l'événement (UUID v7) ; sert de clé d'idempotence côté consommateur"
+    },
+    "type": {
+      "type": "string",
+      "pattern": "^[a-z]+\\.[a-z-]+\\.[a-z-]+$",
+      "description": "<service>.<agrégat>.<fait au passé>, ex. commerce.order.created"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Version du schéma de data ; un changement incompatible crée une nouvelle version"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "shopId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Boutique concernée (multi-locataire)"
+    },
+    "correlationId": {
+      "type": "string",
+      "description": "Valeur de X-Correlation-Id de la requête d'origine"
+    },
+    "data": {
+      "type": "object"
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/payments.payment.failed.v1.json",
+  "title": "PaiementÉchoué (payments.payment.failed, v1)",
+  "description": "Le paiement a échoué ou expiré ; la compensation libère le stock et annule la commande.",
+  "x-producer": "Paiements",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "paymentId",
+    "orderId",
+    "provider",
+    "reason"
+  ],
+  "properties": {
+    "paymentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "orderId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "provider": {
+      "enum": [
+        "WAVE",
+        "CARD"
+      ]
+    },
+    "reason": {
+      "enum": [
+        "DECLINED",
+        "EXPIRED",
+        "CANCELLED",
+        "PROVIDER_ERROR"
+      ]
+    }
+  }
+}

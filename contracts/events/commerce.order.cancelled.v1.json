@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/commerce.order.cancelled.v1.json",
+  "title": "CommandeAnnulée (commerce.order.cancelled, v1)",
+  "description": "La commande est annulée (stock insuffisant, paiement échoué ou expiré, annulation par le commerçant).",
+  "x-producer": "Commerce (commandes)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "orderId",
+    "reason"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "reason": {
+      "enum": [
+        "STOCK_INSUFFICIENT",
+        "PAYMENT_FAILED",
+        "PAYMENT_EXPIRED",
+        "MERCHANT",
+        "CUSTOMER"
+      ]
+    }
+  }
+}

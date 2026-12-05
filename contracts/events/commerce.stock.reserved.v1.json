@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/commerce.stock.reserved.v1.json",
+  "title": "StockRéservé (commerce.stock.reserved, v1)",
+  "description": "Le stock de toutes les lignes est réservé pour 15 minutes ; Paiements peut créer la session.",
+  "x-producer": "Commerce (catalogue)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "orderId",
+    "expiresAt"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

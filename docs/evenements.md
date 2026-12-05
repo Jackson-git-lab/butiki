@@ -1,0 +1,50 @@
+# Événements et contrats
+
+Les services ne partagent aucune bibliothèque métier, seulement leurs contrats :
+
+- **API REST** : chaque service publie son document OpenAPI sur `/v3/api-docs` et une interface Swagger sur `/swagger-ui.html` (ex. http://localhost:8081/swagger-ui.html pour identity).
+- **Événements** : schémas JSON dans [`contracts/events`](../contracts/events).
+
+## Format des messages
+
+Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `data` est décrit par le schéma `<type>.v<version>.json`.
+
+```json
+{
+  "id": "01938a6e-7c1a-7b3e-9d2f-5a4c3b2a1f00",
+  "type": "commerce.stock.reserved",
+  "version": 1,
+  "occurredAt": "2026-12-04T10:15:00Z",
+  "shopId": "01938a6e-0000-7000-8000-000000000001",
+  "correlationId": "4f1c2b7e9a",
+  "data": { "orderId": "01938a6e-7c19-7000-8000-00000000abcd", "expiresAt": "2026-12-04T10:30:00Z" }
+}
+```
+
+| Type | Producteur | Consommateurs |
+| --- | --- | --- |
+| `commerce.order.created` | commerce (commandes) | commerce (catalogue) |
+| `commerce.stock.reserved` | commerce (catalogue) | payments |
+| `commerce.stock.insufficient` | commerce (catalogue) | commerce (commandes) |
+| `payments.payment.confirmed` | payments | commerce (commandes) |
+| `payments.payment.failed` | payments | commerce (commandes, catalogue) |
+| `commerce.order.paid` | commerce (commandes) | notifications |
+| `commerce.order.cancelled` | commerce (commandes) | commerce (catalogue), notifications |
+
+Règles :
+
+- Nom `<service>.<agrégat>.<fait au passé>` : un événement décrit un fait, pas un ordre.
+- Ajouter un champ facultatif reste compatible. Retirer, renommer ou rendre obligatoire un champ crée une `v2`, publiée en parallèle le temps que les consommateurs migrent.
+- Publication via une table outbox, dans la même transaction que le changement d'état. Livraison « au moins une fois » : le consommateur ignore un `id` déjà traité.
+- Montants en entiers FCFA avec `currency`. Le minimum de données personnelles.
+
+## RabbitMQ
+
+| Élément | Règle | Exemple |
+| --- | --- | --- |
+| Exchange | `topic` durable, un par service producteur : `butiki.<service>` | `butiki.commerce` |
+| Clé de routage | le `type` de l'événement | `commerce.stock.reserved` |
+| File | durable, une par consommateur et par usage : `<consommateur>.<usage>` | `payments.stock-reserved` |
+| File morte | `x-dead-letter-exchange = butiki.dlx`, file `<file>.dlq` | `payments.stock-reserved.dlq` |
+| Nouvelles tentatives | 3 essais à délai croissant, puis DLQ ; alerte si une DLQ n'est pas vide | |
+| Messages | persistants, `application/json`, en-têtes `message_id` et `correlation_id` | |

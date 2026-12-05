@@ -13,6 +13,10 @@ spring:
     default-schema: payments
     create-schemas: true
 
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
 server:
   port: ${PORT:8083}
   shutdown: graceful
