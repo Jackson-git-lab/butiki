@@ -54,14 +54,14 @@ export function Appear({ children, className, delay = 0, as: Tag = "div" }: { ch
 
 /* --------------------------------- Écrans recomposés --------------------------------- */
 
-/** Fenêtre de navigateur sobre, à la manière d'un Mac. */
+/** Fenêtre de navigateur neutre : l'attention reste sur la boutique, pas sur le cadre. */
 export function Browser({ url, children, className }: { url: string; children: ReactNode; className?: string }) {
   return (
     <div className={cn("overflow-hidden rounded-[14px] bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_40px_100px_-30px_rgb(0_0_0/0.45)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.08),0_40px_100px_-30px_rgb(0_0_0/0.9)]", className)}>
       <div className="flex h-8 items-center gap-1.5 border-b border-black/5 bg-[#f6f6f6] px-3">
-        <span className="size-2.5 rounded-full bg-[#ff5f57]" />
-        <span className="size-2.5 rounded-full bg-[#febc2e]" />
-        <span className="size-2.5 rounded-full bg-[#28c840]" />
+        <span className="size-2.5 rounded-full bg-black/12" />
+        <span className="size-2.5 rounded-full bg-black/12" />
+        <span className="size-2.5 rounded-full bg-black/12" />
         <span className="mx-auto rounded-md bg-white px-10 py-0.5 text-[10px] text-[#55555a] tabular">{url}</span>
       </div>
       {children}
@@ -144,17 +144,17 @@ export function HeroStage() {
   return (
     <figure className="relative mx-auto w-full max-w-5xl px-2">
       <div className="hero-rise">
-        <Browser url="exemple.butiki.ci" className="mx-auto w-[92%] md:w-[82%]">
+        <Browser url="exemple.butiki.ci" className="w-[92%] md:w-[80%]">
           <StoreScreen template="mode" />
         </Browser>
       </div>
-      <div className="hero-rise-late absolute -right-1 -bottom-16 w-[44%] max-w-[210px] md:right-2 md:-bottom-14 md:w-[34%]">
+      <div className="hero-rise-late absolute -right-1 -bottom-16 w-[44%] max-w-[210px] md:right-0 md:-bottom-14 md:w-[30%]">
         <Phone>
           <StoreScreen template="alimentation" compact />
         </Phone>
       </div>
-      <PaidToast className="absolute bottom-6 left-0 hidden sm:flex md:-left-2 md:bottom-10" />
-      <figcaption className="mt-24 pr-[44%] text-left text-xs text-muted-foreground md:mt-20 md:pr-0 md:text-center">Boutiques d’exemple, modèles Élégance et Marché</figcaption>
+      <PaidToast className="absolute bottom-14 left-0 hidden sm:flex md:-left-4 md:bottom-16" />
+      <figcaption className="mt-24 pr-[44%] text-left text-xs text-muted-foreground md:mt-5 md:pr-[30%]">Boutiques d’exemple, modèles Élégance et Marché</figcaption>
     </figure>
   )
 }
@@ -292,15 +292,15 @@ export function Bento({ children }: { children: ReactNode }) {
 
 export function Tile({ title, text, children, className, icon }: { title: string; text: string; children?: ReactNode; className?: string; icon?: typeof PackageIcon }) {
   return (
-    <Appear as="li" className={cn("flex flex-col overflow-hidden rounded-[1.75rem] bg-card shadow-card", className)}>
+    <Appear as="li" className={cn("flex flex-col overflow-hidden rounded-2xl bg-card ring-1 ring-border/70", className)}>
       {children && (
-        <div className="flex min-h-52 flex-1 items-center justify-center bg-gradient-to-b from-muted/80 to-muted/30 p-6" aria-hidden>
+        <div className="flex min-h-48 flex-1 items-center justify-center border-b border-border/60 bg-muted/40 p-6" aria-hidden>
           {children}
         </div>
       )}
-      <div className="flex flex-col gap-1.5 p-6 md:p-7">
-        {icon && <HugeiconsIcon icon={icon} strokeWidth={1.7} className="mb-2 size-7 text-primary-ink" />}
-        <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
+      <div className="flex flex-col gap-1 p-5 md:p-6">
+        {icon && <HugeiconsIcon icon={icon} strokeWidth={1.7} className="mb-2 size-6 text-primary-ink" />}
+        <h3 className="text-base font-semibold tracking-tight">{title}</h3>
         <p className="text-pretty text-muted-foreground">{text}</p>
       </div>
     </Appear>
@@ -389,14 +389,14 @@ export function TrustSection() {
           </p>
         </Appear>
       </div>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="grid gap-x-12 gap-y-8 sm:grid-cols-2">
         {items.map((x, i) => (
-          <Appear as="li" key={x.t} delay={i * 80} className="flex flex-col gap-3 rounded-[1.5rem] bg-card p-6 shadow-card">
-            <span className="grid size-11 place-items-center rounded-2xl bg-primary/10 text-primary-ink">
-              <HugeiconsIcon icon={x.icon} strokeWidth={1.8} className="size-6" />
+          <Appear as="li" key={x.t} delay={i * 80} className="flex gap-4 border-t border-foreground/15 pt-6">
+            <HugeiconsIcon icon={x.icon} strokeWidth={1.7} className="mt-0.5 size-6 shrink-0 text-primary-ink" />
+            <span className="flex flex-col gap-1.5">
+              <h3 className="text-lg font-semibold tracking-tight">{x.t}</h3>
+              <p className="text-pretty text-muted-foreground">{x.d}</p>
             </span>
-            <h3 className="text-lg font-semibold tracking-tight">{x.t}</h3>
-            <p className="text-pretty text-muted-foreground">{x.d}</p>
           </Appear>
         ))}
       </ul>

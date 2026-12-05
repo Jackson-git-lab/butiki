@@ -32,6 +32,7 @@ import { cartSubtotal, optionText, productOf, Stepper } from "./lib"
 import { examplePhone, formatPhone, getCountry, intlPhone, phoneDigits, phoneError } from "../../src/lib/countries"
 import { AnnouncementBar, PromoTile } from "./ads"
 import { startTranslation } from "./i18n"
+import { currentUnderline, isCurrent, useHash } from "../use-hash"
 
 export const NB = " "
 export const visibleProducts = products.filter((p) => p.status === "actif")
@@ -39,6 +40,16 @@ export const categories = [...new Set(visibleProducts.map((p) => p.category))]
 export const collectionHref = (c?: string | null) => (c ? `#/boutique/collection/${encodeURIComponent(c)}` : "#/boutique/collection")
 
 const focusRing = "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+
+/** Lien de menu, souligné quand il mène à la page affichée. */
+function NavLink({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
+  const hash = useHash()
+  return (
+    <a href={href} aria-current={isCurrent(hash, href) ? "page" : undefined} className={cn(className, currentUnderline)}>
+      {children}
+    </a>
+  )
+}
 const iconBtn = cn("relative grid size-11 place-items-center rounded-full text-[inherit] hover:bg-accent", focusRing)
 
 /* --------------------------- Couleur de la boutique --------------------------- */
@@ -319,24 +330,24 @@ function MenuDrawer({ open, onOpenChange, shopName }: { open: boolean; onOpenCha
         </div>
         <SheetDescription className="sr-only">Pages de la boutique</SheetDescription>
         <nav aria-label="Menu" className="flex flex-col gap-0.5 px-2" onClick={(e) => (e.target as HTMLElement).closest("a") && onOpenChange(false)}>
-          <a href="#/boutique" className={link}>Accueil</a>
-          <a href={collectionHref()} className={link}>Tous les produits</a>
-          <a href={`${collectionHref()}?tri=promotions`} className={link}>Promotions</a>
+          <NavLink href="#/boutique" className={link}>Accueil</NavLink>
+          <NavLink href={collectionHref()} className={link}>Tous les produits</NavLink>
+          <NavLink href={`${collectionHref()}?tri=promotions`} className={link}>Promotions</NavLink>
           {categories.map((c) => {
             const img = visibleProducts.find((p) => p.category === c)?.images[0]
             return (
-              <a key={c} href={collectionHref(c)} className={cn(link, "gap-3")}>
+              <NavLink key={c} href={collectionHref(c)} className={cn(link, "gap-3")}>
                 {img && <img src={img.src} alt="" width={40} height={40} loading="lazy" className="size-10 rounded-lg bg-muted object-cover" />}
                 {c}
-              </a>
+              </NavLink>
             )
           })}
           <div className="my-2 h-px bg-border/70" />
-          <a href="#/boutique/favoris" className={cn(link, "text-base text-muted-foreground")}>Mes favoris</a>
-          <a href="#/boutique/compte" className={cn(link, "text-base text-muted-foreground")}>Mon compte</a>
-          <a href="#/boutique/a-propos" className={cn(link, "text-base text-muted-foreground")}>À propos</a>
-          <a href="#/boutique/livraison-retours" className={cn(link, "text-base text-muted-foreground")}>Livraison et retours</a>
-          <a href="#/boutique/contact" className={cn(link, "text-base text-muted-foreground")}>Contact</a>
+          <NavLink href="#/boutique/favoris" className={cn(link, "text-base text-muted-foreground")}>Mes favoris</NavLink>
+          <NavLink href="#/boutique/compte" className={cn(link, "text-base text-muted-foreground")}>Mon compte</NavLink>
+          <NavLink href="#/boutique/a-propos" className={cn(link, "text-base text-muted-foreground")}>À propos</NavLink>
+          <NavLink href="#/boutique/livraison-retours" className={cn(link, "text-base text-muted-foreground")}>Livraison et retours</NavLink>
+          <NavLink href="#/boutique/contact" className={cn(link, "text-base text-muted-foreground")}>Contact</NavLink>
         </nav>
       </SheetContent>
     </Sheet>
@@ -462,7 +473,7 @@ function CartBadge({ count }: { count: number }) {
 }
 
 /** Méga-menu « Boutique » sur ordinateur : rayons en images et une promotion. */
-function MegaMenu({ label = "Boutique", light }: { label?: string; light?: boolean }) {
+function MegaMenu({ label = "Boutique", light, current }: { label?: string; light?: boolean; current?: boolean }) {
   const [open, setOpen] = useState(false)
   const tiles = useProto().ads.tiles.filter((t) => t.active)
   const close = useRef<number | null>(null)
@@ -479,8 +490,9 @@ function MegaMenu({ label = "Boutique", light }: { label?: string; light?: boole
         type="button"
         aria-expanded={open}
         aria-controls="mega-menu"
+        data-current={current || undefined}
         onClick={() => setOpen((o) => !o)}
-        className={cn("inline-flex min-h-10 items-center gap-1", light ? "hover:opacity-80" : "hover:text-primary-ink", focusRing)}
+        className={cn("inline-flex min-h-10 items-center gap-1 data-[current]:underline data-[current]:decoration-[1.5px] data-[current]:underline-offset-[10px]", light ? "hover:opacity-80" : "hover:text-primary-ink", focusRing)}
       >
         {label}
         <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} className={cn("size-3.5 transition-transform", open && "rotate-180")} />
@@ -565,6 +577,8 @@ export function StoreFrame({ children, minimal = false, overlay = false }: { chi
   const [menu, setMenu] = useState(false)
   const [search, setSearch] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const hash = useHash()
+  const onCollection = hash.startsWith(collectionHref())
 
   useEffect(() => {
     document.body.classList.add("store-theme")
@@ -665,9 +679,9 @@ export function StoreFrame({ children, minimal = false, overlay = false }: { chi
               {!minimal && (
                 <nav aria-label="Menu principal" className="hidden lg:block">
                   <ul className="flex items-center gap-7 text-[0.9375rem]">
-                    <MegaMenu light={transparent} />
-                    <li><a href={`${collectionHref()}?tri=nouveautes`} className="inline-flex min-h-10 items-center hover:opacity-70">Nouveautés</a></li>
-                    <li><a href="#/boutique/a-propos" className="inline-flex min-h-10 items-center hover:opacity-70">L’atelier</a></li>
+                    <MegaMenu light={transparent} current={onCollection && !isCurrent(hash, `${collectionHref()}?tri=nouveautes`)} />
+                    <li><NavLink href={`${collectionHref()}?tri=nouveautes`} className="inline-flex min-h-10 items-center hover:opacity-70">Nouveautés</NavLink></li>
+                    <li><NavLink href="#/boutique/a-propos" className="inline-flex min-h-10 items-center hover:opacity-70">L’atelier</NavLink></li>
                   </ul>
                 </nav>
               )}
@@ -707,10 +721,10 @@ export function StoreFrame({ children, minimal = false, overlay = false }: { chi
               </div>
               <nav aria-label="Rayons de la boutique" className="border-t border-border/50">
                 <ul className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-3 py-2 text-sm [scrollbar-width:none] md:px-10 [&::-webkit-scrollbar]:hidden">
-                  <li><a href={collectionHref()} className="inline-flex h-9 items-center rounded-full px-3.5 font-medium whitespace-nowrap hover:bg-accent">Tous les rayons</a></li>
-                  <li><a href={`${collectionHref()}?tri=promotions`} className="inline-flex h-9 items-center rounded-full px-3.5 font-semibold whitespace-nowrap text-[#b3261e] hover:bg-accent dark:text-[#ff8a80]">Promotions</a></li>
+                  <li><NavLink href={collectionHref()} className="inline-flex h-9 items-center rounded-full px-3.5 font-medium whitespace-nowrap hover:bg-accent">Tous les rayons</NavLink></li>
+                  <li><NavLink href={`${collectionHref()}?tri=promotions`} className="inline-flex h-9 items-center rounded-full px-3.5 font-semibold whitespace-nowrap text-[#b3261e] hover:bg-accent dark:text-[#ff8a80]">Promotions</NavLink></li>
                   {categories.map((c) => (
-                    <li key={c}><a href={collectionHref(c)} className="inline-flex h-9 items-center rounded-full px-3.5 whitespace-nowrap hover:bg-accent">{c}</a></li>
+                    <li key={c}><NavLink href={collectionHref(c)} className="inline-flex h-9 items-center rounded-full px-3.5 whitespace-nowrap hover:bg-accent aria-[current=page]:font-medium">{c}</NavLink></li>
                   ))}
                 </ul>
               </nav>
@@ -727,11 +741,11 @@ export function StoreFrame({ children, minimal = false, overlay = false }: { chi
             {!minimal && (
               <nav aria-label="Menu principal" className="hidden flex-1 justify-center lg:flex">
                 <ul className="flex items-center gap-7 text-[0.9375rem] font-medium">
-                  <MegaMenu />
+                  <MegaMenu current={onCollection && ![...categories.slice(0, 3).map((c) => collectionHref(c)), `${collectionHref()}?tri=promotions`].some((h) => isCurrent(hash, h))} />
                   {categories.slice(0, 3).map((c) => (
-                    <li key={c}><a href={collectionHref(c)} className="inline-flex min-h-10 items-center hover:text-primary-ink">{c}</a></li>
+                    <li key={c}><NavLink href={collectionHref(c)} className="inline-flex min-h-10 items-center hover:text-primary-ink">{c}</NavLink></li>
                   ))}
-                  <li><a href={`${collectionHref()}?tri=promotions`} className="inline-flex min-h-10 items-center hover:text-primary-ink">Promotions</a></li>
+                  <li><NavLink href={`${collectionHref()}?tri=promotions`} className="inline-flex min-h-10 items-center hover:text-primary-ink">Promotions</NavLink></li>
                 </ul>
               </nav>
             )}

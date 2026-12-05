@@ -77,7 +77,7 @@ export function ProductGallery({ images, className }: { images: GalleryImage[]; 
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
-      <div className="group relative overflow-hidden bg-muted md:rounded-2xl" role="region" aria-roledescription="galerie" aria-label="Photos du produit">
+      <div className="group relative overflow-hidden bg-muted md:rounded-[var(--sf-card-radius,1rem)]" role="region" aria-roledescription="galerie" aria-label="Photos du produit">
         <div
           ref={main.ref}
           onScroll={main.onScroll}
@@ -114,9 +114,6 @@ export function ProductGallery({ images, className }: { images: GalleryImage[]; 
           <>
             <Arrow dir="prev" onClick={() => main.go(main.index - 1)} disabled={main.index === 0} className="hidden opacity-0 group-hover:opacity-100 focus-visible:opacity-100 md:grid" />
             <Arrow dir="next" onClick={() => main.go(main.index + 1)} disabled={main.index === count - 1} className="hidden opacity-0 group-hover:opacity-100 focus-visible:opacity-100 md:grid" />
-            <span className="pointer-events-none absolute right-3 bottom-3 rounded-full bg-black/55 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-sm tabular" aria-hidden>
-              {main.index + 1} / {count}
-            </span>
             {/* Points de position, utiles sur mobile où les miniatures sont masquées. */}
             <span className="pointer-events-none absolute bottom-3.5 left-1/2 flex -translate-x-1/2 gap-1.5 md:hidden" aria-hidden>
               {images.map((_, i) => (
@@ -140,7 +137,7 @@ export function ProductGallery({ images, className }: { images: GalleryImage[]; 
               aria-label={`Afficher la photo ${i + 1}`}
               aria-current={i === main.index ? "true" : undefined}
               className={cn(
-                "size-16 overflow-hidden rounded-lg bg-muted transition-[box-shadow,opacity] duration-150 focus-visible:ring-[3px] focus-visible:ring-ring/60 focus-visible:outline-none",
+                "size-16 overflow-hidden rounded-[calc(var(--sf-card-radius,1rem)*0.5)] bg-muted transition-[box-shadow,opacity] duration-150 focus-visible:ring-[3px] focus-visible:ring-ring/60 focus-visible:outline-none",
                 i === main.index ? "shadow-[0_0_0_2px_var(--foreground)]" : "opacity-70 hover:opacity-100",
               )}
             >

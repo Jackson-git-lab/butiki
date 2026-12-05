@@ -679,26 +679,26 @@ export const adImage = (image: string, template: TemplateId) =>
 export const DEMO_SLIDES: Record<TemplateId, AdSlide[]> = {
   mode: [
     { id: "s1", image: "@1", title: "Collection Harmattan", text: "Des pagnes choisis un à un, cousus à la main en petites séries.", cta: "Découvrir", href: "#/boutique/collection/Mode", tone: "sombre", active: true, until: null },
-    { id: "s2", image: "@2", title: "Les robes de la saison", text: "Coupes longues, wax 100 % coton, du S au XL.", cta: "Voir les robes", href: "#/boutique/produit/p4", tone: "clair", active: true, until: null },
-    { id: "s3", image: "@3", title: "−10 % sur votre première commande", text: "Avec le code BIENVENUE10, sur tous les bijoux et accessoires.", cta: "Voir les bijoux", href: "#/boutique/collection/Bijoux", tone: "clair", active: true, until: "2026-12-31", terms: "Sur la première commande, sans minimum d’achat. Un seul code par commande." },
+    { id: "s2", image: "@2", title: "Les robes de la saison", text: "Coupes longues, wax 100 % coton, du S au XL.", cta: "Voir les robes", href: "#/boutique/produit/p4", tone: "sombre", active: true, until: null },
+    { id: "s3", image: "@3", title: "−10 % sur votre première commande", text: "Avec le code BIENVENUE10, sur tous les bijoux et accessoires.", cta: "Voir les bijoux", href: "#/boutique/collection/Bijoux", tone: "sombre", active: true, until: "2026-12-31", terms: "Sur la première commande, sans minimum d’achat. Un seul code par commande." },
   ],
   alimentation: [
-    { id: "s1", image: "@1", title: "Le marché, livré chez vous", text: "Karité, miel, bissap\u00a0: des produits choisis chez les producteurs.", cta: "Faire mes courses", href: "#/boutique/collection/Épicerie", tone: "clair", active: true, until: null },
-    { id: "s2", image: "@2", title: "Café Touba fraîchement moulu", text: "Torréfié au djar, livré en 24 h.", cta: "Commander", href: "#/boutique/produit/p17", tone: "clair", active: true, until: null },
-    { id: "s3", image: "@3", title: "−10 % sur la première commande", text: "Avec le code BIENVENUE10.", cta: "J’en profite", href: "#/boutique/collection", tone: "clair", active: true, until: "2026-12-31", terms: "Sur la première commande, sans minimum d’achat. Un seul code par commande." },
+    { id: "s1", image: "@1", title: "Le marché, livré chez vous", text: "Karité, miel, bissap\u00a0: des produits choisis chez les producteurs.", cta: "Faire mes courses", href: "#/boutique/collection/Épicerie", tone: "sombre", active: true, until: null },
+    { id: "s2", image: "@2", title: "Café Touba fraîchement moulu", text: "Torréfié au djar, livré en 24 h.", cta: "Commander", href: "#/boutique/produit/p17", tone: "sombre", active: true, until: null },
+    { id: "s3", image: "@3", title: "−10 % sur la première commande", text: "Avec le code BIENVENUE10.", cta: "J’en profite", href: "#/boutique/collection", tone: "sombre", active: true, until: "2026-12-31", terms: "Sur la première commande, sans minimum d’achat. Un seul code par commande." },
   ],
   general: [
-    { id: "s1", image: "@1", title: "Fait main, pour la maison", text: "Paniers, bougies et coussins de nos ateliers.", cta: "Découvrir", href: "#/boutique/collection/Maison", tone: "clair", active: true, until: null },
-    { id: "s2", image: "@2", title: "Le bogolan revient", text: "Coussins teints à la boue, motifs peints à la main.", cta: "Voir les coussins", href: "#/boutique/produit/p13", tone: "clair", active: true, until: null },
-    { id: "s3", image: "@3", title: "−10 % sur la première commande", text: "Avec le code BIENVENUE10, sur toute la boutique.", cta: "Voir la boutique", href: "#/boutique/collection", tone: "clair", active: true, until: "2026-12-31", terms: "Sur la première commande, sans minimum d’achat. Un seul code par commande." },
+    { id: "s1", image: "@1", title: "Fait main, pour la maison", text: "Paniers, bougies et coussins de nos ateliers.", cta: "Découvrir", href: "#/boutique/collection/Maison", tone: "sombre", active: true, until: null },
+    { id: "s2", image: "@2", title: "Le bogolan revient", text: "Coussins teints à la boue, motifs peints à la main.", cta: "Voir les coussins", href: "#/boutique/produit/p13", tone: "sombre", active: true, until: null },
+    { id: "s3", image: "@3", title: "−10 % sur la première commande", text: "Avec le code BIENVENUE10, sur toute la boutique.", cta: "Voir la boutique", href: "#/boutique/collection", tone: "sombre", active: true, until: "2026-12-31", terms: "Sur la première commande, sans minimum d’achat. Un seul code par commande." },
   ],
 }
 
 export const DEMO_TILES: AdTile[] = [
   { id: "t1", image: "/exemples/promo-mode.webp", title: "La mode en wax", text: "Robes, chemises et pochettes", href: "#/boutique/collection/Mode", tone: "sombre", active: true },
   { id: "t2", image: "/exemples/promo-bijoux.webp", title: "Bijoux en perles", text: "Dès 3 500 FCFA", href: "#/boutique/collection/Bijoux", tone: "sombre", active: true },
-  { id: "t3", image: "/exemples/promo-maison.webp", title: "Maison", text: "Bogolan, paniers, bougies", href: "#/boutique/collection/Maison", tone: "clair", active: true },
-  { id: "t4", image: "/exemples/promo-epicerie.webp", title: "Épicerie", text: "Bissap, miel, café Touba", href: "#/boutique/collection/Épicerie", tone: "clair", active: true },
+  { id: "t3", image: "/exemples/promo-maison.webp", title: "Maison", text: "Bogolan, paniers, bougies", href: "#/boutique/collection/Maison", tone: "sombre", active: true },
+  { id: "t4", image: "/exemples/promo-epicerie.webp", title: "Épicerie", text: "Bissap, miel, café Touba", href: "#/boutique/collection/Épicerie", tone: "sombre", active: true },
 ]
 
 /** Messages du bandeau défilant, écrits par le commerçant. */

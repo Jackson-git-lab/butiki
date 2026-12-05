@@ -3,7 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import {
   ArrowDown01Icon,
   Cancel01Icon,
-  CheckmarkCircle02Icon,
+  Tick02Icon,
   Coins01Icon,
   LanguageCircleIcon,
   Menu01Icon,
@@ -19,6 +19,7 @@ import { Logo } from "../../src/components/logo"
 import { OrderStatusBadge, PaymentStatusBadge } from "../../src/components/commerce"
 import { ThemeToggle } from "../../src/components/theme-toggle"
 import { cn, formatFCFA } from "../../src/lib/utils"
+import { currentUnderline, isCurrent, useHash } from "../use-hash"
 import { PLANS, TRIAL_DAYS } from "../data"
 
 const NB = " "
@@ -77,6 +78,7 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
     return () => window.removeEventListener("scroll", onScroll)
   }, [overlay])
   const onPhoto = overlay && atTop
+  const hash = useHash()
   return (
     <header
       className={cn(
@@ -97,7 +99,7 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
             {NAV.filter((n) => !n.mobileOnly).map((n) => (
               <li key={n.to}>
                 {n.href ? (
-                  <a href={n.href} className={cn("inline-flex min-h-8 items-center", onPhoto ? "text-white/75 hover:text-white" : "text-muted-foreground hover:text-foreground")}>{n.label}</a>
+                  <a href={n.href} aria-current={isCurrent(hash, n.href, true) ? "page" : undefined} className={cn("inline-flex min-h-8 items-center", currentUnderline, onPhoto ? "text-white/75 hover:text-white aria-[current=page]:text-white" : "text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground")}>{n.label}</a>
                 ) : (
                   <SectionLink to={n.to} className={cn("inline-flex min-h-8 items-center", onPhoto ? "text-white/75 hover:text-white" : "text-muted-foreground hover:text-foreground")}>{n.label}</SectionLink>
                 )}
@@ -136,7 +138,7 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
           <nav aria-label="Menu" className="flex flex-col gap-0.5 px-2">
             {NAV.map((n) =>
               n.href ? (
-                <a key={n.to} href={n.href} onClick={() => setMenu(false)} className={cn("flex min-h-12 items-center rounded-xl px-3 text-lg hover:bg-accent", focusRing)}>
+                <a key={n.to} href={n.href} onClick={() => setMenu(false)} aria-current={isCurrent(hash, n.href, true) ? "page" : undefined} className={cn("flex min-h-12 items-center rounded-xl px-3 text-lg hover:bg-accent aria-[current=page]:font-semibold", currentUnderline, focusRing)}>
                   {n.label}
                 </a>
               ) : (
@@ -272,46 +274,34 @@ export function LandingPage({ section }: { section: string | null }) {
       <Header overlay />
 
       <main id="contenu" tabIndex={-1} className="outline-none">
-        {/* Promesse : un seul moment orchestré au chargement (titre, puis la scène) */}
+        {/* Promesse : une photo de marché, un titre, une action. Le texte est aligné à gauche, comme une couverture de magazine. */}
         <section aria-labelledby="hero" className="relative isolate -mt-16 overflow-hidden">
-          {/* Étal de pagnes en fond : assombri, vignetté et grainé pour un rendu de magazine, lisible dans les deux thèmes */}
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[764px] overflow-hidden bg-[#0e0b26] md:h-[884px]">
-            <img src="/exemples/fond-accueil.webp" alt="" fetchPriority="high" className="hero-bg size-full object-cover brightness-[.72] saturate-[.8]" />
-            <div className="absolute inset-0 bg-[radial-gradient(120%_85%_at_50%_28%,rgb(14_11_38/0.42)_0%,rgb(14_11_38/0.78)_55%,rgb(14_11_38/0.96)_100%)]" />
-            <div className="absolute inset-x-0 top-[18%] mx-auto h-72 max-w-3xl rounded-full bg-safran/15 blur-[120px]" />
-            <div className="hero-grain absolute inset-0 opacity-[0.07] mix-blend-overlay" />
-            <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-b from-transparent to-background" />
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[760px] overflow-hidden bg-[#141019] md:h-[820px]">
+            <img src="/exemples/fond-accueil.webp" alt="" fetchPriority="high" className="hero-bg size-full object-cover object-[60%_50%]" />
+            {/* Voile plus dense côté texte : contraste garanti sans éteindre toute la photo */}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/55 to-black/35 md:bg-gradient-to-r md:from-black/80 md:via-black/50 md:to-black/15" />
+            <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-background" />
           </div>
-          <div className="mx-auto flex max-w-6xl flex-col items-center gap-7 px-4 pt-36 text-center text-white md:px-8 md:pt-48">
-            <p className="hero-sub inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.07] px-4 py-1.5 text-[13px] font-medium tracking-wide text-white/85 backdrop-blur-md">
-              <span aria-hidden className="size-1.5 rounded-full bg-safran shadow-[0_0_12px_2px_color-mix(in_oklab,var(--safran)_60%,transparent)]" />
-              La boutique en ligne des commerçants d’Afrique de l’Ouest
-            </p>
-            <h1 id="hero" className="hero-title max-w-4xl bg-gradient-to-b from-white from-50% to-white/80 bg-clip-text pb-2 text-[2.9rem] leading-[1] font-semibold tracking-[-0.045em] text-balance text-transparent md:text-[5.75rem]">
-              Votre boutique en ligne, prête ce soir<span aria-hidden className="ml-[0.04em] inline-block size-[0.16em] rounded-full bg-safran" />
+          <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 pt-32 text-white md:px-8 md:pt-44">
+            <h1 id="hero" className="hero-title max-w-3xl text-[2.75rem] leading-[1.02] font-semibold tracking-[-0.035em] text-balance md:text-[5rem]">
+              Votre boutique en ligne, prête ce soir.
             </h1>
-            <p className="hero-sub max-w-2xl text-lg font-light text-pretty text-white/80 md:text-[1.375rem] md:leading-[1.5]">
+            <p className="hero-sub max-w-xl text-lg text-pretty text-white/85 md:text-xl md:leading-[1.5]">
               Une boutique élégante, des paiements Wave, carte ou à la livraison, et tout se gère depuis votre téléphone.
             </p>
-            <div className="hero-sub mt-2 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Button asChild size="lg" className="h-13 rounded-full px-8 text-base shadow-[0_0_0_1px_rgb(255_255_255/0.12)_inset,0_12px_40px_-8px_color-mix(in_oklab,var(--primary)_85%,transparent)]">
+            <div className="hero-sub mt-2 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+              <Button asChild size="lg" className="h-13 rounded-full bg-white px-8 text-base text-[#1d1d1f] hover:bg-white/90">
                 <a href="#/bienvenue">Créer ma boutique</a>
               </Button>
-              <Button asChild size="lg" variant="ghost" className="h-13 rounded-full border border-white/20 bg-white/[0.06] px-7 text-base text-white backdrop-blur-md hover:bg-white/[0.12] hover:text-white">
-                <a href="#/site/exemples">Voir les boutiques d’exemple</a>
-              </Button>
+              <a href="#/site/exemples" className={cn("inline-flex min-h-11 items-center self-start border-b border-white/50 text-base font-medium text-white hover:border-white sm:self-auto", focusRing)}>
+                Voir des boutiques d’exemple
+              </a>
             </div>
-            <ul className="hero-sub flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-white/70">
-              {[`${TRIAL_DAYS}${NB}jours pour préparer votre boutique`, `Dès ${formatFCFA(PLANS[0]!.price)} par mois`, "Aucune commission sur vos ventes"].map((t) => (
-                <li key={t} className="inline-flex items-center gap-1.5">
-                  <HugeiconsIcon icon={CheckmarkCircle02Icon} strokeWidth={2} className="size-4 text-safran" />
-                  {t}
-                </li>
-              ))}
-            </ul>
+            <p className="hero-sub text-sm text-white/70">
+              {TRIAL_DAYS}{NB}jours pour préparer votre boutique, puis dès {formatFCFA(PLANS[0]!.price)} par mois. Aucune commission sur vos ventes.
+            </p>
           </div>
-          <div className="relative mx-auto mt-16 max-w-6xl px-4 pb-20 md:mt-24 md:px-8 md:pb-28">
-            <div aria-hidden className="pointer-events-none absolute inset-x-[12%] top-10 -z-10 h-2/3 rounded-full bg-primary/40 blur-[100px]" />
+          <div className="relative mx-auto mt-16 max-w-6xl px-4 pb-20 md:mt-20 md:px-8 md:pb-28">
             <HeroStage />
           </div>
         </section>
@@ -326,16 +316,15 @@ export function LandingPage({ section }: { section: string | null }) {
                 Trois étapes, sans rien installer
               </h2>
             </Appear>
-            <ol className="grid gap-4 md:grid-cols-3">
+            <ol className="grid gap-10 md:grid-cols-3 md:gap-8">
               {[
                 ["Créez votre compte", "Avec Google, un e-mail ou votre numéro. Choisissez un nom et un modèle\u00a0: votre adresse en ligne est réservée tout de suite."],
                 ["Ajoutez vos produits", "Prenez vos photos avec le téléphone, indiquez le prix dans votre monnaie, les tailles et les coloris. Le stock suit vos ventes."],
                 ["Partagez votre lien", "Sur WhatsApp, Facebook ou TikTok. Vos clients commandent en trois écrans, et vous êtes prévenu à chaque commande."],
               ].map(([t, d], i) => (
-                <Appear as="li" key={t} delay={i * 90} className="relative flex flex-col gap-3 overflow-hidden rounded-[1.75rem] bg-card p-7 shadow-card">
-                  <span aria-hidden className="pointer-events-none absolute -top-6 -right-2 text-[8rem] leading-none font-semibold tracking-tighter text-foreground/[0.05] tabular">{i + 1}</span>
-                  <span className="grid size-10 place-items-center rounded-full bg-foreground text-sm font-semibold text-background tabular">{i + 1}</span>
-                  <h3 className="mt-2 text-xl font-semibold tracking-tight">{t}</h3>
+                <Appear as="li" key={t} delay={i * 90} className="flex flex-col gap-3 border-t border-foreground/15 pt-6">
+                  <span className="text-sm font-semibold text-muted-foreground tabular">Étape {i + 1}</span>
+                  <h3 className="text-2xl font-semibold tracking-[-0.02em]">{t}</h3>
                   <p className="text-pretty text-muted-foreground">{d}</p>
                 </Appear>
               ))}
@@ -441,27 +430,27 @@ export function LandingPage({ section }: { section: string | null }) {
                 {TRIAL_DAYS}{NB}jours pour préparer votre boutique sans payer. Vous choisissez une offre au moment de la mettre en ligne.
               </p>
             </div>
-            <ul className="grid gap-5 md:grid-cols-3">
-              {PLANS.map((p) => (
-                <li key={p.id} className="flex flex-col gap-5 rounded-[1.75rem] bg-background p-7 ring-1 ring-border/60 transition-shadow hover:shadow-pop md:p-8">
+            <ul className="grid border-t border-foreground/15 md:grid-cols-3 md:divide-x md:divide-border/70">
+              {PLANS.map((p, i) => (
+                <li key={p.id} className="flex flex-col gap-5 border-b border-border/70 py-8 md:border-b-0 md:px-8 md:first:pl-0 md:last:pr-0">
                   <div className="flex flex-col gap-1">
                     <h3 className="text-xl font-semibold">{p.name}</h3>
                     <p className="text-muted-foreground">{p.summary}</p>
                   </div>
                   <p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
-                    <span className="text-[2.5rem] leading-none font-semibold tracking-[-0.03em] tabular">{formatFCFA(p.price)}</span>
+                    <span className="text-[2.25rem] leading-none font-semibold tracking-[-0.03em] tabular">{formatFCFA(p.price)}</span>
                     <span className="text-muted-foreground">par mois</span>
                   </p>
                   {p.indicative && <p className="-mt-3 text-xs text-muted-foreground">Prix indicatif, confirmé au lancement.</p>}
                   <ul className="flex flex-1 flex-col gap-2.5">
                     {p.features.map((f) => (
                       <li key={f} className="flex gap-2.5 text-sm">
-                        <HugeiconsIcon icon={CheckmarkCircle02Icon} strokeWidth={2} className="mt-px size-[18px] shrink-0 text-primary-ink" />
+                        <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="mt-px size-[18px] shrink-0 text-muted-foreground" />
                         {f}
                       </li>
                     ))}
                   </ul>
-                  <Button asChild size="lg" variant="outline" className="h-12 rounded-full bg-card text-base">
+                  <Button asChild size="lg" variant={i === 0 ? "default" : "outline"} className="h-11 self-start rounded-full px-6 text-[15px]">
                     <a href="#/bienvenue">Commencer l’essai</a>
                   </Button>
                 </li>
@@ -492,19 +481,16 @@ export function LandingPage({ section }: { section: string | null }) {
 
         {/* Dernier appel */}
         <section aria-labelledby="cta" className="px-4 pb-16 md:px-8 md:pb-24">
-          <div className="relative mx-auto flex max-w-6xl flex-col items-start gap-6 overflow-hidden rounded-[2.25rem] bg-[#1d1d1f] px-6 py-14 text-white md:items-center md:px-12 md:py-24 md:text-center dark:bg-card">
-            <div aria-hidden className="pointer-events-none absolute inset-0 hidden opacity-25 md:block">
-              {["/exemples/sac-1.webp", "/exemples/robe-1.webp", "/exemples/bougie-1.webp", "/exemples/karite-1.webp"].map((src, i) => (
-                <img key={src} src={src} alt="" loading="lazy" className={cn("absolute size-44 rounded-3xl object-cover", ["-top-8 -left-6 rotate-[-8deg]", "-bottom-10 left-24 rotate-[6deg]", "-top-10 right-16 rotate-[7deg]", "-right-6 -bottom-8 rotate-[-5deg]"][i])} />
-              ))}
-            </div>
-            <h2 id="cta" className="relative max-w-2xl text-[2.25rem] leading-[1.02] font-semibold tracking-[-0.035em] text-balance md:text-[4rem]">
-              Ouvrez votre boutique aujourd’hui<span aria-hidden className="ml-[0.05em] inline-block size-[0.17em] rounded-full bg-safran" />
+          <div className="relative isolate mx-auto flex max-w-6xl flex-col items-start gap-6 overflow-hidden rounded-[2rem] bg-[#1d1d1f] px-6 py-16 text-white md:px-14 md:py-24">
+            <img src="/exemples/hero-marche-1.webp" alt="" loading="lazy" aria-hidden className="absolute inset-0 -z-10 size-full object-cover object-[70%_50%]" />
+            <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-black/85 via-black/60 to-black/20" />
+            <h2 id="cta" className="relative max-w-xl text-[2.25rem] leading-[1.02] font-semibold tracking-[-0.035em] text-balance md:text-[3.75rem]">
+              Ouvrez votre boutique aujourd’hui.
             </h2>
-            <p className="relative max-w-lg text-lg text-pretty text-white/70 dark:text-muted-foreground">
+            <p className="relative max-w-lg text-lg text-pretty text-white/80">
               {TRIAL_DAYS}{NB}jours pour tout préparer. Vous ne payez qu’au moment de mettre la boutique en ligne.
             </p>
-            <Button asChild size="lg" className="relative h-13 rounded-full bg-white px-8 text-base text-[#1d1d1f] hover:bg-white/90 dark:bg-primary dark:text-primary-foreground">
+            <Button asChild size="lg" className="relative h-13 rounded-full bg-white px-8 text-base text-[#1d1d1f] hover:bg-white/90">
               <a href="#/bienvenue">Créer ma boutique</a>
             </Button>
           </div>

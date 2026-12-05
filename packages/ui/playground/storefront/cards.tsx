@@ -87,25 +87,25 @@ export function ProductCard({ product: p, template, onQuickView, priority }: { p
   /* ---- Marché : carte pleine, ajout au panier direct ---- */
   if (template === "alimentation") {
     return (
-      <article className="group sf-card-r relative flex h-full flex-col gap-3 bg-card p-2.5 shadow-card transition-[box-shadow,transform] duration-200 ease-[var(--ease-apple)] hover:shadow-pop active:scale-[0.985]">
-        <a href={href} className={cn("relative block overflow-hidden rounded-[calc(var(--sf-card-radius)-4px)] bg-[#f4efe6]", focusRing)}>
+      <article className="group relative flex h-full flex-col gap-3 transition-transform duration-200 ease-[var(--ease-apple)] active:scale-[0.985]">
+        <a href={href} className={cn("sf-card-r relative block overflow-hidden bg-[#f4efe6]", focusRing)}>
           <SmartImage src={img1?.src} alt={img1?.alt ?? ""} width={600} height={600} loading={priority ? "eager" : "lazy"} className={cn("aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-[1.04] motion-reduce:transition-none", sold && "opacity-50")} />
           <Badges p={p} template={template} />
         </a>
-        <FavoriteButton product={p} className="absolute top-4 right-4" />
-        <div className="flex flex-1 flex-col gap-0.5 px-1.5">
-          <a href={href} className="line-clamp-2 min-h-6 leading-snug font-semibold hover:underline">{p.name}</a>
+        <FavoriteButton product={p} className="absolute top-2.5 right-2.5" />
+        <div className="flex flex-1 flex-col gap-0.5">
+          <a href={href} className="line-clamp-2 min-h-6 leading-snug font-medium hover:underline">{p.name}</a>
           <span className="text-xs text-muted-foreground">{p.details[0]?.value}</span>
         </div>
-        <div className="flex items-end justify-between gap-2 px-1.5 pb-1">
+        <div className="flex items-end justify-between gap-2">
           <div className="flex flex-col">
             {p.compareAt && <s className="text-xs text-muted-foreground tabular">{formatFCFA(p.compareAt)}</s>}
-            <span className="text-lg font-bold tabular">{formatFCFA(p.price)}</span>
+            <span className="font-semibold tabular">{formatFCFA(p.price)}</span>
           </div>
           {sold ? (
             <span className="text-xs font-medium text-muted-foreground">Épuisé</span>
           ) : inCart && !p.options.length ? (
-            <div className="flex shrink-0 items-center rounded-full bg-primary text-primary-foreground" role="group" aria-label={`Quantité de ${p.name} dans le panier`}>
+            <div className="flex shrink-0 items-center rounded-full bg-foreground text-background" role="group" aria-label={`Quantité de ${p.name} dans le panier`}>
               <button type="button" onClick={() => setLineQty(inCart.key, inCart.qty - 1)} aria-label="Retirer un" className={cn("grid size-10 place-items-center rounded-full", focusRing)}>
                 <HugeiconsIcon icon={MinusSignIcon} strokeWidth={2.2} className="size-4" />
               </button>
@@ -115,8 +115,8 @@ export function ProductCard({ product: p, template, onQuickView, priority }: { p
               </button>
             </div>
           ) : (
-            <button type="button" onClick={quick} aria-label={p.options.length ? `Choisir les options de ${p.name}` : `Ajouter ${p.name} au panier`} className={cn("grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-transform active:scale-95", focusRing)}>
-              <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2.2} className="size-5" />
+            <button type="button" onClick={quick} aria-label={p.options.length ? `Choisir les options de ${p.name}` : `Ajouter ${p.name} au panier`} className={cn("grid size-10 shrink-0 place-items-center rounded-full text-foreground ring-1 ring-border transition-[background-color,color,transform] duration-150 hover:bg-foreground hover:text-background active:scale-95", focusRing)}>
+              <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} className="size-[18px]" />
             </button>
           )}
         </div>
@@ -187,7 +187,7 @@ export function ProductRail({ items, template, onQuickView, label }: { items: Ex
   const w = template === "mode" ? "w-[68%] sm:w-[40%] lg:w-[calc(25%-12px)]" : template === "alimentation" ? "w-[46%] sm:w-[30%] lg:w-[calc(20%-13px)]" : "w-[62%] sm:w-[36%] lg:w-[calc(25%-15px)]"
   return (
     <div>
-      <ul ref={ref} aria-label={label} className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-5 pb-2 [scrollbar-width:none] md:-mx-10 md:px-10 [&::-webkit-scrollbar]:hidden">
+      <ul ref={ref} aria-label={label} className="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto scroll-smooth px-5 pb-2 md:scroll-px-10 [scrollbar-width:none] md:-mx-10 md:px-10 [&::-webkit-scrollbar]:hidden">
         {items.map((p, i) => (
           <li key={p.id} className={cn("shrink-0 snap-start", w)}>
             <ProductCard product={p} template={template} onQuickView={onQuickView} priority={i < 2} />

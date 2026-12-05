@@ -140,12 +140,20 @@ function Arrows({ c, count, className, round = true }: { c: ReturnType<typeof us
   )
 }
 
-function SlideText({ s, size, center }: { s: AdSlide; size: "xl" | "lg" | "md"; center?: boolean }) {
+function SlideText({ s, size, center, active = true }: { s: AdSlide; size: "xl" | "lg" | "md"; center?: boolean; active?: boolean }) {
   const ink = s.tone === "sombre" ? "text-white" : "text-[#1d1d1f]"
   const sub = s.tone === "sombre" ? "text-white/80" : "text-[#1d1d1f]/75"
   const title = { xl: "text-[2.6rem] leading-[1.02] md:text-[4.5rem]", lg: "text-[2.1rem] leading-[1.04] md:text-[3.25rem]", md: "text-[1.9rem] leading-[1.05] md:text-[2.75rem]" }[size]
   return (
-    <div className={cn("flex max-w-xl flex-col gap-4", center && "items-center text-center", ink)}>
+    <div
+      className={cn(
+        "flex max-w-xl flex-col gap-4",
+        // Le texte sortant disparaît vite, le suivant arrive une fois l'image installée : jamais deux titres superposés.
+        active ? "translate-y-0 opacity-100 transition-[opacity,transform] delay-300 duration-500 ease-[var(--ease-apple)]" : "translate-y-2 opacity-0 transition-opacity duration-150 motion-reduce:translate-y-0",
+        center && "items-center text-center",
+        ink,
+      )}
+    >
       <h2 className={cn("sf-display text-balance", title)}>{s.title}</h2>
       <p className={cn("max-w-md text-pretty md:text-lg", sub)}>{s.text}</p>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
@@ -182,7 +190,7 @@ export function HeroFull({ template }: { template: TemplateId }) {
           <img src={adImage(s.image, template)} alt="" className={cn("absolute inset-0 size-full object-cover object-[68%_50%]", i === c.index && "sf-kenburns")} />
           <div className={cn("absolute inset-0", s.tone === "sombre" ? "bg-gradient-to-t from-black/85 via-black/45 to-black/0 md:bg-gradient-to-r md:from-black/65 md:via-black/25 md:to-transparent" : "bg-gradient-to-t from-white/95 via-white/60 to-white/0 md:bg-gradient-to-r md:from-white/80 md:via-white/30 md:to-transparent")} />
           <div className="absolute inset-x-0 bottom-0 mx-auto max-w-7xl px-5 pb-24 md:px-10 md:pb-28">
-            <SlideText s={s} size="xl" />
+            <SlideText s={s} size="xl" active={i === c.index} />
           </div>
         </div>
       ))}
@@ -208,7 +216,7 @@ export function HeroSplit({ template, tiles }: { template: TemplateId; tiles: Ad
             <img src={adImage(s.image, template)} alt="" className="absolute inset-0 size-full object-cover object-[78%_50%]" />
             <div className={cn("absolute inset-0", s.tone === "sombre" ? "bg-gradient-to-t from-black/80 via-black/40 to-black/0 md:bg-gradient-to-r md:from-black/65 md:via-black/25 md:to-transparent" : "bg-gradient-to-t from-white from-30% via-white/75 to-white/0 md:bg-gradient-to-r md:from-white/85 md:from-0% md:via-white/40 md:to-transparent")} />
             <div className="absolute inset-0 flex items-end p-6 md:items-center md:p-12">
-              <SlideText s={s} size="lg" />
+              <SlideText s={s} size="lg" active={i === c.index} />
             </div>
           </div>
         ))}
@@ -236,7 +244,7 @@ export function HeroGallery({ template }: { template: TemplateId }) {
             <img src={adImage(s.image, template)} alt="" className={cn("absolute inset-0 size-full object-cover object-[80%_50%] md:object-right", i === c.index && "sf-kenburns")} />
             <div className="absolute inset-0 bg-gradient-to-t from-[#efeeea] via-[#efeeea]/70 to-transparent md:bg-gradient-to-r md:from-[#efeeea] md:via-[#efeeea]/60" />
             <div className="absolute inset-0 flex items-end p-6 pb-24 md:items-center md:p-14">
-              <SlideText s={{ ...s, tone: "clair" }} size="md" />
+              <SlideText s={{ ...s, tone: "clair" }} size="md" active={i === c.index} />
             </div>
           </div>
         ))}
