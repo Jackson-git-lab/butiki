@@ -4,6 +4,54 @@ spring:
   threads:
     virtual:
       enabled: true
+  data:
+    redis:
+      host: ${VALKEY_HOST:localhost}
+      port: ${VALKEY_PORT:6379}
+      password: ${VALKEY_PASSWORD:}
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # Limitation de débit par adresse IP, sur toutes les routes (compteurs dans Valkey).
+          default-filters:
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@ipKeyResolver}"
+                redis-rate-limiter.replenishRate: ${RATE_LIMIT_PER_SECOND:10}
+                redis-rate-limiter.burstCapacity: ${RATE_LIMIT_BURST:20}
+          routes:
+            - id: identity
+              uri: ${IDENTITY_URL:http://localhost:8081}
+              predicates:
+                - Path=/auth/**
+            - id: commerce
+              uri: ${COMMERCE_URL:http://localhost:8082}
+              predicates:
+                - Path=/shops/**,/orders/**
+            - id: payments
+              uri: ${PAYMENTS_URL:http://localhost:8083}
+              predicates:
+                - Path=/payments/**,/webhooks/**
+          globalcors:
+            cors-configurations:
+              "[/**]":
+                allowed-origins: ${ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
+                allowed-methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+                allowed-headers: "*"
+                exposed-headers: X-Correlation-Id,Retry-After
+                # Les jetons voyagent dans des cookies : le navigateur doit pouvoir les envoyer.
+                allow-credentials: true
+                max-age: 3600
+
+butiki:
+  gateway:
+    # Nombre de proxys de confiance devant la passerelle (Caddy en production) :
+    # 0 = on prend l'adresse de la connexion, l'en-tête X-Forwarded-For est ignoré.
+    trusted-proxies: ${TRUSTED_PROXIES:0}
+    # Au-delà de ce nombre de requêtes en cours, la passerelle répond 503 au lieu d'accumuler du retard.
+    max-concurrent-requests: ${MAX_CONCURRENT_REQUESTS:500}
+    retry-after: 2s
 
 server:
   port: ${PORT:8080}
