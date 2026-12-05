@@ -140,7 +140,7 @@ function HomeElegance({ q }: { q: (p: ExampleProduct) => void }) {
         </Reveal>
 
         <Reveal as="section" aria-labelledby="story" className="grid items-center gap-8 md:grid-cols-[1.1fr_1fr] md:gap-16">
-          <SmartImage src="/exemples/robe-d.webp" alt="Robe longue en pagne sur un cintre, dans l’atelier" width={1000} height={1250} loading="lazy" wrapperClassName="sf-card-r overflow-hidden" className="aspect-[4/5] w-full object-cover" />
+          <SmartImage src="/exemples/robe-d.webp" alt="Robes en pagne suspendues dans l’atelier" width={1000} height={1250} loading="lazy" wrapperClassName="sf-card-r overflow-hidden" className="aspect-[4/5] w-full object-cover" />
           <div className="flex flex-col gap-5">
             <h2 id="story" className="sf-display text-[2.25rem] leading-[1.05] text-balance md:text-[3.5rem]">Coupé et cousu à la main, en petites séries</h2>
             <p className="max-w-md text-pretty text-muted-foreground md:text-lg">
@@ -310,7 +310,7 @@ function HomeGalerie({ q }: { q: (p: ExampleProduct) => void }) {
       <FlashSale template="general" onQuickView={q} />
 
       <Reveal as="section" aria-labelledby="story" className="sf-r grid overflow-hidden bg-card shadow-card md:grid-cols-2">
-        <SmartImage src="/exemples/hero-galerie-2.webp" alt="Un coussin en bogolan et un sac en pagne posés sur des socles" width={2000} height={1000} loading="lazy" className="aspect-[4/3] w-full object-cover object-[72%_50%] md:aspect-auto md:h-full" wrapperClassName="md:h-full" />
+        <SmartImage src="/exemples/hero-galerie-2.webp" alt="Coussins en bogolan sur un canapé" width={2000} height={1000} loading="lazy" className="aspect-[4/3] w-full object-cover object-[72%_50%] md:aspect-auto md:h-full" wrapperClassName="md:h-full" />
         <div className="flex flex-col justify-center gap-4 p-6 md:p-14">
           <h2 id="story" className="sf-display text-[1.75rem] leading-tight text-balance md:text-[2.5rem]">Notre histoire</h2>
           <p className="text-pretty text-muted-foreground md:text-lg">Nous choisissons nos tissus au marché, puis l’atelier les transforme en petites séries. Chaque commande est préparée à la main.</p>

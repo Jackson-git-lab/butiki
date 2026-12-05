@@ -65,10 +65,25 @@ const NAV: Array<{ to: string; label: string; href?: string; mobileOnly?: boolea
   { to: "aide", label: "Aide", href: "#/site/aide" },
 ]
 
-export function Header() {
+/** En-tête du site. `overlay` : transparent et en blanc tant qu'il est posé sur la photo de l'accueil. */
+export function Header({ overlay = false }: { overlay?: boolean }) {
   const [menu, setMenu] = useState(false)
+  const [atTop, setAtTop] = useState(true)
+  useEffect(() => {
+    if (!overlay) return
+    const onScroll = () => setAtTop(window.scrollY < 24)
+    onScroll()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => window.removeEventListener("scroll", onScroll)
+  }, [overlay])
+  const onPhoto = overlay && atTop
   return (
-    <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl">
+    <header
+      className={cn(
+        "sticky top-0 z-40 border-b transition-[background-color,border-color,color] duration-300",
+        onPhoto ? "border-white/10 bg-transparent text-white [--primary-ink:#b9b0ff]" : "border-border/60 bg-background/80 backdrop-blur-xl",
+      )}
+    >
       <a href="#/site?section=contenu" onClick={(e) => (e.preventDefault(), goTo("contenu"))} className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2 focus:shadow-pop">
         Aller au contenu
       </a>
@@ -82,17 +97,17 @@ export function Header() {
             {NAV.filter((n) => !n.mobileOnly).map((n) => (
               <li key={n.to}>
                 {n.href ? (
-                  <a href={n.href} className="inline-flex min-h-8 items-center text-muted-foreground hover:text-foreground">{n.label}</a>
+                  <a href={n.href} className={cn("inline-flex min-h-8 items-center", onPhoto ? "text-white/75 hover:text-white" : "text-muted-foreground hover:text-foreground")}>{n.label}</a>
                 ) : (
-                  <SectionLink to={n.to} className="inline-flex min-h-8 items-center text-muted-foreground hover:text-foreground">{n.label}</SectionLink>
+                  <SectionLink to={n.to} className={cn("inline-flex min-h-8 items-center", onPhoto ? "text-white/75 hover:text-white" : "text-muted-foreground hover:text-foreground")}>{n.label}</SectionLink>
                 )}
               </li>
             ))}
           </ul>
         </nav>
         <div className="ml-auto flex items-center gap-1.5">
-          <span className="hidden sm:block"><ThemeToggle /></span>
-          <Button asChild variant="ghost" className="hidden h-10 rounded-full px-4 sm:inline-flex">
+          <span className={cn("hidden sm:block", onPhoto && "[&_button]:text-white [&_button:hover]:bg-white/10")}><ThemeToggle /></span>
+          <Button asChild variant="ghost" className={cn("hidden h-10 rounded-full px-4 sm:inline-flex", onPhoto && "text-white hover:bg-white/10 hover:text-white")}>
             <a href="#/connexion">Se connecter</a>
           </Button>
           <Button asChild className="h-10 rounded-full px-3.5 sm:px-4">
@@ -102,7 +117,7 @@ export function Header() {
             type="button"
             aria-label="Ouvrir le menu"
             onClick={() => setMenu(true)}
-            className={cn("grid size-11 place-items-center rounded-full hover:bg-accent lg:hidden", focusRing)}
+            className={cn("grid size-11 place-items-center rounded-full lg:hidden", onPhoto ? "hover:bg-white/10" : "hover:bg-accent", focusRing)}
           >
             <HugeiconsIcon icon={Menu01Icon} strokeWidth={1.8} className="size-6" />
           </button>
@@ -254,32 +269,49 @@ export function LandingPage({ section }: { section: string | null }) {
 
   return (
     <div className="flex min-h-svh flex-col overflow-x-clip bg-background">
-      <Header />
+      <Header overlay />
 
       <main id="contenu" tabIndex={-1} className="outline-none">
         {/* Promesse : un seul moment orchestré au chargement (titre, puis la scène) */}
-        <section aria-labelledby="hero" className="relative overflow-hidden">
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[720px] bg-[radial-gradient(60%_50%_at_50%_0%,color-mix(in_oklab,var(--primary)_14%,transparent),transparent_70%)]" />
-          <div className="mx-auto flex max-w-6xl flex-col items-center gap-6 px-4 pt-16 text-center md:px-8 md:pt-24">
-            <h1 id="hero" className="hero-title max-w-4xl text-[2.9rem] leading-[1] font-semibold tracking-[-0.045em] text-balance md:text-[5.5rem]">
+        <section aria-labelledby="hero" className="relative isolate -mt-16 overflow-hidden">
+          {/* Étal de pagnes en fond : assombri, vignetté et grainé pour un rendu de magazine, lisible dans les deux thèmes */}
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[764px] overflow-hidden bg-[#0e0b26] md:h-[884px]">
+            <img src="/exemples/fond-accueil.webp" alt="" fetchPriority="high" className="hero-bg size-full object-cover brightness-[.72] saturate-[.8]" />
+            <div className="absolute inset-0 bg-[radial-gradient(120%_85%_at_50%_28%,rgb(14_11_38/0.42)_0%,rgb(14_11_38/0.78)_55%,rgb(14_11_38/0.96)_100%)]" />
+            <div className="absolute inset-x-0 top-[18%] mx-auto h-72 max-w-3xl rounded-full bg-safran/15 blur-[120px]" />
+            <div className="hero-grain absolute inset-0 opacity-[0.07] mix-blend-overlay" />
+            <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-b from-transparent to-background" />
+          </div>
+          <div className="mx-auto flex max-w-6xl flex-col items-center gap-7 px-4 pt-36 text-center text-white md:px-8 md:pt-48">
+            <p className="hero-sub inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.07] px-4 py-1.5 text-[13px] font-medium tracking-wide text-white/85 backdrop-blur-md">
+              <span aria-hidden className="size-1.5 rounded-full bg-safran shadow-[0_0_12px_2px_color-mix(in_oklab,var(--safran)_60%,transparent)]" />
+              La boutique en ligne des commerçants d’Afrique de l’Ouest
+            </p>
+            <h1 id="hero" className="hero-title max-w-4xl bg-gradient-to-b from-white from-50% to-white/80 bg-clip-text pb-2 text-[2.9rem] leading-[1] font-semibold tracking-[-0.045em] text-balance text-transparent md:text-[5.75rem]">
               Votre boutique en ligne, prête ce soir<span aria-hidden className="ml-[0.04em] inline-block size-[0.16em] rounded-full bg-safran" />
             </h1>
-            <p className="hero-sub max-w-2xl text-lg text-pretty text-foreground/75 md:text-[1.375rem] md:leading-[1.45]">
+            <p className="hero-sub max-w-2xl text-lg font-light text-pretty text-white/80 md:text-[1.375rem] md:leading-[1.5]">
               Une boutique élégante, des paiements Wave, carte ou à la livraison, et tout se gère depuis votre téléphone.
             </p>
-            <div className="hero-sub flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Button asChild size="lg" className="h-13 rounded-full px-8 text-base shadow-[0_10px_30px_-10px_color-mix(in_oklab,var(--primary)_70%,transparent)]">
+            <div className="hero-sub mt-2 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <Button asChild size="lg" className="h-13 rounded-full px-8 text-base shadow-[0_0_0_1px_rgb(255_255_255/0.12)_inset,0_12px_40px_-8px_color-mix(in_oklab,var(--primary)_85%,transparent)]">
                 <a href="#/bienvenue">Créer ma boutique</a>
               </Button>
-              <Button asChild size="lg" variant="ghost" className="h-13 rounded-full px-6 text-base">
+              <Button asChild size="lg" variant="ghost" className="h-13 rounded-full border border-white/20 bg-white/[0.06] px-7 text-base text-white backdrop-blur-md hover:bg-white/[0.12] hover:text-white">
                 <a href="#/site/exemples">Voir les boutiques d’exemple</a>
               </Button>
             </div>
-            <p className="hero-sub text-sm text-foreground/70">
-              {TRIAL_DAYS}{NB}jours pour préparer votre boutique, puis dès {formatFCFA(PLANS[0]!.price)} par mois. Aucune commission sur vos ventes.
-            </p>
+            <ul className="hero-sub flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-white/70">
+              {[`${TRIAL_DAYS}${NB}jours pour préparer votre boutique`, `Dès ${formatFCFA(PLANS[0]!.price)} par mois`, "Aucune commission sur vos ventes"].map((t) => (
+                <li key={t} className="inline-flex items-center gap-1.5">
+                  <HugeiconsIcon icon={CheckmarkCircle02Icon} strokeWidth={2} className="size-4 text-safran" />
+                  {t}
+                </li>
+              ))}
+            </ul>
           </div>
-          <div className="mx-auto mt-14 max-w-6xl px-4 pb-20 md:mt-20 md:px-8 md:pb-28">
+          <div className="relative mx-auto mt-16 max-w-6xl px-4 pb-20 md:mt-24 md:px-8 md:pb-28">
+            <div aria-hidden className="pointer-events-none absolute inset-x-[12%] top-10 -z-10 h-2/3 rounded-full bg-primary/40 blur-[100px]" />
             <HeroStage />
           </div>
         </section>
