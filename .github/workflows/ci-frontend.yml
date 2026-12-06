@@ -3,27 +3,7 @@ name: CI front-end
 on:
   push:
     branches: [main]
-    paths:
-      - "apps/**"
-      - "packages/**"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - "tsconfig.base.json"
-      - "eslint.config.mjs"
-      - ".prettierrc.json"
-      - ".github/workflows/ci-frontend.yml"
   pull_request:
-    paths:
-      - "apps/**"
-      - "packages/**"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - "tsconfig.base.json"
-      - "eslint.config.mjs"
-      - ".prettierrc.json"
-      - ".github/workflows/ci-frontend.yml"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -36,7 +16,33 @@ env:
   NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
+  # Le workflow tourne sur chaque PR (pour que la protection de main puisse exiger son résultat),
+  # mais le travail n'est fait que si les dossiers concernés ont changé ; sinon le job est sauté.
+  changes:
+    name: Fichiers modifiés
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      front: ${{ steps.diff.outputs.front }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "front=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "$BASE" HEAD | grep -qE '^(apps|packages)/|^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig\.base\.json|eslint\.config\.mjs|\.prettierrc\.json)$|^\.github/workflows/ci-frontend\.yml$'; then
+            echo "front=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "front=false" >> "$GITHUB_OUTPUT"
+          fi
+
   check:
+    needs: changes
+    if: needs.changes.outputs.front == 'true'
     name: Typecheck, lint, tests et build
     runs-on: ubuntu-latest
     timeout-minutes: 20
