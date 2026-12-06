@@ -1,0 +1,35 @@
+{
+  "name": "@butiki/vitrine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Vitrine des boutiques, rendue côté serveur pour le référencement et les petites connexions.",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@butiki/api-client": "workspace:^",
+    "@butiki/ui": "workspace:^",
+    "next": "^16.5.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^22",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "jsdom": "^31.0.1",
+    "tailwindcss": "^4.3.5",
+    "tw-animate-css": "^1.4.0",
+    "vitest": "^5.1.2"
+  }
+}

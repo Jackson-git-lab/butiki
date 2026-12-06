@@ -1,0 +1,7 @@
+@import "@butiki/ui/globals.css";
+@source "./";
+
+/* La vitrine est sur fond blanc : les photos des produits ressortent mieux. */
+:root {
+  --background: #ffffff;
+}
