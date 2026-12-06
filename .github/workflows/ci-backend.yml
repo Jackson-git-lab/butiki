@@ -3,15 +3,7 @@ name: CI back-end
 on:
   push:
     branches: [main]
-    paths:
-      - "services/**"
-      - "contracts/**"
-      - ".github/workflows/ci-backend.yml"
   pull_request:
-    paths:
-      - "services/**"
-      - "contracts/**"
-      - ".github/workflows/ci-backend.yml"
 
 # Un nouveau push sur la même branche annule l'exécution précédente.
 concurrency:
@@ -22,7 +14,33 @@ permissions:
   contents: read
 
 jobs:
+  # Le workflow tourne sur chaque PR (pour que la protection de main puisse exiger son résultat),
+  # mais le travail n'est fait que si les dossiers concernés ont changé ; sinon le job est sauté.
+  changes:
+    name: Fichiers modifiés
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      back: ${{ steps.diff.outputs.back }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "back=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "$BASE" HEAD | grep -qE '^(services|contracts)/|^\.github/workflows/ci-backend\.yml$'; then
+            echo "back=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "back=false" >> "$GITHUB_OUTPUT"
+          fi
+
   verify:
+    needs: changes
+    if: needs.changes.outputs.back == 'true'
     name: Build, tests et couverture
     runs-on: ubuntu-latest
     timeout-minutes: 30
