@@ -1,17 +1,23 @@
 import { Logo } from "@butiki/ui/components/logo"
+import { useTranslation } from "react-i18next"
 import { Link, Outlet } from "react-router"
+import { LanguageSwitch } from "./language-switch"
 
 export function Layout() {
+  const { t } = useTranslation()
   return (
     <div className="min-h-svh bg-background text-foreground">
       <header className="border-b border-border/60 bg-card">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-          <Link to="/" aria-label="Butiki, accueil">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4">
+          <Link to="/" aria-label={t("common.homeLink")}>
             <Logo className="h-6" />
           </Link>
-          <Link to="/connexion" className="text-sm text-muted-foreground hover:text-foreground">
-            Se connecter
-          </Link>
+          <div className="flex items-center gap-4">
+            <LanguageSwitch />
+            <Link to="/connexion" className="text-sm text-muted-foreground hover:text-foreground">
+              {t("backoffice.header.signIn")}
+            </Link>
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-10">

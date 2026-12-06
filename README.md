@@ -7,6 +7,7 @@ Butiki permet à un commerçant d'ouvrir sa boutique en ligne depuis son télép
 ```
 apps/        applications front (back-office, vitrine, administration)
 packages/ui  design system partagé (React, Tailwind CSS, shadcn/ui) et prototype
+packages/i18n  textes de l'interface en français et en anglais
 contracts/   schémas des événements échangés entre services
 services/    back-end Java 21 / Spring Boot 4 : passerelle, identité, commerce, paiements, notifications
 infra/dev    dépendances de développement (Docker Compose)

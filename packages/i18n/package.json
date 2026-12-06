@@ -1,0 +1,32 @@
+{
+  "name": "@butiki/i18n",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Textes de l'interface en français et en anglais, et choix de la langue selon le pays de la boutique.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./react": "./src/react.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@butiki/ui": "workspace:^",
+    "i18next": "^27.2.11",
+    "i18next-icu": "^2.7.1",
+    "intl-messageformat": "^12.2.1",
+    "react-i18next": "^18.0.3"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "react": "^19.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^5.1.2"
+  }
+}

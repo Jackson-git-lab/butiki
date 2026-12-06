@@ -1,4 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { resolveLocale } from "@butiki/i18n"
+import { createI18n, storedLocale } from "@butiki/i18n/react"
+import { I18nextProvider } from "react-i18next"
 import { createBrowserRouter, RouterProvider } from "react-router"
 import { routes } from "./routes"
 
@@ -6,10 +9,14 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
 })
 
+const i18n = createI18n(resolveLocale({ chosen: storedLocale() }))
+
 export function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={createBrowserRouter(routes)} />
-    </QueryClientProvider>
+    <I18nextProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={createBrowserRouter(routes)} />
+      </QueryClientProvider>
+    </I18nextProvider>
   )
 }
