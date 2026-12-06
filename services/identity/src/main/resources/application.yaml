@@ -15,6 +15,14 @@ spring:
     schemas: identity
     default-schema: identity
     create-schemas: true
+  jpa:
+    # Les transactions s'arrêtent au service : pas de requêtes paresseuses pendant le rendu de la réponse.
+    open-in-view: false
+    hibernate:
+      # Flyway crée le schéma ; Hibernate vérifie seulement que les entités y correspondent.
+      ddl-auto: validate
+    properties:
+      hibernate.default_schema: identity
 
 springdoc:
   swagger-ui:
