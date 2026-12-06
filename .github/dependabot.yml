@@ -1,0 +1,40 @@
+# Mises à jour des dépendances : une PR par semaine et par écosystème,
+# les versions mineures et correctives regroupées pour limiter le bruit.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /services
+    schedule:
+      interval: weekly
+    groups:
+      maven:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: build
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: build
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+
+  - package-ecosystem: docker-compose
+    directory: /infra/dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build

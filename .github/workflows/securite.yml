@@ -1,0 +1,84 @@
+name: Sécurité
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # De nouvelles failles sont publiées chaque jour, même pour des dépendances qui ne bougent pas.
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GITLEAKS_VERSION: 8.30.1
+  TRIVY_VERSION: v0.77.0
+
+jobs:
+  secrets:
+    name: Secrets (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # tout l'historique : un secret supprimé reste lisible dans les anciens commits
+
+      - name: Installer gitleaks
+        run: |
+          base=https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}
+          archive=gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz
+          curl -sSfLO "$base/$archive"
+          curl -sSfL "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt" | grep " $archive\$" | sha256sum -c -
+          tar xzf "$archive" gitleaks
+
+      - name: Chercher des secrets dans l'historique
+        run: ./gitleaks git --redact --no-banner --exit-code 1 .
+
+  dependances:
+    name: Dépendances (Trivy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          cache: true
+
+      # Bloquant : une faille HIGH ou CRITICAL qui a un correctif dans pnpm-lock.yaml ou un pom.xml.
+      - name: Analyser les dépendances npm et Maven
+        run: trivy fs --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --skip-dirs node_modules .
+
+  images:
+    name: Images de l'environnement de dev (Trivy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          cache: true
+
+      # Informatif : ces images tierces ne servent qu'en développement. Les images de production
+      # seront analysées, de façon bloquante, au moment de leur construction.
+      - name: Analyser les images de compose.yaml
+        run: |
+          {
+            echo "## Images de développement"
+            for image in $(docker compose -f infra/dev/compose.yaml config --images); do
+              echo "### $image"
+              echo '```'
+              trivy image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --format table "$image"
+              echo '```'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"

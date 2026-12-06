@@ -1,0 +1,7 @@
+#!/bin/sh
+# Refuse le commit si un secret (clé d'API, mot de passe, jeton…) est trouvé dans les fichiers indexés.
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "gitleaks n'est pas installé : vérification des secrets sautée (la CI la refera)." >&2
+  exit 0
+fi
+exec gitleaks git --pre-commit --staged --redact --no-banner
