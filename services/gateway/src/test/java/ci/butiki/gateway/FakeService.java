@@ -6,7 +6,7 @@ import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 
-/** Faux service en aval : répond 200 en renvoyant le chemin, le contexte de trace et l'identifiant de corrélation reçus. */
+/** Faux service en aval : répond 200 en renvoyant le chemin, le contexte de trace, l'adresse du client et l'identifiant de corrélation reçus. */
 final class FakeService {
 
     private static final HttpServer SERVER = start();
@@ -23,8 +23,9 @@ final class FakeService {
             server.createContext("/", exchange -> {
                 String correlation = exchange.getRequestHeaders().getFirst(CorrelationIdFilter.HEADER);
                 String traceparent = exchange.getRequestHeaders().getFirst("traceparent");
-                byte[] body = ("path=" + exchange.getRequestURI().getPath() + " traceparent=" + traceparent
-                                + " correlation=" + correlation)
+                String clientIp = exchange.getRequestHeaders().getFirst(ClientIpFilter.HEADER);
+                byte[] body = ("path=" + exchange.getRequestURI().getPath() + " traceparent=" + traceparent + " client="
+                                + clientIp + " correlation=" + correlation)
                         .getBytes(StandardCharsets.UTF_8);
                 exchange.sendResponseHeaders(200, body.length);
                 try (var out = exchange.getResponseBody()) {

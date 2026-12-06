@@ -7,6 +7,15 @@ spring:
   threads:
     virtual:
       enabled: true
+  data:
+    redis:
+      host: ${VALKEY_HOST:localhost}
+      port: ${VALKEY_PORT:6379}
+      password: ${VALKEY_PASSWORD:valkey-dev}
+  mvc:
+    problemdetails:
+      # Erreurs au format RFC 9457 (application/problem+json)
+      enabled: true
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/identity
     username: ${DB_USER:identity}
@@ -23,6 +32,24 @@ spring:
       ddl-auto: validate
     properties:
       hibernate.default_schema: identity
+
+butiki:
+  otp:
+    code-ttl: 5m
+    # 5 codes faux : plus d'essai possible pendant 15 min
+    max-attempts: 5
+    lock-duration: 15m
+    resend-delay: 60s
+    # Compteurs par fenêtre fixe : remis à zéro au bout de « window »
+    window: 1h
+    max-sends-per-phone: 5
+    max-sends-per-ip: 20
+    max-verifications-per-ip: 60
+    # Clé HMAC des codes et des clés Valkey. Valeur de développement : à remplacer partout ailleurs.
+    hmac-key: ${OTP_HMAC_KEY:dev-seulement-a-remplacer}
+  sms:
+    # journal : le SMS est écrit dans les journaux (développement), aucun envoi réel
+    provider: ${SMS_PROVIDER:journal}
 
 springdoc:
   swagger-ui:
