@@ -5,6 +5,131 @@
     "description": "Comptes, connexion et émission des jetons.",
     "version": "v1"
   },
-  "paths": {},
-  "components": {}
+  "paths": {
+    "/auth/otp": {
+      "post": {
+        "tags": [
+          "Connexion par SMS"
+        ],
+        "summary": "Envoyer un code par SMS",
+        "description": "Même réponse que le numéro ait un compte ou non. 429 avec Retry-After si trop de demandes.",
+        "operationId": "request",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OtpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpRequested"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/otp/verify": {
+      "post": {
+        "tags": [
+          "Connexion par SMS"
+        ],
+        "summary": "Vérifier le code",
+        "description": "Crée le compte à la première connexion. 5 codes faux bloquent le numéro 15 minutes.",
+        "operationId": "verify",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OtpVerification"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedIn"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "OtpRequest": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "phone"
+        ]
+      },
+      "OtpRequested": {
+        "type": "object",
+        "properties": {
+          "expiresInSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "resendInSeconds": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "OtpVerification": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 0
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\d{6}"
+          }
+        },
+        "required": [
+          "code",
+          "phone"
+        ]
+      },
+      "SignedIn": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "newAccount": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
 }

@@ -7,7 +7,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import reactor.core.publisher.Mono;
 
-/** Clé de la limitation de débit : l'adresse IP du client. */
+/** Adresse IP du client : clé de la limitation de débit, et transmise aux services ({@link ClientIpFilter}). */
 @Configuration(proxyBeanMethods = false)
 class RateLimitConfiguration {
 
@@ -16,14 +16,14 @@ class RateLimitConfiguration {
      * peut être inventé par le client ; on ne retient donc que l'entrée ajoutée par nos propres proxys.
      */
     @Bean
-    KeyResolver ipKeyResolver(GatewayProperties properties) {
-        RemoteAddressResolver resolver = properties.trustedProxies() > 0
+    RemoteAddressResolver clientAddressResolver(GatewayProperties properties) {
+        return properties.trustedProxies() > 0
                 ? XForwardedRemoteAddressResolver.maxTrustedIndex(properties.trustedProxies())
                 : new RemoteAddressResolver() {};
-        return exchange -> {
-            var address = resolver.resolve(exchange);
-            return Mono.justOrEmpty(
-                    address == null ? null : address.getAddress().getHostAddress());
-        };
+    }
+
+    @Bean
+    KeyResolver ipKeyResolver(RemoteAddressResolver clientAddressResolver) {
+        return exchange -> Mono.justOrEmpty(ClientIpFilter.clientIp(clientAddressResolver, exchange));
     }
 }

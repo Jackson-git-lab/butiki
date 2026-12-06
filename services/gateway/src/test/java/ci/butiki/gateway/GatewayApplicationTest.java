@@ -82,6 +82,15 @@ class GatewayApplicationTest {
     }
 
     @Test
+    void sendsClientIpToServicesAndIgnoresForgedValue() throws Exception {
+        var response = send(get("/auth/otp").header(ClientIpFilter.HEADER, "203.0.113.9"));
+
+        assertThat(response.body())
+                .containsPattern(" client=(127\\.0\\.0\\.1|0:0:0:0:0:0:0:1) ")
+                .doesNotContain("203.0.113.9");
+    }
+
+    @Test
     void createsCorrelationIdAndSendsItBothWays() throws Exception {
         var response = send(get("/auth/otp"));
 
