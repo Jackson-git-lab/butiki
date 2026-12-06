@@ -1,5 +1,6 @@
 # Environnement de développement de Butiki : les dépendances des services.
 # Depuis infra/dev : `make up` (ou `docker compose up -d --wait`).
+# Observabilité (Prometheus, Loki, Tempo, Grafana) à part : `make observabilite`.
 name: butiki-dev
 
 services:
@@ -87,9 +88,84 @@ services:
       timeout: 3s
       retries: 20
 
+  # --- Observabilité (profil « observabilite ») -------------------------------------------
+  # Les services tournent sur la machine (./mvnw spring-boot:run) : Prometheus les lit via
+  # host.docker.internal, et ils envoient traces et journaux en OTLP avec OTLP_EXPORT=true.
+  # Ports liés à 127.0.0.1 : Grafana est ouvert sans mot de passe, pour le dev seulement.
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    profiles: [observabilite]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./observabilite/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9090/-/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  loki:
+    image: grafana/loki:3.7.11
+    profiles: [observabilite]
+    # Configuration fournie par l'image (un seul processus, stockage sur disque) ; elle accepte l'OTLP sur /otlp.
+    ports:
+      - "127.0.0.1:${LOKI_PORT:-3100}:3100"
+    # Pas de contrôle de santé : l'image ne contient aucun outil (ni shell, ni wget) pour l'exécuter.
+    volumes:
+      - loki-data:/loki
+
+  tempo:
+    # Même chose que Loki : image sans outils, donc pas de contrôle de santé.
+    image: grafana/tempo:3.1.1
+    profiles: [observabilite]
+    command: ["-config.file=/etc/tempo.yaml"]
+    ports:
+      - "127.0.0.1:${TEMPO_OTLP_PORT:-4318}:4318"
+      - "127.0.0.1:${TEMPO_PORT:-3200}:3200"
+    volumes:
+      - ./observabilite/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo-data:/var/tempo
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    profiles: [observabilite]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/services.json
+    ports:
+      # 3001 : le port 3000 est celui de la vitrine.
+      - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
+    volumes:
+      - ./observabilite/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observabilite/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+      - loki
+      - tempo
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
 volumes:
   postgres-data:
   valkey-data:
   rabbitmq-data:
   garage-meta:
   garage-data:
+  prometheus-data:
+  loki-data:
+  tempo-data:
+  grafana-data:

@@ -1,4 +1,7 @@
 spring:
+  config:
+    # Métriques, traces et journaux : réglages communs du module observability.
+    import: classpath:butiki-observabilite.yaml
   application:
     name: payments
   threads:
@@ -22,11 +25,11 @@ server:
   shutdown: graceful
 
 management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info
-  endpoint:
-    health:
-      probes:
-        enabled: true
+  tracing:
+    baggage:
+      # Identifiant de corrélation posé par la passerelle : ajouté à chaque journal (MDC),
+      # à la trace (pour la retrouver dans Tempo) et retransmis aux appels sortants.
+      remote-fields: X-Correlation-Id
+      correlation:
+        fields: X-Correlation-Id
+      tag-fields: X-Correlation-Id

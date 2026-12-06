@@ -1,0 +1,51 @@
+# Observabilité commune à tous les services : chaque application.yaml l'importe
+# (spring.config.import), les valeurs se règlent par variables d'environnement.
+
+logging:
+  structured:
+    # Journaux en JSON (format ECS) sur la sortie standard, masqués avant écriture.
+    format:
+      console: ecs
+    json:
+      customizer: ci.butiki.observability.MaskingJsonMembersCustomizer
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      # Histogramme des durées : Prometheus peut en tirer le 95e centile.
+      percentiles-histogram:
+        http.server.requests: true
+  # Les métriques sont lues par Prometheus sur /actuator/prometheus, pas poussées en OTLP.
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING:1.0}
+    export:
+      otlp:
+        enabled: ${OTLP_EXPORT:false}
+  logging:
+    export:
+      otlp:
+        enabled: ${OTLP_EXPORT:false}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_TRACES_URL:http://localhost:4318/v1/traces}
+    logging:
+      export:
+        otlp:
+          endpoint: ${OTLP_LOGS_URL:http://localhost:3100/otlp/v1/logs}

@@ -1,4 +1,7 @@
 spring:
+  config:
+    # Métriques, traces et journaux : réglages communs du module observability.
+    import: classpath:butiki-observabilite.yaml
   application:
     name: gateway
   threads:
@@ -56,13 +59,3 @@ butiki:
 server:
   port: ${PORT:8080}
   shutdown: graceful
-
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info
-  endpoint:
-    health:
-      probes:
-        enabled: true

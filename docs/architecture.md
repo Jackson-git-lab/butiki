@@ -140,14 +140,24 @@ sequenceDiagram
 
 En cas d'échec ou d'expiration, `PaiementÉchoué` déclenche la compensation : le stock est libéré et la commande annulée ([ADR 0008](adr/0008-saga-outbox-et-idempotence-pour-le-paiement.md)).
 
+## Observabilité
+
+Chaque service dépend du module `services/observability`, qui fixe les mêmes règles partout :
+
+- **Métriques** : Micrometer, exposées sur `/actuator/prometheus` et lues par Prometheus. Le tableau de bord Grafana « Butiki : services » suit les quatre signaux clés : trafic, erreurs, latence (95e centile), saturation.
+- **Traces** : OpenTelemetry. La passerelle ouvre la trace et la propage (`traceparent`) ; les services l'exportent en OTLP vers Tempo.
+- **Journaux** : JSON (ECS) sur la sortie standard et en OTLP vers Loki, avec l'identifiant de trace et le `X-Correlation-Id`. Téléphones, e-mails, jetons et mots de passe sont masqués avant de quitter le service.
+
+Pour suivre une requête : le client communique son `X-Correlation-Id` ; dans Tempo, il mène à la trace, et de la trace on ouvre les journaux de tous les services traversés.
+
 ## Organisation du dépôt
 
 ```
 apps/        backoffice, vitrine, admin
 packages/ui  design system partagé (@butiki/ui)
 packages/i18n  textes fr/en (@butiki/i18n)
-services/    gateway, identity, commerce, payments, notifications
-infra/       compose de développement, déploiement
+services/    gateway, identity, commerce, payments, notifications, observability (commun)
+infra/       compose de développement (dont Prometheus, Loki, Tempo, Grafana), déploiement
 contracts/   OpenAPI et schémas d'événements
 docs/        ce document, ADR, design system, marque
 ```

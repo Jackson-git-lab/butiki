@@ -25,6 +25,7 @@ docs/        architecture et décisions techniques
 | Back | Java 21, Spring Boot 4, Spring Cloud Gateway, Maven multi-modules, Flyway |
 | Données | PostgreSQL 16, Valkey, RabbitMQ, stockage S3 (Garage) |
 | Outils | pnpm, Docker Compose, Testcontainers, GitHub Actions |
+| Observabilité | Micrometer, OpenTelemetry, Prometheus, Loki, Tempo, Grafana |
 
 L'architecture est décrite dans [docs/architecture.md](docs/architecture.md), les choix techniques dans [docs/adr](docs/adr), les événements entre services dans [docs/evenements.md](docs/evenements.md).
 
@@ -41,7 +42,12 @@ make ps
 # Back-end
 cd services
 ./mvnw verify                        # build + tests (Testcontainers)
+./mvnw install -DskipTests           # une fois : installe les modules partagés (observability)
 ./mvnw -pl identity spring-boot:run  # http://localhost:8081/actuator/health
+
+# Observabilité : Grafana sur http://localhost:3001 (tableau de bord « Butiki : services »)
+make -C ../infra/dev observabilite
+OTLP_EXPORT=true ./mvnw -pl identity spring-boot:run   # envoie aussi traces et journaux
 
 # Front (prototype)
 pnpm install
