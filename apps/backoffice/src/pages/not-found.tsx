@@ -1,13 +1,15 @@
 import { Button } from "@butiki/ui/components/ui/button"
+import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 
 export function NotFoundPage() {
+  const { t } = useTranslation()
   return (
     <div className="flex flex-col items-start gap-4">
-      <h1 className="text-3xl font-semibold tracking-tight">Page introuvable</h1>
-      <p className="text-muted-foreground">Cette adresse ne correspond à aucune page de votre espace.</p>
+      <h1 className="text-3xl font-semibold tracking-tight">{t("common.notFound")}</h1>
+      <p className="text-muted-foreground">{t("backoffice.notFound.description")}</p>
       <Button asChild>
-        <Link to="/">Retour au tableau de bord</Link>
+        <Link to="/">{t("backoffice.notFound.back")}</Link>
       </Button>
     </div>
   )

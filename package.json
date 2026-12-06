@@ -16,7 +16,7 @@
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint",
     "test": "pnpm -r test",
-    "format": "prettier --write apps packages/api-client",
+    "format": "prettier --write apps packages/api-client packages/i18n",
     "api:generate": "pnpm --filter @butiki/api-client generate"
   },
   "devDependencies": {

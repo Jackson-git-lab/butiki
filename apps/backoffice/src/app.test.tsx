@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { createMemoryRouter, RouterProvider } from "react-router"
+import { getI18n } from "react-i18next"
 import { describe, expect, it, vi } from "vitest"
 import { routes } from "./routes"
 import { SignInPage } from "./pages/sign-in"
@@ -39,5 +40,24 @@ describe("back-office", () => {
     await userEvent.click(screen.getByRole("button", { name: "Recevoir le code" }))
 
     expect(onSubmit).toHaveBeenCalledWith({ phone: "07 12 34 56 78" }, expect.anything())
+  })
+
+  it("passe en anglais quand on choisit EN", async () => {
+    renderAt("/")
+    await userEvent.click(screen.getByRole("radio", { name: "English" }))
+
+    expect(screen.getByRole("heading", { name: "Overview" })).toBeInTheDocument()
+    expect(document.documentElement.lang).toBe("en")
+    expect(localStorage.getItem("butiki.langue")).toBe("en")
+  })
+
+  it("donne l'erreur de numéro dans la langue choisie", async () => {
+    await getI18n().changeLanguage("en")
+    render(<SignInPage />)
+
+    await userEvent.type(screen.getByLabelText("Phone number"), "07")
+    await userEvent.click(screen.getByRole("button", { name: "Get the code" }))
+
+    expect(await screen.findByText("The number must have 10 digits. Example: 07 12 34 56 78")).toBeInTheDocument()
   })
 })

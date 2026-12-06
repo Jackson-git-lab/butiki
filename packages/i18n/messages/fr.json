@@ -1,0 +1,58 @@
+{
+  "common": {
+    "homeLink": "Butiki, accueil",
+    "notFound": "Page introuvable",
+    "language": {
+      "label": "Langue",
+      "fr": "Français",
+      "en": "English"
+    }
+  },
+  "backoffice": {
+    "header": {
+      "signIn": "Se connecter"
+    },
+    "signIn": {
+      "title": "Se connecter",
+      "description": "Nous vous envoyons un code par SMS.",
+      "phoneLabel": "Numéro de téléphone",
+      "phoneHint": "Le numéro de votre compte commerçant.",
+      "phoneError": "Le numéro doit avoir {digits} chiffres. Exemple : {example}",
+      "submit": "Recevoir le code"
+    },
+    "dashboard": {
+      "title": "Tableau de bord",
+      "shopTitle": "Votre boutique",
+      "shopDescription": "Les commandes, les produits et les ventes apparaîtront ici."
+    },
+    "notFound": {
+      "description": "Cette adresse ne correspond à aucune page de votre espace.",
+      "back": "Retour au tableau de bord"
+    }
+  },
+  "admin": {
+    "header": {
+      "section": "Administration"
+    },
+    "shops": {
+      "title": "Boutiques",
+      "emptyTitle": "Aucune boutique pour l’instant",
+      "emptyDescription": "Les boutiques créées sur Butiki apparaîtront ici, avec leur état de vérification."
+    }
+  },
+  "vitrine": {
+    "meta": {
+      "title": "Boutique Butiki",
+      "description": "Boutique en ligne créée avec Butiki."
+    },
+    "home": {
+      "title": "Cette boutique ouvre bientôt",
+      "description": "Le commerçant prépare ses produits. Revenez dans quelques jours pour découvrir la boutique.",
+      "cta": "Créer ma boutique avec Butiki"
+    },
+    "notFound": {
+      "description": "Ce produit ou cette page n’existe pas, ou plus.",
+      "back": "Retour à la boutique"
+    }
+  }
+}

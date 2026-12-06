@@ -14,10 +14,12 @@
   },
   "dependencies": {
     "@butiki/api-client": "workspace:^",
+    "@butiki/i18n": "workspace:^",
     "@butiki/ui": "workspace:^",
     "@tanstack/react-query": "^5.108.5",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "react-i18next": "^18.0.3",
     "react-router": "^8.5.3"
   },
   "devDependencies": {

@@ -1,0 +1,58 @@
+{
+  "common": {
+    "homeLink": "Butiki, home",
+    "notFound": "Page not found",
+    "language": {
+      "label": "Language",
+      "fr": "Français",
+      "en": "English"
+    }
+  },
+  "backoffice": {
+    "header": {
+      "signIn": "Sign in"
+    },
+    "signIn": {
+      "title": "Sign in",
+      "description": "We’ll text you a code.",
+      "phoneLabel": "Phone number",
+      "phoneHint": "The number of your merchant account.",
+      "phoneError": "The number must have {digits} digits. Example: {example}",
+      "submit": "Get the code"
+    },
+    "dashboard": {
+      "title": "Overview",
+      "shopTitle": "Your shop",
+      "shopDescription": "Orders, products and sales will appear here."
+    },
+    "notFound": {
+      "description": "This address doesn’t match any page of your space.",
+      "back": "Back to overview"
+    }
+  },
+  "admin": {
+    "header": {
+      "section": "Admin"
+    },
+    "shops": {
+      "title": "Shops",
+      "emptyTitle": "No shops yet",
+      "emptyDescription": "Shops created on Butiki will appear here, with their identity check status."
+    }
+  },
+  "vitrine": {
+    "meta": {
+      "title": "Butiki shop",
+      "description": "Online shop built with Butiki."
+    },
+    "home": {
+      "title": "This shop opens soon",
+      "description": "The seller is getting their products ready. Come back in a few days to discover the shop.",
+      "cta": "Create my shop with Butiki"
+    },
+    "notFound": {
+      "description": "This product or page doesn’t exist, or no longer does.",
+      "back": "Back to the shop"
+    }
+  }
+}

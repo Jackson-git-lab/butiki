@@ -145,6 +145,7 @@ En cas d'échec ou d'expiration, `PaiementÉchoué` déclenche la compensation :
 ```
 apps/        backoffice, vitrine, admin
 packages/ui  design system partagé (@butiki/ui)
+packages/i18n  textes fr/en (@butiki/i18n)
 services/    gateway, identity, commerce, payments, notifications
 infra/       compose de développement, déploiement
 contracts/   OpenAPI et schémas d'événements
