@@ -57,6 +57,26 @@ class GatewayApplicationTest {
     }
 
     @Test
+    void forwardsTraceContextToServices() throws Exception {
+        var response = send(get("/shops/42"));
+
+        // En-tête W3C traceparent : version 00, identifiant de trace (32 hex), de span (16 hex), options (2 hex).
+        assertThat(response.body()).containsPattern("traceparent=00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2} ");
+    }
+
+    @Test
+    void exposesMetricsForPrometheus() throws Exception {
+        send(get("/shops/42"));
+
+        var response = send(get("/actuator/prometheus"));
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body())
+                .contains("http_server_requests_seconds_bucket")
+                .contains("application=\"gateway\"");
+    }
+
+    @Test
     void unknownPathIsNotFound() throws Exception {
         assertThat(send(get("/admin/secret")).statusCode()).isEqualTo(404);
     }
