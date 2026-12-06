@@ -22,8 +22,8 @@ flowchart TB
   butiki["Butiki<br/>vitrines, back-office, commandes,<br/>paiements, abonnements"]
 
   wave["Wave Business<br/>compte du commerçant"]
-  carte["Prestataire carte<br/>compte marchand du commerçant"]
-  sms["Opérateur SMS / WhatsApp"]
+  carte["Paystack (carte)<br/>compte marchand du commerçant"]
+  sms["Orange SMS Côte d'Ivoire / WhatsApp"]
   mail["Service d'e-mail"]
   google["Google<br/>OpenID Connect"]
 
@@ -39,7 +39,7 @@ flowchart TB
   butiki -- "connexion" --> google
 ```
 
-L'argent va directement du client au compte Wave ou au compte marchand du commerçant : Butiki ne le détient jamais ([ADR 0013](adr/0013-butiki-n-encaisse-jamais-chaque-commercant-recoit.md)).
+L'argent va directement du client au compte Wave ou au compte marchand du commerçant : Butiki ne le détient jamais ([ADR 0013](adr/0013-butiki-n-encaisse-jamais-chaque-commercant-recoit.md)). Prestataires, clés de test et vérification des webhooks : [prestataires.md](prestataires.md).
 
 ## Niveau 2 : conteneurs
 
@@ -47,7 +47,7 @@ L'argent va directement du client au compte Wave ou au compte marchand du commer
 flowchart TB
   subgraph internet["Internet"]
     navigateur(["Navigateurs<br/>acheteurs et commerçants"])
-    psp["Wave, prestataire carte"]
+    psp["Wave, Paystack"]
   end
 
   cdn["CDN Cloudflare<br/>cache, anti-DDoS"]

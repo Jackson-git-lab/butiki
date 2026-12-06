@@ -27,7 +27,7 @@ docs/        architecture et décisions techniques
 | Outils | pnpm, Docker Compose, Testcontainers, GitHub Actions |
 | Observabilité | Micrometer, OpenTelemetry, Prometheus, Loki, Tempo, Grafana |
 
-L'architecture est décrite dans [docs/architecture.md](docs/architecture.md), les choix techniques dans [docs/adr](docs/adr), les événements entre services dans [docs/evenements.md](docs/evenements.md).
+L'architecture est décrite dans [docs/architecture.md](docs/architecture.md), les choix techniques dans [docs/adr](docs/adr), les événements entre services dans [docs/evenements.md](docs/evenements.md), les prestataires externes dans [docs/prestataires.md](docs/prestataires.md).
 
 ## Lancer le projet en local
 

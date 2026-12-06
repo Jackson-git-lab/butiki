@@ -1,0 +1,23 @@
+# Prestataires externes
+
+Choix : Wave en direct ([ADR 0013](adr/0013-butiki-n-encaisse-jamais-chaque-commercant-recoit.md)), Paystack pour la carte ([ADR 0016](adr/0016-paystack-pour-le-paiement-par-carte.md)), Orange pour les SMS ([ADR 0017](adr/0017-api-sms-d-orange-cote-d-ivoire.md)).
+
+## Clés de test
+
+Jamais dans le dépôt. En local, dans `infra/dev/.env` (ignoré par Git, variables listées dans `.env.example`) ; sur les serveurs, chiffrées avec SOPS et age. Les clés des commerçants sont chiffrées en base et ne sont jamais réaffichées.
+
+## Webhooks
+
+Règle commune : lire le corps **brut** avant tout parsing, comparer la signature en temps constant, puis **vérifier le statut par l'API** avant d'enregistrer le paiement une seule fois (idempotence sur l'identifiant de la commande).
+
+|              | Wave                                                         | Paystack                                              |
+| ------------ | ------------------------------------------------------------ | ----------------------------------------------------- |
+| Création     | `POST https://api.wave.com/v1/checkout/sessions`             | `POST https://api.paystack.co/transaction/initialize` |
+| En-tête      | `Wave-Signature: t=<horodatage>,v1=<signature>`              | `x-paystack-signature`                                |
+| Signature    | HMAC-SHA256 de `horodatage + corps`, clé = secret du webhook | HMAC-SHA512 du corps, clé = clé secrète               |
+| Contrôle     | rejeter si l'horodatage a plus de 5 minutes                  | pas d'horodatage : vérifier le statut                 |
+| Vérification | `GET /v1/checkout/sessions/{id}`                             | `GET /transaction/verify/{reference}`                 |
+
+Points à confirmer à l'ouverture des comptes : le secret du webhook Wave est remis par Wave à l'enregistrement de l'URL (offre requise pour recevoir les webhooks) ; Paystack propose aussi une signature plus récente (`Paystack-Signature`, avec horodatage) qu'on préférera si elle est disponible.
+
+Documentation : [Wave Checkout](https://docs.wave.com/checkout), [Wave webhooks](https://docs.wave.com/webhook), [Paystack webhooks](https://paystack.com/docs/v2/developer-tools/integration/webhooks), [Orange SMS Côte d'Ivoire](https://developer.orange.com/apis/sms-ci).
