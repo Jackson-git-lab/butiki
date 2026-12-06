@@ -4,10 +4,29 @@
   "author": "Koffi Koffi Jacques-son (https://github.com/Jackson-git-lab)",
   "license": "MIT",
   "packageManager": "pnpm@9.15.9",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "pnpm --filter @butiki/ui dev",
-    "build": "pnpm --filter @butiki/ui build",
-    "typecheck": "pnpm -r typecheck"
+    "dev:backoffice": "pnpm --filter @butiki/backoffice dev",
+    "dev:vitrine": "pnpm --filter @butiki/vitrine dev",
+    "dev:admin": "pnpm --filter @butiki/admin dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "format": "prettier --write apps packages/api-client",
+    "api:generate": "pnpm --filter @butiki/api-client generate"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "^5.7.0",
+    "typescript-eslint": "^8.74.0"
   }
 }

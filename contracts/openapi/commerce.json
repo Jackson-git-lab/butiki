@@ -1,0 +1,10 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Butiki Commerce",
+    "description": "Boutiques, catalogue, commandes et abonnements.",
+    "version": "v1"
+  },
+  "paths": {},
+  "components": {}
+}

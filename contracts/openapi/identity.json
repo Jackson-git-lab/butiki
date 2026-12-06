@@ -1,0 +1,10 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Butiki Identité",
+    "description": "Comptes, connexion et émission des jetons.",
+    "version": "v1"
+  },
+  "paths": {},
+  "components": {}
+}
