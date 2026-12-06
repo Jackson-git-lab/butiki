@@ -8,6 +8,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
     "dev": "pnpm --filter @butiki/ui dev",
     "dev:backoffice": "pnpm --filter @butiki/backoffice dev",
     "dev:vitrine": "pnpm --filter @butiki/vitrine dev",
