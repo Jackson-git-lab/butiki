@@ -5,6 +5,7 @@ import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.HexFormat;
+import java.util.Locale;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.stereotype.Component;
@@ -35,14 +36,14 @@ class OtpHasher {
         return "%06d".formatted(random.nextInt(1_000_000));
     }
 
-    /** Identifiant du numéro dans les clés Valkey. */
-    String phoneKey(String phone) {
-        return hmac("phone:" + phone).substring(0, 32);
+    /** Identifiant du numéro ou de l'adresse e-mail dans les clés Valkey. */
+    String addressKey(Channel channel, String address) {
+        return hmac(channel.name().toLowerCase(Locale.ROOT) + ":" + address).substring(0, 32);
     }
 
-    /** Le numéro entre dans l'empreinte : un code ne vaut que pour le numéro qui l'a reçu. */
-    String codeHash(String phone, String code) {
-        return hmac("code:" + phone + ":" + code);
+    /** Le numéro ou l'adresse entre dans l'empreinte : un code ne vaut que pour qui l'a reçu. */
+    String codeHash(String address, String code) {
+        return hmac("code:" + address + ":" + code);
     }
 
     /** Comparaison en temps constant : la durée ne révèle pas combien de caractères correspondent. */

@@ -21,4 +21,13 @@ class OtpMessagesTest {
         assertThat(text).contains("004217").contains("5 min").hasSizeLessThanOrEqualTo(160);
         assertThat(text.chars()).allMatch(c -> GSM_7.indexOf(c) >= 0);
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"fr", "en"})
+    void emailCarriesTheCodeInTheSubject(String language) {
+        var mail = OtpMessages.email("004217", Duration.ofMinutes(5), Locale.of(language));
+
+        assertThat(mail.subject()).startsWith("004217").doesNotContain("\n");
+        assertThat(mail.text()).contains("004217").contains("5 min");
+    }
 }

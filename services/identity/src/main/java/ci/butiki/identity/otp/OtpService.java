@@ -2,7 +2,10 @@ package ci.butiki.identity.otp;
 
 import ci.butiki.identity.account.Account;
 import ci.butiki.identity.account.AccountRepository;
+import ci.butiki.identity.account.DisposableEmailDomains;
+import ci.butiki.identity.account.Emails;
 import ci.butiki.identity.account.PhoneNumbers;
+import ci.butiki.identity.mail.MailSender;
 import ci.butiki.identity.otp.OtpRejectedException.Reason;
 import ci.butiki.identity.sms.SmsSender;
 import java.time.Clock;
@@ -13,11 +16,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Connexion et inscription par code SMS : le même parcours sert aux deux, le compte est créé à la première
- * vérification réussie.
+ * Connexion et inscription par code à usage unique, reçu par SMS ou par e-mail : pas de mot de passe. Le même
+ * parcours sert aux deux, le compte est créé à la première vérification réussie.
  *
- * <p>La réponse à une demande de code est la même que le numéro ait un compte ou non : on ne peut pas s'en servir
- * pour savoir qui est inscrit.
+ * <p>La réponse à une demande de code est la même que le numéro ou l'adresse ait un compte ou non : on ne peut pas
+ * s'en servir pour savoir qui est inscrit.
  */
 @Service
 public class OtpService {
@@ -32,6 +35,8 @@ public class OtpService {
     private final OtpStore store;
     private final OtpHasher hasher;
     private final SmsSender sms;
+    private final MailSender mail;
+    private final DisposableEmailDomains disposableDomains;
     private final AccountRepository accounts;
     private final TransactionTemplate transaction;
     private final Clock clock;
@@ -41,6 +46,8 @@ public class OtpService {
             OtpStore store,
             OtpHasher hasher,
             SmsSender sms,
+            MailSender mail,
+            DisposableEmailDomains disposableDomains,
             AccountRepository accounts,
             TransactionTemplate transaction,
             Clock clock) {
@@ -48,86 +55,124 @@ public class OtpService {
         this.store = store;
         this.hasher = hasher;
         this.sms = sms;
+        this.mail = mail;
+        this.disposableDomains = disposableDomains;
         this.accounts = accounts;
         this.transaction = transaction;
         this.clock = clock;
     }
 
-    public OtpSent requestCode(String rawPhone, String clientIp, Locale locale) {
-        String phone = normalize(rawPhone);
-        String phoneKey = hasher.phoneKey(phone);
+    public OtpSent requestCode(Channel channel, String rawAddress, String clientIp, Locale locale) {
+        String address = normalize(channel, rawAddress);
+        String addressKey = hasher.addressKey(channel, address);
 
-        rejectIfLocked(phoneKey);
-        // L'adresse IP d'abord : un robot qui essaie des milliers de numéros est arrêté avant le premier SMS.
+        rejectIfLocked(addressKey);
+        // L'adresse IP d'abord : un robot qui essaie des milliers de numéros est arrêté avant le premier envoi.
         if (store.increment(OtpStore.key("sends", "ip:" + clientIp), properties.window())
                 > properties.maxSendsPerIp()) {
             throw tooMany(OtpStore.key("sends", "ip:" + clientIp));
         }
-        if (!store.startResendDelay(phoneKey, properties.resendDelay())) {
+        if (!store.startResendDelay(addressKey, properties.resendDelay())) {
             throw OtpRejectedException.retryAfter(
-                    Reason.RESEND_TOO_SOON, remainingOr(OtpStore.key("resend", phoneKey), properties.resendDelay()));
+                    Reason.RESEND_TOO_SOON, remainingOr(OtpStore.key("resend", addressKey), properties.resendDelay()));
         }
-        if (store.increment(OtpStore.key("sends", phoneKey), properties.window()) > properties.maxSendsPerPhone()) {
-            throw tooMany(OtpStore.key("sends", phoneKey));
+        if (store.increment(OtpStore.key("sends", addressKey), properties.window()) > properties.maxSendsPerAddress()) {
+            throw tooMany(OtpStore.key("sends", addressKey));
         }
 
         String code = hasher.newCode();
-        store.saveCode(phoneKey, hasher.codeHash(phone, code), properties.codeTtl());
-        sms.send(phone, OtpMessages.sms(code, properties.codeTtl(), locale));
+        store.saveCode(addressKey, hasher.codeHash(address, code), properties.codeTtl());
+        switch (channel) {
+            case SMS -> sms.send(address, OtpMessages.sms(code, properties.codeTtl(), locale));
+            case EMAIL -> {
+                var message = OtpMessages.email(code, properties.codeTtl(), locale);
+                mail.send(address, message.subject(), message.text());
+            }
+        }
         return new OtpSent(properties.codeTtl(), properties.resendDelay());
     }
 
-    public OtpVerified verifyCode(String rawPhone, String code, String clientIp) {
-        String phone = normalize(rawPhone);
-        String phoneKey = hasher.phoneKey(phone);
+    public OtpVerified verifyCode(Channel channel, String rawAddress, String code, String clientIp) {
+        String address = normalize(channel, rawAddress);
+        String addressKey = hasher.addressKey(channel, address);
 
         if (store.increment(OtpStore.key("verifications", "ip:" + clientIp), properties.window())
                 > properties.maxVerificationsPerIp()) {
             throw tooMany(OtpStore.key("verifications", "ip:" + clientIp));
         }
-        rejectIfLocked(phoneKey);
+        rejectIfLocked(addressKey);
 
-        String expected = store.code(phoneKey);
+        String expected = store.code(addressKey);
         if (expected == null) {
             throw OtpRejectedException.of(Reason.EXPIRED);
         }
-        if (!OtpHasher.matches(expected, hasher.codeHash(phone, code))) {
-            long attempts = store.increment(OtpStore.key("attempts", phoneKey), properties.lockDuration());
+        if (!OtpHasher.matches(expected, hasher.codeHash(address, code))) {
+            long attempts = store.increment(OtpStore.key("attempts", addressKey), properties.lockDuration());
             if (attempts >= properties.maxAttempts()) {
-                store.lock(phoneKey, properties.lockDuration());
-                throw OtpRejectedException.retryAfter(Reason.LOCKED, properties.lockDuration());
+                throw OtpRejectedException.retryAfter(Reason.LOCKED, lock(addressKey));
             }
             throw OtpRejectedException.invalidCode((int) (properties.maxAttempts() - attempts));
         }
         // Deux vérifications simultanées du même bon code : une seule passe.
-        if (!store.consumeCode(phoneKey)) {
+        if (!store.consumeCode(addressKey)) {
             throw OtpRejectedException.of(Reason.EXPIRED);
         }
-        store.clearAttempts(phoneKey);
-        return transaction.execute(status -> signIn(phone));
+        store.clearAttempts(addressKey);
+        return transaction.execute(status -> signIn(channel, address));
     }
 
-    private OtpVerified signIn(String phone) {
-        var existing = accounts.findByPhone(phone);
-        Account account = existing.orElseGet(() -> Account.withPhone(phone));
+    /**
+     * Blocage progressif : chaque nouveau blocage dure deux fois plus longtemps que le précédent, jusqu'au plafond.
+     * Un robot qui attend la fin du blocage pour reprendre n'obtient que quelques essais par jour.
+     */
+    private Duration lock(String addressKey) {
+        long locks = store.increment(OtpStore.key("locks", addressKey), properties.maxLockDuration());
+        Duration duration = properties.lockDuration(locks);
+        store.lock(addressKey, duration);
+        return duration;
+    }
+
+    private OtpVerified signIn(Channel channel, String address) {
+        var existing = channel == Channel.SMS ? accounts.findByPhone(address) : accounts.findByEmail(address);
+        Account account = existing.orElseGet(
+                () -> channel == Channel.SMS ? Account.withPhone(address) : Account.withEmail(address));
         if (!account.isActive()) {
             throw OtpRejectedException.of(Reason.ACCOUNT_SUSPENDED);
         }
-        account.markPhoneVerified(clock.instant());
+        switch (channel) {
+            case SMS -> account.markPhoneVerified(clock.instant());
+            case EMAIL -> account.markEmailVerified(clock.instant());
+        }
         Account saved = accounts.save(account);
         return new OtpVerified(saved.id(), existing.isEmpty());
     }
 
-    private static String normalize(String rawPhone) {
-        try {
-            return PhoneNumbers.normalize(rawPhone);
-        } catch (IllegalArgumentException e) {
-            throw OtpRejectedException.of(Reason.INVALID_PHONE);
-        }
+    private String normalize(Channel channel, String rawAddress) {
+        return switch (channel) {
+            case SMS -> {
+                try {
+                    yield PhoneNumbers.normalize(rawAddress);
+                } catch (IllegalArgumentException e) {
+                    throw OtpRejectedException.of(Reason.INVALID_PHONE);
+                }
+            }
+            case EMAIL -> {
+                String email;
+                try {
+                    email = Emails.normalize(rawAddress);
+                } catch (IllegalArgumentException e) {
+                    throw OtpRejectedException.of(Reason.INVALID_EMAIL);
+                }
+                if (disposableDomains.isDisposable(email)) {
+                    throw OtpRejectedException.of(Reason.DISPOSABLE_EMAIL);
+                }
+                yield email;
+            }
+        };
     }
 
-    private void rejectIfLocked(String phoneKey) {
-        Duration locked = store.remaining(OtpStore.key("lock", phoneKey));
+    private void rejectIfLocked(String addressKey) {
+        Duration locked = store.remaining(OtpStore.key("lock", addressKey));
         if (locked != null) {
             throw OtpRejectedException.retryAfter(Reason.LOCKED, locked);
         }

@@ -52,7 +52,7 @@ export interface paths {
         put?: never;
         /**
          * Vérifier le code
-         * @description Crée le compte à la première connexion, ouvre une session et pose les cookies butiki_access et butiki_refresh. 5 codes faux bloquent le numéro 15 minutes.
+         * @description Crée le compte à la première connexion, ouvre une session et pose les cookies butiki_access et butiki_refresh. 5 codes faux bloquent le numéro 15 minutes, puis de plus en plus longtemps.
          */
         post: operations["verify"];
         delete?: never;
@@ -75,6 +75,46 @@ export interface paths {
          * @description Ferme la session de cet appareil et efface les cookies.
          */
         post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envoyer un code par e-mail
+         * @description Même réponse que l'adresse ait un compte ou non. Adresses jetables refusées (email.disposable). 429 avec Retry-After si trop de demandes.
+         */
+        post: operations["request_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/email/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vérifier le code reçu par e-mail
+         * @description Crée le compte à la première connexion (adresse vérifiée), ouvre une session et pose les cookies butiki_access et butiki_refresh. 5 codes faux bloquent l'adresse 15 minutes, puis de plus en plus longtemps.
+         */
+        post: operations["verify_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -150,6 +190,19 @@ export interface components {
             newAccount?: boolean;
             /** Format: int64 */
             expiresInSeconds?: number;
+        };
+        EmailCodeRequest: {
+            email: string;
+        };
+        EmailCodeRequested: {
+            /** Format: int64 */
+            expiresInSeconds?: number;
+            /** Format: int64 */
+            resendInSeconds?: number;
+        };
+        EmailCodeVerification: {
+            email: string;
+            code: string;
         };
         Me: {
             /** Format: uuid */
@@ -254,6 +307,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    request_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailCodeRequested"];
+                };
+            };
+        };
+    };
+    verify_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailCodeVerification"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SignedIn"];
+                };
             };
         };
     };

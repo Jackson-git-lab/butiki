@@ -9,15 +9,19 @@ public class OtpRejectedException extends RuntimeException {
     public enum Reason {
         /** Numéro illisible. */
         INVALID_PHONE,
+        /** Adresse e-mail illisible. */
+        INVALID_EMAIL,
+        /** Adresse e-mail jetable (yopmail.com…). */
+        DISPOSABLE_EMAIL,
         /** Code faux ; il reste des essais. */
         INVALID_CODE,
         /** Aucun code en cours : jamais demandé, expiré ou déjà utilisé. */
         EXPIRED,
-        /** Trop de codes faux : numéro bloqué un moment. */
+        /** Trop de codes faux : numéro ou adresse bloqué un moment, de plus en plus longtemps. */
         LOCKED,
         /** Nouveau code demandé trop tôt. */
         RESEND_TOO_SOON,
-        /** Trop de demandes pour ce numéro ou cette adresse IP. */
+        /** Trop de demandes pour ce numéro, cette adresse e-mail ou cette adresse IP. */
         TOO_MANY_REQUESTS,
         /** Compte suspendu : connexion impossible. */
         ACCOUNT_SUSPENDED
