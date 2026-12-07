@@ -16,6 +16,7 @@ class OtpHasherTest {
                 Duration.ofMinutes(5),
                 5,
                 Duration.ofMinutes(15),
+                Duration.ofHours(24),
                 Duration.ofSeconds(60),
                 Duration.ofHours(1),
                 5,
@@ -54,8 +55,23 @@ class OtpHasherTest {
     }
 
     @Test
-    void phoneKeyHidesTheNumber() {
-        assertThat(hasher.phoneKey("+2250712345678")).hasSize(32).doesNotContain("0712345678");
+    void addressKeyHidesTheAddress() {
+        assertThat(hasher.addressKey(Channel.SMS, "+2250712345678")).hasSize(32).doesNotContain("0712345678");
+        assertThat(hasher.addressKey(Channel.EMAIL, "awa@example.ci"))
+                .hasSize(32)
+                .doesNotContain("awa");
+    }
+
+    @Test
+    void lockDoublesUpToTheCeiling() {
+        var properties = properties("une-cle-de-test-assez-longue");
+
+        assertThat(properties.lockDuration(1)).isEqualTo(Duration.ofMinutes(15));
+        assertThat(properties.lockDuration(2)).isEqualTo(Duration.ofMinutes(30));
+        assertThat(properties.lockDuration(3)).isEqualTo(Duration.ofHours(1));
+        assertThat(properties.lockDuration(7)).isEqualTo(Duration.ofHours(16));
+        assertThat(properties.lockDuration(8)).isEqualTo(Duration.ofHours(24));
+        assertThat(properties.lockDuration(1_000)).isEqualTo(Duration.ofHours(24));
     }
 
     @Test

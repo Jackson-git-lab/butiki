@@ -45,6 +45,9 @@ class ApiErrors {
     ResponseEntity<ProblemDetail> otpRejected(OtpRejectedException e) {
         var spec = switch (e.reason()) {
             case INVALID_PHONE -> new Spec(HttpStatus.BAD_REQUEST, "phone.invalid", "Numéro de téléphone invalide");
+            case INVALID_EMAIL -> new Spec(HttpStatus.BAD_REQUEST, "email.invalid", "Adresse e-mail invalide");
+            case DISPOSABLE_EMAIL ->
+                new Spec(HttpStatus.BAD_REQUEST, "email.disposable", "Adresse e-mail temporaire refusée");
             case INVALID_CODE -> new Spec(HttpStatus.BAD_REQUEST, "otp.invalid", "Code incorrect");
             case EXPIRED -> new Spec(HttpStatus.BAD_REQUEST, "otp.expired", "Code expiré ou déjà utilisé");
             case LOCKED -> new Spec(HttpStatus.TOO_MANY_REQUESTS, "otp.locked", "Trop de codes incorrects");

@@ -15,6 +15,12 @@ spring:
       host: ${VALKEY_HOST:localhost}
       port: ${VALKEY_PORT:6379}
       password: ${VALKEY_PASSWORD:valkey-dev}
+  mail:
+    # Mailpit en développement (infra/dev) : boîte de réception sur http://localhost:8025
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
   mvc:
     problemdetails:
       # Erreurs au format RFC 9457 (application/problem+json)
@@ -42,13 +48,14 @@ butiki:
     public-paths: /auth/**, /.well-known/**
   otp:
     code-ttl: 5m
-    # 5 codes faux : plus d'essai possible pendant 15 min
+    # 5 codes faux : plus d'essai possible pendant 15 min, puis 30 min, 1 h… jusqu'à 24 h
     max-attempts: 5
     lock-duration: 15m
+    max-lock-duration: 24h
     resend-delay: 60s
     # Compteurs par fenêtre fixe : remis à zéro au bout de « window »
     window: 1h
-    max-sends-per-phone: 5
+    max-sends-per-address: 5
     max-sends-per-ip: 20
     max-verifications-per-ip: 60
     # Clé HMAC des codes et des clés Valkey. Valeur de développement : à remplacer partout ailleurs.
@@ -77,6 +84,10 @@ butiki:
   sms:
     # journal : le SMS est écrit dans les journaux (développement), aucun envoi réel
     provider: ${SMS_PROVIDER:journal}
+  mail:
+    # smtp : envoi par spring.mail (Mailpit en développement) ; journal : écrit dans les journaux
+    provider: ${MAIL_PROVIDER:smtp}
+    from: ${MAIL_FROM:Butiki <no-reply@butiki.ci>}
 
 springdoc:
   swagger-ui:
@@ -87,6 +98,10 @@ server:
   shutdown: graceful
 
 management:
+  health:
+    mail:
+      # Un serveur SMTP indisponible ne doit pas retirer le service du trafic : seule la connexion par e-mail échoue.
+      enabled: false
   tracing:
     baggage:
       # Identifiant de corrélation posé par la passerelle : ajouté à chaque journal (MDC),

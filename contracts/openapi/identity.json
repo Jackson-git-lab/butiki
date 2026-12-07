@@ -66,7 +66,7 @@
           "Connexion par SMS"
         ],
         "summary": "Vérifier le code",
-        "description": "Crée le compte à la première connexion, ouvre une session et pose les cookies butiki_access et butiki_refresh. 5 codes faux bloquent le numéro 15 minutes.",
+        "description": "Crée le compte à la première connexion, ouvre une session et pose les cookies butiki_access et butiki_refresh. 5 codes faux bloquent le numéro 15 minutes, puis de plus en plus longtemps.",
         "operationId": "verify",
         "requestBody": {
           "content": {
@@ -103,6 +103,70 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/auth/email": {
+      "post": {
+        "tags": [
+          "Connexion par e-mail"
+        ],
+        "summary": "Envoyer un code par e-mail",
+        "description": "Même réponse que l'adresse ait un compte ou non. Adresses jetables refusées (email.disposable). 429 avec Retry-After si trop de demandes.",
+        "operationId": "request_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailCodeRequested"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/email/verify": {
+      "post": {
+        "tags": [
+          "Connexion par e-mail"
+        ],
+        "summary": "Vérifier le code reçu par e-mail",
+        "description": "Crée le compte à la première connexion (adresse vérifiée), ouvre une session et pose les cookies butiki_access et butiki_refresh. 5 codes faux bloquent l'adresse 15 minutes, puis de plus en plus longtemps.",
+        "operationId": "verify_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailCodeVerification"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedIn"
+                }
+              }
+            }
           }
         }
       }
@@ -228,6 +292,51 @@
             "format": "int64"
           }
         }
+      },
+      "EmailCodeRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "EmailCodeRequested": {
+        "type": "object",
+        "properties": {
+          "expiresInSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "resendInSeconds": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "EmailCodeVerification": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 0
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\d{6}"
+          }
+        },
+        "required": [
+          "code",
+          "email"
+        ]
       },
       "Me": {
         "type": "object",

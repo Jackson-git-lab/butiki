@@ -33,7 +33,7 @@ import tools.jackson.databind.ObjectMapper;
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
             "butiki.sms.provider=test",
-            "butiki.otp.max-sends-per-phone=3",
+            "butiki.otp.max-sends-per-address=3",
             "butiki.otp.max-sends-per-ip=4",
             "butiki.otp.max-verifications-per-ip=8"
         })
@@ -194,6 +194,22 @@ class OtpFlowTest {
     }
 
     @Test
+    void eachNewLockLastsTwiceAsLong() throws Exception {
+        for (long expected : new long[] {900, 1800, 3600}) {
+            redis.delete(List.of(OtpStore.key("lock", phoneKey()), OtpStore.key("resend", phoneKey())));
+            ip = "192.0.2." + expected / 100;
+            requestCode(PHONE);
+            String code = lastCode();
+            HttpResponse<String> response = null;
+            for (int i = 0; i < 5; i++) {
+                response = verify(PHONE, wrong(code));
+            }
+            assertThat(response.statusCode()).isEqualTo(429);
+            assertThat(response.headers().firstValue("Retry-After")).hasValue(Long.toString(expected));
+        }
+    }
+
+    @Test
     void resendNeedsToWait() throws Exception {
         assertThat(requestCode(PHONE).statusCode()).isEqualTo(202);
 
@@ -278,6 +294,6 @@ class OtpFlowTest {
     }
 
     private String phoneKey() {
-        return hasher.phoneKey(PHONE);
+        return hasher.addressKey(Channel.SMS, PHONE);
     }
 }

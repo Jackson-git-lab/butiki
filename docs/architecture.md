@@ -105,7 +105,7 @@ flowchart TB
 | Conteneur | Rôle | Données |
 | --- | --- | --- |
 | Passerelle | Point d'entrée unique : routage, validation des JWT, limitation de débit, `X-Correlation-Id`, CORS | Valkey (compteurs) |
-| Identité | Comptes, rôles, appartenance aux boutiques, OTP SMS, Google, TOTP, émission des JWT, JWKS | `identity`, Valkey |
+| Identité | Comptes, rôles, appartenance aux boutiques, codes de connexion par SMS ou e-mail (sans mot de passe), Google, TOTP, émission des JWT, JWKS | `identity`, Valkey |
 | Commerce | Boutiques, catalogue, stock, commandes (saga), abonnements, en modules séparés | `commerce` (un schéma par module) |
 | Paiements | Sessions Wave et carte avec les identifiants du commerçant, webhooks, rapprochement | `payments` |
 | Notifications | Consomme les événements et envoie SMS, WhatsApp, e-mails, avec nouvelles tentatives | `notifications` |
@@ -153,6 +153,8 @@ Pour suivre une requête : le client communique son `X-Correlation-Id` ; dans Te
 ## Authentification
 
 Identité émet les jetons ([ADR 0009](adr/0009-authentification-sans-etat-jwt-rs256-et-cookie.md)) ; personne d'autre ne connaît sa clé privée.
+
+- **Connexion** : pas de mot de passe. Un code à 6 chiffres part par SMS (`/auth/otp`) ou par e-mail (`/auth/email`) ; le compte est créé à la première vérification. Les adresses jetables sont refusées. Après 5 codes faux, le numéro ou l'adresse est bloqué 15 min, puis deux fois plus longtemps à chaque nouveau blocage (24 h au plus). En développement, les e-mails arrivent dans Mailpit (http://localhost:8025).
 
 - **Passerelle** : rejette un jeton mal signé ou expiré (401 `auth.invalid-token`) et un jeton dont la session a été fermée (401 `auth.revoked`), d'après la liste `auth:revoked-session:{sid}` tenue dans Valkey par Identité. Une requête sans jeton passe : le service décide.
 - **Services** : chacun dépend du module `services/security` et revérifie la signature avec la clé publique (JWKS mis en cache), sans appeler Identité. Tout est fermé par défaut ; les chemins publics sont listés dans `butiki.security.public-paths`. Les rôles du jeton s'utilisent avec `@PreAuthorize`, l'appartenance à une boutique avec `@shopAccess.canManage(#shopId)`.
