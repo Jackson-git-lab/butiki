@@ -47,6 +47,27 @@ butiki:
     max-verifications-per-ip: 60
     # Clé HMAC des codes et des clés Valkey. Valeur de développement : à remplacer partout ailleurs.
     hmac-key: ${OTP_HMAC_KEY:dev-seulement-a-remplacer}
+  jwt:
+    # Vérifiés par la passerelle et les services (iss, aud)
+    issuer: ${JWT_ISSUER:https://api.butiki.ci}
+    audience: butiki
+    access-token-ttl: 15m
+    # Clé privée RSA (PEM PKCS#8) : openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048
+    # Vide en développement : une clé éphémère est générée à chaque démarrage.
+    signing-key: ${JWT_SIGNING_KEY:}
+    # Pendant une rotation de clé, l'ancienne clé publique (PEM) reste publiée ici 15 min au moins.
+    retired-public-keys: []
+  session:
+    # Recompté à chaque renouvellement : 30 jours sans ouvrir l'application = reconnexion
+    refresh-token-ttl: 30d
+    # Deux onglets qui renouvellent en même temps : le second est refusé sans fermer la session.
+    reuse-grace: 30s
+    purge-cron: "0 17 3 * * *"
+  cookies:
+    secure: ${COOKIE_SECURE:true}
+    domain: ${COOKIE_DOMAIN:}
+    # Chemin vu par le navigateur : /api/auth derrière le proxy Vite du back-office.
+    refresh-path: ${REFRESH_COOKIE_PATH:/auth}
   sms:
     # journal : le SMS est écrit dans les journaux (développement), aucun envoi réel
     provider: ${SMS_PROVIDER:journal}

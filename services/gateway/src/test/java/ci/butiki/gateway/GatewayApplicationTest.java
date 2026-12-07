@@ -48,7 +48,9 @@ class GatewayApplicationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/auth/otp", "/shops/42", "/orders/7", "/payments/3", "/webhooks/wave"})
+    @ValueSource(
+            strings = {"/auth/otp", "/.well-known/jwks.json", "/shops/42", "/orders/7", "/payments/3", "/webhooks/wave"
+            })
     void routesEachPrefixToItsService(String path) throws Exception {
         var response = send(get(path));
 

@@ -1,0 +1,199 @@
+package ci.butiki.identity.session;
+
+import ci.butiki.identity.account.Account;
+import ci.butiki.identity.account.AccountRepository;
+import ci.butiki.identity.account.Role;
+import ci.butiki.identity.account.ShopMembership;
+import ci.butiki.identity.account.ShopMembershipRepository;
+import ci.butiki.identity.session.Session.RevokedReason;
+import ci.butiki.identity.session.SessionRejectedException.Reason;
+import ci.butiki.identity.token.AccessTokens;
+import ci.butiki.identity.token.AccessTokens.AccessToken;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.Comparator;
+import java.util.Optional;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Ouvre, renouvelle et ferme les sessions.
+ *
+ * <p>À chaque rafraîchissement, le jeton présenté est échangé contre un nouveau (rotation) et ne vaut plus rien. Si
+ * un jeton déjà échangé revient, deux personnes détiennent la même session : on ne sait pas laquelle est légitime,
+ * donc toute la session est fermée et chacun doit se reconnecter.
+ */
+@Service
+public class SessionService {
+
+    private static final Logger log = LoggerFactory.getLogger(SessionService.class);
+    private static final Base64.Encoder TOKEN_ENCODING = Base64.getUrlEncoder().withoutPadding();
+    private static final int TOKEN_BYTES = 32;
+    private static final int USER_AGENT_MAX_LENGTH = 255;
+
+    /** Jetons remis au navigateur. */
+    public record Tokens(UUID accountId, AccessToken accessToken, String refreshToken, Instant refreshExpiresAt) {}
+
+    private final SessionProperties properties;
+    private final SessionRepository sessions;
+    private final RefreshTokenRepository refreshTokens;
+    private final AccountRepository accounts;
+    private final ShopMembershipRepository memberships;
+    private final AccessTokens accessTokens;
+    private final Clock clock;
+    private final SecureRandom random = new SecureRandom();
+
+    SessionService(
+            SessionProperties properties,
+            SessionRepository sessions,
+            RefreshTokenRepository refreshTokens,
+            AccountRepository accounts,
+            ShopMembershipRepository memberships,
+            AccessTokens accessTokens,
+            Clock clock) {
+        this.properties = properties;
+        this.sessions = sessions;
+        this.refreshTokens = refreshTokens;
+        this.accounts = accounts;
+        this.memberships = memberships;
+        this.accessTokens = accessTokens;
+        this.clock = clock;
+    }
+
+    /** Après une connexion réussie : nouvelle session sur cet appareil. */
+    @Transactional
+    public Tokens open(UUID accountId, String userAgent) {
+        Account account = accounts.findById(accountId).orElseThrow();
+        Instant now = clock.instant();
+        Optional<ShopMembership> shop = defaultShop(accountId);
+        Session session = sessions.save(Session.open(
+                accountId,
+                shop.map(ShopMembership::shopId).orElse(null),
+                truncate(userAgent),
+                now,
+                now.plus(properties.refreshTokenTtl())));
+        return issue(account, session, shop, now);
+    }
+
+    /** Échange un jeton de rafraîchissement contre une nouvelle paire de jetons. */
+    @Transactional(noRollbackFor = SessionRejectedException.class)
+    public Tokens refresh(String rawToken) {
+        if (rawToken == null || rawToken.isBlank()) {
+            throw new SessionRejectedException(Reason.MISSING);
+        }
+        Instant now = clock.instant();
+        byte[] hash = hash(rawToken);
+        RefreshToken token = refreshTokens.findById(hash).orElseThrow(() -> rejected(Reason.INVALID));
+        Session session = sessions.findById(token.sessionId()).orElseThrow(() -> rejected(Reason.INVALID));
+
+        if (session.isRevoked()) {
+            throw rejected(Reason.INVALID);
+        }
+        if (token.usedAt() != null) {
+            throw alreadyUsed(session, token.usedAt(), now);
+        }
+        if (!token.expiresAt().isAfter(now)) {
+            throw rejected(Reason.INVALID);
+        }
+        Account account = accounts.findById(session.accountId()).orElseThrow(() -> rejected(Reason.INVALID));
+        if (!account.isActive()) {
+            session.revoke(RevokedReason.ACCOUNT_SUSPENDED, now);
+            throw rejected(Reason.ACCOUNT_SUSPENDED);
+        }
+        if (refreshTokens.markUsed(hash, now) == 0) {
+            // Une autre requête vient d'échanger ce jeton, entre notre lecture et notre écriture.
+            throw rejected(Reason.SUPERSEDED);
+        }
+
+        // Les rôles et la boutique sont relus à chaque fois : un retrait de droits vaut au plus tard 15 min après.
+        Optional<ShopMembership> shop = currentShop(session);
+        session.changeShop(shop.map(ShopMembership::shopId).orElse(null));
+        session.touch(now, now.plus(properties.refreshTokenTtl()));
+        return issue(account, session, shop, now);
+    }
+
+    /** Ferme la session du jeton, même déjà échangé. Sans effet si le jeton est inconnu. */
+    @Transactional
+    public void logout(String rawToken) {
+        if (rawToken == null || rawToken.isBlank()) {
+            return;
+        }
+        refreshTokens
+                .findById(hash(rawToken))
+                .flatMap(token -> sessions.findById(token.sessionId()))
+                .ifPresent(session -> session.revoke(RevokedReason.LOGOUT, clock.instant()));
+    }
+
+    private SessionRejectedException alreadyUsed(Session session, Instant usedAt, Instant now) {
+        if (usedAt.plus(properties.reuseGrace()).isAfter(now)) {
+            return rejected(Reason.SUPERSEDED);
+        }
+        session.revoke(RevokedReason.REUSE_DETECTED, now);
+        log.warn(
+                "Jeton de rafraîchissement réutilisé : session {} du compte {} fermée",
+                session.id(),
+                session.accountId());
+        return rejected(Reason.REUSED);
+    }
+
+    private Tokens issue(Account account, Session session, Optional<ShopMembership> shop, Instant now) {
+        String refreshToken = newToken();
+        Instant refreshExpiresAt = now.plus(properties.refreshTokenTtl());
+        refreshTokens.save(new RefreshToken(hash(refreshToken), session.id(), refreshExpiresAt));
+        AccessToken accessToken = accessTokens.issue(account, session.id(), shop);
+        return new Tokens(account.id(), accessToken, refreshToken, refreshExpiresAt);
+    }
+
+    /** La boutique de la session si le compte en est toujours membre, sinon la boutique par défaut. */
+    private Optional<ShopMembership> currentShop(Session session) {
+        return session.shopId()
+                .flatMap(shopId -> memberships.findByIdAccountId(session.accountId()).stream()
+                        .filter(m -> m.shopId().equals(shopId))
+                        .findFirst())
+                .or(() -> defaultShop(session.accountId()));
+    }
+
+    /** Boutique dont le compte est propriétaire, sinon la plus ancienne où il travaille. */
+    private Optional<ShopMembership> defaultShop(UUID accountId) {
+        return memberships.findByIdAccountId(accountId).stream()
+                .min(Comparator.comparing((ShopMembership m) -> m.role() != Role.SHOP_OWNER)
+                        .thenComparing(ShopMembership::createdAt));
+    }
+
+    private String newToken() {
+        byte[] bytes = new byte[TOKEN_BYTES];
+        random.nextBytes(bytes);
+        return TOKEN_ENCODING.encodeToString(bytes);
+    }
+
+    /**
+     * SHA-256 suffit ici, contrairement aux codes SMS : un jeton de 256 bits aléatoires ne se devine pas en essayant
+     * toutes les valeurs.
+     */
+    static byte[] hash(String rawToken) {
+        try {
+            return MessageDigest.getInstance("SHA-256").digest(rawToken.getBytes(StandardCharsets.US_ASCII));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static String truncate(String userAgent) {
+        if (userAgent == null || userAgent.isBlank()) {
+            return null;
+        }
+        return userAgent.length() <= USER_AGENT_MAX_LENGTH ? userAgent : userAgent.substring(0, USER_AGENT_MAX_LENGTH);
+    }
+
+    private static SessionRejectedException rejected(Reason reason) {
+        return new SessionRejectedException(reason);
+    }
+}

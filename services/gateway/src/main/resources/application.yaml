@@ -27,7 +27,7 @@ spring:
             - id: identity
               uri: ${IDENTITY_URL:http://localhost:8081}
               predicates:
-                - Path=/auth/**
+                - Path=/auth/**,/.well-known/jwks.json
             - id: commerce
               uri: ${COMMERCE_URL:http://localhost:8082}
               predicates:

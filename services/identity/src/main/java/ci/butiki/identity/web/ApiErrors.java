@@ -1,6 +1,7 @@
 package ci.butiki.identity.web;
 
 import ci.butiki.identity.otp.OtpRejectedException;
+import ci.butiki.identity.session.SessionRejectedException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -14,6 +15,31 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  */
 @RestControllerAdvice
 class ApiErrors {
+
+    private final SessionCookies cookies;
+
+    ApiErrors(SessionCookies cookies) {
+        this.cookies = cookies;
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> sessionRejected(SessionRejectedException e) {
+        var spec = switch (e.reason()) {
+            case MISSING -> new Spec(HttpStatus.UNAUTHORIZED, "session.missing", "Aucune session");
+            case INVALID -> new Spec(HttpStatus.UNAUTHORIZED, "session.invalid", "Session expirée ou fermée");
+            case SUPERSEDED -> new Spec(HttpStatus.UNAUTHORIZED, "session.superseded", "Jeton déjà renouvelé");
+            case REUSED -> new Spec(HttpStatus.UNAUTHORIZED, "session.reused", "Session fermée par sécurité");
+            case ACCOUNT_SUSPENDED -> new Spec(HttpStatus.FORBIDDEN, "account.suspended", "Compte suspendu");
+        };
+        ProblemDetail problem = ProblemDetail.forStatus(spec.status());
+        problem.setTitle(spec.title());
+        problem.setProperty("code", spec.code());
+        var headers = new HttpHeaders();
+        if (e.clearsCookies()) {
+            cookies.clear(headers);
+        }
+        return ResponseEntity.status(spec.status()).headers(headers).body(problem);
+    }
 
     @ExceptionHandler
     ResponseEntity<ProblemDetail> otpRejected(OtpRejectedException e) {
