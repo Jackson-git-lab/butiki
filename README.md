@@ -42,7 +42,7 @@ make ps
 # Back-end
 cd services
 ./mvnw verify                        # build + tests (Testcontainers)
-./mvnw install -DskipTests           # une fois : installe les modules partagés (observability)
+./mvnw install -DskipTests           # une fois : installe les modules partagés (observability, security)
 ./mvnw -pl identity spring-boot:run  # http://localhost:8081/actuator/health
 
 # Observabilité : Grafana sur http://localhost:3001 (tableau de bord « Butiki : services »)

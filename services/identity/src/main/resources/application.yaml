@@ -1,7 +1,10 @@
 spring:
   config:
     # Métriques, traces et journaux : réglages communs du module observability.
-    import: classpath:butiki-observabilite.yaml
+    import:
+      - classpath:butiki-observabilite.yaml
+      # Vérification des jetons : réglages communs du module security.
+      - classpath:butiki-securite.yaml
   application:
     name: identity
   threads:
@@ -34,6 +37,9 @@ spring:
       hibernate.default_schema: identity
 
 butiki:
+  security:
+    # Connexion, renouvellement et clés publiques : sans jeton.
+    public-paths: /auth/**, /.well-known/**
   otp:
     code-ttl: 5m
     # 5 codes faux : plus d'essai possible pendant 15 min

@@ -150,13 +150,21 @@ Chaque service dépend du module `services/observability`, qui fixe les mêmes r
 
 Pour suivre une requête : le client communique son `X-Correlation-Id` ; dans Tempo, il mène à la trace, et de la trace on ouvre les journaux de tous les services traversés.
 
+## Authentification
+
+Identité émet les jetons ([ADR 0009](adr/0009-authentification-sans-etat-jwt-rs256-et-cookie.md)) ; personne d'autre ne connaît sa clé privée.
+
+- **Passerelle** : rejette un jeton mal signé ou expiré (401 `auth.invalid-token`) et un jeton dont la session a été fermée (401 `auth.revoked`), d'après la liste `auth:revoked-session:{sid}` tenue dans Valkey par Identité. Une requête sans jeton passe : le service décide.
+- **Services** : chacun dépend du module `services/security` et revérifie la signature avec la clé publique (JWKS mis en cache), sans appeler Identité. Tout est fermé par défaut ; les chemins publics sont listés dans `butiki.security.public-paths`. Les rôles du jeton s'utilisent avec `@PreAuthorize`, l'appartenance à une boutique avec `@shopAccess.canManage(#shopId)`.
+- Les services ne sont joignables que par la passerelle : la liste des sessions fermées n'est consultée qu'à cet endroit.
+
 ## Organisation du dépôt
 
 ```
 apps/        backoffice, vitrine, admin
 packages/ui  design system partagé (@butiki/ui)
 packages/i18n  textes fr/en (@butiki/i18n)
-services/    gateway, identity, commerce, payments, notifications, observability (commun)
+services/    gateway, identity, commerce, payments, notifications, observability et security (communs)
 infra/       compose de développement (dont Prometheus, Loki, Tempo, Grafana), déploiement
 contracts/   OpenAPI et schémas d'événements
 docs/        ce document, ADR, design system, marque

@@ -1,0 +1,139 @@
+package ci.butiki.security;
+
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.jwk.source.JWKSource;
+import com.nimbusds.jose.proc.JWSVerificationKeySelector;
+import com.nimbusds.jose.proc.SecurityContext;
+import com.nimbusds.jwt.proc.DefaultJWTProcessor;
+import java.util.ArrayList;
+import java.util.List;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtClaimValidator;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
+
+/**
+ * Fait de chaque service un serveur de ressources : il vérifie lui-même la signature des jetons avec la clé publique
+ * d'Identité, sans l'appeler à chaque requête (les clés sont mises en cache).
+ *
+ * <p>Tout est fermé par défaut ; un service ouvre ses chemins publics avec {@code butiki.security.public-paths}. Les
+ * rôles du jeton deviennent des autorités {@code ROLE_*}, utilisables avec {@code @PreAuthorize("hasRole('ADMIN')")}.
+ */
+@AutoConfiguration(
+        beforeName = "org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration")
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+@EnableConfigurationProperties(ResourceServerProperties.class)
+@EnableWebSecurity
+@EnableMethodSecurity
+public class ResourceServerAutoConfiguration {
+
+    /** Toujours ouverts : sondes de santé, métriques pour Prometheus, documentation OpenAPI. */
+    static final List<String> ALWAYS_PUBLIC = List.of(
+            "/actuator/health/**",
+            "/actuator/info",
+            "/actuator/prometheus",
+            "/v3/api-docs/**",
+            "/swagger-ui/**",
+            "/swagger-ui.html",
+            "/error");
+
+    public static final String ROLES = "roles";
+
+    @Bean
+    @ConditionalOnMissingBean
+    SecurityFilterChain resourceServerFilterChain(HttpSecurity http, ResourceServerProperties properties)
+            throws Exception {
+        RequestMatcher publicPaths = publicPaths(properties);
+        var problems = new ProblemResponses();
+        var roles = new JwtGrantedAuthoritiesConverter();
+        roles.setAuthoritiesClaimName(ROLES);
+        roles.setAuthorityPrefix("ROLE_");
+        var authentication = new JwtAuthenticationConverter();
+        authentication.setJwtGrantedAuthoritiesConverter(roles);
+
+        http.authorizeHttpRequests(auth -> auth.requestMatchers(publicPaths)
+                        .permitAll()
+                        .anyRequest()
+                        .authenticated())
+                .oauth2ResourceServer(server -> server.bearerTokenResolver(new AccessTokenResolver(publicPaths))
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(authentication))
+                        .authenticationEntryPoint(problems)
+                        .accessDeniedHandler(problems))
+                .exceptionHandling(e -> e.authenticationEntryPoint(problems).accessDeniedHandler(problems))
+                // Aucun état côté serveur : chaque requête porte son jeton.
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .requestCache(cache -> cache.disable())
+                .httpBasic(basic -> basic.disable())
+                .formLogin(form -> form.disable())
+                .logout(logout -> logout.disable())
+                // Les cookies sont SameSite=Lax : un autre site ne peut pas les joindre à un POST.
+                // Le jeton CSRF du back-office s'ajoutera par-dessus.
+                .csrf(csrf -> csrf.disable());
+        return http.build();
+    }
+
+    /**
+     * Vérifie signature (RS256 uniquement), expiration, émetteur et audience. Si l'application fournit ses clés
+     * ({@link JWKSource}, cas d'Identité), elles sont utilisées directement ; sinon elles sont lues au JWKS.
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    JwtDecoder jwtDecoder(ResourceServerProperties properties, ObjectProvider<JWKSource<SecurityContext>> localKeys) {
+        JWKSource<SecurityContext> keys = localKeys.getIfAvailable();
+        NimbusJwtDecoder decoder;
+        if (keys != null) {
+            var processor = new DefaultJWTProcessor<SecurityContext>();
+            processor.setJWSKeySelector(new JWSVerificationKeySelector<>(JWSAlgorithm.RS256, keys));
+            // Les contrôles de dates et d'émetteur sont faits par Spring, ci-dessous.
+            processor.setJWTClaimsSetVerifier((claims, context) -> {});
+            decoder = new NimbusJwtDecoder(processor);
+        } else {
+            decoder = NimbusJwtDecoder.withJwkSetUri(properties.jwkSetUri()).build();
+        }
+        decoder.setJwtValidator(validator(properties));
+        return decoder;
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    ShopAccess shopAccess() {
+        return new ShopAccess();
+    }
+
+    static OAuth2TokenValidator<Jwt> validator(ResourceServerProperties properties) {
+        OAuth2TokenValidator<Jwt> audience =
+                new JwtClaimValidator<List<String>>("aud", aud -> aud != null && aud.contains(properties.audience()));
+        return new DelegatingOAuth2TokenValidator<>(
+                JwtValidators.createDefaultWithIssuer(properties.issuer()), audience);
+    }
+
+    static RequestMatcher publicPaths(ResourceServerProperties properties) {
+        List<RequestMatcher> matchers = new ArrayList<>();
+        for (String path : ALWAYS_PUBLIC) {
+            matchers.add(PathPatternRequestMatcher.pathPattern(path));
+        }
+        for (String path : properties.publicPaths()) {
+            matchers.add(PathPatternRequestMatcher.pathPattern(path));
+        }
+        return new OrRequestMatcher(matchers);
+    }
+}

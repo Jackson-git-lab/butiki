@@ -107,6 +107,28 @@
         }
       }
     },
+    "/me": {
+      "get": {
+        "tags": [
+          "Session"
+        ],
+        "summary": "Compte connecté",
+        "description": "401 sans jeton valable : le front tente alors /auth/refresh.",
+        "operationId": "me",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/.well-known/jwks.json": {
       "get": {
         "tags": [
@@ -204,6 +226,37 @@
           "expiresInSeconds": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "Me": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "shopId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       }
