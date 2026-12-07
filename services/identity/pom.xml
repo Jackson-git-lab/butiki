@@ -50,6 +50,11 @@
             <groupId>ci.butiki</groupId>
             <artifactId>security</artifactId>
         </dependency>
+        <!-- Connexion Google : échange du code et vérification du jeton d'identité (OpenID Connect). -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-oauth2-client</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-flyway</artifactId>
