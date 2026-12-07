@@ -6,6 +6,28 @@
     "version": "v1"
   },
   "paths": {
+    "/auth/refresh": {
+      "post": {
+        "tags": [
+          "Session"
+        ],
+        "summary": "Renouveler les jetons",
+        "description": "Échange le cookie butiki_refresh contre de nouveaux cookies. Un jeton ne sert qu'une fois : s'il revient plus tard, la session est fermée (session.reused).",
+        "operationId": "refresh",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionRefreshed"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/otp": {
       "post": {
         "tags": [
@@ -44,7 +66,7 @@
           "Connexion par SMS"
         ],
         "summary": "Vérifier le code",
-        "description": "Crée le compte à la première connexion. 5 codes faux bloquent le numéro 15 minutes.",
+        "description": "Crée le compte à la première connexion, ouvre une session et pose les cookies butiki_access et butiki_refresh. 5 codes faux bloquent le numéro 15 minutes.",
         "operationId": "verify",
         "requestBody": {
           "content": {
@@ -69,10 +91,61 @@
           }
         }
       }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "Session"
+        ],
+        "summary": "Se déconnecter",
+        "description": "Ferme la session de cet appareil et efface les cookies.",
+        "operationId": "logout",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/.well-known/jwks.json": {
+      "get": {
+        "tags": [
+          "Session"
+        ],
+        "summary": "Clés publiques des jetons (JWKS)",
+        "description": "La passerelle et les services vérifient la signature des jetons avec ces clés.",
+        "operationId": "jwks",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "SessionRefreshed": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expiresInSeconds": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "OtpRequest": {
         "type": "object",
         "properties": {
@@ -127,6 +200,10 @@
           },
           "newAccount": {
             "type": "boolean"
+          },
+          "expiresInSeconds": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       }

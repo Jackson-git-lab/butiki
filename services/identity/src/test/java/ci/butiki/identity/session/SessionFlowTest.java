@@ -1,0 +1,392 @@
+package ci.butiki.identity.session;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import ci.butiki.identity.TestcontainersConfiguration;
+import ci.butiki.identity.account.Account;
+import ci.butiki.identity.account.AccountRepository;
+import ci.butiki.identity.account.Role;
+import ci.butiki.identity.account.ShopMembership;
+import ci.butiki.identity.account.ShopMembershipRepository;
+import ci.butiki.identity.sms.SmsSender;
+import java.net.HttpCookie;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+/**
+ * Sessions par HTTP, avec PostgreSQL et Valkey réels : connexion par SMS, cookies, JWT vérifié avec le JWKS publié,
+ * rotation et réutilisation des jetons de rafraîchissement.
+ */
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = {"butiki.sms.provider=test", "butiki.jwt.issuer=https://api.butiki.test"})
+@Import({TestcontainersConfiguration.class, SessionFlowTest.CapturedSms.class})
+class SessionFlowTest {
+
+    private static final String PHONE = "+2250701020304";
+    private static final Pattern CODE = Pattern.compile("\\b(\\d{6})\\b");
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class CapturedSms {
+        static final List<String> SENT = new ArrayList<>();
+
+        @Bean
+        SmsSender capturingSmsSender() {
+            return (phone, text) -> SENT.add(text);
+        }
+    }
+
+    /** Cookies posés par une réponse, par nom. */
+    record SignIn(HttpResponse<String> response, Map<String, HttpCookie> cookies) {
+        String access() {
+            return cookies.get("butiki_access").getValue();
+        }
+
+        String refresh() {
+            return cookies.get("butiki_refresh").getValue();
+        }
+    }
+
+    private final HttpClient http = HttpClient.newHttpClient();
+    private final ObjectMapper json = new ObjectMapper();
+
+    @Value("${local.server.port}")
+    int port;
+
+    @Autowired
+    StringRedisTemplate redis;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    AccountRepository accounts;
+
+    @Autowired
+    ShopMembershipRepository memberships;
+
+    @Autowired
+    SessionPurge purge;
+
+    @BeforeEach
+    void clean() {
+        redis.delete(redis.keys("*"));
+        jdbc.update("delete from identity.accounts");
+        CapturedSms.SENT.clear();
+    }
+
+    @Test
+    void signInSetsHttpOnlyCookies() throws Exception {
+        SignIn signIn = signIn(PHONE);
+
+        assertThat(signIn.response().statusCode()).isEqualTo(200);
+        assertThat(body(signIn.response()).get("expiresInSeconds").asLong()).isBetween(890L, 900L);
+
+        List<String> setCookies = signIn.response().headers().allValues("Set-Cookie");
+        assertThat(setCookies)
+                .hasSize(2)
+                .allSatisfy(c ->
+                        assertThat(c).contains("HttpOnly").contains("Secure").contains("SameSite=Lax"));
+        HttpCookie access = signIn.cookies().get("butiki_access");
+        HttpCookie refresh = signIn.cookies().get("butiki_refresh");
+        assertThat(access.getPath()).isEqualTo("/");
+        assertThat(access.getMaxAge()).isBetween(890L, 900L);
+        assertThat(refresh.getPath()).as("envoyé seulement là où il sert").isEqualTo("/auth");
+        assertThat(refresh.getMaxAge()).isBetween(30L * 24 * 3600 - 10, 30L * 24 * 3600);
+    }
+
+    @Test
+    void accessTokenIsVerifiableWithPublishedKeys() throws Exception {
+        SignIn signIn = signIn(PHONE);
+        UUID accountId =
+                UUID.fromString(body(signIn.response()).get("accountId").asString());
+
+        Jwt jwt = decoder().decode(signIn.access());
+
+        assertThat(jwt.getHeaders()).containsEntry("alg", "RS256").containsKey("kid");
+        assertThat(jwt.getSubject()).isEqualTo(accountId.toString());
+        assertThat(jwt.getIssuer()).hasToString("https://api.butiki.test");
+        assertThat(jwt.getAudience()).containsExactly("butiki");
+        assertThat(jwt.getClaimAsStringList("roles")).containsExactly("CUSTOMER");
+        assertThat(jwt.getClaims()).doesNotContainKey("shop_id").containsKey("sid");
+        assertThat(jwt.getId()).isNotBlank();
+        assertThat(jwt.getExpiresAt()).isEqualTo(jwt.getIssuedAt().plusSeconds(900));
+    }
+
+    @Test
+    void tokenCarriesOwnedShopFirstAndPlatformRole() throws Exception {
+        Account account = Account.withPhone(PHONE);
+        account.assignPlatformRole(Role.SUPPORT);
+        UUID accountId = accounts.save(account).id();
+        UUID workplace = UUID.randomUUID();
+        UUID ownShop = UUID.randomUUID();
+        memberships.save(ShopMembership.staff(workplace, accountId));
+        memberships.save(ShopMembership.owner(ownShop, accountId));
+
+        Jwt jwt = decoder().decode(signIn(PHONE).access());
+
+        assertThat(jwt.getClaimAsString("shop_id")).isEqualTo(ownShop.toString());
+        assertThat(jwt.getClaimAsStringList("roles")).containsExactly("CUSTOMER", "SHOP_OWNER", "SUPPORT");
+    }
+
+    @Test
+    void refreshRotatesTokensAndRereadsRoles() throws Exception {
+        SignIn signIn = signIn(PHONE);
+        UUID accountId =
+                UUID.fromString(body(signIn.response()).get("accountId").asString());
+        UUID shop = UUID.randomUUID();
+        memberships.save(ShopMembership.staff(shop, accountId));
+
+        SignIn refreshed = refresh(signIn.refresh());
+
+        assertThat(refreshed.response().statusCode()).isEqualTo(200);
+        assertThat(refreshed.refresh()).isNotEqualTo(signIn.refresh());
+        Jwt before = decoder().decode(signIn.access());
+        Jwt after = decoder().decode(refreshed.access());
+        assertThat(after.getClaimAsString("sid")).isEqualTo(before.getClaimAsString("sid"));
+        assertThat(after.getClaimAsString("shop_id")).isEqualTo(shop.toString());
+        assertThat(after.getClaimAsStringList("roles")).contains("SHOP_STAFF");
+
+        assertThat(refresh(refreshed.refresh()).response().statusCode())
+                .as("le nouveau jeton sert à son tour")
+                .isEqualTo(200);
+    }
+
+    @Test
+    void justRotatedTokenIsRefusedWithoutClosingTheSession() throws Exception {
+        SignIn signIn = signIn(PHONE);
+        SignIn refreshed = refresh(signIn.refresh());
+
+        SignIn late = refresh(signIn.refresh());
+
+        assertThat(late.response().statusCode()).isEqualTo(401);
+        assertThat(code(late)).isEqualTo("session.superseded");
+        assertThat(late.response().headers().allValues("Set-Cookie"))
+                .as("le navigateur a déjà les bons cookies")
+                .isEmpty();
+        assertThat(refresh(refreshed.refresh()).response().statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void reusedTokenClosesTheWholeSession() throws Exception {
+        SignIn signIn = signIn(PHONE);
+        SignIn refreshed = refresh(signIn.refresh());
+        // L'échange date de plus que le délai de grâce : son retour ne s'explique que par une copie.
+        jdbc.update("update identity.refresh_tokens set used_at = now() - interval '1 hour' where used_at is not null");
+
+        SignIn stolen = refresh(signIn.refresh());
+
+        assertThat(stolen.response().statusCode()).isEqualTo(401);
+        assertThat(code(stolen)).isEqualTo("session.reused");
+        assertThat(stolen.cookies().get("butiki_refresh").getMaxAge()).isZero();
+        assertThat(jdbc.queryForObject("select revoked_reason from identity.sessions", String.class))
+                .isEqualTo("REUSE_DETECTED");
+
+        SignIn legitimate = refresh(refreshed.refresh());
+        assertThat(legitimate.response().statusCode())
+                .as("le jeton courant ne vaut plus rien non plus")
+                .isEqualTo(401);
+        assertThat(code(legitimate)).isEqualTo("session.invalid");
+    }
+
+    @Test
+    void concurrentRefreshesWithSameTokenLetOnlyOneThrough() throws Exception {
+        String token = signIn(PHONE).refresh();
+
+        var requests = new ArrayList<CompletableFuture<HttpResponse<String>>>();
+        for (int i = 0; i < 4; i++) {
+            requests.add(http.sendAsync(refreshRequest(token), HttpResponse.BodyHandlers.ofString()));
+        }
+        var statuses = requests.stream()
+                .map(CompletableFuture::join)
+                .map(HttpResponse::statusCode)
+                .toList();
+
+        assertThat(statuses).containsOnlyOnce(200).filteredOn(s -> s != 200).containsOnly(401);
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from identity.sessions where revoked_at is null", Integer.class))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void logoutClosesSessionAndClearsCookies() throws Exception {
+        SignIn signIn = signIn(PHONE);
+
+        var logout = http.send(
+                HttpRequest.newBuilder(uri("/auth/logout"))
+                        .header("Cookie", "butiki_refresh=" + signIn.refresh())
+                        .POST(HttpRequest.BodyPublishers.noBody())
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        assertThat(logout.statusCode()).isEqualTo(204);
+        assertThat(cookies(logout).values())
+                .hasSize(2)
+                .allSatisfy(c -> assertThat(c.getMaxAge()).isZero());
+        SignIn after = refresh(signIn.refresh());
+        assertThat(after.response().statusCode()).isEqualTo(401);
+        assertThat(code(after)).isEqualTo("session.invalid");
+        assertThat(jdbc.queryForObject("select revoked_reason from identity.sessions", String.class))
+                .isEqualTo("LOGOUT");
+    }
+
+    @Test
+    void logoutWithoutCookieStillSucceeds() throws Exception {
+        var logout = http.send(
+                HttpRequest.newBuilder(uri("/auth/logout"))
+                        .POST(HttpRequest.BodyPublishers.noBody())
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(logout.statusCode()).isEqualTo(204);
+    }
+
+    @Test
+    void refreshWithoutOrWithUnknownTokenIsUnauthorized() throws Exception {
+        var missing = http.send(
+                HttpRequest.newBuilder(uri("/auth/refresh"))
+                        .POST(HttpRequest.BodyPublishers.noBody())
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(missing.statusCode()).isEqualTo(401);
+        assertThat(body(missing).get("code").asString()).isEqualTo("session.missing");
+
+        SignIn unknown = refresh("pas-un-vrai-jeton");
+        assertThat(unknown.response().statusCode()).isEqualTo(401);
+        assertThat(code(unknown)).isEqualTo("session.invalid");
+    }
+
+    @Test
+    void expiredRefreshTokenIsRefused() throws Exception {
+        SignIn signIn = signIn(PHONE);
+        jdbc.update("update identity.refresh_tokens set expires_at = now() - interval '1 second'");
+
+        SignIn refreshed = refresh(signIn.refresh());
+        assertThat(refreshed.response().statusCode()).isEqualTo(401);
+        assertThat(code(refreshed)).isEqualTo("session.invalid");
+    }
+
+    @Test
+    void suspendedAccountCannotRefresh() throws Exception {
+        SignIn signIn = signIn(PHONE);
+        Account account = accounts.findByPhone(PHONE).orElseThrow();
+        account.suspend();
+        accounts.save(account);
+
+        SignIn refreshed = refresh(signIn.refresh());
+
+        assertThat(refreshed.response().statusCode()).isEqualTo(403);
+        assertThat(code(refreshed)).isEqualTo("account.suspended");
+        assertThat(jdbc.queryForObject("select revoked_reason from identity.sessions", String.class))
+                .isEqualTo("ACCOUNT_SUSPENDED");
+    }
+
+    @Test
+    void storesOnlyTheHashOfRefreshTokens() throws Exception {
+        SignIn signIn = signIn(PHONE);
+
+        byte[] stored = jdbc.queryForObject("select token_hash from identity.refresh_tokens", byte[].class);
+        assertThat(stored).isEqualTo(SessionService.hash(signIn.refresh()));
+        assertThat(HexFormat.of().formatHex(stored)).doesNotContain(signIn.refresh());
+        assertThat(jdbc.queryForObject("select user_agent from identity.sessions", String.class))
+                .isEqualTo("SessionFlowTest/1.0");
+    }
+
+    @Test
+    void purgeDeletesExpiredTokensAndSessions() throws Exception {
+        signIn(PHONE);
+        signIn("+2250505050505");
+        jdbc.update(
+                "update identity.sessions set expires_at = now() - interval '1 day'"
+                        + " where account_id = (select id from identity.accounts where phone = ?)",
+                PHONE);
+        jdbc.update("update identity.refresh_tokens set expires_at = now() - interval '1 day'"
+                + " where session_id in (select id from identity.sessions where expires_at < now())");
+
+        purge.purge();
+
+        assertThat(jdbc.queryForObject("select count(*) from identity.sessions", Integer.class))
+                .isEqualTo(1);
+        assertThat(jdbc.queryForObject("select count(*) from identity.refresh_tokens", Integer.class))
+                .isEqualTo(1);
+    }
+
+    private SignIn signIn(String phone) throws Exception {
+        post("/auth/otp", "{\"phone\":\"" + phone + "\"}");
+        Matcher m = CODE.matcher(CapturedSms.SENT.getLast());
+        assertThat(m.find()).isTrue();
+        var response = post("/auth/otp/verify", "{\"phone\":\"" + phone + "\",\"code\":\"" + m.group(1) + "\"}");
+        return new SignIn(response, cookies(response));
+    }
+
+    private SignIn refresh(String refreshToken) throws Exception {
+        var response = http.send(refreshRequest(refreshToken), HttpResponse.BodyHandlers.ofString());
+        return new SignIn(response, cookies(response));
+    }
+
+    private HttpRequest refreshRequest(String refreshToken) {
+        return HttpRequest.newBuilder(uri("/auth/refresh"))
+                .header("Cookie", "butiki_refresh=" + refreshToken)
+                .POST(HttpRequest.BodyPublishers.noBody())
+                .build();
+    }
+
+    private HttpResponse<String> post(String path, String body) throws Exception {
+        return http.send(
+                HttpRequest.newBuilder(uri(path))
+                        .header("Content-Type", "application/json")
+                        .header("User-Agent", "SessionFlowTest/1.0")
+                        .header("X-Client-Ip", "198.51.100.7")
+                        .POST(HttpRequest.BodyPublishers.ofString(body))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
+
+    private NimbusJwtDecoder decoder() {
+        // Comme le fera chaque service : seule l'adresse du JWKS est connue, aucune clé partagée.
+        return NimbusJwtDecoder.withJwkSetUri("http://localhost:" + port + "/.well-known/jwks.json")
+                .build();
+    }
+
+    private URI uri(String path) {
+        return URI.create("http://localhost:" + port + path);
+    }
+
+    private static Map<String, HttpCookie> cookies(HttpResponse<?> response) {
+        return response.headers().allValues("Set-Cookie").stream()
+                .flatMap(header -> HttpCookie.parse(header).stream())
+                .collect(Collectors.toMap(HttpCookie::getName, c -> c));
+    }
+
+    private String code(SignIn signIn) {
+        return body(signIn.response()).get("code").asString();
+    }
+
+    private JsonNode body(HttpResponse<String> response) {
+        return json.readTree(response.body());
+    }
+}
