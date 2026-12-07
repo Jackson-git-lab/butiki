@@ -1,7 +1,10 @@
 spring:
   config:
-    # Métriques, traces et journaux : réglages communs du module observability.
-    import: classpath:butiki-observabilite.yaml
+    import:
+      # Métriques, traces et journaux : réglages communs du module observability.
+      - classpath:butiki-observabilite.yaml
+      # Vérification des jetons : réglages communs du module security.
+      - classpath:butiki-securite.yaml
   application:
     name: payments
   threads:
@@ -33,3 +36,8 @@ management:
       correlation:
         fields: X-Correlation-Id
       tag-fields: X-Correlation-Id
+
+butiki:
+  security:
+    # Appels des prestataires de paiement : authentifiés par leur signature, pas par un jeton.
+    public-paths: /webhooks/**

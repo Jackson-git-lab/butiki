@@ -1,7 +1,10 @@
 spring:
   config:
-    # Métriques, traces et journaux : réglages communs du module observability.
-    import: classpath:butiki-observabilite.yaml
+    import:
+      # Métriques, traces et journaux : réglages communs du module observability.
+      - classpath:butiki-observabilite.yaml
+      # Vérification des jetons : réglages communs du module security.
+      - classpath:butiki-securite.yaml
   application:
     name: commerce
   threads:

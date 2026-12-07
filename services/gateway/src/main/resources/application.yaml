@@ -27,7 +27,7 @@ spring:
             - id: identity
               uri: ${IDENTITY_URL:http://localhost:8081}
               predicates:
-                - Path=/auth/**,/.well-known/jwks.json
+                - Path=/auth/**,/.well-known/jwks.json,/me
             - id: commerce
               uri: ${COMMERCE_URL:http://localhost:8082}
               predicates:
@@ -55,6 +55,13 @@ butiki:
     # Au-delà de ce nombre de requêtes en cours, la passerelle répond 503 au lieu d'accumuler du retard.
     max-concurrent-requests: ${MAX_CONCURRENT_REQUESTS:500}
     retry-after: 2s
+    access-token:
+      jwk-set-uri: ${IDENTITY_URL:http://localhost:8081}/.well-known/jwks.json
+      issuer: ${JWT_ISSUER:https://api.butiki.ci}
+      audience: butiki
+      # Ici le jeton n'est pas examiné : un vieux cookie ne doit pas empêcher de se connecter
+      # ni de renouveler ses jetons ; les webhooks n'en portent pas.
+      unchecked-paths: /auth/**, /.well-known/**, /webhooks/**
 
 server:
   port: ${PORT:8080}

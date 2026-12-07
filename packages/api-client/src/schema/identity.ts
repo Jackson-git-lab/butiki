@@ -81,6 +81,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compte connecté
+         * @description 401 sans jeton valable : le front tente alors /auth/refresh.
+         */
+        get: operations["me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/.well-known/jwks.json": {
         parameters: {
             query?: never;
@@ -130,6 +150,17 @@ export interface components {
             newAccount?: boolean;
             /** Format: int64 */
             expiresInSeconds?: number;
+        };
+        Me: {
+            /** Format: uuid */
+            accountId?: string;
+            phone?: string;
+            email?: string;
+            displayName?: string;
+            locale?: string;
+            roles?: string[];
+            /** Format: uuid */
+            shopId?: string;
         };
     };
     responses: never;
@@ -223,6 +254,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Me"];
+                };
             };
         };
     };

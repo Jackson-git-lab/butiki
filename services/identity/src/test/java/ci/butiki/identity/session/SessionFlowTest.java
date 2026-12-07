@@ -44,7 +44,12 @@ import tools.jackson.databind.ObjectMapper;
  */
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {"butiki.sms.provider=test", "butiki.jwt.issuer=https://api.butiki.test"})
+        properties = {
+            "butiki.sms.provider=test",
+            // Émis et vérifié : en production, les deux viennent de JWT_ISSUER.
+            "butiki.jwt.issuer=https://api.butiki.test",
+            "butiki.security.issuer=https://api.butiki.test"
+        })
 @Import({TestcontainersConfiguration.class, SessionFlowTest.CapturedSms.class})
 class SessionFlowTest {
 
@@ -333,6 +338,74 @@ class SessionFlowTest {
                 .isEqualTo(1);
         assertThat(jdbc.queryForObject("select count(*) from identity.refresh_tokens", Integer.class))
                 .isEqualTo(1);
+    }
+
+    @Test
+    void meNeedsAValidAccessToken() throws Exception {
+        SignIn signIn = signIn(PHONE);
+
+        var me = get("/me", "butiki_access=" + signIn.access());
+        assertThat(me.statusCode()).isEqualTo(200);
+        assertThat(body(me).get("phone").asString()).isEqualTo(PHONE);
+        assertThat(body(me).get("roles").get(0).asString()).isEqualTo("CUSTOMER");
+
+        var anonymous = get("/me", null);
+        assertThat(anonymous.statusCode()).isEqualTo(401);
+        assertThat(body(anonymous).get("code").asString()).isEqualTo("auth.required");
+        assertThat(get("/me", "butiki_access=" + signIn.access() + "x").statusCode())
+                .isEqualTo(401);
+    }
+
+    @Test
+    void loginIgnoresAStaleAccessCookie() throws Exception {
+        var request = HttpRequest.newBuilder(uri("/auth/otp"))
+                .header("Content-Type", "application/json")
+                .header("Cookie", "butiki_access=jeton.perime.invalide")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"phone\":\"" + PHONE + "\"}"))
+                .build();
+
+        assertThat(http.send(request, HttpResponse.BodyHandlers.ofString()).statusCode())
+                .isEqualTo(202);
+    }
+
+    @Test
+    void closedSessionsArePublishedForTheGateway() throws Exception {
+        SignIn signIn = signIn(PHONE);
+        String sid = decoder().decode(signIn.access()).getClaimAsString("sid");
+        String key = "auth:revoked-session:" + sid;
+        assertThat(redis.hasKey(key)).isFalse();
+
+        http.send(
+                HttpRequest.newBuilder(uri("/auth/logout"))
+                        .header("Cookie", "butiki_refresh=" + signIn.refresh())
+                        .POST(HttpRequest.BodyPublishers.noBody())
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        assertThat(redis.hasKey(key)).isTrue();
+        assertThat(redis.getExpire(key))
+                .as("le temps qu'expirent ses jetons d'accès")
+                .isBetween(890L, 900L);
+    }
+
+    @Test
+    void reuseDetectionAlsoPublishesTheSession() throws Exception {
+        SignIn signIn = signIn(PHONE);
+        String sid = decoder().decode(signIn.access()).getClaimAsString("sid");
+        refresh(signIn.refresh());
+        jdbc.update("update identity.refresh_tokens set used_at = now() - interval '1 hour' where used_at is not null");
+
+        refresh(signIn.refresh());
+
+        assertThat(redis.hasKey("auth:revoked-session:" + sid)).isTrue();
+    }
+
+    private HttpResponse<String> get(String path, String cookie) throws Exception {
+        var request = HttpRequest.newBuilder(uri(path));
+        if (cookie != null) {
+            request.header("Cookie", cookie);
+        }
+        return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
     private SignIn signIn(String phone) throws Exception {

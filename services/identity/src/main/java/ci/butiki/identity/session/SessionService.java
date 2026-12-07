@@ -48,6 +48,7 @@ public class SessionService {
     private final AccountRepository accounts;
     private final ShopMembershipRepository memberships;
     private final AccessTokens accessTokens;
+    private final RevokedSessions revokedSessions;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
@@ -58,6 +59,7 @@ public class SessionService {
             AccountRepository accounts,
             ShopMembershipRepository memberships,
             AccessTokens accessTokens,
+            RevokedSessions revokedSessions,
             Clock clock) {
         this.properties = properties;
         this.sessions = sessions;
@@ -65,6 +67,7 @@ public class SessionService {
         this.accounts = accounts;
         this.memberships = memberships;
         this.accessTokens = accessTokens;
+        this.revokedSessions = revokedSessions;
         this.clock = clock;
     }
 
@@ -105,7 +108,7 @@ public class SessionService {
         }
         Account account = accounts.findById(session.accountId()).orElseThrow(() -> rejected(Reason.INVALID));
         if (!account.isActive()) {
-            session.revoke(RevokedReason.ACCOUNT_SUSPENDED, now);
+            revoke(session, RevokedReason.ACCOUNT_SUSPENDED, now);
             throw rejected(Reason.ACCOUNT_SUSPENDED);
         }
         if (refreshTokens.markUsed(hash, now) == 0) {
@@ -129,19 +132,28 @@ public class SessionService {
         refreshTokens
                 .findById(hash(rawToken))
                 .flatMap(token -> sessions.findById(token.sessionId()))
-                .ifPresent(session -> session.revoke(RevokedReason.LOGOUT, clock.instant()));
+                .ifPresent(session -> revoke(session, RevokedReason.LOGOUT, clock.instant()));
     }
 
     private SessionRejectedException alreadyUsed(Session session, Instant usedAt, Instant now) {
         if (usedAt.plus(properties.reuseGrace()).isAfter(now)) {
             return rejected(Reason.SUPERSEDED);
         }
-        session.revoke(RevokedReason.REUSE_DETECTED, now);
+        revoke(session, RevokedReason.REUSE_DETECTED, now);
         log.warn(
                 "Jeton de rafraîchissement réutilisé : session {} du compte {} fermée",
                 session.id(),
                 session.accountId());
         return rejected(Reason.REUSED);
+    }
+
+    /**
+     * Ferme la session en base (plus de renouvellement) et dans Valkey (ses jetons d'accès encore valables sont
+     * refusés par la passerelle).
+     */
+    private void revoke(Session session, RevokedReason reason, Instant now) {
+        session.revoke(reason, now);
+        revokedSessions.add(session.id());
     }
 
     private Tokens issue(Account account, Session session, Optional<ShopMembership> shop, Instant now) {

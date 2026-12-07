@@ -20,7 +20,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Ce que les services écrivent dans leurs journaux et exposent à Prometheus. */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        // Le contrôleur de test est ouvert, comme le sont les vrais endpoints de connexion.
+        properties = "butiki.security.public-paths=/test/**")
 @Import({TestcontainersConfiguration.class, ObservabilityTest.LoggingController.class})
 @ExtendWith(OutputCaptureExtension.class)
 class ObservabilityTest {

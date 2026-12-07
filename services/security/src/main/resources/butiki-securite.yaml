@@ -1,0 +1,10 @@
+# Vérification des jetons commune à tous les services : chaque application.yaml l'importe
+# (spring.config.import). Les jetons sont émis par Identité et vérifiés ici avec sa clé publique.
+
+butiki:
+  security:
+    # Clés publiques d'Identité, lues au premier jeton puis gardées en cache
+    jwk-set-uri: ${IDENTITY_URL:http://localhost:8081}/.well-known/jwks.json
+    # Même variable que celle qui règle les jetons émis par Identité (butiki.jwt.issuer).
+    issuer: ${JWT_ISSUER:https://api.butiki.ci}
+    audience: butiki
