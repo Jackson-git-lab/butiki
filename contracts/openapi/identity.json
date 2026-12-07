@@ -193,6 +193,72 @@
         }
       }
     },
+    "/auth/google": {
+      "get": {
+        "tags": [
+          "Connexion avec Google"
+        ],
+        "summary": "Aller se connecter chez Google",
+        "description": "Redirige vers Google. redirect : page du site où revenir ensuite (chemin commençant par /).",
+        "operationId": "start",
+        "parameters": [
+          {
+            "name": "redirect",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/auth/google/callback": {
+      "get": {
+        "tags": [
+          "Connexion avec Google"
+        ],
+        "summary": "Retour de Google",
+        "description": "Appelé par Google. Crée ou retrouve le compte, ouvre la session, pose les cookies, puis redirige vers la page demandée au départ.",
+        "operationId": "callback",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/.well-known/jwks.json": {
       "get": {
         "tags": [

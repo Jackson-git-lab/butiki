@@ -84,6 +84,18 @@ butiki:
   sms:
     # journal : le SMS est écrit dans les journaux (développement), aucun envoi réel
     provider: ${SMS_PROVIDER:journal}
+  google:
+    # Client OAuth « Application Web » (console Google Cloud, voir docs/prestataires.md). Vide : connexion Google
+    # désactivée.
+    client-id: ${GOOGLE_CLIENT_ID:}
+    client-secret: ${GOOGLE_CLIENT_SECRET:}
+    # Adresse de retour telle que le voit le navigateur, déclarée à l'identique chez Google.
+    redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:5174/api/auth/google/callback}
+    authorization-uri: https://accounts.google.com/o/oauth2/v2/auth
+    token-uri: https://oauth2.googleapis.com/token
+    jwk-set-uri: https://www.googleapis.com/oauth2/v3/certs
+    issuer: https://accounts.google.com
+    state-ttl: 10m
   mail:
     # smtp : envoi par spring.mail (Mailpit en développement) ; journal : écrit dans les journaux
     provider: ${MAIL_PROVIDER:smtp}

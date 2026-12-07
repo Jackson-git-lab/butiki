@@ -21,3 +21,12 @@ Règle commune : lire le corps **brut** avant tout parsing, comparer la signatur
 Points à confirmer à l'ouverture des comptes : le secret du webhook Wave est remis par Wave à l'enregistrement de l'URL (offre requise pour recevoir les webhooks) ; Paystack propose aussi une signature plus récente (`Paystack-Signature`, avec horodatage) qu'on préférera si elle est disponible.
 
 Documentation : [Wave Checkout](https://docs.wave.com/checkout), [Wave webhooks](https://docs.wave.com/webhook), [Paystack webhooks](https://paystack.com/docs/v2/developer-tools/integration/webhooks), [Orange SMS Côte d'Ivoire](https://developer.orange.com/apis/sms-ci).
+
+## Connexion Google
+
+Client OAuth « Application Web » dans la console Google Cloud (écran de consentement en mode test : seuls les utilisateurs test déclarés peuvent se connecter). URI de redirection déclarés :
+
+- `http://localhost:5174/api/auth/google/callback` (back-office, valeur par défaut de `GOOGLE_REDIRECT_URI`)
+- `http://localhost:8080/auth/google/callback` (passerelle en direct)
+
+`GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` vont dans `infra/dev/.env`. Sans `GOOGLE_CLIENT_ID`, la connexion Google est désactivée (`auth_error=google.unavailable`).
