@@ -2,6 +2,7 @@ package ci.butiki.identity.session;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ci.butiki.identity.Csrf;
 import ci.butiki.identity.TestcontainersConfiguration;
 import ci.butiki.identity.account.Account;
 import ci.butiki.identity.account.AccountRepository;
@@ -244,7 +245,8 @@ class SessionFlowTest {
 
         var logout = http.send(
                 HttpRequest.newBuilder(uri("/auth/logout"))
-                        .header("Cookie", "butiki_refresh=" + signIn.refresh())
+                        .header("Cookie", Csrf.cookies("butiki_refresh=" + signIn.refresh()))
+                        .header(Csrf.HEADER, Csrf.TOKEN)
                         .POST(HttpRequest.BodyPublishers.noBody())
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
@@ -264,6 +266,8 @@ class SessionFlowTest {
     void logoutWithoutCookieStillSucceeds() throws Exception {
         var logout = http.send(
                 HttpRequest.newBuilder(uri("/auth/logout"))
+                        .header("Cookie", Csrf.COOKIE)
+                        .header(Csrf.HEADER, Csrf.TOKEN)
                         .POST(HttpRequest.BodyPublishers.noBody())
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
@@ -274,6 +278,8 @@ class SessionFlowTest {
     void refreshWithoutOrWithUnknownTokenIsUnauthorized() throws Exception {
         var missing = http.send(
                 HttpRequest.newBuilder(uri("/auth/refresh"))
+                        .header("Cookie", Csrf.COOKIE)
+                        .header(Csrf.HEADER, Csrf.TOKEN)
                         .POST(HttpRequest.BodyPublishers.noBody())
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
@@ -360,12 +366,43 @@ class SessionFlowTest {
     void loginIgnoresAStaleAccessCookie() throws Exception {
         var request = HttpRequest.newBuilder(uri("/auth/otp"))
                 .header("Content-Type", "application/json")
-                .header("Cookie", "butiki_access=jeton.perime.invalide")
+                .header("Cookie", Csrf.cookies("butiki_access=jeton.perime.invalide"))
+                .header(Csrf.HEADER, Csrf.TOKEN)
                 .POST(HttpRequest.BodyPublishers.ofString("{\"phone\":\"" + PHONE + "\"}"))
                 .build();
 
         assertThat(http.send(request, HttpResponse.BodyHandlers.ofString()).statusCode())
                 .isEqualTo(202);
+    }
+
+    @Test
+    void postsWithoutTheCsrfTokenAreRefused() throws Exception {
+        SignIn signIn = signIn(PHONE);
+
+        var forged = http.send(
+                HttpRequest.newBuilder(uri("/auth/logout"))
+                        .header("Cookie", "butiki_refresh=" + signIn.refresh())
+                        .POST(HttpRequest.BodyPublishers.noBody())
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        assertThat(forged.statusCode()).isEqualTo(403);
+        assertThat(body(forged).get("code").asString()).isEqualTo("auth.csrf");
+        assertThat(refresh(signIn.refresh()).response().statusCode())
+                .as("la session n'a pas été fermée")
+                .isEqualTo(200);
+    }
+
+    @Test
+    void csrfEndpointSetsAReadableCookie() throws Exception {
+        var response = get("/auth/csrf", null);
+
+        assertThat(response.statusCode()).isEqualTo(204);
+        assertThat(response.headers().firstValue("Set-Cookie"))
+                .hasValueSatisfying(c -> assertThat(c)
+                        .startsWith("XSRF-TOKEN=")
+                        .contains("Path=/", "SameSite=Lax")
+                        .doesNotContain("HttpOnly"));
     }
 
     @Test
@@ -377,7 +414,8 @@ class SessionFlowTest {
 
         http.send(
                 HttpRequest.newBuilder(uri("/auth/logout"))
-                        .header("Cookie", "butiki_refresh=" + signIn.refresh())
+                        .header("Cookie", Csrf.cookies("butiki_refresh=" + signIn.refresh()))
+                        .header(Csrf.HEADER, Csrf.TOKEN)
                         .POST(HttpRequest.BodyPublishers.noBody())
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
@@ -423,7 +461,8 @@ class SessionFlowTest {
 
     private HttpRequest refreshRequest(String refreshToken) {
         return HttpRequest.newBuilder(uri("/auth/refresh"))
-                .header("Cookie", "butiki_refresh=" + refreshToken)
+                .header("Cookie", Csrf.cookies("butiki_refresh=" + refreshToken))
+                .header(Csrf.HEADER, Csrf.TOKEN)
                 .POST(HttpRequest.BodyPublishers.noBody())
                 .build();
     }
@@ -434,6 +473,8 @@ class SessionFlowTest {
                         .header("Content-Type", "application/json")
                         .header("User-Agent", "SessionFlowTest/1.0")
                         .header("X-Client-Ip", "198.51.100.7")
+                        .header("Cookie", Csrf.COOKIE)
+                        .header(Csrf.HEADER, Csrf.TOKEN)
                         .POST(HttpRequest.BodyPublishers.ofString(body))
                         .build(),
                 HttpResponse.BodyHandlers.ofString());

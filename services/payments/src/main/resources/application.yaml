@@ -41,3 +41,6 @@ butiki:
   security:
     # Appels des prestataires de paiement : authentifiés par leur signature, pas par un jeton.
     public-paths: /webhooks/**
+    # Appelés par Wave et Paystack, pas par un navigateur : la signature du prestataire remplace le jeton CSRF.
+    csrf:
+      ignored-paths: /webhooks/**

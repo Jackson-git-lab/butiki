@@ -8,3 +8,7 @@ butiki:
     # Même variable que celle qui règle les jetons émis par Identité (butiki.jwt.issuer).
     issuer: ${JWT_ISSUER:https://api.butiki.ci}
     audience: butiki
+    csrf:
+      # Mêmes réglages que les cookies de session d'Identité (butiki.cookies).
+      secure: ${COOKIE_SECURE:true}
+      domain: ${COOKIE_DOMAIN:}

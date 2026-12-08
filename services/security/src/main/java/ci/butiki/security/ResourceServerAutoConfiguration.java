@@ -26,6 +26,7 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
@@ -37,6 +38,9 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
  *
  * <p>Tout est fermé par défaut ; un service ouvre ses chemins publics avec {@code butiki.security.public-paths}. Les
  * rôles du jeton deviennent des autorités {@code ROLE_*}, utilisables avec {@code @PreAuthorize("hasRole('ADMIN')")}.
+ *
+ * <p>Les requêtes qui modifient quelque chose doivent aussi porter le jeton CSRF ({@link CsrfProtection}), chemins
+ * publics compris : sinon un autre site pourrait, par exemple, connecter le visiteur à un compte de l'attaquant.
  */
 @AutoConfiguration(
         beforeName = "org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration")
@@ -85,9 +89,11 @@ public class ResourceServerAutoConfiguration {
                 .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable())
                 .logout(logout -> logout.disable())
-                // Les cookies sont SameSite=Lax : un autre site ne peut pas les joindre à un POST.
-                // Le jeton CSRF du back-office s'ajoutera par-dessus.
-                .csrf(csrf -> csrf.disable());
+                // En plus des cookies SameSite=Lax : jeton CSRF en double envoi, filtre posé à la main (voir
+                // CsrfProtection), avant la lecture du jeton d'accès.
+                .csrf(csrf -> csrf.disable())
+                .addFilterBefore(
+                        CsrfProtection.filter(properties.csrf(), problems), BearerTokenAuthenticationFilter.class);
         return http.build();
     }
 

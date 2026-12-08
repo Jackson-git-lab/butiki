@@ -2,6 +2,7 @@ package ci.butiki.identity.otp;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ci.butiki.identity.Csrf;
 import ci.butiki.identity.TestcontainersConfiguration;
 import ci.butiki.identity.account.Account;
 import ci.butiki.identity.account.AccountRepository;
@@ -83,6 +84,8 @@ class EmailCodeFlowTest {
                 .header("Content-Type", "application/json")
                 .header("X-Client-Ip", "198.51.100.7")
                 .header("Accept-Language", language)
+                .header("Cookie", Csrf.COOKIE)
+                .header(Csrf.HEADER, Csrf.TOKEN)
                 .POST(HttpRequest.BodyPublishers.ofString(body));
         return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
