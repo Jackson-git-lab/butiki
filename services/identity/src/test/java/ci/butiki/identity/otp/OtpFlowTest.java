@@ -2,6 +2,7 @@ package ci.butiki.identity.otp;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ci.butiki.identity.Csrf;
 import ci.butiki.identity.TestcontainersConfiguration;
 import ci.butiki.identity.account.Account;
 import ci.butiki.identity.account.AccountRepository;
@@ -92,6 +93,8 @@ class OtpFlowTest {
         var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
                 .header("Content-Type", "application/json")
                 .header("X-Client-Ip", ip)
+                .header("Cookie", Csrf.COOKIE)
+                .header(Csrf.HEADER, Csrf.TOKEN)
                 .POST(HttpRequest.BodyPublishers.ofString(body));
         if (language != null) {
             request.header("Accept-Language", language);

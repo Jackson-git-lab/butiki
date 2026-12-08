@@ -159,6 +159,7 @@ Identité émet les jetons ([ADR 0009](adr/0009-authentification-sans-etat-jwt-r
 - **Passerelle** : rejette un jeton mal signé ou expiré (401 `auth.invalid-token`) et un jeton dont la session a été fermée (401 `auth.revoked`), d'après la liste `auth:revoked-session:{sid}` tenue dans Valkey par Identité. Une requête sans jeton passe : le service décide.
 - **Services** : chacun dépend du module `services/security` et revérifie la signature avec la clé publique (JWKS mis en cache), sans appeler Identité. Tout est fermé par défaut ; les chemins publics sont listés dans `butiki.security.public-paths`. Les rôles du jeton s'utilisent avec `@PreAuthorize`, l'appartenance à une boutique avec `@shopAccess.canManage(#shopId)`.
 - Les services ne sont joignables que par la passerelle : la liste des sessions fermées n'est consultée qu'à cet endroit.
+- **CSRF** : en plus des cookies `SameSite=Lax`, chaque POST, PUT, PATCH et DELETE venu d'un navigateur doit recopier le cookie `XSRF-TOKEN` dans l'en-tête `X-XSRF-TOKEN` (double envoi, rien n'est stocké côté serveur), connexion comprise. Le client `@butiki/api-client` s'en charge et demande le cookie à `GET /auth/csrf` s'il manque. Sans jeton : 403 `auth.csrf`. Dispensés : les appels avec `Authorization: Bearer` (jamais ajouté par un navigateur) et les webhooks (`butiki.security.csrf.ignored-paths`), signés par le prestataire.
 
 ## Organisation du dépôt
 

@@ -20,10 +20,12 @@ import org.springframework.context.annotation.Import;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Un service qui n'a que la clé publique, lue au JWKS : ce que font Commerce, Paiements et Notifications. */
@@ -33,7 +35,8 @@ import org.springframework.web.bind.annotation.RestController;
         properties = {
             "butiki.security.issuer=" + TestTokens.ISSUER,
             "butiki.security.audience=butiki",
-            "butiki.security.public-paths=/public/**"
+            "butiki.security.public-paths=/public/**, /webhooks/**",
+            "butiki.security.csrf.ignored-paths=/webhooks/**"
         })
 class ResourceServerTest {
 
@@ -48,6 +51,26 @@ class ResourceServerTest {
         @GetMapping("/public/ping")
         String ping() {
             return "pong";
+        }
+
+        @PostMapping("/public/login")
+        String login() {
+            return "ok";
+        }
+
+        @PostMapping("/notes")
+        String note() {
+            return "ok";
+        }
+
+        @PostMapping("/webhooks/wave")
+        String webhook() {
+            return "ok";
+        }
+
+        @GetMapping("/csrf")
+        String csrf(CsrfToken token) {
+            return token.getToken();
         }
 
         @GetMapping("/me")
@@ -175,6 +198,73 @@ class ResourceServerTest {
                 .isEqualTo(403);
         assertThat(get("/shops/" + SHOP + "/billing", "butiki_access=" + owner).statusCode())
                 .isEqualTo(200);
+    }
+
+    @Test
+    void postFromTheBrowserNeedsTheCsrfToken() throws Exception {
+        String session = "butiki_access=" + TestTokens.token(List.of("CUSTOMER"));
+
+        var withoutToken = post("/notes", session, null);
+        assertThat(withoutToken.statusCode()).isEqualTo(403);
+        assertThat(withoutToken.body()).contains("\"code\":\"auth.csrf\"");
+
+        assertThat(post("/notes", session + "; XSRF-TOKEN=abc", "autre").statusCode())
+                .as("l'en-tête doit recopier le cookie")
+                .isEqualTo(403);
+        assertThat(post("/notes", session, "abc").statusCode())
+                .as("un en-tête sans cookie ne prouve rien")
+                .isEqualTo(403);
+
+        assertThat(post("/notes", session + "; XSRF-TOKEN=abc", "abc").statusCode())
+                .isEqualTo(200);
+    }
+
+    @Test
+    void publicPostsAreProtectedToo() throws Exception {
+        assertThat(post("/public/login", null, null).statusCode())
+                .as("sinon un autre site pourrait connecter le visiteur à son propre compte")
+                .isEqualTo(403);
+        assertThat(post("/public/login", "XSRF-TOKEN=abc", "abc").statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void bearerHeaderAndWebhooksNeedNoCsrfToken() throws Exception {
+        var bearer = http.send(
+                HttpRequest.newBuilder(uri("/notes"))
+                        .header("Authorization", "Bearer " + TestTokens.token(List.of("CUSTOMER")))
+                        .POST(HttpRequest.BodyPublishers.noBody())
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(bearer.statusCode()).isEqualTo(200);
+
+        assertThat(post("/webhooks/wave", null, null).statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void csrfCookieIsReadableByTheFront() throws Exception {
+        var response = get("/csrf", "butiki_access=" + TestTokens.token(List.of("CUSTOMER")));
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        String cookie = response.headers().firstValue("Set-Cookie").orElseThrow();
+        assertThat(cookie)
+                .startsWith("XSRF-TOKEN=" + response.body() + ";")
+                .contains("Path=/", "Secure", "SameSite=Lax")
+                .doesNotContain("HttpOnly");
+
+        var again = get("/csrf", "butiki_access=" + TestTokens.token(List.of("CUSTOMER")) + "; XSRF-TOKEN=abc");
+        assertThat(again.body()).as("le jeton existant est gardé").isEqualTo("abc");
+        assertThat(again.headers().firstValue("Set-Cookie")).isEmpty();
+    }
+
+    private HttpResponse<String> post(String path, String cookie, String csrfHeader) throws Exception {
+        var request = HttpRequest.newBuilder(uri(path)).POST(HttpRequest.BodyPublishers.noBody());
+        if (cookie != null) {
+            request.header("Cookie", cookie);
+        }
+        if (csrfHeader != null) {
+            request.header("X-XSRF-TOKEN", csrfHeader);
+        }
+        return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
     private HttpResponse<String> get(String path, String cookie) throws Exception {

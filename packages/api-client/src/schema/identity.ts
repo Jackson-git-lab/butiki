@@ -181,6 +181,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/csrf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obtenir un jeton CSRF
+         * @description Dépose le cookie XSRF-TOKEN s'il manque. Le front recopie sa valeur dans l'en-tête X-XSRF-TOKEN de chaque POST, PUT, PATCH et DELETE.
+         */
+        get: operations["csrf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/.well-known/jwks.json": {
         parameters: {
             query?: never;
@@ -254,6 +274,11 @@ export interface components {
             roles?: string[];
             /** Format: uuid */
             shopId?: string;
+        };
+        CsrfToken: {
+            parameterName?: string;
+            token?: string;
+            headerName?: string;
         };
     };
     responses: never;
@@ -444,6 +469,26 @@ export interface operations {
                 code?: string;
                 state?: string;
                 error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    csrf: {
+        parameters: {
+            query: {
+                token: components["schemas"]["CsrfToken"];
             };
             header?: never;
             path?: never;

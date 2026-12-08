@@ -12,6 +12,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.csrf.CsrfException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -20,7 +21,8 @@ import tools.jackson.databind.json.JsonMapper;
  * <ul>
  *   <li>401 {@code auth.required} : pas de jeton ;
  *   <li>401 {@code auth.invalid-token} : jeton expiré, mal signé ou destiné à un autre : le front le renouvelle ;
- *   <li>403 {@code auth.forbidden} : jeton valable, mais rôle ou boutique insuffisants.
+ *   <li>403 {@code auth.forbidden} : jeton valable, mais rôle ou boutique insuffisants ;
+ *   <li>403 {@code auth.csrf} : jeton CSRF absent ou différent du cookie : le front en redemande un et réessaie.
  * </ul>
  */
 public class ProblemResponses implements AuthenticationEntryPoint, AccessDeniedHandler {
@@ -43,6 +45,10 @@ public class ProblemResponses implements AuthenticationEntryPoint, AccessDeniedH
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException e)
             throws IOException {
+        if (e instanceof CsrfException) {
+            write(response, HttpStatus.FORBIDDEN, "auth.csrf", "Jeton CSRF absent ou invalide");
+            return;
+        }
         write(response, HttpStatus.FORBIDDEN, "auth.forbidden", "Accès refusé");
     }
 
