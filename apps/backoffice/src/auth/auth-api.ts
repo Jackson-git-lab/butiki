@@ -11,7 +11,7 @@ export type Channel = "sms" | "email"
 export type AuthFailure =
   | { kind: "offline" }
   | { kind: "unavailable" }
-  | { kind: "problem"; code: string; remainingAttempts?: number; retryAfterSeconds?: number }
+  | { kind: "problem"; code: string; remainingAttempts?: number; retryAfterSeconds?: number; fields?: string[] }
 
 export class AuthError extends Error {
   constructor(readonly failure: AuthFailure) {
@@ -19,7 +19,7 @@ export class AuthError extends Error {
   }
 }
 
-type Problem = { code?: string; remainingAttempts?: number; retryAfterSeconds?: number }
+type Problem = { code?: string; remainingAttempts?: number; retryAfterSeconds?: number; fields?: string[] }
 export type Result<T> = { data?: T; error?: unknown; response: Response }
 
 /** Exécute un appel de l'API et traduit son échec en {@link AuthError}. */
@@ -43,6 +43,7 @@ export async function call<T>(run: () => Promise<Result<T>>): Promise<T> {
     code: problem.code,
     remainingAttempts: problem.remainingAttempts,
     retryAfterSeconds: problem.retryAfterSeconds,
+    fields: problem.fields,
   })
 }
 

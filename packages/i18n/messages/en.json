@@ -188,6 +188,61 @@
         "dashboard": "Continue setting up",
         "pricing": "From {price} a month, no commission on your sales."
       }
+    },
+    "settings": {
+      "nav": "Settings",
+      "title": "Settings",
+      "loading": "Loading…",
+      "noShop": "You don't have a shop yet.",
+      "createShop": "Create my shop",
+      "legal": {
+        "title": "Seller legal information",
+        "complete": "Complete",
+        "toComplete": "Complete before publishing",
+        "description": "The electronic transactions law (No. 2013-546, article 5) requires every online seller to give customers simple, permanent access to their identity. This information appears on your shop's “Terms of sale” page.",
+        "sellerName": "Name or company name",
+        "sellerNamePlaceholder": "E.g. Awa Koné, or Chez Awa Ltd",
+        "address": "Full address",
+        "email": "Contact email",
+        "phone": "Phone",
+        "companyTitle": "If your business is a registered company",
+        "companyHint": "Optional for an unregistered trader. Required otherwise.",
+        "rccm": "Trade register number (RCCM)",
+        "rccmPlaceholder": "E.g. CI-ABJ-2024-B-12345",
+        "taxpayerNumber": "Taxpayer account number",
+        "taxpayerHint": "If you are subject to VAT.",
+        "shareCapital": "Share capital",
+        "taxesIncluded": "My prices include taxes",
+        "taxesHint": "Shown next to each price (article 6).",
+        "save": "Save",
+        "saved": "Legal information saved",
+        "savedHint": "It appears in your shop's terms of sale.",
+        "errors": {
+          "sellerName": "Enter your name or your company's name.",
+          "address": "Enter an address where you can be reached.",
+          "email": "This email address is not valid.",
+          "phone": "The number must have {digits} digits.",
+          "tooLong": "This field is too long."
+        }
+      },
+      "publication": {
+        "title": "Publication",
+        "published": "Your shop is live at {address}.",
+        "draft": "Your shop is not yet visible to customers.",
+        "needsLegal": "Complete the legal information to publish.",
+        "suspended": "Your shop is suspended. Contact support to find out more.",
+        "publish": "Publish the shop",
+        "unpublish": "Unpublish",
+        "publishedToast": "Shop published",
+        "unpublishedToast": "Shop unpublished",
+        "statusPublished": "Live",
+        "statusDraft": "Draft"
+      },
+      "errors": {
+        "generic": "The service is not responding right now. Try again in a moment.",
+        "legalIncomplete": "Complete the legal information first.",
+        "notPublishable": "A suspended or closed shop cannot be published."
+      }
     }
   },
   "admin": {

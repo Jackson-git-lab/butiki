@@ -11,7 +11,7 @@ export type SlugAvailability = components["schemas"]["SlugAvailability"]
  * Le jeton d'accès vit 15 minutes : l'assistant peut durer plus longtemps. Sur un 401, on renouvelle la session
  * une fois puis on rejoue l'appel.
  */
-async function withRefresh<T>(run: () => Promise<Result<T>>): Promise<Result<T>> {
+export async function withRefresh<T>(run: () => Promise<Result<T>>): Promise<Result<T>> {
   const first = await run()
   if (first.response.status !== 401) return first
   const { response } = await api.identity.POST("/auth/refresh")

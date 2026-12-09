@@ -8,9 +8,7 @@
   "paths": {
     "/me/phone": {
       "post": {
-        "tags": [
-          "Session"
-        ],
+        "tags": ["Session"],
         "summary": "Envoyer un code au numéro à ajouter",
         "description": "Mêmes limites que /auth/otp.",
         "operationId": "requestPhoneCode",
@@ -40,9 +38,7 @@
     },
     "/me/phone/verify": {
       "post": {
-        "tags": [
-          "Session"
-        ],
+        "tags": ["Session"],
         "summary": "Vérifier le code et lier le numéro au compte",
         "description": "409 phone.taken si le numéro appartient déjà à un autre compte.",
         "operationId": "verifyPhone",
@@ -65,9 +61,7 @@
     },
     "/auth/refresh": {
       "post": {
-        "tags": [
-          "Session"
-        ],
+        "tags": ["Session"],
         "summary": "Renouveler les jetons",
         "description": "Échange le cookie butiki_refresh contre de nouveaux cookies. Un jeton ne sert qu'une fois : s'il revient plus tard, la session est fermée (session.reused).",
         "operationId": "refresh",
@@ -87,9 +81,7 @@
     },
     "/auth/otp": {
       "post": {
-        "tags": [
-          "Connexion par SMS"
-        ],
+        "tags": ["Connexion par SMS"],
         "summary": "Envoyer un code par SMS",
         "description": "Même réponse que le numéro ait un compte ou non. 429 avec Retry-After si trop de demandes.",
         "operationId": "request",
@@ -119,9 +111,7 @@
     },
     "/auth/otp/verify": {
       "post": {
-        "tags": [
-          "Connexion par SMS"
-        ],
+        "tags": ["Connexion par SMS"],
         "summary": "Vérifier le code",
         "description": "Crée le compte à la première connexion, ouvre une session et pose les cookies butiki_access et butiki_refresh. 5 codes faux bloquent le numéro 15 minutes, puis de plus en plus longtemps.",
         "operationId": "verify",
@@ -151,9 +141,7 @@
     },
     "/auth/logout": {
       "post": {
-        "tags": [
-          "Session"
-        ],
+        "tags": ["Session"],
         "summary": "Se déconnecter",
         "description": "Ferme la session de cet appareil et efface les cookies.",
         "operationId": "logout",
@@ -166,9 +154,7 @@
     },
     "/auth/email": {
       "post": {
-        "tags": [
-          "Connexion par e-mail"
-        ],
+        "tags": ["Connexion par e-mail"],
         "summary": "Envoyer un code par e-mail",
         "description": "Même réponse que l'adresse ait un compte ou non. Adresses jetables refusées (email.disposable). 429 avec Retry-After si trop de demandes.",
         "operationId": "request_1",
@@ -198,9 +184,7 @@
     },
     "/auth/email/verify": {
       "post": {
-        "tags": [
-          "Connexion par e-mail"
-        ],
+        "tags": ["Connexion par e-mail"],
         "summary": "Vérifier le code reçu par e-mail",
         "description": "Crée le compte à la première connexion (adresse vérifiée), ouvre une session et pose les cookies butiki_access et butiki_refresh. 5 codes faux bloquent l'adresse 15 minutes, puis de plus en plus longtemps.",
         "operationId": "verify_1",
@@ -230,9 +214,7 @@
     },
     "/me": {
       "get": {
-        "tags": [
-          "Session"
-        ],
+        "tags": ["Session"],
         "summary": "Compte connecté",
         "description": "401 sans jeton valable : le front tente alors /auth/refresh.",
         "operationId": "me",
@@ -252,9 +234,7 @@
     },
     "/auth/google": {
       "get": {
-        "tags": [
-          "Connexion avec Google"
-        ],
+        "tags": ["Connexion avec Google"],
         "summary": "Aller se connecter chez Google",
         "description": "Redirige vers Google. redirect : page du site où revenir ensuite (chemin commençant par /).",
         "operationId": "start",
@@ -277,9 +257,7 @@
     },
     "/auth/google/callback": {
       "get": {
-        "tags": [
-          "Connexion avec Google"
-        ],
+        "tags": ["Connexion avec Google"],
         "summary": "Retour de Google",
         "description": "Appelé par Google. Crée ou retrouve le compte, ouvre la session, pose les cookies, puis redirige vers la page demandée au départ.",
         "operationId": "callback",
@@ -318,9 +296,7 @@
     },
     "/auth/csrf": {
       "get": {
-        "tags": [
-          "Session"
-        ],
+        "tags": ["Session"],
         "summary": "Obtenir un jeton CSRF",
         "description": "Dépose le cookie XSRF-TOKEN s'il manque. Le front recopie sa valeur dans l'en-tête X-XSRF-TOKEN de chaque POST, PUT, PATCH et DELETE.",
         "operationId": "csrf",
@@ -333,9 +309,7 @@
     },
     "/.well-known/jwks.json": {
       "get": {
-        "tags": [
-          "Session"
-        ],
+        "tags": ["Session"],
         "summary": "Clés publiques des jetons (JWKS)",
         "description": "La passerelle et les services vérifient la signature des jetons avec ces clés.",
         "operationId": "jwks",
@@ -366,9 +340,7 @@
             "minLength": 0
           }
         },
-        "required": [
-          "phone"
-        ]
+        "required": ["phone"]
       },
       "PhoneRequested": {
         "type": "object",
@@ -397,10 +369,7 @@
             "pattern": "\\d{6}"
           }
         },
-        "required": [
-          "code",
-          "phone"
-        ]
+        "required": ["code", "phone"]
       },
       "SessionRefreshed": {
         "type": "object",
@@ -424,9 +393,7 @@
             "minLength": 0
           }
         },
-        "required": [
-          "phone"
-        ]
+        "required": ["phone"]
       },
       "OtpRequested": {
         "type": "object",
@@ -455,10 +422,7 @@
             "pattern": "\\d{6}"
           }
         },
-        "required": [
-          "code",
-          "phone"
-        ]
+        "required": ["code", "phone"]
       },
       "SignedIn": {
         "type": "object",
@@ -485,9 +449,7 @@
             "minLength": 0
           }
         },
-        "required": [
-          "email"
-        ]
+        "required": ["email"]
       },
       "EmailCodeRequested": {
         "type": "object",
@@ -516,10 +478,7 @@
             "pattern": "\\d{6}"
           }
         },
-        "required": [
-          "code",
-          "email"
-        ]
+        "required": ["code", "email"]
       },
       "Me": {
         "type": "object",

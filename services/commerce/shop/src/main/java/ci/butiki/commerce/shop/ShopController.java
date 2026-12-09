@@ -13,6 +13,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -23,10 +24,12 @@ class ShopController {
 
     private final ShopRepository shops;
     private final ShopCreation creation;
+    private final ShopSettings settings;
 
-    ShopController(ShopRepository shops, ShopCreation creation) {
+    ShopController(ShopRepository shops, ShopCreation creation, ShopSettings settings) {
         this.shops = shops;
         this.creation = creation;
+        this.settings = settings;
     }
 
     @PostMapping("/shops")
@@ -65,5 +68,51 @@ class ShopController {
                 .map(ShopResponse::of)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/shops/{shopId}/legal")
+    @Operation(summary = "Informations légales du vendeur", description = "204 tant qu'elles n'ont pas été saisies.")
+    @ApiResponse(responseCode = "200", description = "Les informations enregistrées")
+    @ApiResponse(responseCode = "204", description = "Pas encore saisies")
+    ResponseEntity<SellerLegalInfo> legal(@PathVariable UUID shopId) {
+        return shops.findById(ShopContext.require())
+                .map(shop -> shop.getLegal()
+                        .map(ResponseEntity::ok)
+                        .orElseGet(() -> ResponseEntity.noContent().build()))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PutMapping("/shops/{shopId}/legal")
+    @PreAuthorize("@shopAccess.owns(#shopId)")
+    @Operation(
+            summary = "Enregistrer les informations légales",
+            description = "Nom, adresse, e-mail et téléphone obligatoires (loi n° 2013-546, art. 5). Réservé au"
+                    + " propriétaire.")
+    @ApiResponse(responseCode = "200", description = "La boutique, à jour")
+    @ApiResponse(responseCode = "400", description = "legal.invalid, avec la liste des champs dans fields")
+    ShopResponse changeLegal(@PathVariable UUID shopId, @RequestBody SellerLegalInfo body) {
+        return ShopResponse.of(settings.changeLegal(body));
+    }
+
+    @PostMapping("/shops/{shopId}/publish")
+    @PreAuthorize("@shopAccess.owns(#shopId)")
+    @Operation(
+            summary = "Publier la boutique",
+            description = "Ouvre la vitrine au public. Sans effet si elle l'est déjà. Réservé au propriétaire.")
+    @ApiResponse(responseCode = "200", description = "La boutique, publiée")
+    @ApiResponse(
+            responseCode = "409",
+            description = "shop.legal-incomplete (informations légales à compléter) ou shop.not-publishable"
+                    + " (boutique suspendue ou fermée)")
+    ShopResponse publish(@PathVariable UUID shopId) {
+        return ShopResponse.of(settings.publish());
+    }
+
+    @PostMapping("/shops/{shopId}/unpublish")
+    @PreAuthorize("@shopAccess.owns(#shopId)")
+    @Operation(summary = "Dépublier la boutique", description = "La vitrine n'est plus visible ; rien n'est effacé.")
+    @ApiResponse(responseCode = "200", description = "La boutique, redevenue brouillon")
+    ShopResponse unpublish(@PathVariable UUID shopId) {
+        return ShopResponse.of(settings.unpublish());
     }
 }

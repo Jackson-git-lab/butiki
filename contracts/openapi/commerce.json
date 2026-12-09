@@ -8,9 +8,7 @@
   "paths": {
     "/shops": {
       "post": {
-        "tags": [
-          "Boutique"
-        ],
+        "tags": ["Boutique"],
         "summary": "Créer une boutique",
         "description": "Le compte connecté en devient propriétaire. Le jeton d'accès actuel ne le sait pas encore : le front appelle ensuite /auth/refresh pour obtenir un jeton de cette boutique.",
         "operationId": "create",
@@ -60,9 +58,7 @@
     },
     "/shops/{shopId}": {
       "get": {
-        "tags": [
-          "Boutique"
-        ],
+        "tags": ["Boutique"],
         "summary": "Lire sa boutique",
         "description": "Réservé au propriétaire et aux employés de la boutique.",
         "operationId": "get",
@@ -103,9 +99,7 @@
     },
     "/shops/slug-available": {
       "get": {
-        "tags": [
-          "Boutique"
-        ],
+        "tags": ["Boutique"],
         "summary": "L'adresse est-elle libre ?",
         "description": "Format, adresses réservées, puis adresses déjà prises. Indicatif : la création revérifie.",
         "operationId": "slugAvailable",
@@ -132,6 +126,168 @@
           }
         }
       }
+    },
+    "/shops/{shopId}/legal": {
+      "get": {
+        "tags": ["Boutique"],
+        "summary": "Informations légales du vendeur",
+        "description": "204 tant qu'elles n'ont pas été saisies.",
+        "operationId": "legal",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Les informations enregistrées",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerLegalInfo"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Pas encore saisies",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerLegalInfo"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["Boutique"],
+        "summary": "Enregistrer les informations légales",
+        "description": "Nom, adresse, e-mail et téléphone obligatoires (loi n° 2013-546, art. 5). Réservé au propriétaire.",
+        "operationId": "changeLegal",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SellerLegalInfo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "La boutique, à jour",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "legal.invalid, avec la liste des champs dans fields",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/publish": {
+      "post": {
+        "tags": ["Boutique"],
+        "summary": "Publier la boutique",
+        "description": "Ouvre la vitrine au public. Sans effet si elle l'est déjà. Réservé au propriétaire.",
+        "operationId": "publish",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La boutique, publiée",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "shop.legal-incomplete (informations légales à compléter) ou shop.not-publishable (boutique suspendue ou fermée)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/unpublish": {
+      "post": {
+        "tags": ["Boutique"],
+        "summary": "Dépublier la boutique",
+        "description": "La vitrine n'est plus visible ; rien n'est effacé.",
+        "operationId": "unpublish",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La boutique, redevenue brouillon",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -149,34 +305,18 @@
           },
           "category": {
             "type": "string",
-            "enum": [
-              "FASHION_BEAUTY",
-              "FOOD",
-              "CRAFTS",
-              "ELECTRONICS",
-              "HOME",
-              "OTHER"
-            ]
+            "enum": ["FASHION_BEAUTY", "FOOD", "CRAFTS", "ELECTRONICS", "HOME", "OTHER"]
           },
           "template": {
             "type": "string",
-            "enum": [
-              "FASHION",
-              "GROCERY",
-              "GENERAL"
-            ]
+            "enum": ["FASHION", "GROCERY", "GENERAL"]
           },
           "primaryColor": {
             "type": "string",
             "example": "#0f766e"
           }
         },
-        "required": [
-          "category",
-          "name",
-          "slug",
-          "template"
-        ]
+        "required": ["category", "name", "slug", "template"]
       },
       "ShopResponse": {
         "type": "object",
@@ -193,34 +333,25 @@
           },
           "category": {
             "type": "string",
-            "enum": [
-              "FASHION_BEAUTY",
-              "FOOD",
-              "CRAFTS",
-              "ELECTRONICS",
-              "HOME",
-              "OTHER"
-            ]
+            "enum": ["FASHION_BEAUTY", "FOOD", "CRAFTS", "ELECTRONICS", "HOME", "OTHER"]
           },
           "template": {
             "type": "string",
-            "enum": [
-              "FASHION",
-              "GROCERY",
-              "GENERAL"
-            ]
+            "enum": ["FASHION", "GROCERY", "GENERAL"]
           },
           "theme": {
             "$ref": "#/components/schemas/ShopTheme"
           },
           "status": {
             "type": "string",
-            "enum": [
-              "DRAFT",
-              "PUBLISHED",
-              "SUSPENDED",
-              "CLOSED"
-            ]
+            "enum": ["DRAFT", "PUBLISHED", "SUSPENDED", "CLOSED"]
+          },
+          "legalComplete": {
+            "type": "boolean"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
           },
           "createdAt": {
             "type": "string",
@@ -241,11 +372,7 @@
       },
       "Reason": {
         "type": "string",
-        "enum": [
-          "INVALID",
-          "RESERVED",
-          "TAKEN"
-        ]
+        "enum": ["INVALID", "RESERVED", "TAKEN"]
       },
       "SlugAvailability": {
         "type": "object",
@@ -260,6 +387,41 @@
             "$ref": "#/components/schemas/Reason"
           }
         }
+      },
+      "SellerLegalInfo": {
+        "type": "object",
+        "properties": {
+          "sellerName": {
+            "type": "string",
+            "example": "Awa Koné"
+          },
+          "address": {
+            "type": "string",
+            "example": "Cocody Riviera 2, Abidjan"
+          },
+          "email": {
+            "type": "string",
+            "example": "awa@example.com"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+2250712345678"
+          },
+          "rccm": {
+            "type": "string",
+            "example": "CI-ABJ-2024-B-12345"
+          },
+          "taxpayerNumber": {
+            "type": "string"
+          },
+          "shareCapital": {
+            "type": "string"
+          },
+          "taxesIncluded": {
+            "type": "boolean"
+          }
+        },
+        "required": ["address", "email", "phone", "sellerName"]
       }
     }
   }

@@ -11,6 +11,9 @@ record ShopResponse(
         ShopTemplate template,
         ShopTheme theme,
         ShopStatus status,
+        /** Les informations légales obligatoires sont là : la boutique peut être publiée. */
+        boolean legalComplete,
+        Instant publishedAt,
         Instant createdAt) {
 
     static ShopResponse of(Shop shop) {
@@ -22,6 +25,8 @@ record ShopResponse(
                 shop.getTemplate(),
                 shop.getTheme(),
                 shop.getStatus(),
+                shop.getLegal().map(l -> l.invalidFields().isEmpty()).orElse(false),
+                shop.getPublishedAt().orElse(null),
                 shop.getCreatedAt());
     }
 }

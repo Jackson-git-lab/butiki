@@ -21,11 +21,25 @@ class ShopErrors {
             case SLUG_TAKEN -> new Spec(HttpStatus.CONFLICT, "slug.taken", "Adresse déjà prise");
             case LIMIT_REACHED ->
                 new Spec(HttpStatus.CONFLICT, "shop.limit-reached", "Nombre maximal de boutiques atteint");
+            case INVALID_LEGAL ->
+                new Spec(HttpStatus.BAD_REQUEST, "legal.invalid", "Informations légales incomplètes ou invalides");
+            case LEGAL_INCOMPLETE ->
+                new Spec(HttpStatus.CONFLICT, "shop.legal-incomplete", "Informations légales à compléter");
+            case NOT_PUBLISHABLE ->
+                new Spec(HttpStatus.CONFLICT, "shop.not-publishable", "Boutique suspendue ou fermée");
         };
         ProblemDetail problem = ProblemDetail.forStatus(spec.status());
         problem.setTitle(spec.title());
         problem.setProperty("code", spec.code());
+        if (!e.fields().isEmpty()) {
+            problem.setProperty("fields", e.fields());
+        }
         return ResponseEntity.status(spec.status()).body(problem);
+    }
+
+    @ExceptionHandler
+    ResponseEntity<Void> notFound(ShopSettings.ShopNotFoundException e) {
+        return ResponseEntity.notFound().build();
     }
 
     private record Spec(HttpStatus status, String code, String title) {}
