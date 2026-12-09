@@ -85,6 +85,109 @@
     "notFound": {
       "description": "This address doesn’t match any page of your space.",
       "back": "Back to overview"
+    },
+    "wizard": {
+      "stepOf": "Step {step} of {total}",
+      "back": "Previous step",
+      "continue": "Continue",
+      "finish": "Finish",
+      "skip": "Skip this step",
+      "creating": "Creating your shop…",
+      "phone": {
+        "title": "Verify your number",
+        "description": "Your number protects your account and receives order alerts. A number can start only one free trial.",
+        "country": "Shop country",
+        "countryHint": "Countries where Wave works. It sets the dialling code, currency and delivery cities.",
+        "submit": "Get the code"
+      },
+      "code": {
+        "title": "Verification code",
+        "description": "Enter the code sent by SMS to {phone}."
+      },
+      "name": {
+        "title": "Your shop name",
+        "description": "This is the name your customers will see. You can change it later.",
+        "label": "Shop name",
+        "placeholder": "E.g. Awa's Place",
+        "slugLabel": "Shop address",
+        "available": "Address available",
+        "checking": "Checking the address…"
+      },
+      "category": {
+        "title": "What do you sell?",
+        "description": "We tailor suggestions and examples to your business.",
+        "label": "Shop category",
+        "FASHION_BEAUTY": "Fashion and beauty",
+        "FOOD": "Food",
+        "CRAFTS": "Crafts",
+        "ELECTRONICS": "Electronics and phones",
+        "HOME": "Home and decor",
+        "OTHER": "Other"
+      },
+      "template": {
+        "title": "Choose a template",
+        "description": "How your shop looks. You can change it at any time.",
+        "label": "Shop template",
+        "FASHION": "Elegance",
+        "FASHIONDesc": "Fashion, beauty, jewellery. Large photos, magazine typography.",
+        "GROCERY": "Market",
+        "GROCERYDesc": "Food, groceries. Search up front, add to cart in one tap.",
+        "GENERAL": "Gallery",
+        "GENERALDesc": "Home, crafts, any product. Bright, mosaic layout."
+      },
+      "look": {
+        "title": "Logo and colour",
+        "description": "Optional. Your shop will use this colour for its buttons.",
+        "logo": "Logo",
+        "logoPick": "Choose an image",
+        "logoHint": "Square if possible, JPG or PNG",
+        "color": "Shop colour",
+        "colors": {
+          "indigo": "Indigo",
+          "teal": "Teal",
+          "amber": "Amber",
+          "garnet": "Garnet",
+          "black": "Black",
+          "violet": "Violet"
+        }
+      },
+      "product": {
+        "title": "Your first product",
+        "description": "A photo, a name and a price are enough. You will add the others later.",
+        "photo": "Photo",
+        "photoPick": "Take or choose a photo",
+        "photoHint": "Optional, but products with a photo sell better",
+        "name": "Product name",
+        "price": "Price"
+      },
+      "payment": {
+        "title": "How your customers will pay",
+        "description": "Your sales go straight to your own accounts. Butiki never holds the money.",
+        "wave": "Wave",
+        "waveDesc": "Connect your Wave Business account later, in Payments.",
+        "card": "Visa card",
+        "cardDesc": "Connect your card merchant account later.",
+        "cod": "Cash on delivery",
+        "codDesc": "The customer pays the courier in cash. Available right away."
+      },
+      "errors": {
+        "nameRequired": "Give your shop a name.",
+        "slugShort": "The address needs at least 3 letters or digits.",
+        "slugInvalid": "Use letters without accents, digits and hyphens.",
+        "slugReserved": "This address is reserved: choose another one.",
+        "slugTaken": "This address is already taken: change it.",
+        "categoryRequired": "Choose the category that fits you best.",
+        "productName": "Give your product a name.",
+        "productPrice": "Enter the product price.",
+        "phoneTaken": "This number is already linked to another Butiki account. A number can start only one free trial.",
+        "limitReached": "You have reached the maximum number of shops for one account."
+      },
+      "done": {
+        "title": "{name} is ready",
+        "description": "It will be visible at {address} once you publish it. You have a {days}-day trial to finish setting it up.",
+        "dashboard": "Continue setting up",
+        "pricing": "From {price} a month, no commission on your sales."
+      }
     }
   },
   "admin": {

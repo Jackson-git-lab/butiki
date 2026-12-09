@@ -1,10 +1,10 @@
 import createClient, { type ClientOptions } from "openapi-fetch"
 import { csrfMiddleware } from "./csrf"
-import type { paths as CommercePaths } from "./schema/commerce"
+import type { components as CommerceComponents, paths as CommercePaths } from "./schema/commerce"
 import type { paths as IdentityPaths } from "./schema/identity"
 import type { paths as PaymentsPaths } from "./schema/payments"
 
-export type { CommercePaths, IdentityPaths, PaymentsPaths }
+export type { CommerceComponents, CommercePaths, IdentityPaths, PaymentsPaths }
 export { CSRF_COOKIE, CSRF_HEADER, csrfMiddleware } from "./csrf"
 
 /**

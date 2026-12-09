@@ -85,6 +85,109 @@
     "notFound": {
       "description": "Cette adresse ne correspond à aucune page de votre espace.",
       "back": "Retour au tableau de bord"
+    },
+    "wizard": {
+      "stepOf": "Étape {step} sur {total}",
+      "back": "Étape précédente",
+      "continue": "Continuer",
+      "finish": "Terminer",
+      "skip": "Passer cette étape",
+      "creating": "Création de la boutique…",
+      "phone": {
+        "title": "Vérifiez votre numéro",
+        "description": "Votre numéro protège votre compte et reçoit les alertes de commande. Un numéro ne peut ouvrir qu’un seul essai gratuit.",
+        "country": "Pays de la boutique",
+        "countryHint": "Les pays où Wave fonctionne. Il fixe l’indicatif, la devise et les villes de livraison.",
+        "submit": "Recevoir le code"
+      },
+      "code": {
+        "title": "Code de vérification",
+        "description": "Saisissez le code envoyé par SMS au {phone}."
+      },
+      "name": {
+        "title": "Le nom de votre boutique",
+        "description": "C’est le nom que verront vos clients. Vous pourrez le changer plus tard.",
+        "label": "Nom de la boutique",
+        "placeholder": "Ex. : Chez Awa",
+        "slugLabel": "Adresse de la boutique",
+        "available": "Adresse disponible",
+        "checking": "Vérification de l’adresse…"
+      },
+      "category": {
+        "title": "Que vendez-vous ?",
+        "description": "Nous adaptons les suggestions et les exemples à votre activité.",
+        "label": "Catégorie de la boutique",
+        "FASHION_BEAUTY": "Mode et beauté",
+        "FOOD": "Alimentation",
+        "CRAFTS": "Artisanat",
+        "ELECTRONICS": "Électronique et téléphonie",
+        "HOME": "Maison et décoration",
+        "OTHER": "Autre"
+      },
+      "template": {
+        "title": "Choisissez un modèle",
+        "description": "La présentation de votre boutique. Vous pourrez en changer à tout moment.",
+        "label": "Modèle de boutique",
+        "FASHION": "Élégance",
+        "FASHIONDesc": "Mode, beauté, bijoux. Grandes photos, typographie de magazine.",
+        "GROCERY": "Marché",
+        "GROCERYDesc": "Alimentation, épicerie. Recherche en avant, ajout au panier en un geste.",
+        "GENERAL": "Galerie",
+        "GENERALDesc": "Maison, artisanat, tout produit. Lumineux, en mosaïque."
+      },
+      "look": {
+        "title": "Logo et couleur",
+        "description": "Facultatif. Votre boutique utilisera cette couleur pour ses boutons.",
+        "logo": "Logo",
+        "logoPick": "Choisir une image",
+        "logoHint": "Carré de préférence, JPG ou PNG",
+        "color": "Couleur de la boutique",
+        "colors": {
+          "indigo": "Indigo",
+          "teal": "Vert canard",
+          "amber": "Ambre",
+          "garnet": "Rouge grenat",
+          "black": "Noir",
+          "violet": "Violet"
+        }
+      },
+      "product": {
+        "title": "Votre premier produit",
+        "description": "Une photo, un nom et un prix suffisent. Vous ajouterez les autres ensuite.",
+        "photo": "Photo",
+        "photoPick": "Prendre ou choisir une photo",
+        "photoHint": "Facultatif, mais les produits avec photo se vendent mieux",
+        "name": "Nom du produit",
+        "price": "Prix"
+      },
+      "payment": {
+        "title": "Comment vos clients paieront",
+        "description": "L’argent de vos ventes arrive directement sur vos propres comptes. Butiki ne le garde jamais.",
+        "wave": "Wave",
+        "waveDesc": "À connecter ensuite avec votre compte Wave Business, dans Paiements.",
+        "card": "Carte Visa",
+        "cardDesc": "À connecter ensuite avec votre compte marchand carte.",
+        "cod": "Paiement à la livraison",
+        "codDesc": "Le client paie le livreur en espèces. Utilisable tout de suite."
+      },
+      "errors": {
+        "nameRequired": "Donnez un nom à votre boutique.",
+        "slugShort": "L’adresse doit compter au moins 3 lettres ou chiffres.",
+        "slugInvalid": "Utilisez des lettres sans accents, des chiffres et des tirets.",
+        "slugReserved": "Cette adresse est réservée : choisissez-en une autre.",
+        "slugTaken": "Cette adresse est déjà prise : modifiez-la.",
+        "categoryRequired": "Choisissez la catégorie qui vous correspond le mieux.",
+        "productName": "Donnez un nom à votre produit.",
+        "productPrice": "Indiquez le prix du produit.",
+        "phoneTaken": "Ce numéro est déjà lié à un autre compte Butiki. Un numéro ne peut ouvrir qu’un seul essai gratuit.",
+        "limitReached": "Vous avez atteint le nombre maximum de boutiques pour un compte."
+      },
+      "done": {
+        "title": "{name} est prête",
+        "description": "Elle sera visible à l’adresse {address} dès que vous l’aurez publiée. Vous avez {days} jours d’essai pour finir de la préparer.",
+        "dashboard": "Continuer la préparation",
+        "pricing": "Dès {price} par mois, sans commission sur vos ventes."
+      }
     }
   },
   "admin": {

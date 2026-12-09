@@ -13,3 +13,10 @@ afterEach(async () => {
   cleanup()
   await i18n.changeLanguage("fr")
 })
+
+// jsdom n'a pas ResizeObserver ; les composants Radix (boutons radio, interrupteurs) s'en servent pour leur taille.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}

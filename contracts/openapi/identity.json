@@ -6,6 +6,63 @@
     "version": "v1"
   },
   "paths": {
+    "/me/phone": {
+      "post": {
+        "tags": [
+          "Session"
+        ],
+        "summary": "Envoyer un code au numéro à ajouter",
+        "description": "Mêmes limites que /auth/otp.",
+        "operationId": "requestPhoneCode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneRequested"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/phone/verify": {
+      "post": {
+        "tags": [
+          "Session"
+        ],
+        "summary": "Vérifier le code et lier le numéro au compte",
+        "description": "409 phone.taken si le numéro appartient déjà à un autre compte.",
+        "operationId": "verifyPhone",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneVerification"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/auth/refresh": {
       "post": {
         "tags": [
@@ -300,6 +357,51 @@
   },
   "components": {
     "schemas": {
+      "PhoneRequest": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "phone"
+        ]
+      },
+      "PhoneRequested": {
+        "type": "object",
+        "properties": {
+          "expiresInSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "resendInSeconds": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PhoneVerification": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 0
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\d{6}"
+          }
+        },
+        "required": [
+          "code",
+          "phone"
+        ]
+      },
       "SessionRefreshed": {
         "type": "object",
         "properties": {

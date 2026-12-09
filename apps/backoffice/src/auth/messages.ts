@@ -24,6 +24,8 @@ export function failureMessage(failure: AuthFailure, t: TFunction): string {
       return t("backoffice.auth.errors.emailDisposable")
     case "account.suspended":
       return t("backoffice.auth.errors.suspended")
+    case "phone.taken":
+      return t("backoffice.wizard.errors.phoneTaken")
     default:
       return t("backoffice.auth.errors.unavailable")
   }
