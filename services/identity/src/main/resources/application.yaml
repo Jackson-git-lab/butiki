@@ -46,6 +46,12 @@ butiki:
   security:
     # Connexion, renouvellement et clés publiques : sans jeton.
     public-paths: /auth/**, /.well-known/**
+  internal:
+    # Secret partagé des appels entre services (/internal/**, que la passerelle ne route pas).
+    # Valeur de développement : à remplacer partout ailleurs, la même dans chaque service.
+    token: ${INTERNAL_TOKEN:dev-seulement-a-remplacer}
+  shops:
+    max-owned-per-account: 3
   otp:
     code-ttl: 5m
     # 5 codes faux : plus d'essai possible pendant 15 min, puis 30 min, 1 h… jusqu'à 24 h

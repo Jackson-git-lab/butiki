@@ -14,12 +14,20 @@ spring:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/commerce
     username: ${DB_USER:commerce}
     password: ${DB_PASSWORD:butiki-dev}
+  mvc:
+    problemdetails:
+      # Erreurs au format RFC 9457 (application/problem+json)
+      enabled: true
   jpa:
     # Pas de session ouverte pendant toute la requête : les accès à la base restent dans les transactions,
     # là où la boutique courante est transmise à PostgreSQL.
     open-in-view: false
 
 butiki:
+  shop:
+    identity-url: ${IDENTITY_URL:http://localhost:8081}
+    # Secret partagé des appels entre services : le même que butiki.internal.token d'Identité.
+    internal-token: ${INTERNAL_TOKEN:dev-seulement-a-remplacer}
   migrations:
     # Un schéma et un historique Flyway par module (ADR 0003)
     modules: shop, catalog, orders, subscriptions

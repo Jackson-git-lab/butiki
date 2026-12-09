@@ -1,0 +1,32 @@
+package ci.butiki.commerce.shop;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+/** Refus au format RFC 9457 ; le front traduit le {@code code}, jamais le texte. */
+@RestControllerAdvice
+class ShopErrors {
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> rejected(ShopRejectedException e) {
+        var spec = switch (e.reason()) {
+            case INCOMPLETE -> new Spec(HttpStatus.BAD_REQUEST, "shop.incomplete", "Catégorie ou modèle manquant");
+            case INVALID_NAME -> new Spec(HttpStatus.BAD_REQUEST, "shop.name-invalid", "Nom de boutique invalide");
+            case INVALID_COLOR -> new Spec(HttpStatus.BAD_REQUEST, "shop.color-invalid", "Couleur invalide");
+            case INVALID_SLUG -> new Spec(HttpStatus.BAD_REQUEST, "slug.invalid", "Adresse invalide");
+            case RESERVED_SLUG -> new Spec(HttpStatus.BAD_REQUEST, "slug.reserved", "Adresse réservée");
+            case SLUG_TAKEN -> new Spec(HttpStatus.CONFLICT, "slug.taken", "Adresse déjà prise");
+            case LIMIT_REACHED ->
+                new Spec(HttpStatus.CONFLICT, "shop.limit-reached", "Nombre maximal de boutiques atteint");
+        };
+        ProblemDetail problem = ProblemDetail.forStatus(spec.status());
+        problem.setTitle(spec.title());
+        problem.setProperty("code", spec.code());
+        return ResponseEntity.status(spec.status()).body(problem);
+    }
+
+    private record Spec(HttpStatus status, String code, String title) {}
+}
