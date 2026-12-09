@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
  * @param rccm numéro au registre du commerce, si l'entreprise est immatriculée
  * @param taxpayerNumber numéro de compte contribuable, si assujetti à la TVA
  * @param shareCapital capital social, en texte libre (« 1 000 000 FCFA »)
- * @param taxesIncluded les prix affichés incluent les taxes (art. 6)
+ * @param taxesIncluded les prix affichés incluent les taxes (art. 6) ; oui si absent
  */
 public record SellerLegalInfo(
         @Schema(example = "Awa Koné", requiredMode = Schema.RequiredMode.REQUIRED)
@@ -34,7 +34,7 @@ public record SellerLegalInfo(
         @Schema(example = "CI-ABJ-2024-B-12345") String rccm,
         String taxpayerNumber,
         String shareCapital,
-        boolean taxesIncluded) {
+        Boolean taxesIncluded) {
 
     private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[A-Za-z]{2,}$");
     private static final Pattern PHONE = Pattern.compile("^\\+[1-9]\\d{7,14}$");
@@ -49,7 +49,7 @@ public record SellerLegalInfo(
                 strip(rccm),
                 strip(taxpayerNumber),
                 strip(shareCapital),
-                taxesIncluded);
+                taxesIncluded == null || taxesIncluded);
     }
 
     /** Champs absents ou invalides, dans l'ordre du formulaire ; vide si tout va bien. */
