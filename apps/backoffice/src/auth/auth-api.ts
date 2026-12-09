@@ -20,9 +20,10 @@ export class AuthError extends Error {
 }
 
 type Problem = { code?: string; remainingAttempts?: number; retryAfterSeconds?: number }
-type Result<T> = { data?: T; error?: unknown; response: Response }
+export type Result<T> = { data?: T; error?: unknown; response: Response }
 
-async function call<T>(run: () => Promise<Result<T>>): Promise<T> {
+/** Exécute un appel de l'API et traduit son échec en {@link AuthError}. */
+export async function call<T>(run: () => Promise<Result<T>>): Promise<T> {
   let result: Result<T>
   try {
     result = await run()

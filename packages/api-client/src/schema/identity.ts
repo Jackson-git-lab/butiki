@@ -1,6 +1,46 @@
 // Généré depuis contracts/openapi/identity.json par `pnpm api:generate`. Ne pas modifier à la main.
 
 export interface paths {
+    "/me/phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envoyer un code au numéro à ajouter
+         * @description Mêmes limites que /auth/otp.
+         */
+        post: operations["requestPhoneCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/phone/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vérifier le code et lier le numéro au compte
+         * @description 409 phone.taken si le numéro appartient déjà à un autre compte.
+         */
+        post: operations["verifyPhone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/refresh": {
         parameters: {
             query?: never;
@@ -225,6 +265,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PhoneRequest: {
+            phone: string;
+        };
+        PhoneRequested: {
+            /** Format: int64 */
+            expiresInSeconds?: number;
+            /** Format: int64 */
+            resendInSeconds?: number;
+        };
+        PhoneVerification: {
+            phone: string;
+            code: string;
+        };
         SessionRefreshed: {
             /** Format: uuid */
             accountId?: string;
@@ -284,6 +337,52 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    requestPhoneCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PhoneRequested"];
+                };
+            };
+        };
+    };
+    verifyPhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneVerification"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     refresh: {
         parameters: {
             query?: never;

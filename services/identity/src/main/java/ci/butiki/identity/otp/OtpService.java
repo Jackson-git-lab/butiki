@@ -93,6 +93,32 @@ public class OtpService {
     }
 
     public OtpVerified verifyCode(Channel channel, String rawAddress, String code, String clientIp) {
+        String address = checkCode(channel, rawAddress, code, clientIp);
+        return transaction.execute(status -> signIn(channel, address));
+    }
+
+    /**
+     * Ajoute un numéro vérifié à un compte ouvert par e-mail ou par Google. Le code a été demandé par
+     * {@link #requestCode} ; un numéro déjà lié à un autre compte est refusé, mais seulement après le bon code : on
+     * ne peut pas s'en servir pour savoir quels numéros sont inscrits.
+     */
+    public void verifyPhoneForAccount(UUID accountId, String rawPhone, String code, String clientIp) {
+        String phone = checkCode(Channel.SMS, rawPhone, code, clientIp);
+        transaction.executeWithoutResult(status -> {
+            accounts.findByPhone(phone)
+                    .filter(other -> !other.id().equals(accountId))
+                    .ifPresent(other -> {
+                        throw OtpRejectedException.of(Reason.PHONE_TAKEN);
+                    });
+            Account account = accounts.findById(accountId).orElseThrow();
+            account.changePhone(phone);
+            account.markPhoneVerified(clock.instant());
+            accounts.save(account);
+        });
+    }
+
+    /** Contrôle le code et le consomme ; renvoie l'adresse normalisée. */
+    private String checkCode(Channel channel, String rawAddress, String code, String clientIp) {
         String address = normalize(channel, rawAddress);
         String addressKey = hasher.addressKey(channel, address);
 
@@ -118,7 +144,7 @@ public class OtpService {
             throw OtpRejectedException.of(Reason.EXPIRED);
         }
         store.clearAttempts(addressKey);
-        return transaction.execute(status -> signIn(channel, address));
+        return address;
     }
 
     /**

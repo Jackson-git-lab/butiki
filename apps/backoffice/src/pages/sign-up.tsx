@@ -3,21 +3,21 @@ import { Link, useNavigate, useSearchParams } from "react-router"
 import { AuthChoice } from "../auth/auth-choice"
 import { AuthLayout, Consent } from "../auth/auth-layout"
 import { googleErrorMessage } from "../auth/messages"
-import { HOME, useSignedInRedirect } from "../auth/use-signed-in-redirect"
+import { useSignedInRedirect } from "../auth/use-signed-in-redirect"
 
 export const TRIAL_DAYS = 14
 
-/**
- * Début de « Créez votre boutique » : la création du compte. Les questions sur la boutique (nom, catégorie,
- * modèle…) suivront dans l'assistant ; d'ici là, on arrive sur le tableau de bord.
- */
+/** Où continuer une fois le compte créé : les questions sur la boutique. */
+export const SHOP_WIZARD = "/bienvenue/boutique"
+
+/** Début de « Créez votre boutique » : la création du compte, puis l'assistant. */
 export function SignUpPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const googleError = params.get("auth_error")
 
-  useSignedInRedirect(!!googleError)
+  useSignedInRedirect(!!googleError, SHOP_WIZARD)
 
   return (
     <AuthLayout
@@ -36,7 +36,7 @@ export function SignUpPage() {
         mode="signUp"
         returnPath="/bienvenue"
         initialError={googleError && googleErrorMessage(googleError, t)}
-        onSignedIn={() => void navigate(HOME, { replace: true })}
+        onSignedIn={() => void navigate(SHOP_WIZARD, { replace: true })}
       />
       <Consent />
     </AuthLayout>

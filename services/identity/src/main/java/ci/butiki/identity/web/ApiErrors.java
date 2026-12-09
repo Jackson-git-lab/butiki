@@ -54,6 +54,7 @@ class ApiErrors {
             case RESEND_TOO_SOON -> new Spec(HttpStatus.TOO_MANY_REQUESTS, "otp.resend-too-soon", "Code déjà envoyé");
             case TOO_MANY_REQUESTS -> new Spec(HttpStatus.TOO_MANY_REQUESTS, "otp.too-many", "Trop de demandes");
             case ACCOUNT_SUSPENDED -> new Spec(HttpStatus.FORBIDDEN, "account.suspended", "Compte suspendu");
+            case PHONE_TAKEN -> new Spec(HttpStatus.CONFLICT, "phone.taken", "Numéro déjà lié à un autre compte");
         };
         ProblemDetail problem = ProblemDetail.forStatus(spec.status());
         problem.setTitle(spec.title());

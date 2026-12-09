@@ -24,7 +24,9 @@ public class OtpRejectedException extends RuntimeException {
         /** Trop de demandes pour ce numéro, cette adresse e-mail ou cette adresse IP. */
         TOO_MANY_REQUESTS,
         /** Compte suspendu : connexion impossible. */
-        ACCOUNT_SUSPENDED
+        ACCOUNT_SUSPENDED,
+        /** Numéro déjà lié à un autre compte. */
+        PHONE_TAKEN
     }
 
     private final Reason reason;
