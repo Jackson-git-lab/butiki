@@ -12,7 +12,10 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test-setup.ts"],
-    // Le premier rendu charge tout le design system : 5 s par défaut, c'est court sur une machine chargée.
-    testTimeout: 15_000,
+    // Le fetch de Node n'accepte que des adresses complètes.
+    env: { VITE_API_URL: "http://localhost/api" },
+    // Le premier rendu charge tout le design system, et les parcours de connexion tapent un numéro puis un code :
+    // 5 s par défaut, c'est court sur une machine chargée.
+    testTimeout: 60_000,
   },
 })

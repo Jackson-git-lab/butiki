@@ -267,19 +267,9 @@
         "summary": "Obtenir un jeton CSRF",
         "description": "Dépose le cookie XSRF-TOKEN s'il manque. Le front recopie sa valeur dans l'en-tête X-XSRF-TOKEN de chaque POST, PUT, PATCH et DELETE.",
         "operationId": "csrf",
-        "parameters": [
-          {
-            "name": "token",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/CsrfToken"
-            }
-          }
-        ],
         "responses": {
-          "200": {
-            "description": "OK"
+          "204": {
+            "description": "Cookie XSRF-TOKEN présent"
           }
         }
       }
@@ -457,20 +447,6 @@
           "shopId": {
             "type": "string",
             "format": "uuid"
-          }
-        }
-      },
-      "CsrfToken": {
-        "type": "object",
-        "properties": {
-          "parameterName": {
-            "type": "string"
-          },
-          "token": {
-            "type": "string"
-          },
-          "headerName": {
-            "type": "string"
           }
         }
       }
