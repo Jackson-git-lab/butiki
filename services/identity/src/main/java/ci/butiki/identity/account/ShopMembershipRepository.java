@@ -11,4 +11,7 @@ public interface ShopMembershipRepository extends JpaRepository<ShopMembership, 
 
     /** Équipe d'une boutique. */
     List<ShopMembership> findByIdShopIdOrderByCreatedAt(UUID shopId);
+
+    /** Nombre de boutiques dont le compte est propriétaire. */
+    long countByIdAccountIdAndRole(UUID accountId, Role role);
 }

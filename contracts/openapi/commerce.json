@@ -5,6 +5,262 @@
     "description": "Boutiques, catalogue, commandes et abonnements.",
     "version": "v1"
   },
-  "paths": {},
-  "components": {}
+  "paths": {
+    "/shops": {
+      "post": {
+        "tags": [
+          "Boutique"
+        ],
+        "summary": "Créer une boutique",
+        "description": "Le compte connecté en devient propriétaire. Le jeton d'accès actuel ne le sait pas encore : le front appelle ensuite /auth/refresh pour obtenir un jeton de cette boutique.",
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateShopRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Boutique créée, en brouillon",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "shop.incomplete, shop.name-invalid, shop.color-invalid, slug.invalid ou slug.reserved",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "slug.taken ou shop.limit-reached",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops/{shopId}": {
+      "get": {
+        "tags": [
+          "Boutique"
+        ],
+        "summary": "Lire sa boutique",
+        "description": "Réservé au propriétaire et aux employés de la boutique.",
+        "operationId": "get",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La boutique",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden : le jeton ne donne pas accès à cette boutique",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops/slug-available": {
+      "get": {
+        "tags": [
+          "Boutique"
+        ],
+        "summary": "L'adresse est-elle libre ?",
+        "description": "Format, adresses réservées, puis adresses déjà prises. Indicatif : la création revérifie.",
+        "operationId": "slugAvailable",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Disponibilité de l'adresse",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SlugAvailability"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CreateShopRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Chez Awa"
+          },
+          "slug": {
+            "type": "string",
+            "example": "chez-awa"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "FASHION_BEAUTY",
+              "FOOD",
+              "CRAFTS",
+              "ELECTRONICS",
+              "HOME",
+              "OTHER"
+            ]
+          },
+          "template": {
+            "type": "string",
+            "enum": [
+              "FASHION",
+              "GROCERY",
+              "GENERAL"
+            ]
+          },
+          "primaryColor": {
+            "type": "string",
+            "example": "#0f766e"
+          }
+        },
+        "required": [
+          "category",
+          "name",
+          "slug",
+          "template"
+        ]
+      },
+      "ShopResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "FASHION_BEAUTY",
+              "FOOD",
+              "CRAFTS",
+              "ELECTRONICS",
+              "HOME",
+              "OTHER"
+            ]
+          },
+          "template": {
+            "type": "string",
+            "enum": [
+              "FASHION",
+              "GROCERY",
+              "GENERAL"
+            ]
+          },
+          "theme": {
+            "$ref": "#/components/schemas/ShopTheme"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "SUSPENDED",
+              "CLOSED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ShopTheme": {
+        "type": "object",
+        "properties": {
+          "primaryColor": {
+            "type": "string"
+          },
+          "logoUrl": {
+            "type": "string"
+          }
+        }
+      },
+      "Reason": {
+        "type": "string",
+        "enum": [
+          "INVALID",
+          "RESERVED",
+          "TAKEN"
+        ]
+      },
+      "SlugAvailability": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/Reason"
+          }
+        }
+      }
+    }
+  }
 }
