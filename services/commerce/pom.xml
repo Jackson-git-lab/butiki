@@ -17,6 +17,7 @@
     <description>Déployable Commerce : boutique, catalogue, commandes et abonnements en modules séparés</description>
 
     <modules>
+        <module>tenancy</module>
         <module>shop</module>
         <module>catalog</module>
         <module>orders</module>

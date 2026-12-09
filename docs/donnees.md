@@ -35,6 +35,7 @@ Ces règles s'appliquent à toutes les bases de Butiki. Elles découlent des ADR
 | Index | `ix_<table>_<colonnes>` | `ix_orders_shop_id_created_at` |
 | Contrôle | `ck_<table>_<règle>` | `ck_products_price_positive` |
 | Déclencheur | `trg_<table>_<rôle>` | `trg_products_updated_at` |
+| Politique RLS | `pol_<table>_<rôle>` | `pol_products_isolation` |
 
 Le code (entités, API) est en anglais ; les commentaires SQL (`COMMENT ON`) et la documentation sont en français.
 
@@ -42,7 +43,13 @@ Le code (entités, API) est en anglais ; les commentaires SQL (`COMMENT ON`) et 
 
 - **Toute table métier porte `shop_id uuid NOT NULL`**, sauf les tables qui n'appartiennent à aucune boutique (comptes d'Identité, offres d'abonnement de la plateforme).
 - **`shop_id` est en tête de la clé primaire et de chaque index** : `PRIMARY KEY (shop_id, id)`, `INDEX (shop_id, created_at)`. Les clés étrangères incluent `shop_id`, ce qui interdit de relier une ligne à une ligne d'une autre boutique. Cela prépare aussi le partitionnement par `shop_id` (sharding, B.8).
-- Le filtrage est imposé deux fois : filtre Hibernate dans l'application et **Row-Level Security** dans PostgreSQL (politique `USING (shop_id = current_setting('app.shop_id')::uuid)`), mises en place avec les premières tables métier.
+- Le filtrage est imposé deux fois, par deux mécanismes indépendants (module `commerce/tenancy`) :
+  - **filtre Hibernate** `shop`, actif dans toutes les sessions : une entité de boutique porte `@Filter(name = ShopFilter.NAME)` et chaque requête reçoit `shop_id = :shopId`, y compris `findById` ;
+  - **Row-Level Security** : `ENABLE` et `FORCE ROW LEVEL SECURITY` (sinon le propriétaire de la table, qui est l'utilisateur de l'application, n'y serait pas soumis), politique `USING (shop_id = <schéma>.current_shop_id()) WITH CHECK (…)`.
+- La **boutique courante** (`ShopContext`) est posée pour chaque route `/shops/{shopId}/…` après vérification du jeton (403 `auth.forbidden` sinon), ou par le code avec `ShopContext.run(shopId, …)`. Au début de chaque transaction, `set_config('app.shop_id', …, true)` la transmet à PostgreSQL pour la durée de la transaction seulement.
+- **Sans boutique courante, rien ne passe** : Hibernate lève `NoShopSelectedException`, PostgreSQL ne renvoie aucune ligne et refuse toute écriture.
+- Une table sans boutique (comme l'annuaire public `shop.shop_slugs`) se déclare dans `RowLevelSecurityTest`, qui vérifie toutes les autres.
+- Une migration qui modifie des données de boutiques doit poser `app.shop_id` elle-même : la RLS s'applique aussi à Flyway.
 
 ## Types
 

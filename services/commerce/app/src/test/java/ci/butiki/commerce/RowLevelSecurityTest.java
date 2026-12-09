@@ -1,0 +1,45 @@
+package ci.butiki.commerce;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/**
+ * Garde-fou pour les prochaines tables : toute table de Commerce qui porte {@code shop_id} (et la table des
+ * boutiques) doit avoir la Row-Level Security activée, forcée, et au moins une politique.
+ */
+@SpringBootTest
+@Import(TestcontainersConfiguration.class)
+class RowLevelSecurityTest {
+
+    /** Tables sans boutique, assumées comme telles. */
+    private static final List<String> SHARED_TABLES = List.of("shop.shop_slugs");
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Test
+    void everyShopTableIsProtectedByRowLevelSecurity() {
+        List<String> unprotected = jdbc.queryForList("""
+                select n.nspname || '.' || c.relname
+                from pg_class c
+                join pg_namespace n on n.oid = c.relnamespace
+                where c.relkind = 'r'
+                  and n.nspname in ('shop', 'catalog', 'orders', 'subscriptions')
+                  and (exists (select 1 from pg_attribute a
+                               where a.attrelid = c.oid and a.attname = 'shop_id' and not a.attisdropped)
+                       or (n.nspname, c.relname) = ('shop', 'shops'))
+                  and not (c.relrowsecurity
+                           and c.relforcerowsecurity
+                           and exists (select 1 from pg_policy p where p.polrelid = c.oid))
+                order by 1
+                """, String.class);
+
+        assertThat(unprotected).isSubsetOf(SHARED_TABLES);
+    }
+}
