@@ -3,7 +3,7 @@
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Alert02Icon, CancelCircleIcon, CheckmarkCircle02Icon, InformationCircleIcon, Loading03Icon } from "@hugeicons/core-free-icons"
 import * as React from "react"
-import { Toaster as Sonner, type ToasterProps } from "sonner"
+import { Toaster as Sonner, toast, type ToasterProps } from "sonner"
 
 /** Suit la classe .dark de <html> (choix fait dans l'interface), pas seulement le réglage du système. */
 function useHtmlDark() {
@@ -50,4 +50,5 @@ const Toaster = ({ ...props }: ToasterProps) => {
   )
 }
 
-export { Toaster }
+// toast vient du même module que Toaster : les applications n'ont pas à dépendre de sonner.
+export { Toaster, toast }

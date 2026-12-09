@@ -12,13 +12,70 @@
     "header": {
       "signIn": "Sign in"
     },
-    "signIn": {
-      "title": "Sign in",
-      "description": "We’ll text you a code.",
+    "auth": {
+      "signIn": {
+        "title": "Sign in",
+        "description": "Get back to your shop.",
+        "noShop": "No shop yet?",
+        "createShop": "Create my shop"
+      },
+      "signUp": {
+        "title": "Create your shop",
+        "description": "{days}-day free trial, no card needed.",
+        "hasShop": "Already have a shop?",
+        "signIn": "Sign in"
+      },
+      "backToSite": "Butiki, back to the website",
+      "google": "Continue with Google",
+      "or": "or",
+      "withEmail": "Continue with email",
+      "withPhone": "Continue with a phone number",
+      "otherMethods": {
+        "signIn": "Other ways to sign in",
+        "signUp": "Other ways to create an account"
+      },
+      "emailLabel": "Email address",
+      "emailHint": "We send you a code: no password to remember.",
+      "countryLabel": "Country",
       "phoneLabel": "Phone number",
-      "phoneHint": "The number of your merchant account.",
-      "phoneError": "The number must have {digits} digits. Example: {example}",
-      "submit": "Get the code"
+      "phoneHint": "You will get a code by SMS.",
+      "sendCode": "Get the code",
+      "code": {
+        "sentBySms": "Code sent by SMS to",
+        "sentByEmail": "Code sent to",
+        "label": "6-digit code",
+        "submit": "Confirm",
+        "change": "Change",
+        "resendIn": "New code in {seconds} s",
+        "resend": "Resend the code",
+        "resent": "New code sent"
+      },
+      "consent": {
+        "before": "By continuing, you accept Butiki’s",
+        "terms": "terms of use",
+        "and": "and",
+        "privacy": "privacy policy",
+        "after": "."
+      },
+      "errors": {
+        "emailRequired": "Enter your email address.",
+        "emailInvalid": "This email address is not valid. Example: name@gmail.com",
+        "emailDisposable": "Temporary email addresses are not accepted. Use your usual address.",
+        "phoneInvalid": "The number must have {digits} digits. Example: {example}",
+        "codeLength": "Enter the 6 digits.",
+        "codeInvalid": "Wrong code. {remaining, plural, one {# attempt} other {# attempts}} left.",
+        "codeExpired": "This code has expired. Ask for a new one.",
+        "lockedMinutes": "Too many attempts. For your security, try again in {minutes, plural, one {# minute} other {# minutes}}.",
+        "lockedHours": "Too many attempts. For your security, try again in {hours, plural, one {# hour} other {# hours}}.",
+        "tooManyMinutes": "Too many requests. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+        "suspended": "This account is suspended. Write to support to find out more.",
+        "offline": "No internet connection. Check your network, then try again.",
+        "unavailable": "The service is not responding right now. Try again in a moment.",
+        "googleCancelled": "Google sign-in cancelled.",
+        "googleEmailUnverified": "Your Google address is not verified. Continue with an email or a phone number.",
+        "googleExpired": "Google sign-in took too long. Start again.",
+        "googleFailed": "Google is not responding right now. Try again, or continue with an email or a phone number."
+      }
     },
     "dashboard": {
       "title": "Overview",

@@ -12,13 +12,70 @@
     "header": {
       "signIn": "Se connecter"
     },
-    "signIn": {
-      "title": "Se connecter",
-      "description": "Nous vous envoyons un code par SMS.",
+    "auth": {
+      "signIn": {
+        "title": "Se connecter",
+        "description": "Retrouvez votre boutique.",
+        "noShop": "Pas encore de boutique ?",
+        "createShop": "Créer ma boutique"
+      },
+      "signUp": {
+        "title": "Créez votre boutique",
+        "description": "Essai gratuit de {days} jours, sans carte bancaire.",
+        "hasShop": "Déjà une boutique ?",
+        "signIn": "Se connecter"
+      },
+      "backToSite": "Butiki, retour au site",
+      "google": "Continuer avec Google",
+      "or": "ou",
+      "withEmail": "Continuer avec un e-mail",
+      "withPhone": "Continuer avec un numéro de téléphone",
+      "otherMethods": {
+        "signIn": "Autres moyens de connexion",
+        "signUp": "Autres moyens de créer un compte"
+      },
+      "emailLabel": "Adresse e-mail",
+      "emailHint": "Nous vous envoyons un code : pas de mot de passe à retenir.",
+      "countryLabel": "Pays",
       "phoneLabel": "Numéro de téléphone",
-      "phoneHint": "Le numéro de votre compte commerçant.",
-      "phoneError": "Le numéro doit avoir {digits} chiffres. Exemple : {example}",
-      "submit": "Recevoir le code"
+      "phoneHint": "Vous recevrez un code par SMS.",
+      "sendCode": "Recevoir le code",
+      "code": {
+        "sentBySms": "Code envoyé par SMS au",
+        "sentByEmail": "Code envoyé à",
+        "label": "Code à 6 chiffres",
+        "submit": "Valider",
+        "change": "Modifier",
+        "resendIn": "Nouveau code dans {seconds} s",
+        "resend": "Renvoyer le code",
+        "resent": "Nouveau code envoyé"
+      },
+      "consent": {
+        "before": "En continuant, vous acceptez les",
+        "terms": "conditions d’utilisation",
+        "and": "et la",
+        "privacy": "politique de confidentialité",
+        "after": " de Butiki."
+      },
+      "errors": {
+        "emailRequired": "Saisissez votre adresse e-mail.",
+        "emailInvalid": "Cette adresse e-mail n’est pas valide. Exemple : nom@gmail.com",
+        "emailDisposable": "Les adresses e-mail temporaires ne sont pas acceptées. Utilisez votre adresse habituelle.",
+        "phoneInvalid": "Le numéro doit avoir {digits} chiffres. Exemple : {example}",
+        "codeLength": "Saisissez les 6 chiffres.",
+        "codeInvalid": "Code incorrect. Il vous reste {remaining, plural, one {# essai} other {# essais}}.",
+        "codeExpired": "Ce code a expiré. Demandez-en un nouveau.",
+        "lockedMinutes": "Trop d’essais. Par sécurité, réessayez dans {minutes, plural, one {# minute} other {# minutes}}.",
+        "lockedHours": "Trop d’essais. Par sécurité, réessayez dans {hours, plural, one {# heure} other {# heures}}.",
+        "tooManyMinutes": "Trop de demandes. Réessayez dans {minutes, plural, one {# minute} other {# minutes}}.",
+        "suspended": "Ce compte est suspendu. Écrivez au support pour en savoir plus.",
+        "offline": "Pas de connexion internet. Vérifiez votre réseau, puis réessayez.",
+        "unavailable": "Le service ne répond pas pour le moment. Réessayez dans un instant.",
+        "googleCancelled": "Connexion avec Google annulée.",
+        "googleEmailUnverified": "Votre adresse Google n’est pas vérifiée. Continuez avec un e-mail ou un numéro de téléphone.",
+        "googleExpired": "La connexion avec Google a pris trop de temps. Recommencez.",
+        "googleFailed": "Google ne répond pas pour le moment. Réessayez, ou continuez avec un e-mail ou un numéro de téléphone."
+      }
     },
     "dashboard": {
       "title": "Tableau de bord",

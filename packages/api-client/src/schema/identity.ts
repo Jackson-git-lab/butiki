@@ -275,11 +275,6 @@ export interface components {
             /** Format: uuid */
             shopId?: string;
         };
-        CsrfToken: {
-            parameterName?: string;
-            token?: string;
-            headerName?: string;
-        };
     };
     responses: never;
     parameters: never;
@@ -487,17 +482,15 @@ export interface operations {
     };
     csrf: {
         parameters: {
-            query: {
-                token: components["schemas"]["CsrfToken"];
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Cookie XSRF-TOKEN présent */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
