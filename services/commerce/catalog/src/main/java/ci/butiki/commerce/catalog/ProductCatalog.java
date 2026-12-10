@@ -1,0 +1,157 @@
+package ci.butiki.commerce.catalog;
+
+import ci.butiki.commerce.catalog.CatalogRejectedException.Reason;
+import ci.butiki.commerce.tenancy.ShopContext;
+import java.time.Clock;
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Produits et catégories de la boutique courante. Chaque changement de produit écrit l'événement
+ * {@value #PRODUCT_CHANGED} dans l'outbox, dans la même transaction : le cache de la vitrine et la recherche
+ * s'en serviront pour se mettre à jour.
+ */
+@Service
+class ProductCatalog {
+
+    static final String PRODUCT_CHANGED = "commerce.product.changed";
+    static final int MAX_PAGE_SIZE = 100;
+    private static final Set<ProductStatus> COUNTED = EnumSet.of(ProductStatus.DRAFT, ProductStatus.ACTIVE);
+
+    private final ProductRepository products;
+    private final CategoryRepository categories;
+    private final OutboxEventRepository outbox;
+    private final CatalogProperties properties;
+    private final Clock clock;
+
+    ProductCatalog(
+            ProductRepository products,
+            CategoryRepository categories,
+            OutboxEventRepository outbox,
+            CatalogProperties properties,
+            Clock clock) {
+        this.products = products;
+        this.categories = categories;
+        this.outbox = outbox;
+        this.properties = properties;
+        this.clock = clock;
+    }
+
+    @Transactional(readOnly = true)
+    Page<Product> search(String query, ProductStatus status, UUID categoryId, int page, int size) {
+        Set<ProductStatus> statuses = status == null ? COUNTED : EnumSet.of(status);
+        String search = query == null || query.isBlank()
+                ? null
+                : "%" + query.strip().toLowerCase(Locale.ROOT).replace("%", "").replace("_", "") + "%";
+        var pageable = PageRequest.of(
+                Math.max(page, 0),
+                Math.clamp(size, 1, MAX_PAGE_SIZE),
+                Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
+        return products.search(statuses, categoryId, search, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    Product get(UUID productId) {
+        return find(productId);
+    }
+
+    /** Refusé au-delà du plafond de l'offre ; les produits archivés ne comptent pas. */
+    @Transactional
+    Product create(ProductRequest content) {
+        if (content.status() != ProductStatus.ARCHIVED
+                && products.countByStatusIn(COUNTED) >= properties.maxProducts()) {
+            throw new CatalogRejectedException(Reason.QUOTA_REACHED);
+        }
+        requireCategory(content.categoryId());
+        Product product = products.saveAndFlush(Product.create(ShopContext.require(), content));
+        publish(product, "CREATED");
+        return product;
+    }
+
+    @Transactional
+    Product update(UUID productId, ProductRequest content) {
+        Product product = find(productId);
+        if (content.version() != null && !content.version().equals(product.getVersion())) {
+            throw new CatalogRejectedException(Reason.CONFLICT);
+        }
+        boolean wasArchived = product.getStatus() == ProductStatus.ARCHIVED;
+        if (wasArchived
+                && content.status() != null
+                && content.status() != ProductStatus.ARCHIVED
+                && products.countByStatusIn(COUNTED) >= properties.maxProducts()) {
+            throw new CatalogRejectedException(Reason.QUOTA_REACHED);
+        }
+        requireCategory(content.categoryId());
+        product.apply(content);
+        product = products.saveAndFlush(product);
+        publish(product, "UPDATED");
+        return product;
+    }
+
+    /** Retire le produit de la vente ; il reste lisible pour les commandes passées. */
+    @Transactional
+    void archive(UUID productId) {
+        Product product = find(productId);
+        if (product.getStatus() != ProductStatus.ARCHIVED) {
+            product.archive();
+            publish(products.saveAndFlush(product), "ARCHIVED");
+        }
+    }
+
+    @Transactional(readOnly = true)
+    List<Category> categories() {
+        return categories.findAllByOrderByPositionAscNameAsc();
+    }
+
+    @Transactional
+    Category createCategory(String rawName) {
+        String name = rawName == null ? "" : rawName.strip();
+        if (name.isEmpty() || name.length() > 60) {
+            throw new CatalogRejectedException(Reason.INVALID_CATEGORY, List.of("name"));
+        }
+        if (categories.existsByNameIgnoreCase(name)) {
+            throw new CatalogRejectedException(Reason.CATEGORY_EXISTS);
+        }
+        return categories.saveAndFlush(new Category(ShopContext.require(), name, (int) categories.count()));
+    }
+
+    /** Les produits de la catégorie restent, sans catégorie (la base remet category_id à NULL). */
+    @Transactional
+    void deleteCategory(UUID categoryId) {
+        var id = new ShopScopedId(ShopContext.require(), categoryId);
+        if (!categories.existsById(id)) {
+            throw new CatalogRejectedException(Reason.NOT_FOUND);
+        }
+        categories.deleteById(id);
+    }
+
+    private Product find(UUID productId) {
+        return products.findById(new ShopScopedId(ShopContext.require(), productId))
+                .orElseThrow(() -> new CatalogRejectedException(Reason.NOT_FOUND));
+    }
+
+    private void requireCategory(UUID categoryId) {
+        if (categoryId != null && !categories.existsById(new ShopScopedId(ShopContext.require(), categoryId))) {
+            throw new CatalogRejectedException(Reason.UNKNOWN_CATEGORY, List.of("categoryId"));
+        }
+    }
+
+    private void publish(Product product, String change) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("productId", product.getId().toString());
+        data.put("change", change);
+        data.put("status", product.getStatus().name());
+        data.put("version", product.getVersion());
+        outbox.save(new OutboxEvent(product.getShopId(), PRODUCT_CHANGED, 1, data, clock.instant()));
+    }
+}

@@ -1,0 +1,200 @@
+package ci.butiki.commerce.catalog;
+
+import ci.butiki.commerce.tenancy.Ids;
+import ci.butiki.commerce.tenancy.ShopFilter;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.IdClass;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderColumn;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import org.hibernate.annotations.Filter;
+import org.hibernate.annotations.Generated;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.generator.EventType;
+import org.hibernate.type.SqlTypes;
+
+/** Un produit de la boutique et ses variantes. Les règles de contenu sont dans {@link ProductRequest}. */
+@Entity
+@Table(name = "products", schema = "catalog")
+@IdClass(ShopScopedId.class)
+@Filter(name = ShopFilter.NAME)
+public class Product {
+
+    @Id
+    private UUID shopId;
+
+    @Id
+    private UUID id;
+
+    private String name;
+    private String description;
+    private long priceAmount;
+    private Long compareAtAmount;
+    private String currency;
+
+    @Enumerated(EnumType.STRING)
+    private ProductStatus status;
+
+    private UUID categoryId;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    private Map<String, String> attributes = new HashMap<>();
+
+    private int stockQuantity;
+    private int lowStockThreshold;
+
+    @ElementCollection
+    @CollectionTable(
+            name = "product_variants",
+            schema = "catalog",
+            joinColumns = {
+                @JoinColumn(name = "shop_id", referencedColumnName = "shop_id"),
+                @JoinColumn(name = "product_id", referencedColumnName = "id")
+            })
+    @OrderColumn(name = "position")
+    private List<ProductVariant> variants = new ArrayList<>();
+
+    /** Null tant que le produit n'est pas enregistré : Spring Data sait ainsi qu'il est nouveau. */
+    @Version
+    private Long version;
+
+    @Generated(event = EventType.INSERT)
+    @Column(insertable = false, updatable = false)
+    private Instant createdAt;
+
+    @Generated(event = {EventType.INSERT, EventType.UPDATE})
+    @Column(insertable = false, updatable = false)
+    private Instant updatedAt;
+
+    protected Product() {}
+
+    /** Nouveau produit de la boutique ; refusé si le contenu est invalide. */
+    static Product create(UUID shopId, ProductRequest content) {
+        Product product = new Product();
+        product.shopId = Objects.requireNonNull(shopId, "shopId");
+        product.id = Ids.next();
+        product.apply(content);
+        return product;
+    }
+
+    /** Remplace tout le contenu. Une variante qui garde son {@code id} reste la même variante. */
+    void apply(ProductRequest content) {
+        List<String> invalid = content.invalidFields();
+        if (!invalid.isEmpty()) {
+            throw new CatalogRejectedException(CatalogRejectedException.Reason.INVALID_PRODUCT, invalid);
+        }
+        name = content.trimmedName();
+        description = content.description() == null || content.description().isBlank()
+                ? null
+                : content.description().strip();
+        priceAmount = content.priceAmount();
+        compareAtAmount = content.compareAtAmount();
+        currency = content.currency() == null ? "XOF" : content.currency();
+        status = content.status() == null ? ProductStatus.DRAFT : content.status();
+        categoryId = content.categoryId();
+        attributes = content.attributes() == null ? new HashMap<>() : new HashMap<>(content.attributes());
+        lowStockThreshold = content.lowStockThreshold() == null ? 0 : content.lowStockThreshold();
+
+        variants.clear();
+        if (content.variants() != null) {
+            for (var v : content.variants()) {
+                variants.add(new ProductVariant(
+                        v.id() == null ? Ids.next() : v.id(),
+                        v.options(),
+                        v.sku() == null || v.sku().isBlank() ? null : v.sku().strip(),
+                        v.priceAmount(),
+                        v.stockQuantity() == null ? 0 : v.stockQuantity()));
+            }
+        }
+        stockQuantity = variants.isEmpty()
+                ? (content.stockQuantity() == null ? 0 : content.stockQuantity())
+                : variants.stream().mapToInt(ProductVariant::getStockQuantity).sum();
+    }
+
+    void archive() {
+        status = ProductStatus.ARCHIVED;
+    }
+
+    /** Stock au niveau d'alerte ou en dessous (seuil 0 : pas d'alerte). */
+    public boolean isLowStock() {
+        return lowStockThreshold > 0 && stockQuantity <= lowStockThreshold;
+    }
+
+    public UUID getShopId() {
+        return shopId;
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public long getPriceAmount() {
+        return priceAmount;
+    }
+
+    public Long getCompareAtAmount() {
+        return compareAtAmount;
+    }
+
+    public String getCurrency() {
+        return currency;
+    }
+
+    public ProductStatus getStatus() {
+        return status;
+    }
+
+    public UUID getCategoryId() {
+        return categoryId;
+    }
+
+    public Map<String, String> getAttributes() {
+        return attributes;
+    }
+
+    public int getStockQuantity() {
+        return stockQuantity;
+    }
+
+    public int getLowStockThreshold() {
+        return lowStockThreshold;
+    }
+
+    public List<ProductVariant> getVariants() {
+        return variants;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+}
