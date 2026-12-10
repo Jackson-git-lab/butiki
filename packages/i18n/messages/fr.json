@@ -449,6 +449,19 @@
     "notFound": {
       "description": "Ce produit ou cette page n’existe pas, ou plus.",
       "back": "Retour à la boutique"
+    },
+    "shop": {
+      "welcome": "Bienvenue",
+      "browse": "Voir les produits",
+      "newest": "Nouveautés",
+      "empty": "Les premiers produits arrivent bientôt.",
+      "soldOut": "Épuisé",
+      "onSale": "Promo",
+      "priceBefore": "Prix avant réduction : ",
+      "lowStock": "Bientôt épuisé",
+      "contact": "Contact",
+      "about": "À propos",
+      "legal": "© {year} {seller}. Boutique créée avec Butiki."
     }
   }
 }

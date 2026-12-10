@@ -31,7 +31,7 @@ spring:
             - id: commerce
               uri: ${COMMERCE_URL:http://localhost:8082}
               predicates:
-                - Path=/shops/**,/orders/**
+                - Path=/shops/**,/orders/**,/public/**
             - id: payments
               uri: ${PAYMENTS_URL:http://localhost:8083}
               predicates:
@@ -61,7 +61,7 @@ butiki:
       audience: butiki
       # Ici le jeton n'est pas examiné : un vieux cookie ne doit pas empêcher de se connecter
       # ni de renouveler ses jetons ; les webhooks n'en portent pas.
-      unchecked-paths: /auth/**, /.well-known/**, /webhooks/**
+      unchecked-paths: /auth/**, /.well-known/**, /webhooks/**, /public/**
 
 server:
   port: ${PORT:8080}

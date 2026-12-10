@@ -815,6 +815,101 @@
           }
         }
       }
+    },
+    "/public/shops/{slug}": {
+      "get": {
+        "tags": ["Vitrine"],
+        "summary": "Boutique par son adresse",
+        "description": "Sans connexion. Une boutique pas encore en ligne est renvoyée avec published = false.",
+        "operationId": "publicShop",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La boutique",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicShopResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Aucune boutique à cette adresse"
+          }
+        }
+      }
+    },
+    "/public/shops/{slug}/products": {
+      "get": {
+        "tags": ["Vitrine"],
+        "summary": "Produits en vente",
+        "description": "Sans connexion. Seulement les produits en vente d'une boutique en ligne, les plus récents d'abord.",
+        "operationId": "publicProducts",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 24
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Une page de produits",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicProductPage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Boutique inconnue ou pas encore en ligne"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1327,6 +1422,116 @@
         "properties": {
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "PublicShopResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "template": {
+            "type": "string",
+            "enum": ["FASHION", "GROCERY", "GENERAL"]
+          },
+          "theme": {
+            "$ref": "#/components/schemas/ShopTheme"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["DRAFT", "PUBLISHED", "SUSPENDED", "CLOSED"]
+          },
+          "published": {
+            "type": "boolean"
+          },
+          "sellerName": {
+            "type": "string"
+          }
+        }
+      },
+      "PublicProduct": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "priceAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "compareAtAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductImage"
+            }
+          },
+          "options": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "inStock": {
+            "type": "boolean"
+          },
+          "lowStock": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PublicProductPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicProduct"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalItems": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       }

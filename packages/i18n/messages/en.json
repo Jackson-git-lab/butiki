@@ -449,6 +449,19 @@
     "notFound": {
       "description": "This product or page doesn’t exist, or no longer does.",
       "back": "Back to the shop"
+    },
+    "shop": {
+      "welcome": "Welcome",
+      "browse": "See products",
+      "newest": "New arrivals",
+      "empty": "The first products are coming soon.",
+      "soldOut": "Sold out",
+      "onSale": "Sale",
+      "priceBefore": "Price before discount: ",
+      "lowStock": "Almost sold out",
+      "contact": "Contact",
+      "about": "About",
+      "legal": "© {year} {seller}. Shop built with Butiki."
     }
   }
 }
