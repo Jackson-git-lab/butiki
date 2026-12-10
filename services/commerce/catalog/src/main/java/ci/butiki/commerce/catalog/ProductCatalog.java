@@ -13,6 +13,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -57,7 +58,15 @@ class ProductCatalog {
                 Math.max(page, 0),
                 Math.clamp(size, 1, MAX_PAGE_SIZE),
                 Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
-        return products.search(statuses, categoryId, search, pageable);
+        // Seuls les filtres donnés entrent dans la requête : pas de « :param is null », que PostgreSQL type mal.
+        Specification<Product> spec = (root, q, cb) -> root.get("status").in(statuses);
+        if (categoryId != null) {
+            spec = spec.and((root, q, cb) -> cb.equal(root.get("categoryId"), categoryId));
+        }
+        if (search != null) {
+            spec = spec.and((root, q, cb) -> cb.like(cb.lower(root.<String>get("name")), search));
+        }
+        return products.findAll(spec, pageable);
     }
 
     @Transactional(readOnly = true)
@@ -68,6 +77,10 @@ class ProductCatalog {
     /** Refusé au-delà du plafond de l'offre ; les produits archivés ne comptent pas. */
     @Transactional
     Product create(ProductRequest content) {
+        List<String> invalid = content.invalidFields();
+        if (!invalid.isEmpty()) {
+            throw new CatalogRejectedException(Reason.INVALID_PRODUCT, invalid);
+        }
         if (content.status() != ProductStatus.ARCHIVED
                 && products.countByStatusIn(COUNTED) >= properties.maxProducts()) {
             throw new CatalogRejectedException(Reason.QUOTA_REACHED);

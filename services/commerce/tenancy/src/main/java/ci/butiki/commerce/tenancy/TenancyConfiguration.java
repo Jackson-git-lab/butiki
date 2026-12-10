@@ -17,6 +17,12 @@ class TenancyConfiguration implements WebMvcConfigurer {
     }
 
     /** Remplace le gestionnaire de transactions JPA de Spring Boot (même nom, qui le fait s'effacer). */
+    /** Horloge commune aux modules de Commerce ; les tests la remplacent par une horloge fixe. */
+    @Bean
+    java.time.Clock clock() {
+        return java.time.Clock.systemUTC();
+    }
+
     @Bean
     ShopTransactionManager transactionManager(EntityManagerFactory entityManagerFactory) {
         return new ShopTransactionManager(entityManagerFactory);

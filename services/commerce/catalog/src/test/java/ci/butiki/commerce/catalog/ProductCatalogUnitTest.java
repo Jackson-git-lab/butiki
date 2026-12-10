@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -24,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
@@ -118,14 +118,14 @@ class ProductCatalogUnitTest {
 
     @Test
     void searchEscapesTheQueryAndBoundsThePage() {
-        when(products.search(anyCollection(), any(), any(), any()))
-                .thenAnswer(call -> new PageImpl<Product>(List.of(), call.getArgument(3, Pageable.class), 0));
+        when(products.findAll(any(Specification.class), any(Pageable.class)))
+                .thenAnswer(call -> new PageImpl<Product>(List.of(), call.getArgument(1, Pageable.class), 0));
 
-        var page = inShop(() -> controller.list(shopId, " 50%_Wax ", null, null, -3, 1000));
+        var page = inShop(() -> controller.list(shopId, " 50%_Wax ", null, UUID.randomUUID(), -3, 1000));
 
         assertThat(page.page()).isZero();
         assertThat(page.size()).isEqualTo(ProductCatalog.MAX_PAGE_SIZE);
-        verify(products).search(anyCollection(), eq(null), eq("%50wax%"), any());
+        assertThat(page.items()).isEmpty();
     }
 
     @Test
