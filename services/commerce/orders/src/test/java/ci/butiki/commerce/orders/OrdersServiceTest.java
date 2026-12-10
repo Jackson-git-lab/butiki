@@ -1,0 +1,136 @@
+package ci.butiki.commerce.orders;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import ci.butiki.commerce.tenancy.ShopContext;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+class OrdersServiceTest {
+
+    private final OrderRepository repository = mock(OrderRepository.class);
+    private final OutboxEventRepository outbox = mock(OutboxEventRepository.class);
+    private final Orders orders =
+            new Orders(repository, outbox, Clock.fixed(Instant.parse("2026-12-10T10:00:00Z"), ZoneOffset.UTC));
+    private final UUID shopId = UUID.randomUUID();
+    private final UUID accountId = UUID.randomUUID();
+    private final UUID variantId = UUID.randomUUID();
+
+    @Test
+    void placingAnOrderWritesTheCreatedEvent() {
+        Order order = ShopContext.run(shopId, () -> orders.place(request(PaymentMethod.WAVE)));
+
+        verify(repository).save(order);
+        OutboxEvent event = savedEvent();
+        assertThat(event.getType()).isEqualTo(Orders.ORDER_CREATED);
+        Map<String, Object> data = event.getPayload();
+        assertThat(data)
+                .containsEntry("orderId", order.getId().toString())
+                .containsEntry("orderNumber", "1001")
+                .containsEntry("totalAmount", 13_500L)
+                .containsEntry("currency", "XOF")
+                .containsEntry("paymentMethod", "WAVE");
+        assertThat(data.get("customer"))
+                .isEqualTo(Map.of("accountId", accountId.toString(), "phone", "+2250700000001", "name", "Awa"));
+        assertThat((List<?>) data.get("lines")).hasSize(2);
+        assertThat(((List<?>) data.get("lines")).get(1))
+                .isEqualTo(Map.of(
+                        "productId",
+                        order.getLines().get(1).getProductId().toString(),
+                        "variantId",
+                        variantId.toString(),
+                        "quantity",
+                        1,
+                        "unitPriceAmount",
+                        2_000L));
+        assertThat(order.getShopId()).isEqualTo(shopId);
+        assertThat(order.getCustomer().accountId()).isEqualTo(accountId);
+        assertThat(order.getLines().get(1).getVariantLabel()).isEqualTo("Rouge");
+        assertThat(order.getLines().get(0).getProductName()).isEqualTo("Pagne wax");
+    }
+
+    @Test
+    void payingAnOrderWritesThePaidEvent() {
+        Order order = stored(PaymentMethod.WAVE);
+
+        ShopContext.run(shopId, () -> orders.changeStatus(order.getId(), OrderStatus.PAID, Actor.SYSTEM));
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.PAID);
+        assertThat(savedEvent().getType()).isEqualTo(Orders.ORDER_PAID);
+        assertThat(order.getHistory().get(1).getReason()).isNull();
+    }
+
+    @Test
+    void otherStatusChangesWriteNoEvent() {
+        Order order = stored(PaymentMethod.CASH_ON_DELIVERY);
+
+        ShopContext.run(shopId, () -> orders.changeStatus(order.getId(), OrderStatus.PREPARING, Actor.MERCHANT));
+
+        verify(outbox, never()).save(any());
+    }
+
+    @Test
+    void cancellationGoesThroughCancelWithAReason() {
+        Order order = stored(PaymentMethod.WAVE);
+
+        assertThatThrownBy(() -> ShopContext.run(
+                        shopId, () -> orders.changeStatus(order.getId(), OrderStatus.CANCELLED, Actor.MERCHANT)))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        ShopContext.run(shopId, () -> orders.cancel(order.getId(), CancellationReason.PAYMENT_EXPIRED, Actor.SYSTEM));
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+        assertThat(order.getHistory().getLast().getReason()).isEqualTo("PAYMENT_EXPIRED");
+        OutboxEvent event = savedEvent();
+        assertThat(event.getType()).isEqualTo(Orders.ORDER_CANCELLED);
+        assertThat(event.getPayload()).containsEntry("reason", "PAYMENT_EXPIRED");
+    }
+
+    @Test
+    void unknownOrder() {
+        when(repository.findById(any())).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> ShopContext.run(shopId, () -> orders.get(UUID.randomUUID())))
+                .isInstanceOf(NoSuchElementException.class);
+    }
+
+    private Order stored(PaymentMethod method) {
+        Order order = ShopContext.run(shopId, () -> orders.place(request(method)));
+        when(repository.findById(new OrderKey(shopId, order.getId()))).thenReturn(Optional.of(order));
+        clearInvocations(outbox);
+        return order;
+    }
+
+    private OutboxEvent savedEvent() {
+        ArgumentCaptor<OutboxEvent> captor = ArgumentCaptor.forClass(OutboxEvent.class);
+        verify(outbox).save(captor.capture());
+        assertThat(captor.getValue().getId()).isNotNull();
+        return captor.getValue();
+    }
+
+    private NewOrder request(PaymentMethod method) {
+        return new NewOrder(
+                "1001",
+                method,
+                new Customer(accountId, "+2250700000001", "Awa"),
+                List.of(
+                        new OrderLine(UUID.randomUUID(), null, "Pagne wax", null, 2, 5_000),
+                        new OrderLine(UUID.randomUUID(), variantId, "Foulard", "Rouge", 1, 2_000)),
+                1_500);
+    }
+}
