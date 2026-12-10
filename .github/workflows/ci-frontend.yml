@@ -104,4 +104,5 @@ jobs:
         with:
           name: lighthouse
           path: apps/vitrine/.lighthouseci
+          include-hidden-files: true
           retention-days: 14
