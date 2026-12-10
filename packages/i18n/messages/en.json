@@ -243,6 +243,59 @@
         "legalIncomplete": "Complete the legal information first.",
         "notPublishable": "A suspended or closed shop cannot be published."
       }
+    },
+    "appearance": {
+      "nav": "Appearance",
+      "title": "Appearance",
+      "loading": "Loading your shop…",
+      "createShop": "Create my shop",
+      "template": {
+        "title": "Template",
+        "description": "Your shop’s layout. You can change it at any time."
+      },
+      "look": {
+        "title": "Logo, banner and colour",
+        "description": "The colour is used for your shop’s buttons and links.",
+        "logo": "Logo",
+        "logoHint": "Square if possible. Without a logo, your shop’s initial is shown.",
+        "banner": "Banner",
+        "bannerHint": "Large landscape image at the top of your home page.",
+        "color": "Colour"
+      },
+      "pages": {
+        "title": "Texts and contact",
+        "description": "Shown on your home page, on the “About” and “Contact” pages, and at the bottom of every page.",
+        "tagline": "Tagline",
+        "taglineHint": "What you sell, in one sentence.",
+        "about": "“About” page",
+        "phone": "Phone and WhatsApp",
+        "address": "Address",
+        "hours": "Opening hours"
+      },
+      "preview": "Preview",
+      "previewButton": "See products",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Appearance saved",
+      "errors": {
+        "generic": "Something went wrong. Please try again in a moment.",
+        "invalid": "Some fields need fixing.",
+        "field": "Value refused, please check this field."
+      }
+    },
+    "media": {
+      "choose": "Choose an image",
+      "replace": "Replace",
+      "remove": "Remove",
+      "uploading": "Uploading image",
+      "percent": "{value}%",
+      "processing": "Preparing sizes…",
+      "errors": {
+        "type": "JPEG, PNG or WebP only.",
+        "size": "Image too large: 10 MB maximum.",
+        "network": "Upload failed. Check your connection and try again.",
+        "unreadable": "Unreadable image. Try another photo."
+      }
     }
   },
   "admin": {

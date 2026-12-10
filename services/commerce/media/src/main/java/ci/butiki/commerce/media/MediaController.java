@@ -56,7 +56,7 @@ class MediaController {
                             + " envoie le fichier directement, puis appelle complete.")
     @ApiResponse(responseCode = "201", description = "URL d'envoi")
     @ApiResponse(responseCode = "400", description = "media.unsupported-type ou media.too-large")
-    ResponseEntity<UploadResponse> start(@PathVariable UUID shopId, @RequestBody UploadRequest body) {
+    ResponseEntity<UploadResponse> startMediaUpload(@PathVariable UUID shopId, @RequestBody UploadRequest body) {
         var upload = uploads.start(body.contentType(), body.sizeBytes());
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new UploadResponse(
@@ -73,14 +73,14 @@ class MediaController {
                     + " jusqu'à READY ou FAILED.")
     @ApiResponse(responseCode = "202", description = "Traitement lancé")
     @ApiResponse(responseCode = "409", description = "media.not-uploaded : fichier absent ou de la mauvaise taille")
-    ResponseEntity<MediaResponse> complete(@PathVariable UUID shopId, @PathVariable UUID mediaId) {
+    ResponseEntity<MediaResponse> completeMediaUpload(@PathVariable UUID shopId, @PathVariable UUID mediaId) {
         return ResponseEntity.accepted().body(response(uploads.complete(mediaId)));
     }
 
     @GetMapping("/{mediaId}")
     @Operation(summary = "Lire un média", description = "Les tailles sont là quand le statut est READY.")
     @ApiResponse(responseCode = "404", description = "media.not-found")
-    MediaResponse get(@PathVariable UUID shopId, @PathVariable UUID mediaId) {
+    MediaResponse getMedia(@PathVariable UUID shopId, @PathVariable UUID mediaId) {
         return response(uploads.get(mediaId));
     }
 

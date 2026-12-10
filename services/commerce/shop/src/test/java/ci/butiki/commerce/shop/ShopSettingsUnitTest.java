@@ -7,6 +7,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import ci.butiki.commerce.tenancy.ShopContext;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,7 +20,8 @@ class ShopSettingsUnitTest {
 
     private final UUID shopId = UUID.randomUUID();
     private final ShopRepository shops = mock(ShopRepository.class);
-    private final ShopSettings settings = new ShopSettings(shops);
+    private final List<Object> events = new ArrayList<>();
+    private final ShopSettings settings = new ShopSettings(shops, events::add);
     private final ShopController controller = new ShopController(shops, null, settings);
     private final Shop shop =
             new Shop(shopId, "chez-awa", "Chez Awa", ShopCategory.FOOD, ShopTemplate.GROCERY, UUID.randomUUID());
@@ -43,6 +46,62 @@ class ShopSettingsUnitTest {
 
             assertThat(controller.publish(shopId).status()).isEqualTo(ShopStatus.PUBLISHED);
             assertThat(controller.unpublish(shopId).status()).isEqualTo(ShopStatus.DRAFT);
+            return null;
+        });
+    }
+
+    @Test
+    void appearanceIsValidatedNormalizedAndRevised() {
+        ShopContext.run(shopId, () -> {
+            var theme = new ShopTheme(
+                    null,
+                    "#0F766E",
+                    "https://img.butiki.ci/shops/x/media/y/v1/320.webp",
+                    " ",
+                    "Pagnes et bijoux faits main",
+                    "Atelier à Cocody.",
+                    new ShopTheme.Contact("+225 07 12 34 56 78", " Cocody ", null));
+
+            ShopResponse saved = controller.changeTheme(shopId, new AppearanceRequest(ShopTemplate.FASHION, theme));
+
+            assertThat(saved.template()).isEqualTo(ShopTemplate.FASHION);
+            assertThat(saved.theme().revision()).isEqualTo(2);
+            assertThat(saved.theme().primaryColor()).isEqualTo("#0f766e");
+            assertThat(saved.theme().bannerUrl()).isNull();
+            assertThat(saved.theme().contact().address()).isEqualTo("Cocody");
+            assertThat(events).containsExactly(new ShopAppearanceChanged(shopId, "chez-awa", 2));
+
+            ShopResponse again = controller.changeTheme(shopId, new AppearanceRequest(null, saved.theme()));
+            assertThat(again.template()).isEqualTo(ShopTemplate.FASHION);
+            assertThat(again.theme().revision())
+                    .as("la révision envoyée est ignorée")
+                    .isEqualTo(3);
+
+            var bad = new ShopTheme(
+                    1,
+                    "rouge",
+                    "javascript:alert(1)",
+                    "data:image/png;base64,AAAA",
+                    "x".repeat(121),
+                    "x".repeat(4001),
+                    new ShopTheme.Contact("abc", "x".repeat(201), "x".repeat(121)));
+            assertThatThrownBy(() -> controller.changeTheme(shopId, new AppearanceRequest(null, bad)))
+                    .isInstanceOfSatisfying(ShopRejectedException.class, e -> {
+                        assertThat(e.reason()).isEqualTo(ShopRejectedException.Reason.INVALID_THEME);
+                        assertThat(e.fields())
+                                .containsExactly(
+                                        "primaryColor",
+                                        "logoUrl",
+                                        "bannerUrl",
+                                        "tagline",
+                                        "about",
+                                        "contact.phone",
+                                        "contact.address",
+                                        "contact.hours");
+                        assertThat(new ShopErrors().rejected(e).getBody().getProperties())
+                                .containsEntry("code", "theme.invalid");
+                    });
+            assertThat(shop.getTheme().revision()).as("rien n'a changé").isEqualTo(3);
             return null;
         });
     }

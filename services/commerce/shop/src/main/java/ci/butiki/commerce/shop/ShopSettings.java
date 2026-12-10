@@ -3,20 +3,32 @@ package ci.butiki.commerce.shop;
 import ci.butiki.commerce.tenancy.ShopContext;
 import java.time.Instant;
 import java.util.function.Consumer;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Réglages de la boutique courante : informations légales et publication. Chaque méthode s'exécute dans une
+ * Réglages de la boutique courante : apparence, informations légales et publication. Chaque méthode s'exécute dans une
  * transaction de la boutique courante ; la Row-Level Security ne laisse voir et modifier qu'elle.
  */
 @Service
 class ShopSettings {
 
     private final ShopRepository shops;
+    private final ApplicationEventPublisher events;
 
-    ShopSettings(ShopRepository shops) {
+    ShopSettings(ShopRepository shops, ApplicationEventPublisher events) {
         this.shops = shops;
+        this.events = events;
+    }
+
+    /** L'événement suit la transaction : un écouteur {@code @TransactionalEventListener} ne le voit qu'au commit. */
+    @Transactional
+    Shop changeAppearance(AppearanceRequest request) {
+        Shop shop = update(s -> s.changeAppearance(request.template(), request.theme()));
+        events.publishEvent(new ShopAppearanceChanged(
+                shop.getId(), shop.getSlug(), shop.getTheme().currentRevision()));
+        return shop;
     }
 
     @Transactional

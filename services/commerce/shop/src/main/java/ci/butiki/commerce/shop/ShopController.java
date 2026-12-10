@@ -82,6 +82,18 @@ class ShopController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
+    @PutMapping("/shops/{shopId}/theme")
+    @PreAuthorize("@shopAccess.owns(#shopId)")
+    @Operation(
+            summary = "Changer l'apparence",
+            description = "Modèle, couleur, logo, bannière, phrase d'accueil, pages À propos et Contact. Remplace"
+                    + " toute l'apparence ; la révision augmente et le cache de la vitrine est vidé.")
+    @ApiResponse(responseCode = "200", description = "Boutique avec sa nouvelle apparence")
+    @ApiResponse(responseCode = "400", description = "theme.invalid, avec la liste des champs dans fields")
+    ShopResponse changeTheme(@PathVariable UUID shopId, @RequestBody AppearanceRequest body) {
+        return ShopResponse.of(settings.changeAppearance(body));
+    }
+
     @PutMapping("/shops/{shopId}/legal")
     @PreAuthorize("@shopAccess.owns(#shopId)")
     @Operation(

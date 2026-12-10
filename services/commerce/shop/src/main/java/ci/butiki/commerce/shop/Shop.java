@@ -83,6 +83,23 @@ public class Shop {
         this.theme = Objects.requireNonNull(theme, "theme");
     }
 
+    /**
+     * Nouvelle apparence choisie par le commerçant ; refusée si un champ est invalide. La révision augmente, ce
+     * qui change les clés de cache de la vitrine.
+     */
+    public void changeAppearance(ShopTemplate template, ShopTheme requested) {
+        ShopTheme normalized = Objects.requireNonNull(requested, "theme").normalized();
+        List<String> invalid = normalized.invalidFields();
+        if (!invalid.isEmpty()) {
+            throw ShopRejectedException.invalidTheme(invalid);
+        }
+        if (template != null) {
+            this.template = template;
+        }
+        int current = theme == null ? 0 : theme.currentRevision();
+        this.theme = normalized.withRevision(current + 1);
+    }
+
     /** Enregistre l'identité du vendeur ; refusée si un champ obligatoire manque ou est invalide. */
     public void changeLegal(SellerLegalInfo info) {
         SellerLegalInfo normalized = Objects.requireNonNull(info, "info").normalized();
