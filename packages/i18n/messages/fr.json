@@ -461,7 +461,44 @@
       "lowStock": "Bientôt épuisé",
       "contact": "Contact",
       "about": "À propos",
-      "legal": "© {year} {seller}. Boutique créée avec Butiki."
+      "legal": "© {year} {seller}. Boutique créée avec Butiki.",
+      "nav": "Menu de la boutique",
+      "products": "Produits",
+      "search": "Rechercher",
+      "notFoundTitle": "Page introuvable",
+      "allProducts": "Tous les produits",
+      "resultsFor": "Résultats pour « {query} »",
+      "count": "{count, plural, one {# produit} other {# produits}}",
+      "categories": "Catégories",
+      "noResults": "Aucun produit ne correspond à « {query} ». Essayez un autre mot.",
+      "pagination": "Pages",
+      "previous": "Page précédente",
+      "next": "Page suivante",
+      "pageOf": "Page {page} sur {total}"
+    },
+    "unavailable": {
+      "title": "Cette boutique est indisponible",
+      "description": "Elle n’accepte pas de commande pour le moment. Revenez plus tard."
+    },
+    "product": {
+      "from": "À partir de {price}",
+      "priceBefore": "Prix avant réduction : ",
+      "soldOut": "Épuisé",
+      "lowStock": "Bientôt épuisé, commandez vite",
+      "inStock": "En stock",
+      "valueSoldOut": " (épuisé)",
+      "askWhatsapp": "Commander sur WhatsApp",
+      "whatsappMessage": "Bonjour, je souhaite commander : {name}",
+      "description": "Description",
+      "details": "Caractéristiques"
+    },
+    "contact": {
+      "title": "Contact",
+      "none": "Le commerçant n’a pas encore indiqué ses coordonnées.",
+      "phone": "Téléphone",
+      "whatsapp": "Écrire sur WhatsApp",
+      "address": "Adresse",
+      "hours": "Horaires"
     }
   }
 }

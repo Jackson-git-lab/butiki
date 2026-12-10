@@ -321,9 +321,49 @@ export interface paths {
         };
         /**
          * Produits en vente
-         * @description Sans connexion. Seulement les produits en vente d'une boutique en ligne, les plus récents d'abord.
+         * @description Sans connexion. Seulement les produits en vente d'une boutique en ligne, les plus récents d'abord ; avec q, les plus pertinents (sans accents, début de mot, fautes de frappe).
          */
         get: operations["publicProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/shops/{slug}/products/{productId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fiche produit
+         * @description Sans connexion. Seulement un produit en vente.
+         */
+        get: operations["publicProduct"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/shops/{slug}/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Catégories de la boutique
+         * @description Sans connexion, dans l'ordre choisi.
+         */
+        get: operations["publicCategories"];
         put?: never;
         post?: never;
         delete?: never;
@@ -596,6 +636,23 @@ export interface components {
             totalItems?: number;
             /** Format: int32 */
             totalPages?: number;
+        };
+        PublicVariant: {
+            /** Format: uuid */
+            id?: string;
+            options?: {
+                [key: string]: string;
+            };
+            /** Format: int64 */
+            priceAmount?: number;
+            inStock?: boolean;
+        };
+        PublicProductDetail: {
+            product?: components["schemas"]["PublicProduct"];
+            attributes?: {
+                [key: string]: string;
+            };
+            variants?: components["schemas"]["PublicVariant"][];
         };
     };
     responses: never;
@@ -1207,6 +1264,7 @@ export interface operations {
     publicProducts: {
         parameters: {
             query?: {
+                q?: string;
                 categoryId?: string;
                 page?: number;
                 size?: number;
@@ -1226,6 +1284,65 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PublicProductPage"];
+                };
+            };
+            /** @description Boutique inconnue ou pas encore en ligne */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    publicProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Le produit et ses déclinaisons */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicProductDetail"];
+                };
+            };
+            /** @description Boutique pas en ligne, ou produit absent ou retiré de la vente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    publicCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Les catégories */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CategoryResponse"][];
                 };
             };
             /** @description Boutique inconnue ou pas encore en ligne */

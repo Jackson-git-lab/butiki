@@ -853,13 +853,21 @@
       "get": {
         "tags": ["Vitrine"],
         "summary": "Produits en vente",
-        "description": "Sans connexion. Seulement les produits en vente d'une boutique en ligne, les plus récents d'abord.",
+        "description": "Sans connexion. Seulement les produits en vente d'une boutique en ligne, les plus récents d'abord ; avec q, les plus pertinents (sans accents, début de mot, fautes de frappe).",
         "operationId": "publicProducts",
         "parameters": [
           {
             "name": "slug",
             "in": "path",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -901,6 +909,84 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/PublicProductPage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Boutique inconnue ou pas encore en ligne"
+          }
+        }
+      }
+    },
+    "/public/shops/{slug}/products/{productId}": {
+      "get": {
+        "tags": ["Vitrine"],
+        "summary": "Fiche produit",
+        "description": "Sans connexion. Seulement un produit en vente.",
+        "operationId": "publicProduct",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Le produit et ses déclinaisons",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicProductDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Boutique pas en ligne, ou produit absent ou retiré de la vente"
+          }
+        }
+      }
+    },
+    "/public/shops/{slug}/categories": {
+      "get": {
+        "tags": ["Vitrine"],
+        "summary": "Catégories de la boutique",
+        "description": "Sans connexion, dans l'ordre choisi.",
+        "operationId": "publicCategories",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Les catégories",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryResponse"
+                  }
                 }
               }
             }
@@ -1532,6 +1618,48 @@
           "totalPages": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "PublicVariant": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "options": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "priceAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "inStock": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PublicProductDetail": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/PublicProduct"
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicVariant"
+            }
           }
         }
       }

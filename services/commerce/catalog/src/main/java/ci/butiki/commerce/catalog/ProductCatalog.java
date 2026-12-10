@@ -3,6 +3,7 @@ package ci.butiki.commerce.catalog;
 import ci.butiki.commerce.catalog.CatalogRejectedException.Reason;
 import ci.butiki.commerce.tenancy.ShopContext;
 import java.time.Clock;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -10,6 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -71,6 +73,39 @@ class ProductCatalog {
             spec = spec.and((root, q, cb) -> cb.like(cb.lower(root.<String>get("name")), search));
         }
         return products.findAll(spec, pageable);
+    }
+
+    /**
+     * Recherche de la vitrine parmi les produits en vente. Chaque mot compte aussi comme début de mot (« rob »
+     * trouve « robe ») ; sans mot exploitable, la liste habituelle.
+     */
+    @Transactional(readOnly = true)
+    Page<Product> searchOnSale(String query, UUID categoryId, int page, int size) {
+        List<String> words = query == null
+                ? List.of()
+                : Arrays.stream(query.split("[^\\p{L}\\p{N}]+"))
+                        .filter(w -> !w.isEmpty())
+                        .limit(8)
+                        .toList();
+        if (words.isEmpty()) {
+            return search(null, ProductStatus.ACTIVE, categoryId, page, size);
+        }
+        String prefixes = words.stream().map(w -> w + ":*").collect(Collectors.joining(" & "));
+        return products.searchOnSale(
+                String.join(" ", words),
+                prefixes,
+                categoryId == null ? null : categoryId.toString(),
+                PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE)));
+    }
+
+    /** Un produit en vente, pour la vitrine. */
+    @Transactional(readOnly = true)
+    Product getOnSale(UUID productId) {
+        Product product = find(productId);
+        if (product.getStatus() != ProductStatus.ACTIVE) {
+            throw new CatalogRejectedException(Reason.NOT_FOUND);
+        }
+        return product;
     }
 
     @Transactional(readOnly = true)

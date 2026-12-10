@@ -182,6 +182,7 @@ Commerce garde dans Valkey (cache-aside, `@Cacheable`) la fiche d'un produit et 
 - **Résolution** : `apps/vitrine/proxy.ts` lit le sous-domaine (`chez-awa.butiki.ci`, en développement `chez-awa.localhost:3000`) et réécrit la requête vers `/boutique/chez-awa/…` ; l'adresse vue par le client ne change pas.
 - **Données** : le serveur Next appelle l'API publique de Commerce (`/public/shops/{slug}`, `/public/shops/{slug}/products`), sans jeton, à travers la passerelle. Seules les boutiques en ligne exposent leurs produits en vente.
 - **Rendu** : côté serveur, puis gardé (ISR) : régénéré au plus tard toutes les 60 s, ou tout de suite après un changement. Commerce appelle alors `POST /api/revalidate` de la vitrine (secret partagé), qui invalide le tag `shop:<slug>`.
+- **Recherche** : plein texte PostgreSQL (`tsvector` sur nom et description, sans accents) et trigrammes (`pg_trgm`) sur le nom pour les fautes de frappe ; chaque mot vaut aussi comme début de mot.
 - **Thème** : couleur et arrondis du modèle en variables CSS (`--shop-color`, `--shop-radius`).
 
 ## Organisation du dépôt

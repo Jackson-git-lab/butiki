@@ -3,6 +3,8 @@ import type { CommerceComponents as components } from "@butiki/api-client"
 export type PublicShop = components["schemas"]["PublicShopResponse"]
 export type PublicProduct = components["schemas"]["PublicProduct"]
 export type PublicProductPage = components["schemas"]["PublicProductPage"]
+export type PublicProductDetail = components["schemas"]["PublicProductDetail"]
+export type Category = components["schemas"]["CategoryResponse"]
 
 /** Passerelle de l'API, appelée côté serveur uniquement (le navigateur ne la voit pas). */
 const API_URL = process.env.API_URL ?? "http://localhost:8080"
@@ -23,11 +25,32 @@ async function get<T>(path: string, slug: string): Promise<T | null> {
 
 /** La boutique de cette adresse, ou `null` si elle n'existe pas. */
 export function loadShop(slug: string) {
-  return get<PublicShop>(`/public/shops/${encodeURIComponent(slug)}`, slug)
+  return get<PublicShop>(base(slug), slug)
 }
 
-/** Produits en vente ; liste vide si la boutique n'est pas en ligne. */
-export async function loadProducts(slug: string, page = 0): Promise<PublicProductPage> {
-  const result = await get<PublicProductPage>(`/public/shops/${encodeURIComponent(slug)}/products?page=${page}`, slug)
+const base = (slug: string) => `/public/shops/${encodeURIComponent(slug)}`
+
+export interface ProductQuery {
+  q?: string
+  categoryId?: string
+  page?: number
+}
+
+/** Produits en vente (recherche plein texte avec `q`) ; liste vide si la boutique n'est pas en ligne. */
+export async function loadProducts(slug: string, query: ProductQuery = {}): Promise<PublicProductPage> {
+  const params = new URLSearchParams({ page: String(query.page ?? 0) })
+  if (query.q) params.set("q", query.q)
+  if (query.categoryId) params.set("categoryId", query.categoryId)
+  const result = await get<PublicProductPage>(`${base(slug)}/products?${params}`, slug)
   return result ?? { items: [], page: 0, size: 0, totalItems: 0, totalPages: 0 }
+}
+
+/** Fiche d'un produit en vente, ou `null` (absent, brouillon, archivé). */
+export function loadProduct(slug: string, productId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(productId)) return Promise.resolve(null)
+  return get<PublicProductDetail>(`${base(slug)}/products/${productId}`, slug)
+}
+
+export async function loadCategories(slug: string): Promise<Category[]> {
+  return (await get<Category[]>(`${base(slug)}/categories`, slug)) ?? []
 }
