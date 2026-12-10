@@ -2,6 +2,7 @@ package ci.butiki.commerce.catalog;
 
 import ci.butiki.commerce.tenancy.Ids;
 import ci.butiki.commerce.tenancy.ShopFilter;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.IdClass;
@@ -17,9 +18,11 @@ import org.hibernate.annotations.Filter;
 public class Category {
 
     @Id
+    @Column(name = "shop_id")
     private UUID shopId;
 
     @Id
+    @Column(name = "id")
     private UUID id;
 
     private String name;

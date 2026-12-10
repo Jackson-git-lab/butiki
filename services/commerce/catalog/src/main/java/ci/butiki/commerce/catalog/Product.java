@@ -35,9 +35,11 @@ import org.hibernate.type.SqlTypes;
 public class Product {
 
     @Id
+    @Column(name = "shop_id")
     private UUID shopId;
 
     @Id
+    @Column(name = "id")
     private UUID id;
 
     private String name;
