@@ -13,6 +13,9 @@ export function Layout() {
             <Logo className="h-6" />
           </Link>
           <div className="flex items-center gap-4">
+            <Link to="/produits" className="text-sm text-muted-foreground hover:text-foreground">
+              {t("backoffice.products.nav")}
+            </Link>
             <Link to="/apparence" className="text-sm text-muted-foreground hover:text-foreground">
               {t("backoffice.appearance.nav")}
             </Link>

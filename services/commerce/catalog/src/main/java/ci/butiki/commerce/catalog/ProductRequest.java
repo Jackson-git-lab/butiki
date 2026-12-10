@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
  * @param currency code ISO 4217, {@code XOF} si absent
  * @param attributes caractéristiques libres : « Matière » → « Wax »
  * @param stockQuantity stock d'un produit sans variantes ; ignoré s'il en a
+ * @param images photos dans l'ordre d'affichage, la première est la principale ; 8 au plus
  * @param version version lue, pour refuser d'écraser une modification faite entre-temps ; facultative
  */
 public record ProductRequest(
@@ -34,6 +35,7 @@ public record ProductRequest(
         Integer stockQuantity,
         Integer lowStockThreshold,
         List<VariantRequest> variants,
+        List<ProductImage> images,
         Long version) {
 
     /** Une déclinaison. Sans {@code id}, elle est nouvelle. */
@@ -84,6 +86,12 @@ public record ProductRequest(
         }
         if (lowStockThreshold != null && lowStockThreshold < 0) {
             invalid.add("lowStockThreshold");
+        }
+        if (images != null
+                && (images.size() > ProductImage.MAX
+                        || !images.stream().allMatch(i -> i != null && i.valid())
+                        || images.stream().map(ProductImage::mediaId).distinct().count() != images.size())) {
+            invalid.add("images");
         }
         if (variants != null
                 && (variants.size() > MAX_VARIANTS || !variants.stream().allMatch(this::validVariant))) {

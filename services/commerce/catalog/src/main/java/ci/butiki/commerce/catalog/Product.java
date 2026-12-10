@@ -61,6 +61,9 @@ public class Product {
     private int stockQuantity;
     private int lowStockThreshold;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    private List<ProductImage> images = new ArrayList<>();
+
     // Toujours affichées avec le produit (partie de l'agrégat) : chargées avec lui, par lots pour une liste.
     @ElementCollection(fetch = FetchType.EAGER)
     @BatchSize(size = 100)
@@ -114,6 +117,7 @@ public class Product {
         categoryId = content.categoryId();
         attributes = content.attributes() == null ? new HashMap<>() : new HashMap<>(content.attributes());
         lowStockThreshold = content.lowStockThreshold() == null ? 0 : content.lowStockThreshold();
+        images = content.images() == null ? new ArrayList<>() : new ArrayList<>(content.images());
 
         variants.clear();
         if (content.variants() != null) {
@@ -129,6 +133,10 @@ public class Product {
         stockQuantity = variants.isEmpty()
                 ? (content.stockQuantity() == null ? 0 : content.stockQuantity())
                 : variants.stream().mapToInt(ProductVariant::getStockQuantity).sum();
+    }
+
+    public List<ProductImage> getImages() {
+        return images == null ? List.of() : List.copyOf(images);
     }
 
     void archive() {

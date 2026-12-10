@@ -14,7 +14,7 @@ class ProductTest {
     private final UUID shopId = UUID.randomUUID();
 
     static ProductRequest request(String name, Long price) {
-        return new ProductRequest(name, null, price, null, null, null, null, null, 3, null, null, null);
+        return new ProductRequest(name, null, price, null, null, null, null, null, 3, null, null, null, null);
     }
 
     @Test
@@ -46,7 +46,7 @@ class ProductTest {
                 5,
                 List.of(
                         new VariantRequest(kept, Map.of("Taille", "M"), " RW-M ", null, 2),
-                        new VariantRequest(null, Map.of("Taille", "L"), "", 16_000L, 1)),
+                        new VariantRequest(null, Map.of("Taille", "L"), "", 16_000L, 1)), null,
                 null);
 
         Product product = Product.create(shopId, content);
@@ -81,7 +81,7 @@ class ProductTest {
                 Map.of("", "Wax"),
                 -1,
                 -1,
-                List.of(new VariantRequest(null, Map.of(), null, null, null)),
+                List.of(new VariantRequest(null, Map.of(), null, null, null)), null,
                 null);
 
         assertThatThrownBy(() -> Product.create(shopId, content))
@@ -104,9 +104,31 @@ class ProductTest {
     @Test
     void compareAtPriceMustBeAboveThePrice() {
         var content = new ProductRequest(
-                "Robe en wax", null, 15_000L, 15_000L, null, null, null, null, null, null, null, null);
+                "Robe en wax", null, 15_000L, 15_000L, null, null, null, null, null, null, null, null, null);
 
         assertThat(content.invalidFields()).containsExactly("compareAtAmount");
         assertThat(request(null, 1L).invalidFields()).containsExactly("name");
+    }
+
+    @Test
+    void imagesKeepTheirOrderAndMustBeSafeAddresses() {
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        var images = List.of(
+                new ProductImage(first, "https://img.butiki.ci/a/1600.webp", "https://img.butiki.ci/a/320.webp 320w"),
+                new ProductImage(second, "https://img.butiki.ci/b/1600.webp", null));
+
+        Product product = Product.create(UUID.randomUUID(), withImages(images));
+
+        assertThat(product.getImages()).extracting(ProductImage::mediaId).containsExactly(first, second);
+        assertThat(withImages(List.of(new ProductImage(first, "javascript:alert(1)", null))).invalidFields())
+                .containsExactly("images");
+        assertThat(withImages(List.of(images.getFirst(), images.getFirst())).invalidFields())
+                .containsExactly("images");
+    }
+
+    private static ProductRequest withImages(List<ProductImage> images) {
+        return new ProductRequest(
+                "Robe en wax", null, 15_000L, null, null, null, null, null, null, null, null, images, null);
     }
 }
