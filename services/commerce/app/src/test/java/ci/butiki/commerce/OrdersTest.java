@@ -14,6 +14,7 @@ import ci.butiki.commerce.orders.OrderLine;
 import ci.butiki.commerce.orders.OrderStatus;
 import ci.butiki.commerce.orders.Orders;
 import ci.butiki.commerce.orders.PaymentMethod;
+import ci.butiki.commerce.orders.StatusChange;
 import ci.butiki.commerce.tenancy.ShopContext;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -34,6 +35,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -57,12 +60,18 @@ class OrdersTest {
     @Autowired
     TopicExchange commerceExchange;
 
+    @Autowired
+    PlatformTransactionManager transactionManager;
+
+    private TransactionTemplate transactions;
+
     private final JsonMapper json = JsonMapper.builder().build();
     private final UUID shopId = UUID.randomUUID();
     private Queue queue;
 
     @BeforeEach
     void bindTestQueue() {
+        transactions = new TransactionTemplate(transactionManager);
         // File ordinaire : une file exclusive appartient à une seule connexion, la lecture pourrait en utiliser une
         // autre.
         queue = new Queue("test.orders." + UUID.randomUUID(), false, false, false);
@@ -103,14 +112,14 @@ class OrdersTest {
                                 shopId))
                         .isZero());
 
-        Order reloaded = ShopContext.run(shopId, () -> orders.get(order.getId()));
-        assertThat(reloaded.getStatus()).isEqualTo(OrderStatus.PAID);
-        Long history = jdbc.queryForObject(
-                "select count(*) from orders.order_status_changes where shop_id = ? and order_id = ?",
-                Long.class,
-                shopId,
-                order.getId());
-        assertThat(history).isEqualTo(2);
+        // Historique lu dans une transaction de la boutique : hors boutique, la Row-Level Security le cache.
+        List<OrderStatus> history = ShopContext.run(shopId, () -> transactions.execute(status -> orders
+                .get(order.getId())
+                .getHistory()
+                .stream()
+                .map(StatusChange::getToStatus)
+                .toList()));
+        assertThat(history).containsExactly(OrderStatus.PENDING_PAYMENT, OrderStatus.PAID);
     }
 
     @Test
