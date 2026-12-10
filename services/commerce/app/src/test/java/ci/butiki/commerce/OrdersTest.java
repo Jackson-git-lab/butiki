@@ -113,12 +113,11 @@ class OrdersTest {
                         .isZero());
 
         // Historique lu dans une transaction de la boutique : hors boutique, la Row-Level Security le cache.
-        List<OrderStatus> history = ShopContext.run(shopId, () -> transactions.execute(status -> orders
-                .get(order.getId())
-                .getHistory()
-                .stream()
-                .map(StatusChange::getToStatus)
-                .toList()));
+        List<OrderStatus> history = ShopContext.run(
+                shopId,
+                () -> transactions.execute(status -> orders.get(order.getId()).getHistory().stream()
+                        .map(StatusChange::getToStatus)
+                        .toList()));
         assertThat(history).containsExactly(OrderStatus.PENDING_PAYMENT, OrderStatus.PAID);
     }
 
