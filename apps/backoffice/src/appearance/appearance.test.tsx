@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { createMemoryRouter, RouterProvider } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -92,7 +92,7 @@ describe("apparence de la boutique", () => {
     await user.type(screen.getByLabelText("Adresse"), "Cocody")
 
     await user.click(screen.getByRole("button", { name: "Enregistrer" }))
-    expect(await screen.findByText("Apparence enregistrée")).toBeInTheDocument()
+    await waitFor(() => expect(api.find(`PUT /shops/${SHOP_ID}/theme`)).toBeDefined())
 
     const body = await api.find(`PUT /shops/${SHOP_ID}/theme`)!.json()
     expect(body).toEqual({

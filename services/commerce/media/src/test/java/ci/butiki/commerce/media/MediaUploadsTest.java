@@ -76,8 +76,8 @@ class MediaUploadsTest {
     @Test
     void uploadThenCompleteProducesImmutableWebpSizes() {
         byte[] png = Images.png(800, 400);
-        var started =
-                inShop(() -> controller.startMediaUpload(shopId, new MediaController.UploadRequest("image/png", png.length)));
+        var started = inShop(
+                () -> controller.startMediaUpload(shopId, new MediaController.UploadRequest("image/png", png.length)));
         assertThat(started.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         var upload = started.getBody();
         assertThat(upload.uploadUrl().toString()).contains("X-Amz-Signature");
