@@ -23,6 +23,13 @@ spring:
       host: ${VALKEY_HOST:localhost}
       port: ${VALKEY_PORT:6379}
       password: ${VALKEY_PASSWORD:valkey-dev}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:butiki}
+    password: ${RABBITMQ_PASSWORD:rabbitmq-dev}
+    # Le relais outbox attend l'accusé de réception de RabbitMQ avant de marquer un événement publié.
+    publisher-confirm-type: simple
   jpa:
     # Pas de session ouverte pendant toute la requête : les accès à la base restent dans les transactions,
     # là où la boutique courante est transmise à PostgreSQL.
@@ -57,6 +64,9 @@ butiki:
     secret-key: ${S3_SECRET_KEY:}
     # Adresse publique des images (site web de Garage en dev, CDN en production).
     public-base-url: ${MEDIA_PUBLIC_URL:http://localhost:3902}
+  outbox:
+    # Tables outbox des modules, relayées vers l'exchange butiki.commerce.
+    tables: catalog.outbox_events, orders.outbox_events
   migrations:
     # Un schéma et un historique Flyway par module (ADR 0003)
     modules: shop, catalog, media, orders, subscriptions

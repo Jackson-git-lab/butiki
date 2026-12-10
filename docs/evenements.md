@@ -39,6 +39,16 @@ Règles :
 - Publication via une table outbox, dans la même transaction que le changement d'état. Livraison « au moins une fois » : le consommateur ignore un `id` déjà traité.
 - Montants en entiers FCFA avec `currency`. Le minimum de données personnelles.
 
+## Relais outbox
+
+Chaque module de Commerce a sa table `<schéma>.outbox_events` (même colonnes), écrite dans la transaction du changement. Le relais de l'application (`commerce/app`, paquet `outbox`) passe toutes les secondes :
+
+1. lit un lot d'événements non publiés, `FOR UPDATE SKIP LOCKED` (plusieurs instances se partagent le travail sans doublon) ;
+2. publie sur `butiki.commerce` et attend la confirmation de RabbitMQ ;
+3. marque le lot publié (`published_at`), dans la même transaction que la lecture.
+
+RabbitMQ indisponible : rien n'est marqué, le relais réessaie après 1 s, 2 s, 4 s… jusqu'à 1 min. La jauge `butiki_outbox_pending` (par table) montre le retard. Tables relayées : `butiki.outbox.tables` ; `butiki.outbox.enabled=false` coupe le relais.
+
 ## RabbitMQ
 
 | Élément | Règle | Exemple |

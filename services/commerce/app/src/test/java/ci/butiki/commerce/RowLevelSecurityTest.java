@@ -18,7 +18,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 class RowLevelSecurityTest {
 
     /** Tables sans boutique, assumées comme telles. */
-    private static final List<String> SHARED_TABLES = List.of("shop.shop_slugs", "catalog.outbox_events");
+    private static final List<String> SHARED_TABLES =
+            List.of("shop.shop_slugs", "catalog.outbox_events", "orders.outbox_events");
 
     @Autowired
     JdbcTemplate jdbc;

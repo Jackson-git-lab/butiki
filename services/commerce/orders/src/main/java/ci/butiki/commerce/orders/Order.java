@@ -1,0 +1,197 @@
+package ci.butiki.commerce.orders;
+
+import ci.butiki.commerce.tenancy.Ids;
+import ci.butiki.commerce.tenancy.ShopFilter;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.IdClass;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderColumn;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+import org.hibernate.annotations.BatchSize;
+import org.hibernate.annotations.Filter;
+import org.hibernate.annotations.Generated;
+import org.hibernate.generator.EventType;
+
+/**
+ * Une commande, ses lignes et l'historique de ses statuts. Le statut ne change que par
+ * {@link #changeStatus}, qui applique les règles de {@link OrderStatus} et ajoute une ligne à l'historique.
+ */
+// « Order » est un mot réservé de JPQL : l'entité porte un autre nom dans les requêtes.
+@Entity(name = "CustomerOrder")
+@Table(name = "orders", schema = "orders")
+@IdClass(OrderKey.class)
+@Filter(name = ShopFilter.NAME)
+public class Order {
+
+    @Id
+    @Column(name = "shop_id")
+    private UUID shopId;
+
+    @Id
+    @Column(name = "id")
+    private UUID id;
+
+    private String number;
+
+    @Enumerated(EnumType.STRING)
+    private OrderStatus status;
+
+    @Enumerated(EnumType.STRING)
+    private PaymentMethod paymentMethod;
+
+    private UUID customerAccountId;
+    private String customerPhone;
+    private String customerName;
+
+    private long subtotalAmount;
+    private long deliveryAmount;
+    private long totalAmount;
+    private String currency;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @BatchSize(size = 100)
+    @CollectionTable(
+            name = "order_lines",
+            schema = "orders",
+            joinColumns = {
+                @JoinColumn(name = "shop_id", referencedColumnName = "shop_id"),
+                @JoinColumn(name = "order_id", referencedColumnName = "id")
+            })
+    @OrderColumn(name = "position")
+    private List<OrderLine> lines = new ArrayList<>();
+
+    // Ajout seul : avec @OrderColumn, Hibernate insère la nouvelle ligne sans réécrire les précédentes.
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(
+            name = "order_status_changes",
+            schema = "orders",
+            joinColumns = {
+                @JoinColumn(name = "shop_id", referencedColumnName = "shop_id"),
+                @JoinColumn(name = "order_id", referencedColumnName = "id")
+            })
+    @OrderColumn(name = "position")
+    private List<StatusChange> history = new ArrayList<>();
+
+    /** Null tant que la commande n'est pas enregistrée : Spring Data sait ainsi qu'elle est nouvelle. */
+    @Version
+    private Long version;
+
+    @Generated(event = EventType.INSERT)
+    @Column(insertable = false, updatable = false)
+    private Instant createdAt;
+
+    protected Order() {}
+
+    public Order(
+            UUID shopId,
+            String number,
+            PaymentMethod paymentMethod,
+            Customer customer,
+            List<OrderLine> lines,
+            long deliveryAmount,
+            Instant now) {
+        if (lines.isEmpty()) {
+            throw new IllegalArgumentException("Une commande a au moins une ligne");
+        }
+        if (deliveryAmount < 0) {
+            throw new IllegalArgumentException("Frais de livraison négatifs");
+        }
+        this.shopId = Objects.requireNonNull(shopId);
+        this.id = Ids.next();
+        this.number = Objects.requireNonNull(number);
+        this.paymentMethod = Objects.requireNonNull(paymentMethod);
+        this.customerAccountId = customer.accountId();
+        this.customerPhone = customer.phone();
+        this.customerName = customer.name();
+        this.lines = new ArrayList<>(lines);
+        this.subtotalAmount = lines.stream().mapToLong(OrderLine::amount).sum();
+        this.deliveryAmount = deliveryAmount;
+        this.totalAmount = subtotalAmount + deliveryAmount;
+        this.currency = "XOF";
+        this.status = OrderStatus.PENDING_PAYMENT;
+        this.history.add(new StatusChange(null, status, null, Actor.CUSTOMER, now));
+    }
+
+    /**
+     * Passe la commande au statut {@code target}, ou lève {@link IllegalTransitionException} sans rien changer.
+     *
+     * @param reason pourquoi, pour l'historique (raison d'annulation, par exemple) ; peut être null
+     */
+    public void changeStatus(OrderStatus target, Actor actor, String reason, Instant now) {
+        if (!status.canBecome(target, paymentMethod)) {
+            throw new IllegalTransitionException(id, status, target);
+        }
+        history.add(new StatusChange(status, target, reason, actor, now));
+        status = target;
+    }
+
+    public UUID getShopId() {
+        return shopId;
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public String getNumber() {
+        return number;
+    }
+
+    public OrderStatus getStatus() {
+        return status;
+    }
+
+    public PaymentMethod getPaymentMethod() {
+        return paymentMethod;
+    }
+
+    public Customer getCustomer() {
+        return new Customer(customerAccountId, customerPhone, customerName);
+    }
+
+    public List<OrderLine> getLines() {
+        return Collections.unmodifiableList(lines);
+    }
+
+    public List<StatusChange> getHistory() {
+        return Collections.unmodifiableList(history);
+    }
+
+    public long getSubtotalAmount() {
+        return subtotalAmount;
+    }
+
+    public long getDeliveryAmount() {
+        return deliveryAmount;
+    }
+
+    public long getTotalAmount() {
+        return totalAmount;
+    }
+
+    public String getCurrency() {
+        return currency;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+}
