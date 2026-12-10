@@ -22,7 +22,7 @@ class ShopSettingsUnitTest {
     private final ShopRepository shops = mock(ShopRepository.class);
     private final List<Object> events = new ArrayList<>();
     private final ShopSettings settings = new ShopSettings(shops, events::add);
-    private final ShopController controller = new ShopController(shops, null, settings);
+    private final ShopController controller = new ShopController(shops, null, settings, new ShopReads(shops));
     private final Shop shop =
             new Shop(shopId, "chez-awa", "Chez Awa", ShopCategory.FOOD, ShopTemplate.GROCERY, UUID.randomUUID());
 
@@ -69,7 +69,8 @@ class ShopSettingsUnitTest {
             assertThat(saved.theme().primaryColor()).isEqualTo("#0f766e");
             assertThat(saved.theme().bannerUrl()).isNull();
             assertThat(saved.theme().contact().address()).isEqualTo("Cocody");
-            assertThat(events).containsExactly(new ShopAppearanceChanged(shopId, "chez-awa", 2));
+            assertThat(events)
+                    .containsExactly(new ShopChanged(shopId), new ShopAppearanceChanged(shopId, "chez-awa", 2));
 
             ShopResponse again = controller.changeTheme(shopId, new AppearanceRequest(null, saved.theme()));
             assertThat(again.template()).isEqualTo(ShopTemplate.FASHION);

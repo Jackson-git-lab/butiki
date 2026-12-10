@@ -14,6 +14,7 @@ import ci.butiki.commerce.tenancy.ShopContext;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -34,13 +35,15 @@ class ProductCatalogUnitTest {
     private final ProductRepository products = mock(ProductRepository.class);
     private final CategoryRepository categories = mock(CategoryRepository.class);
     private final OutboxEventRepository outbox = mock(OutboxEventRepository.class);
+    private final List<Object> events = new ArrayList<>();
     private final ProductCatalog catalog = new ProductCatalog(
             products,
             categories,
             outbox,
             new CatalogProperties(2),
-            Clock.fixed(Instant.parse("2026-12-09T10:00:00Z"), ZoneOffset.UTC));
-    private final ProductController controller = new ProductController(catalog);
+            Clock.fixed(Instant.parse("2026-12-09T10:00:00Z"), ZoneOffset.UTC),
+            events::add);
+    private final ProductController controller = new ProductController(catalog, new ProductReads(catalog));
     private final CatalogErrors errors = new CatalogErrors();
 
     @BeforeEach
@@ -110,6 +113,7 @@ class ProductCatalogUnitTest {
                 .isEqualTo(HttpStatus.NO_CONTENT);
         inShop(() -> controller.archiveProduct(shopId, product.getId()));
         verify(outbox).save(any());
+        assertThat(events).isNotEmpty().allMatch(e -> e instanceof ProductChanged);
 
         when(products.countByStatusIn(anyCollection())).thenReturn(2L);
         var active = new ProductRequest(

@@ -169,6 +169,14 @@ Identité émet les jetons ([ADR 0009](adr/0009-authentification-sans-etat-jwt-r
 3. `POST /shops/{id}/media/{mediaId}/complete` vérifie l'arrivée du fichier et lance le traitement en arrière-plan (2 images à la fois au plus).
 4. Le traitement lit les dimensions avant de décoder (refus des « bombes de décompression »), écrit une version WebP par largeur (320, 640, 1080, 1600) sous `…/v<version>/<largeur>.webp` avec `Cache-Control: immutable`, puis passe le média à `READY`. L'API renvoie un `srcset` prêt à l'emploi.
 
+## Cache
+
+Commerce garde dans Valkey (cache-aside, `@Cacheable`) la fiche d'un produit et la configuration d'une boutique.
+
+- Clés `commerce:<cache>::<boutique>:<id>` : la boutique fait partie de la clé, une valeur ne peut pas passer d'une boutique à l'autre.
+- Invalidation par événement **après le commit** (`ProductChanged`, `ShopChanged`) ; TTL de 10 min en filet de sécurité.
+- Taux de hit : métrique `cache.gets{result=hit|miss}`.
+
 ## Organisation du dépôt
 
 ```
