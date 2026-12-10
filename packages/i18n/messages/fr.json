@@ -490,7 +490,12 @@
       "askWhatsapp": "Commander sur WhatsApp",
       "whatsappMessage": "Bonjour, je souhaite commander : {name}",
       "description": "Description",
-      "details": "Caractéristiques"
+      "details": "Caractéristiques",
+      "quantity": "Quantité",
+      "chooseOptions": "Choisissez une option",
+      "addToCart": "Ajouter au panier",
+      "added": "Ajouté au panier.",
+      "seeCart": "Voir le panier"
     },
     "contact": {
       "title": "Contact",
@@ -499,6 +504,31 @@
       "whatsapp": "Écrire sur WhatsApp",
       "address": "Adresse",
       "hours": "Horaires"
+    },
+    "cart": {
+      "title": "Panier",
+      "link": "Panier ({count, plural, one {# article} other {# articles}})",
+      "empty": "Votre panier est vide.",
+      "continue": "Voir les produits",
+      "unknownProduct": "Produit retiré",
+      "decrease": "Retirer un {name}",
+      "increase": "Ajouter un {name}",
+      "remove": "Retirer",
+      "total": "Total",
+      "offline": "Pas de connexion : votre panier est gardé, les prix seront vérifiés à la reconnexion.",
+      "validate": "Valider le panier",
+      "checking": "Vérification…",
+      "blocked": "Certains articles ont changé : corrigez-les pour continuer.",
+      "error": "Vérification impossible pour le moment. Réessayez dans un instant.",
+      "ready": "Votre panier est prêt.",
+      "orderWhatsapp": "Commander sur WhatsApp",
+      "whatsappMessage": "Bonjour, je souhaite commander :\n{summary}\nTotal : {total}",
+      "unavailable": "Cet article n’est plus en vente.",
+      "soldOut": "Cet article est épuisé.",
+      "onlyLeft": "{count, plural, one {# seul disponible.} other {# disponibles seulement.}}",
+      "adjust": "Passer à {count}",
+      "priceChanged": "Le prix est passé de {before} à {after}.",
+      "acceptPrice": "Garder au nouveau prix"
     }
   }
 }

@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl"
+import { CartLink } from "./cart-link"
 import type { CSSProperties, ReactNode } from "react"
 import type { PublicShop } from "../lib/storefront"
 
@@ -45,18 +46,21 @@ export function ShopFrame({ shop, children }: { shop: PublicShop; children: Reac
               {t("contact")}
             </a>
           </nav>
-          <form action="/produits" role="search" className="w-40 sm:w-56">
-            <label htmlFor="shop-search" className="sr-only">
-              {t("search")}
-            </label>
-            <input
-              id="shop-search"
-              name="q"
-              type="search"
-              placeholder={t("search")}
-              className="h-10 w-full rounded-full border border-input bg-card px-4 text-base outline-none focus-visible:border-[var(--shop-color)] focus-visible:ring-2 focus-visible:ring-[var(--shop-color)]/30 md:text-sm"
-            />
-          </form>
+          <div className="flex items-center gap-2">
+            <form action="/produits" role="search" className="w-36 sm:w-56">
+              <label htmlFor="shop-search" className="sr-only">
+                {t("search")}
+              </label>
+              <input
+                id="shop-search"
+                name="q"
+                type="search"
+                placeholder={t("search")}
+                className="h-10 w-full rounded-full border border-input bg-card px-4 text-base outline-none focus-visible:border-[var(--shop-color)] focus-visible:ring-2 focus-visible:ring-[var(--shop-color)]/30 md:text-sm"
+              />
+            </form>
+            <CartLink />
+          </div>
         </div>
       </header>
       <main className="flex-1">{children}</main>

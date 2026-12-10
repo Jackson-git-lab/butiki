@@ -183,6 +183,7 @@ Commerce garde dans Valkey (cache-aside, `@Cacheable`) la fiche d'un produit et 
 - **Données** : le serveur Next appelle l'API publique de Commerce (`/public/shops/{slug}`, `/public/shops/{slug}/products`), sans jeton, à travers la passerelle. Seules les boutiques en ligne exposent leurs produits en vente.
 - **Rendu** : côté serveur, puis gardé (ISR) : régénéré au plus tard toutes les 60 s, ou tout de suite après un changement. Commerce appelle alors `POST /api/revalidate` de la vitrine (secret partagé), qui invalide le tag `shop:<slug>`.
 - **Recherche** : plein texte PostgreSQL (`tsvector` sur nom et description, sans accents) et trigrammes (`pg_trgm`) sur le nom pour les fautes de frappe ; chaque mot vaut aussi comme début de mot.
+- **Panier** : gardé dans le navigateur (`localStorage`, utilisable hors connexion) et dans Valkey (30 jours), sous un identifiant tiré au hasard par le navigateur. Commerce recalcule prix et stock à chaque changement ; `POST …/validate` revérifie tout avant la commande (409 avec la ligne à corriger).
 - **Thème** : couleur et arrondis du modèle en variables CSS (`--shop-color`, `--shop-radius`).
 
 ## Organisation du dépôt

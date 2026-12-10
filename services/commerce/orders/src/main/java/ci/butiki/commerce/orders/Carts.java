@@ -1,0 +1,128 @@
+package ci.butiki.commerce.orders;
+
+import ci.butiki.commerce.catalog.ProductOffers;
+import ci.butiki.commerce.catalog.ProductOffers.Offer;
+import ci.butiki.commerce.orders.PricedCart.LineStatus;
+import ci.butiki.commerce.orders.PricedCart.PricedLine;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+
+/**
+ * Panier d'invité : gardé tel que le client l'a composé, puis recalculé à chaque lecture avec les prix et le
+ * stock du moment. Rien n'est réservé ici : le stock l'est à la création de la commande.
+ */
+@Service
+public class Carts {
+
+    static final int MAX_LINES = 50;
+    static final int MAX_QUANTITY = 99;
+
+    private final CartStore store;
+    private final ProductOffers offers;
+
+    Carts(CartStore store, ProductOffers offers) {
+        this.store = store;
+        this.offers = offers;
+    }
+
+    /** À appeler dans le contexte de la boutique ({@code ShopContext}). */
+    public PricedCart get(UUID shopId, UUID cartId) {
+        return price(cartId, store.load(shopId, cartId));
+    }
+
+    /** Remplace le panier ; les lignes en double sont regroupées, les quantités nulles retirées. */
+    public PricedCart replace(UUID shopId, UUID cartId, CartRequest request) {
+        List<CartLine> lines = normalize(request == null ? null : request.lines());
+        store.save(shopId, cartId, lines);
+        return price(cartId, lines);
+    }
+
+    static List<CartLine> normalize(List<CartLine> lines) {
+        var merged = new LinkedHashMap<List<UUID>, CartLine>();
+        for (CartLine line : lines == null ? List.<CartLine>of() : lines) {
+            if (line == null || line.productId() == null || line.quantity() <= 0) {
+                continue;
+            }
+            var key = java.util.Arrays.asList(line.productId(), line.variantId());
+            merged.merge(
+                    key,
+                    line,
+                    (a, b) -> new CartLine(
+                            a.productId(), a.variantId(), a.quantity() + b.quantity(), b.seenPriceAmount()));
+        }
+        if (merged.size() > MAX_LINES) {
+            throw new InvalidCartException();
+        }
+        return merged.values().stream()
+                .map(l -> new CartLine(
+                        l.productId(), l.variantId(), Math.min(l.quantity(), MAX_QUANTITY), l.seenPriceAmount()))
+                .toList();
+    }
+
+    PricedCart price(UUID cartId, List<CartLine> lines) {
+        Map<UUID, Offer> current =
+                offers.offers(lines.stream().map(CartLine::productId).toList());
+        var priced = new ArrayList<PricedLine>();
+        long total = 0;
+        int items = 0;
+        String currency = "XOF";
+        for (CartLine line : lines) {
+            Offer offer = current.get(line.productId());
+            var variant = offer == null || line.variantId() == null ? null : offer.variant(line.variantId());
+            boolean gone = offer == null
+                    || (line.variantId() == null ? !offer.variants().isEmpty() : variant.isEmpty());
+            if (gone) {
+                priced.add(new PricedLine(
+                        line.productId(),
+                        line.variantId(),
+                        offer == null ? null : offer.name(),
+                        null,
+                        offer == null ? null : offer.imageUrl(),
+                        0,
+                        line.quantity(),
+                        0,
+                        LineStatus.UNAVAILABLE,
+                        null,
+                        null));
+                continue;
+            }
+            currency = offer.currency();
+            long unit = variant == null ? offer.priceAmount() : variant.get().priceAmount();
+            int stock = variant == null ? offer.stockQuantity() : variant.get().stockQuantity();
+            LineStatus status = LineStatus.OK;
+            if (stock < line.quantity()) {
+                status = LineStatus.INSUFFICIENT_STOCK;
+            } else if (line.seenPriceAmount() != null && !Objects.equals(line.seenPriceAmount(), unit)) {
+                status = LineStatus.PRICE_CHANGED;
+            }
+            total += unit * line.quantity();
+            items += line.quantity();
+            priced.add(new PricedLine(
+                    line.productId(),
+                    line.variantId(),
+                    offer.name(),
+                    variant == null ? null : variant.get().label(),
+                    offer.imageUrl(),
+                    unit,
+                    line.quantity(),
+                    unit * line.quantity(),
+                    status,
+                    status == LineStatus.INSUFFICIENT_STOCK ? Math.max(stock, 0) : null,
+                    status == LineStatus.PRICE_CHANGED ? line.seenPriceAmount() : null));
+        }
+        boolean ready = !priced.isEmpty() && priced.stream().allMatch(l -> l.status() == LineStatus.OK);
+        return new PricedCart(cartId, priced, total, currency, items, ready);
+    }
+
+    /** Trop de lignes différentes : un vrai client n'en a pas besoin, on protège Valkey. */
+    static class InvalidCartException extends RuntimeException {
+        InvalidCartException() {
+            super("cart.invalid");
+        }
+    }
+}

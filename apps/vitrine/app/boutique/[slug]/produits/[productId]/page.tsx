@@ -1,6 +1,7 @@
 import { formatMoney } from "@butiki/ui/lib/utils"
 import { getTranslations } from "next-intl/server"
 import { notFound } from "next/navigation"
+import { AddToCart } from "../../../../../components/add-to-cart"
 import { loadProduct, loadShop } from "../../../../../lib/storefront"
 
 type Props = { params: Promise<{ slug: string; productId: string }> }
@@ -35,7 +36,6 @@ export default async function ProductPage({ params }: Props) {
   if (!shop?.published || !product) notFound()
 
   const images = product.images ?? []
-  const options = Object.entries(product.options ?? {})
   const variants = detail.variants ?? []
   const attributes = Object.entries(detail.attributes ?? {})
   const onSale = product.compareAtAmount != null && product.compareAtAmount > (product.priceAmount ?? 0)
@@ -111,36 +111,14 @@ export default async function ProductPage({ params }: Props) {
           </p>
         </header>
 
-        {options.map(([name, values]) => (
-          <fieldset key={name} className="flex flex-col gap-2">
-            <legend className="mb-2 text-sm font-semibold">{name}</legend>
-            <ul className="flex flex-wrap gap-2">
-              {values.map((value) => {
-                const available = variants.some((v) => v.options?.[name] === value && v.inStock)
-                return (
-                  <li
-                    key={value}
-                    className={
-                      available
-                        ? "inline-flex h-10 items-center rounded-[var(--shop-radius)] px-4 text-sm shadow-[inset_0_0_0_1px_var(--border)]"
-                        : "inline-flex h-10 items-center rounded-[var(--shop-radius)] px-4 text-sm text-muted-foreground line-through shadow-[inset_0_0_0_1px_var(--border)]"
-                    }
-                  >
-                    {value}
-                    {!available && <span className="sr-only">{t("valueSoldOut")}</span>}
-                  </li>
-                )
-              })}
-            </ul>
-          </fieldset>
-        ))}
+        <AddToCart detail={detail} />
 
         {phone && product.inStock && (
           <a
             href={`https://wa.me/${phone}?text=${encodeURIComponent(t("whatsappMessage", { name: product.name ?? "" }))}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-12 items-center justify-center rounded-[var(--shop-radius)] bg-[var(--shop-color)] px-6 font-semibold text-white"
+            className="inline-flex h-12 items-center justify-center rounded-[var(--shop-radius)] px-6 font-semibold shadow-[inset_0_0_0_1px_var(--border)]"
           >
             {t("askWhatsapp")}
           </a>
