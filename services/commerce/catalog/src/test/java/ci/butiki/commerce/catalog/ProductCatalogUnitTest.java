@@ -233,4 +233,35 @@ class ProductCatalogUnitTest {
         assertThat(publicController.publicCategories("inconnue").getStatusCode())
                 .isEqualTo(HttpStatus.NOT_FOUND);
     }
+
+    @Test
+    void offersOnlyProductsOnSaleWithTheirVariantsCurrentPrices() {
+        var robe = inShop(() -> catalog.create(new ProductRequest(
+                "Robe en wax",
+                null,
+                15_000L,
+                null,
+                null,
+                ProductStatus.ACTIVE,
+                null,
+                null,
+                null,
+                null,
+                List.of(new ProductRequest.VariantRequest(null, java.util.Map.of("Taille", "L"), null, 17_000L, 2)),
+                null,
+                null)));
+        var draft = inShop(() -> catalog.create(ProductTest.request("Brouillon", 1_000L)));
+        when(products.findAllById(any())).thenReturn(List.of(robe, draft));
+        var offers = new CatalogOffers(products);
+
+        var found = inShop(() -> offers.offers(List.of(robe.getId(), draft.getId())));
+
+        assertThat(found).containsOnlyKeys(robe.getId());
+        var offer = found.get(robe.getId());
+        assertThat(offer.stockQuantity()).isEqualTo(2);
+        var variant = offer.variant(robe.getVariants().getFirst().getId()).orElseThrow();
+        assertThat(variant.label()).isEqualTo("L");
+        assertThat(variant.priceAmount()).isEqualTo(17_000L);
+        assertThat(inShop(() -> offers.offers(List.of()))).isEmpty();
+    }
 }

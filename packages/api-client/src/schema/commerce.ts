@@ -372,6 +372,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/shops/{slug}/carts/{cartId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Panier
+         * @description Recalculé avec les prix et le stock du moment ; vide s'il n'existe pas.
+         */
+        get: operations["getCart"];
+        /**
+         * Remplacer le panier
+         * @description Ajout, retrait et quantités : le panier complet est envoyé.
+         */
+        put: operations["replaceCart"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/shops/{slug}/carts/{cartId}/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Valider le panier
+         * @description Revérifie prix et stock avant la commande. 409 si une ligne pose problème : le corps dit laquelle (prix changé, stock insuffisant, retiré de la vente).
+         */
+        post: operations["validateCart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -653,6 +697,51 @@ export interface components {
                 [key: string]: string;
             };
             variants?: components["schemas"]["PublicVariant"][];
+        };
+        CartLine: {
+            /** Format: uuid */
+            productId?: string;
+            /** Format: uuid */
+            variantId?: string;
+            /** Format: int32 */
+            quantity?: number;
+            /** Format: int64 */
+            seenPriceAmount?: number;
+        };
+        CartRequest: {
+            lines?: components["schemas"]["CartLine"][];
+        };
+        PricedLine: {
+            /** Format: uuid */
+            productId?: string;
+            /** Format: uuid */
+            variantId?: string;
+            name?: string;
+            variantLabel?: string;
+            imageUrl?: string;
+            /** Format: int64 */
+            unitPriceAmount?: number;
+            /** Format: int32 */
+            quantity?: number;
+            /** Format: int64 */
+            totalAmount?: number;
+            /** @enum {string} */
+            status?: "OK" | "PRICE_CHANGED" | "INSUFFICIENT_STOCK" | "UNAVAILABLE";
+            /** Format: int32 */
+            available?: number;
+            /** Format: int64 */
+            previousPriceAmount?: number;
+        };
+        PricedCart: {
+            /** Format: uuid */
+            cartId?: string;
+            lines?: components["schemas"]["PricedLine"][];
+            /** Format: int64 */
+            totalAmount?: number;
+            currency?: string;
+            /** Format: int32 */
+            itemCount?: number;
+            ready?: boolean;
         };
     };
     responses: never;
@@ -1351,6 +1440,116 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getCart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                cartId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Le panier */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PricedCart"];
+                };
+            };
+            /** @description Boutique inconnue ou pas encore en ligne */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    replaceCart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                cartId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CartRequest"];
+            };
+        };
+        responses: {
+            /** @description Le panier recalculé */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PricedCart"];
+                };
+            };
+            /** @description Trop de lignes (cart.invalid) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Boutique inconnue ou pas encore en ligne */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    validateCart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                cartId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Panier prêt pour la commande */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PricedCart"];
+                };
+            };
+            /** @description Boutique inconnue ou pas encore en ligne */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Panier vide ou à corriger */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PricedCart"];
+                };
             };
         };
     };

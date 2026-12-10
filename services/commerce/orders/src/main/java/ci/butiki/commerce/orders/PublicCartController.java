@@ -1,0 +1,94 @@
+package ci.butiki.commerce.orders;
+
+import ci.butiki.commerce.tenancy.ShopContext;
+import ci.butiki.commerce.tenancy.ShopDirectory;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.UUID;
+import java.util.function.Function;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Panier de la vitrine, sans connexion. L'identifiant du panier est tiré au hasard par le navigateur (UUID) :
+ * impossible à deviner, il sert de clé.
+ */
+@RestController
+@Tag(name = "Vitrine")
+class PublicCartController {
+
+    private final ShopDirectory directory;
+    private final Carts carts;
+
+    PublicCartController(ShopDirectory directory, Carts carts) {
+        this.directory = directory;
+        this.carts = carts;
+    }
+
+    @GetMapping("/public/shops/{slug}/carts/{cartId}")
+    @Operation(
+            summary = "Panier",
+            description = "Recalculé avec les prix et le stock du moment ; vide s'il n'existe pas.")
+    @ApiResponse(responseCode = "200", description = "Le panier")
+    @ApiResponse(responseCode = "404", description = "Boutique inconnue ou pas encore en ligne")
+    ResponseEntity<PricedCart> getCart(@PathVariable String slug, @PathVariable UUID cartId) {
+        return inShop(slug, shopId -> carts.get(shopId, cartId));
+    }
+
+    @PutMapping("/public/shops/{slug}/carts/{cartId}")
+    @Operation(
+            summary = "Remplacer le panier",
+            description = "Ajout, retrait et quantités : le panier complet est envoyé.")
+    @ApiResponse(responseCode = "200", description = "Le panier recalculé")
+    @ApiResponse(responseCode = "400", description = "Trop de lignes (cart.invalid)")
+    @ApiResponse(responseCode = "404", description = "Boutique inconnue ou pas encore en ligne")
+    ResponseEntity<PricedCart> replaceCart(
+            @PathVariable String slug, @PathVariable UUID cartId, @RequestBody CartRequest request) {
+        return inShop(slug, shopId -> carts.replace(shopId, cartId, request));
+    }
+
+    @PostMapping("/public/shops/{slug}/carts/{cartId}/validate")
+    @Operation(
+            summary = "Valider le panier",
+            description = "Revérifie prix et stock avant la commande. 409 si une ligne pose problème : le corps dit"
+                    + " laquelle (prix changé, stock insuffisant, retiré de la vente).")
+    @ApiResponse(responseCode = "200", description = "Panier prêt pour la commande")
+    @ApiResponse(responseCode = "409", description = "Panier vide ou à corriger")
+    @ApiResponse(responseCode = "404", description = "Boutique inconnue ou pas encore en ligne")
+    ResponseEntity<PricedCart> validateCart(@PathVariable String slug, @PathVariable UUID cartId) {
+        var response = inShop(slug, shopId -> carts.get(shopId, cartId));
+        if (response.getBody() == null || response.getBody().ready()) {
+            return response;
+        }
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .headers(response.getHeaders())
+                .body(response.getBody());
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> invalid(Carts.InvalidCartException e) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        problem.setTitle("Panier invalide");
+        problem.setProperty("code", "cart.invalid");
+        return ResponseEntity.badRequest().body(problem);
+    }
+
+    private ResponseEntity<PricedCart> inShop(String slug, Function<UUID, PricedCart> work) {
+        return directory
+                .publishedShopId(slug)
+                .map(shopId -> ShopContext.run(shopId, () -> work.apply(shopId)))
+                .map(cart ->
+                        ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(cart))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+}

@@ -490,7 +490,12 @@
       "askWhatsapp": "Order on WhatsApp",
       "whatsappMessage": "Hello, I would like to order: {name}",
       "description": "Description",
-      "details": "Details"
+      "details": "Details",
+      "quantity": "Quantity",
+      "chooseOptions": "Choose an option",
+      "addToCart": "Add to cart",
+      "added": "Added to cart.",
+      "seeCart": "See cart"
     },
     "contact": {
       "title": "Contact",
@@ -499,6 +504,31 @@
       "whatsapp": "Message on WhatsApp",
       "address": "Address",
       "hours": "Opening hours"
+    },
+    "cart": {
+      "title": "Cart",
+      "link": "Cart ({count, plural, one {# item} other {# items}})",
+      "empty": "Your cart is empty.",
+      "continue": "See products",
+      "unknownProduct": "Removed product",
+      "decrease": "Remove one {name}",
+      "increase": "Add one {name}",
+      "remove": "Remove",
+      "total": "Total",
+      "offline": "No connection: your cart is kept, prices will be checked once you are back online.",
+      "validate": "Check out",
+      "checking": "Checking…",
+      "blocked": "Some items have changed: fix them to continue.",
+      "error": "We could not check your cart right now. Please try again shortly.",
+      "ready": "Your cart is ready.",
+      "orderWhatsapp": "Order on WhatsApp",
+      "whatsappMessage": "Hello, I would like to order:\n{summary}\nTotal: {total}",
+      "unavailable": "This item is no longer for sale.",
+      "soldOut": "This item is sold out.",
+      "onlyLeft": "{count, plural, one {# left only.} other {# left only.}}",
+      "adjust": "Change to {count}",
+      "priceChanged": "The price changed from {before} to {after}.",
+      "acceptPrice": "Keep at the new price"
     }
   }
 }

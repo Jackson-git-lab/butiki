@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import type { ReactNode } from "react"
+import { CartProvider } from "../../../components/cart-provider"
 import { ComingSoon } from "../../../components/coming-soon"
 import { ShopFrame } from "../../../components/shop-frame"
 import { ShopUnavailable } from "../../../components/shop-states"
@@ -26,5 +27,9 @@ export default async function ShopLayout({ params, children }: Params & { childr
   if (!shop) notFound()
   if (shop.status === "SUSPENDED" || shop.status === "CLOSED") return <ShopUnavailable name={shop.name ?? ""} />
   if (!shop.published) return <ComingSoon name={shop.name ?? ""} />
-  return <ShopFrame shop={shop}>{children}</ShopFrame>
+  return (
+    <CartProvider slug={shop.slug ?? ""}>
+      <ShopFrame shop={shop}>{children}</ShopFrame>
+    </CartProvider>
+  )
 }

@@ -996,6 +996,153 @@
           }
         }
       }
+    },
+    "/public/shops/{slug}/carts/{cartId}": {
+      "get": {
+        "tags": ["Vitrine"],
+        "summary": "Panier",
+        "description": "Recalculé avec les prix et le stock du moment ; vide s'il n'existe pas.",
+        "operationId": "getCart",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cartId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Le panier",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricedCart"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Boutique inconnue ou pas encore en ligne"
+          }
+        }
+      },
+      "put": {
+        "tags": ["Vitrine"],
+        "summary": "Remplacer le panier",
+        "description": "Ajout, retrait et quantités : le panier complet est envoyé.",
+        "operationId": "replaceCart",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cartId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Le panier recalculé",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricedCart"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Trop de lignes (cart.invalid)"
+          },
+          "404": {
+            "description": "Boutique inconnue ou pas encore en ligne"
+          }
+        }
+      }
+    },
+    "/public/shops/{slug}/carts/{cartId}/validate": {
+      "post": {
+        "tags": ["Vitrine"],
+        "summary": "Valider le panier",
+        "description": "Revérifie prix et stock avant la commande. 409 si une ligne pose problème : le corps dit laquelle (prix changé, stock insuffisant, retiré de la vente).",
+        "operationId": "validateCart",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cartId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Panier prêt pour la commande",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricedCart"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Panier vide ou à corriger",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricedCart"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Boutique inconnue ou pas encore en ligne"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1660,6 +1807,113 @@
             "items": {
               "$ref": "#/components/schemas/PublicVariant"
             }
+          }
+        }
+      },
+      "CartLine": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "seenPriceAmount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CartRequest": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartLine"
+            }
+          }
+        }
+      },
+      "PricedLine": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "variantLabel": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": "string"
+          },
+          "unitPriceAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["OK", "PRICE_CHANGED", "INSUFFICIENT_STOCK", "UNAVAILABLE"]
+          },
+          "available": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "previousPriceAmount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PricedCart": {
+        "type": "object",
+        "properties": {
+          "cartId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PricedLine"
+            }
+          },
+          "totalAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "itemCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ready": {
+            "type": "boolean"
           }
         }
       }
