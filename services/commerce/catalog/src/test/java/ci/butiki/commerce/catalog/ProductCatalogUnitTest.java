@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -11,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import ci.butiki.commerce.catalog.CatalogRejectedException.Reason;
 import ci.butiki.commerce.tenancy.ShopContext;
+import ci.butiki.commerce.tenancy.ShopDirectory;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -172,5 +174,63 @@ class ProductCatalogUnitTest {
         }
         var concurrent = errors.concurrent(new ObjectOptimisticLockingFailureException(Product.class, "id"));
         assertThat(concurrent.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void publicReadsOnlyServeAPublishedShopAndProductsOnSale() {
+        var directory = new ShopDirectory() {
+            @Override
+            public java.util.Optional<UUID> publishedShopId(String slug) {
+                return "chez-awa".equals(slug) ? java.util.Optional.of(shopId) : java.util.Optional.empty();
+            }
+
+            @Override
+            public java.util.Optional<String> slugOf(UUID id) {
+                return java.util.Optional.empty();
+            }
+        };
+        var publicController = new PublicProductController(directory, catalog);
+        var robe = inShop(() -> catalog.create(new ProductRequest(
+                "Robe en wax",
+                null,
+                15_000L,
+                null,
+                null,
+                ProductStatus.ACTIVE,
+                null,
+                java.util.Map.of("Matière", "Wax"),
+                null,
+                null,
+                List.of(new ProductRequest.VariantRequest(null, java.util.Map.of("Taille", "M"), null, null, 2)),
+                null,
+                null)));
+        var draft = inShop(() -> catalog.create(ProductTest.request("Brouillon", 1_000L)));
+        when(products.findById(new ShopScopedId(shopId, robe.getId()))).thenReturn(java.util.Optional.of(robe));
+        when(products.findById(new ShopScopedId(shopId, draft.getId()))).thenReturn(java.util.Optional.of(draft));
+        when(products.searchOnSale(any(), any(), any(), any(Pageable.class)))
+                .thenAnswer(call -> new PageImpl<>(List.of(robe), call.getArgument(3, Pageable.class), 1));
+        when(categories.findAllByOrderByPositionAscNameAsc()).thenReturn(List.of());
+
+        var found = publicController.publicProducts("chez-awa", "  robe, wax! ", null, 0, 24);
+        assertThat(found.getBody().items()).extracting(PublicProduct::name).containsExactly("Robe en wax");
+        assertThat(found.getHeaders().getCacheControl()).contains("max-age=60");
+        verify(products).searchOnSale(eq("robe wax"), eq("robe:* & wax:*"), eq(null), any(Pageable.class));
+
+        var detail = publicController.publicProduct("chez-awa", robe.getId()).getBody();
+        assertThat(detail.product().options()).containsEntry("Taille", List.of("M"));
+        assertThat(detail.variants().getFirst().priceAmount()).isEqualTo(15_000L);
+        assertThat(detail.variants().getFirst().inStock()).isTrue();
+
+        assertThat(publicController.publicProduct("chez-awa", draft.getId()).getStatusCode())
+                .isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(publicController.publicProduct("inconnue", robe.getId()).getStatusCode())
+                .isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(publicController
+                        .publicProducts("inconnue", null, null, 0, 24)
+                        .getStatusCode())
+                .isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(publicController.publicCategories("chez-awa").getBody()).isEmpty();
+        assertThat(publicController.publicCategories("inconnue").getStatusCode())
+                .isEqualTo(HttpStatus.NOT_FOUND);
     }
 }

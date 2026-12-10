@@ -32,6 +32,31 @@ export function ShopFrame({ shop, children }: { shop: PublicShop; children: Reac
             )}
             <span className="text-lg">{shop.name}</span>
           </a>
+          <nav aria-label={t("nav")} className="hidden items-center gap-6 text-sm md:flex">
+            <a href="/produits" className="hover:underline">
+              {t("products")}
+            </a>
+            {theme.about && (
+              <a href="/a-propos" className="hover:underline">
+                {t("about")}
+              </a>
+            )}
+            <a href="/contact" className="hover:underline">
+              {t("contact")}
+            </a>
+          </nav>
+          <form action="/produits" role="search" className="w-40 sm:w-56">
+            <label htmlFor="shop-search" className="sr-only">
+              {t("search")}
+            </label>
+            <input
+              id="shop-search"
+              name="q"
+              type="search"
+              placeholder={t("search")}
+              className="h-10 w-full rounded-full border border-input bg-card px-4 text-base outline-none focus-visible:border-[var(--shop-color)] focus-visible:ring-2 focus-visible:ring-[var(--shop-color)]/30 md:text-sm"
+            />
+          </form>
         </div>
       </header>
       <main className="flex-1">{children}</main>

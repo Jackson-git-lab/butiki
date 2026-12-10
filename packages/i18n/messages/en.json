@@ -461,7 +461,44 @@
       "lowStock": "Almost sold out",
       "contact": "Contact",
       "about": "About",
-      "legal": "© {year} {seller}. Shop built with Butiki."
+      "legal": "© {year} {seller}. Shop built with Butiki.",
+      "nav": "Shop menu",
+      "products": "Products",
+      "search": "Search",
+      "notFoundTitle": "Page not found",
+      "allProducts": "All products",
+      "resultsFor": "Results for “{query}”",
+      "count": "{count, plural, one {# product} other {# products}}",
+      "categories": "Categories",
+      "noResults": "No product matches “{query}”. Try another word.",
+      "pagination": "Pages",
+      "previous": "Previous page",
+      "next": "Next page",
+      "pageOf": "Page {page} of {total}"
+    },
+    "unavailable": {
+      "title": "This shop is unavailable",
+      "description": "It is not taking orders at the moment. Please come back later."
+    },
+    "product": {
+      "from": "From {price}",
+      "priceBefore": "Price before discount: ",
+      "soldOut": "Sold out",
+      "lowStock": "Almost sold out, order soon",
+      "inStock": "In stock",
+      "valueSoldOut": " (sold out)",
+      "askWhatsapp": "Order on WhatsApp",
+      "whatsappMessage": "Hello, I would like to order: {name}",
+      "description": "Description",
+      "details": "Details"
+    },
+    "contact": {
+      "title": "Contact",
+      "none": "The shop has not added its contact details yet.",
+      "phone": "Phone",
+      "whatsapp": "Message on WhatsApp",
+      "address": "Address",
+      "hours": "Opening hours"
     }
   }
 }

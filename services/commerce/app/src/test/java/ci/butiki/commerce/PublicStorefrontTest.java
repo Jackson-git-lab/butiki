@@ -85,6 +85,80 @@ class PublicStorefrontTest {
     }
 
     @Test
+    void searchIgnoresAccentsMatchesWordStartsAndToleratesTypos() throws Exception {
+        UUID account = UUID.randomUUID();
+        String slug = "recherche-" + UUID.randomUUID().toString().substring(0, 8);
+        var created = send("POST", "/shops", """
+                {"name":"Chez Ama","slug":"%s","category":"FOOD","template":"GROCERY"}
+                """.formatted(slug), tokens.customer(account));
+        UUID shopId = UUID.fromString(json.readTree(created.body()).get("id").asString());
+        String owner = tokens.owner(account, shopId);
+        String category = json.readTree(send("POST", "/shops/" + shopId + "/categories", "{\"name\":\"Plats\"}", owner)
+                        .body())
+                .get("id")
+                .asString();
+        String attieke = json.readTree(send("POST", "/shops/" + shopId + "/products", """
+                        {"name":"Attiéké poisson","description":"Semoule de manioc","priceAmount":1500,
+                         "status":"ACTIVE","categoryId":"%s","attributes":{"Origine":"Dabou"},
+                         "variants":[{"options":{"Taille":"Petit"},"stockQuantity":0},
+                                     {"options":{"Taille":"Grand"},"priceAmount":2500,"stockQuantity":3}]}
+                        """.formatted(category), owner)
+                        .body())
+                .get("id")
+                .asString();
+        send(
+                "POST",
+                "/shops/" + shopId + "/products",
+                "{\"name\":\"Robe en wax\",\"priceAmount\":15000,\"status\":\"ACTIVE\"}",
+                owner);
+        String draft = json.readTree(send(
+                                "POST",
+                                "/shops/" + shopId + "/products",
+                                "{\"name\":\"Attiéké brouillon\",\"priceAmount\":1000}",
+                                owner)
+                        .body())
+                .get("id")
+                .asString();
+        send("PUT", "/shops/" + shopId + "/legal", LEGAL, owner);
+        send("POST", "/shops/" + shopId + "/publish", null, owner);
+
+        assertThat(names("/public/shops/" + slug + "/products?q=attieke")).containsExactly("Attiéké poisson");
+        assertThat(names("/public/shops/" + slug + "/products?q=ROB")).containsExactly("Robe en wax");
+        assertThat(names("/public/shops/" + slug + "/products?q=manioc")).containsExactly("Attiéké poisson");
+        assertThat(names("/public/shops/" + slug + "/products?q=atieke%20poison"))
+                .containsExactly("Attiéké poisson");
+        assertThat(names("/public/shops/" + slug + "/products?q=chaussure")).isEmpty();
+        assertThat(names("/public/shops/" + slug + "/products?categoryId=" + category))
+                .containsExactly("Attiéké poisson");
+
+        JsonNode detail = json.readTree(send("GET", "/public/shops/" + slug + "/products/" + attieke, null, null)
+                .body());
+        assertThat(detail.get("product").get("options").get("Taille").toString())
+                .isEqualTo("[\"Petit\",\"Grand\"]");
+        assertThat(detail.get("attributes").get("Origine").asString()).isEqualTo("Dabou");
+        assertThat(detail.get("variants").get(0).get("inStock").asBoolean()).isFalse();
+        assertThat(detail.get("variants").get(1).get("priceAmount").asLong()).isEqualTo(2500);
+        assertThat(send("GET", "/public/shops/" + slug + "/products/" + draft, null, null)
+                        .statusCode())
+                .as("un brouillon n'a pas de fiche publique")
+                .isEqualTo(404);
+
+        JsonNode categories = json.readTree(
+                send("GET", "/public/shops/" + slug + "/categories", null, null).body());
+        assertThat(categories.get(0).get("name").asString()).isEqualTo("Plats");
+    }
+
+    private java.util.List<String> names(String path) throws Exception {
+        var response = send("GET", path, null, null);
+        assertThat(response.statusCode()).isEqualTo(200);
+        var names = new java.util.ArrayList<String>();
+        json.readTree(response.body())
+                .get("items")
+                .forEach(item -> names.add(item.get("name").asString()));
+        return names;
+    }
+
+    @Test
     void anUnknownAddressIsNotFound() throws Exception {
         assertThat(send("GET", "/public/shops/inconnue-" + UUID.randomUUID(), null, null)
                         .statusCode())

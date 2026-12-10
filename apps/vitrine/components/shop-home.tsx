@@ -1,7 +1,8 @@
 import { cn } from "@butiki/ui/lib/utils"
 import { useTranslations } from "next-intl"
 import type { PublicProduct, PublicShop } from "../lib/storefront"
-import { ProductCard, type Template } from "./product-card"
+import type { Template } from "./product-card"
+import { ProductGrid } from "./product-grid"
 
 /** Accueil d'une boutique en ligne : bannière, phrase d'accueil, nouveautés. Mise en page selon le modèle. */
 export function ShopHome({ shop, products }: { shop: PublicShop; products: PublicProduct[] }) {
@@ -49,18 +50,7 @@ export function ShopHome({ shop, products }: { shop: PublicShop; products: Publi
         {products.length === 0 ? (
           <p className="text-muted-foreground">{t("empty")}</p>
         ) : (
-          <ul
-            className={cn(
-              "grid grid-cols-2 gap-x-3 gap-y-8 md:gap-x-5",
-              template === "GROCERY" ? "lg:grid-cols-5" : template === "FASHION" ? "lg:grid-cols-3" : "lg:grid-cols-4",
-            )}
-          >
-            {products.map((p, i) => (
-              <li key={p.id}>
-                <ProductCard product={p} template={template} priority={i < 2} />
-              </li>
-            ))}
-          </ul>
+          <ProductGrid products={products} template={template} />
         )}
       </section>
     </div>

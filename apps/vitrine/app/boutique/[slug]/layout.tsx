@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import type { ReactNode } from "react"
 import { ComingSoon } from "../../../components/coming-soon"
 import { ShopFrame } from "../../../components/shop-frame"
+import { ShopUnavailable } from "../../../components/shop-states"
 import { loadShop } from "../../../lib/storefront"
 
 type Params = { params: Promise<{ slug: string }> }
@@ -23,6 +24,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function ShopLayout({ params, children }: Params & { children: ReactNode }) {
   const shop = await loadShop((await params).slug)
   if (!shop) notFound()
+  if (shop.status === "SUSPENDED" || shop.status === "CLOSED") return <ShopUnavailable name={shop.name ?? ""} />
   if (!shop.published) return <ComingSoon name={shop.name ?? ""} />
   return <ShopFrame shop={shop}>{children}</ShopFrame>
 }
