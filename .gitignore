@@ -8,6 +8,7 @@ dist/
 dist-playground/
 .vite/
 .next/
+.lighthouseci/
 next-env.d.ts
 out/
 *.tsbuildinfo

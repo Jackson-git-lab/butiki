@@ -507,7 +507,6 @@
     },
     "cart": {
       "title": "Cart",
-      "link": "Cart ({count, plural, one {# item} other {# items}})",
       "empty": "Your cart is empty.",
       "continue": "See products",
       "unknownProduct": "Removed product",
@@ -525,10 +524,13 @@
       "whatsappMessage": "Hello, I would like to order:\n{summary}\nTotal: {total}",
       "unavailable": "This item is no longer for sale.",
       "soldOut": "This item is sold out.",
-      "onlyLeft": "{count, plural, one {# left only.} other {# left only.}}",
       "adjust": "Change to {count}",
       "priceChanged": "The price changed from {before} to {after}.",
-      "acceptPrice": "Keep at the new price"
+      "acceptPrice": "Keep at the new price",
+      "linkOne": "Cart, # item",
+      "linkOther": "Cart, # items",
+      "onlyLeftOne": "# left only.",
+      "onlyLeftOther": "# left only."
     }
   }
 }

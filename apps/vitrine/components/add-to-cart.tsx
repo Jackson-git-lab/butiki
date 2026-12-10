@@ -1,7 +1,6 @@
 "use client"
 
-import { cn, formatMoney } from "@butiki/ui/lib/utils"
-import { useTranslations } from "next-intl"
+import { formatMoney } from "@butiki/ui/lib/utils"
 import { useState } from "react"
 import { addLine } from "../lib/cart"
 import type { PublicProductDetail } from "../lib/storefront"
@@ -9,8 +8,8 @@ import { useCart } from "./cart-provider"
 
 /** Choix des options (les valeurs épuisées sont barrées), quantité, ajout au panier. */
 export function AddToCart({ detail }: { detail: PublicProductDetail }) {
-  const t = useTranslations("vitrine.product")
-  const { update } = useCart()
+  const { update, labels } = useCart()
+  const t = (key: keyof typeof labels.product) => labels.product[key]
   const product = detail.product!
   const options = Object.entries(product.options ?? {})
   const variants = detail.variants ?? []
@@ -51,11 +50,13 @@ export function AddToCart({ detail }: { detail: PublicProductDetail }) {
                     setChosen((c) => ({ ...c, [name]: value }))
                     setAdded(false)
                   }}
-                  className={cn(
-                    "inline-flex h-11 min-w-11 items-center justify-center rounded-[var(--shop-radius)] px-4 text-sm shadow-[inset_0_0_0_1px_var(--border)]",
-                    selected && "shadow-[inset_0_0_0_2px_var(--shop-color)] font-semibold",
-                    !available && "text-muted-foreground line-through",
-                  )}
+                  className={[
+                    "inline-flex h-11 min-w-11 items-center justify-center rounded-[var(--shop-radius)] px-4 text-sm",
+                    selected
+                      ? "font-semibold shadow-[inset_0_0_0_2px_var(--shop-color)]"
+                      : "shadow-[inset_0_0_0_1px_var(--border)]",
+                    available ? "" : "text-muted-foreground line-through",
+                  ].join(" ")}
                 >
                   {value}
                   {!available && <span className="sr-only">{t("valueSoldOut")}</span>}

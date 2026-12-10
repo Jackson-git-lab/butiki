@@ -507,7 +507,6 @@
     },
     "cart": {
       "title": "Panier",
-      "link": "Panier ({count, plural, one {# article} other {# articles}})",
       "empty": "Votre panier est vide.",
       "continue": "Voir les produits",
       "unknownProduct": "Produit retiré",
@@ -525,10 +524,13 @@
       "whatsappMessage": "Bonjour, je souhaite commander :\n{summary}\nTotal : {total}",
       "unavailable": "Cet article n’est plus en vente.",
       "soldOut": "Cet article est épuisé.",
-      "onlyLeft": "{count, plural, one {# seul disponible.} other {# disponibles seulement.}}",
       "adjust": "Passer à {count}",
       "priceChanged": "Le prix est passé de {before} à {after}.",
-      "acceptPrice": "Garder au nouveau prix"
+      "acceptPrice": "Garder au nouveau prix",
+      "linkOne": "Panier, # article",
+      "linkOther": "Panier, # articles",
+      "onlyLeftOne": "# seul disponible.",
+      "onlyLeftOther": "# disponibles seulement."
     }
   }
 }

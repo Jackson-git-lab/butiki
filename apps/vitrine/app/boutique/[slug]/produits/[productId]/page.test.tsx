@@ -1,6 +1,7 @@
 import { messages } from "@butiki/i18n"
 import { render, screen } from "@testing-library/react"
-import { createTranslator, NextIntlClientProvider } from "next-intl"
+import { createTranslator } from "next-intl"
+import { CartProvider } from "../../../../../components/cart-provider"
 import { expect, it, vi } from "vitest"
 
 vi.mock("next-intl/server", () => ({
@@ -46,9 +47,13 @@ const params = (productId: string) => ({ params: Promise.resolve({ slug: "chez-a
 
 it("affiche la fiche : prix, options disponibles, caractéristiques et commande WhatsApp", async () => {
   render(
-    <NextIntlClientProvider locale="fr" messages={messages.fr}>
+    <CartProvider
+      slug="chez-awa"
+      locale="fr"
+      labels={{ cart: messages.fr.vitrine.cart, product: messages.fr.vitrine.product }}
+    >
       {await ProductPage(params("p1"))}
-    </NextIntlClientProvider>,
+    </CartProvider>,
   )
 
   expect(screen.getByRole("heading", { level: 1, name: "Robe en wax" })).toBeInTheDocument()

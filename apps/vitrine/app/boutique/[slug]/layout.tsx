@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { getLocale, getMessages } from "next-intl/server"
 import { notFound } from "next/navigation"
 import type { ReactNode } from "react"
 import { CartProvider } from "../../../components/cart-provider"
@@ -27,8 +28,10 @@ export default async function ShopLayout({ params, children }: Params & { childr
   if (!shop) notFound()
   if (shop.status === "SUSPENDED" || shop.status === "CLOSED") return <ShopUnavailable name={shop.name ?? ""} />
   if (!shop.published) return <ComingSoon name={shop.name ?? ""} />
+  const [locale, messages] = await Promise.all([getLocale(), getMessages()])
+  const labels = { cart: messages.vitrine.cart, product: messages.vitrine.product }
   return (
-    <CartProvider slug={shop.slug ?? ""}>
+    <CartProvider slug={shop.slug ?? ""} locale={locale} labels={labels}>
       <ShopFrame shop={shop}>{children}</ShopFrame>
     </CartProvider>
   )

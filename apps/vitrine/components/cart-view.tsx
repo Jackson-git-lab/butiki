@@ -1,7 +1,7 @@
 "use client"
 
 import { formatMoney } from "@butiki/ui/lib/utils"
-import { useTranslations } from "next-intl"
+import { fill, plural } from "../lib/labels"
 import { useState } from "react"
 import { acceptPrice, setQuantity, type PricedLine } from "../lib/cart"
 import { useCart } from "./cart-provider"
@@ -11,8 +11,9 @@ import { useCart } from "./cart-provider"
  * à corriger dit quoi faire.
  */
 export function CartView({ whatsapp }: { whatsapp?: string }) {
-  const t = useTranslations("vitrine.cart")
-  const { lines, priced, offline, update, validate } = useCart()
+  const { lines, priced, offline, update, validate, labels } = useCart()
+  const t = (key: keyof typeof labels.cart, values: Record<string, string | number> = {}) =>
+    fill(labels.cart[key], values)
   const [state, setState] = useState<"idle" | "checking" | "ready" | "blocked" | "error">("idle")
 
   if (lines.length === 0) {
@@ -150,7 +151,9 @@ function LineProblem({
   onQuantity: (quantity: number) => void
   onAccept: () => void
 }) {
-  const t = useTranslations("vitrine.cart")
+  const { labels, locale } = useCart()
+  const t = (key: keyof typeof labels.cart, values: Record<string, string | number> = {}) =>
+    fill(labels.cart[key], values)
   const action = "self-start text-sm font-semibold underline underline-offset-4"
   switch (line.status) {
     case "UNAVAILABLE":
@@ -165,7 +168,11 @@ function LineProblem({
     case "INSUFFICIENT_STOCK":
       return (
         <div className="flex flex-col gap-1 text-sm text-destructive">
-          <p>{line.available ? t("onlyLeft", { count: line.available }) : t("soldOut")}</p>
+          <p>
+            {line.available
+              ? plural(locale, line.available, labels.cart.onlyLeftOne, labels.cart.onlyLeftOther)
+              : t("soldOut")}
+          </p>
           <button type="button" onClick={() => onQuantity(line.available ?? 0)} className={action}>
             {line.available ? t("adjust", { count: line.available }) : t("remove")}
           </button>

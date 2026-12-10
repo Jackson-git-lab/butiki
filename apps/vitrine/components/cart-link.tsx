@@ -1,17 +1,16 @@
 "use client"
 
-import { useTranslations } from "next-intl"
+import { plural } from "../lib/labels"
 import { useCart } from "./cart-provider"
 
 /** Lien vers le panier, avec le nombre d'articles. */
 export function CartLink() {
-  const t = useTranslations("vitrine.cart")
-  const { count } = useCart()
+  const { count, labels, locale } = useCart()
   return (
     <a
       href="/panier"
       className="relative inline-flex h-10 items-center gap-2 rounded-full px-3 text-sm font-medium hover:bg-muted"
-      aria-label={t("link", { count })}
+      aria-label={plural(locale, count, labels.cart.linkOne, labels.cart.linkOther)}
     >
       <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8">
         <path d="M5 7h14l-1.2 10.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 7Z" />
