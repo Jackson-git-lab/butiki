@@ -30,8 +30,12 @@ spring:
 
 butiki:
   security:
-    # Vitrine : lecture des boutiques en ligne sans connexion.
+    # Vitrine : lecture des boutiques en ligne et panier, sans connexion.
     public-paths: /public/**
+    csrf:
+      # Pas de session par cookie sur ces chemins : rien qu'un autre site pourrait utiliser à la place du client.
+      # Le panier est protégé par son identifiant, tiré au hasard par le navigateur.
+      ignored-paths: /public/**
   vitrine:
     # Après chaque changement, Commerce demande à la vitrine de régénérer les pages de la boutique.
     # Vide : pas d'appel (tests, service lancé seul).
