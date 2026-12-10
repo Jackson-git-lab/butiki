@@ -188,6 +188,61 @@
         "dashboard": "Continuer la préparation",
         "pricing": "Dès {price} par mois, sans commission sur vos ventes."
       }
+    },
+    "settings": {
+      "nav": "Paramètres",
+      "title": "Paramètres",
+      "loading": "Chargement…",
+      "noShop": "Vous n’avez pas encore de boutique.",
+      "createShop": "Créer ma boutique",
+      "legal": {
+        "title": "Informations légales du vendeur",
+        "complete": "Complètes",
+        "toComplete": "À compléter avant de publier",
+        "description": "La loi sur les transactions électroniques (n° 2013-546, article 5) oblige tout vendeur en ligne à donner à ses clients un accès simple et permanent à son identité. Elles s’affichent dans la page « Conditions de vente » de votre boutique.",
+        "sellerName": "Nom ou raison sociale",
+        "sellerNamePlaceholder": "Ex. : Awa Koné, ou Chez Awa SARL",
+        "address": "Adresse complète",
+        "email": "E-mail de contact",
+        "phone": "Téléphone",
+        "companyTitle": "Si votre activité est une entreprise immatriculée",
+        "companyHint": "Facultatif pour un commerçant non immatriculé. Obligatoire sinon.",
+        "rccm": "Numéro RCCM",
+        "rccmPlaceholder": "Ex. : CI-ABJ-2024-B-12345",
+        "taxpayerNumber": "Numéro de compte contribuable",
+        "taxpayerHint": "Si vous êtes assujetti à la TVA.",
+        "shareCapital": "Capital social",
+        "taxesIncluded": "Mes prix incluent les taxes",
+        "taxesHint": "Indiqué à côté de chaque prix (article 6).",
+        "save": "Enregistrer",
+        "saved": "Informations légales enregistrées",
+        "savedHint": "Elles apparaissent dans les conditions de vente de la boutique.",
+        "errors": {
+          "sellerName": "Indiquez votre nom ou celui de votre entreprise.",
+          "address": "Indiquez une adresse où l’on peut vous joindre.",
+          "email": "Cette adresse e-mail n’est pas valide.",
+          "phone": "Le numéro doit avoir {digits} chiffres.",
+          "tooLong": "Ce champ est trop long."
+        }
+      },
+      "publication": {
+        "title": "Publication",
+        "published": "Votre boutique est en ligne à l’adresse {address}.",
+        "draft": "Votre boutique n’est pas encore visible par vos clients.",
+        "needsLegal": "Complétez les informations légales pour pouvoir publier.",
+        "suspended": "Votre boutique est suspendue. Écrivez à l’assistance pour en savoir plus.",
+        "publish": "Publier la boutique",
+        "unpublish": "Dépublier",
+        "publishedToast": "Boutique publiée",
+        "unpublishedToast": "Boutique dépubliée",
+        "statusPublished": "En ligne",
+        "statusDraft": "Brouillon"
+      },
+      "errors": {
+        "generic": "Le service ne répond pas pour le moment. Réessayez dans un instant.",
+        "legalIncomplete": "Complétez d’abord les informations légales.",
+        "notPublishable": "Une boutique suspendue ou fermée ne peut pas être publiée."
+      }
     }
   },
   "admin": {

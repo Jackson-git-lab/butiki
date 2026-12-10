@@ -9,7 +9,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import org.hibernate.annotations.Filter;
 import org.hibernate.annotations.Generated;
@@ -49,6 +51,11 @@ public class Shop {
 
     private UUID ownerAccountId;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    private SellerLegalInfo legal;
+
+    private Instant publishedAt;
+
     /** Null tant que la boutique n'est pas enregistrée : Spring Data sait ainsi qu'elle est nouvelle. */
     @Version
     private Long version;
@@ -74,6 +81,48 @@ public class Shop {
 
     public void changeTheme(ShopTheme theme) {
         this.theme = Objects.requireNonNull(theme, "theme");
+    }
+
+    /** Enregistre l'identité du vendeur ; refusée si un champ obligatoire manque ou est invalide. */
+    public void changeLegal(SellerLegalInfo info) {
+        SellerLegalInfo normalized = Objects.requireNonNull(info, "info").normalized();
+        List<String> invalid = normalized.invalidFields();
+        if (!invalid.isEmpty()) {
+            throw ShopRejectedException.invalidLegal(invalid);
+        }
+        this.legal = normalized;
+    }
+
+    /**
+     * Ouvre la vitrine au public. Interdit tant que les informations légales manquent (loi n° 2013-546, art. 5), et
+     * pour une boutique suspendue ou fermée. Publier une boutique déjà publiée ne change rien.
+     */
+    public void publish(Instant at) {
+        if (status == ShopStatus.SUSPENDED || status == ShopStatus.CLOSED) {
+            throw new ShopRejectedException(ShopRejectedException.Reason.NOT_PUBLISHABLE);
+        }
+        if (legal == null || !legal.invalidFields().isEmpty()) {
+            throw new ShopRejectedException(ShopRejectedException.Reason.LEGAL_INCOMPLETE);
+        }
+        if (status != ShopStatus.PUBLISHED) {
+            status = ShopStatus.PUBLISHED;
+            publishedAt = at;
+        }
+    }
+
+    /** Retire la vitrine du public ; la boutique redevient un brouillon. */
+    public void unpublish() {
+        if (status == ShopStatus.PUBLISHED) {
+            status = ShopStatus.DRAFT;
+        }
+    }
+
+    public Optional<SellerLegalInfo> getLegal() {
+        return Optional.ofNullable(legal);
+    }
+
+    public Optional<Instant> getPublishedAt() {
+        return Optional.ofNullable(publishedAt);
     }
 
     public UUID getId() {

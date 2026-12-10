@@ -1,6 +1,8 @@
 package ci.butiki.commerce.shop;
 
-/** Création de boutique refusée, avec un code stable pour l'API (voir {@link ShopErrors}). */
+import java.util.List;
+
+/** Demande sur une boutique refusée, avec un code stable pour l'API (voir {@link ShopErrors}). */
 public class ShopRejectedException extends RuntimeException {
 
     public enum Reason {
@@ -10,14 +12,35 @@ public class ShopRejectedException extends RuntimeException {
         INVALID_SLUG,
         RESERVED_SLUG,
         SLUG_TAKEN,
-        LIMIT_REACHED
+        LIMIT_REACHED,
+        /** Informations légales incomplètes ou invalides ; {@link #fields()} dit lesquelles. */
+        INVALID_LEGAL,
+        /** Publication refusée : informations légales absentes. */
+        LEGAL_INCOMPLETE,
+        /** Publication refusée : boutique suspendue ou fermée. */
+        NOT_PUBLISHABLE
     }
 
     private final Reason reason;
+    private final List<String> fields;
 
     public ShopRejectedException(Reason reason) {
+        this(reason, List.of());
+    }
+
+    private ShopRejectedException(Reason reason, List<String> fields) {
         super(reason.name());
         this.reason = reason;
+        this.fields = List.copyOf(fields);
+    }
+
+    static ShopRejectedException invalidLegal(List<String> fields) {
+        return new ShopRejectedException(Reason.INVALID_LEGAL, fields);
+    }
+
+    /** Champs en cause, pour {@link Reason#INVALID_LEGAL}. */
+    public List<String> fields() {
+        return fields;
     }
 
     public Reason reason() {
