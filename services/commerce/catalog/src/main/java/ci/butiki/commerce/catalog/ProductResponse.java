@@ -19,6 +19,7 @@ record ProductResponse(
         int lowStockThreshold,
         boolean lowStock,
         List<Variant> variants,
+        List<ProductImage> images,
         long version,
         Instant createdAt,
         Instant updatedAt) {
@@ -43,6 +44,7 @@ record ProductResponse(
                         .map(v -> new Variant(
                                 v.getId(), v.getOptions(), v.getSku(), v.getPriceAmount(), v.getStockQuantity()))
                         .toList(),
+                p.getImages(),
                 p.getVersion() == null ? 0 : p.getVersion(),
                 p.getCreatedAt(),
                 p.getUpdatedAt());

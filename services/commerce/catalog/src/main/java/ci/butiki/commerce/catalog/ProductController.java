@@ -37,7 +37,7 @@ class ProductController {
             summary = "Lister les produits",
             description = "Les plus récents d'abord. Sans statut : brouillons et produits en vente. q cherche dans le"
                     + " nom. 100 produits par page au plus.")
-    ProductPage list(
+    ProductPage listProducts(
             @PathVariable UUID shopId,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) ProductStatus status,
@@ -52,7 +52,7 @@ class ProductController {
     @ApiResponse(responseCode = "201", description = "Produit créé")
     @ApiResponse(responseCode = "400", description = "product.invalid (champs dans fields) ou category.unknown")
     @ApiResponse(responseCode = "409", description = "catalog.quota-reached : plafond de produits de l'offre atteint")
-    ResponseEntity<ProductResponse> create(@PathVariable UUID shopId, @RequestBody ProductRequest body) {
+    ResponseEntity<ProductResponse> createProduct(@PathVariable UUID shopId, @RequestBody ProductRequest body) {
         Product product = catalog.create(body);
         return ResponseEntity.created(URI.create("/shops/" + shopId + "/products/" + product.getId()))
                 .body(ProductResponse.of(product));
@@ -61,7 +61,7 @@ class ProductController {
     @GetMapping("/products/{productId}")
     @Operation(summary = "Lire un produit")
     @ApiResponse(responseCode = "404", description = "catalog.not-found")
-    ProductResponse get(@PathVariable UUID shopId, @PathVariable UUID productId) {
+    ProductResponse getProduct(@PathVariable UUID shopId, @PathVariable UUID productId) {
         return ProductResponse.of(catalog.get(productId));
     }
 
@@ -71,7 +71,8 @@ class ProductController {
             description = "Remplace tout le contenu. Avec version, refusé (409 product.conflict) si le produit a"
                     + " changé depuis sa lecture.")
     @ApiResponse(responseCode = "409", description = "product.conflict ou catalog.quota-reached")
-    ProductResponse update(@PathVariable UUID shopId, @PathVariable UUID productId, @RequestBody ProductRequest body) {
+    ProductResponse updateProduct(
+            @PathVariable UUID shopId, @PathVariable UUID productId, @RequestBody ProductRequest body) {
         return ProductResponse.of(catalog.update(productId, body));
     }
 
@@ -80,14 +81,14 @@ class ProductController {
             summary = "Archiver un produit",
             description = "Le retire de la vente sans l'effacer : les commandes passées le référencent encore.")
     @ApiResponse(responseCode = "204", description = "Produit archivé")
-    ResponseEntity<Void> archive(@PathVariable UUID shopId, @PathVariable UUID productId) {
+    ResponseEntity<Void> archiveProduct(@PathVariable UUID shopId, @PathVariable UUID productId) {
         catalog.archive(productId);
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/categories")
     @Operation(summary = "Lister les catégories")
-    List<CategoryResponse> categories(@PathVariable UUID shopId) {
+    List<CategoryResponse> listCategories(@PathVariable UUID shopId) {
         return catalog.categories().stream().map(CategoryResponse::of).toList();
     }
 

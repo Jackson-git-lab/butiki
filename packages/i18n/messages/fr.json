@@ -296,6 +296,134 @@
         "network": "L’envoi a échoué. Vérifiez votre connexion et réessayez.",
         "unreadable": "Image illisible. Essayez une autre photo."
       }
+    },
+    "products": {
+      "nav": "Produits",
+      "title": "Produits",
+      "add": "Ajouter un produit",
+      "createShop": "Créer ma boutique",
+      "filter": "Filtrer les produits",
+      "views": {
+        "ALL": "Tous",
+        "ACTIVE": "En vente",
+        "DRAFT": "Brouillons"
+      },
+      "search": "Rechercher un produit",
+      "category": "Catégorie",
+      "allCategories": "Toutes les catégories",
+      "noMatch": "Aucun produit ne correspond.",
+      "retry": "Réessayer",
+      "pagination": "Pages de produits",
+      "previous": "Précédente",
+      "next": "Suivante",
+      "pageOf": "Page {page} sur {total}",
+      "empty": {
+        "title": "Pas encore de produit",
+        "description": "Ajoutez votre premier produit avec une photo et un prix : il suffit de quelques minutes."
+      },
+      "columns": {
+        "product": "Produit",
+        "status": "Visibilité",
+        "stock": "Stock",
+        "price": "Prix"
+      },
+      "status": {
+        "ACTIVE": "En vente",
+        "DRAFT": "Brouillon"
+      },
+      "stock": {
+        "out": "Épuisé",
+        "count": "{count, plural, one {# en stock} other {# en stock}}",
+        "low": ", bientôt épuisé"
+      },
+      "photos": {
+        "title": "Photos",
+        "description": "Montrez le produit sous plusieurs angles, en détail et porté si possible.",
+        "list": "Photos du produit",
+        "add": "Ajouter des photos",
+        "hint": "JPEG, PNG ou WebP, 10 Mo au plus. {max} photos au maximum ; la première est la photo principale.",
+        "main": "Principale",
+        "mainAlt": "Photo principale",
+        "alt": "Photo {position}",
+        "moveBefore": "Avancer la photo {position}",
+        "moveAfter": "Reculer la photo {position}",
+        "remove": "Supprimer la photo {position}",
+        "removed": "Photo supprimée.",
+        "madeMain": "Photo définie comme photo principale.",
+        "moved": "Photo déplacée en position {position}.",
+        "tooMany": "{max} photos au maximum. Supprimez-en une pour en ajouter une autre.",
+        "uploading": "Envoi de {name}",
+        "dismiss": "Fermer"
+      },
+      "options": {
+        "title": "Options",
+        "description": "Taille, coloris… Le client choisira avant d’ajouter au panier.",
+        "toggle": "Ce produit a des options",
+        "name": "Nom de l’option",
+        "namePlaceholder": "Ex. : Taille",
+        "remove": "Supprimer l’option {name}",
+        "values": "Valeurs",
+        "valuesHint": "Validez chaque valeur avec Entrée ou une virgule.",
+        "valuesPlaceholder": "Ex. : S, M, L",
+        "addValue": "Ajouter",
+        "removeValue": "Retirer {value}",
+        "add": "Ajouter une option",
+        "variants": "{count, plural, one {# variante} other {# variantes}}. Prix vide : prix du produit.",
+        "variantsHint": "Colonnes : variante, prix, quantité en stock.",
+        "variantPrice": "Prix pour {name}",
+        "variantStock": "Stock pour {name}"
+      },
+      "details": {
+        "title": "Caractéristiques",
+        "description": "Affichées en tableau sur la page produit : matière, dimensions, origine…",
+        "label": "Caractéristique {position}",
+        "value": "Valeur de la caractéristique {position}",
+        "labelPlaceholder": "Matière",
+        "valuePlaceholder": "100 % coton",
+        "remove": "Supprimer la caractéristique {position}",
+        "add": "Ajouter une caractéristique"
+      },
+      "stockCard": {
+        "title": "Stock",
+        "description": "Le produit s’affiche « Épuisé » à zéro.",
+        "total": "Quantité totale",
+        "totalHint": "Somme des variantes, à régler dans Options.",
+        "quantity": "Quantité disponible",
+        "alertAt": "Me prévenir sous"
+      },
+      "form": {
+        "back": "← Retour aux produits",
+        "newTitle": "Ajouter un produit",
+        "draftRestored": "Brouillon retrouvé sur cet appareil.",
+        "name": "Nom du produit",
+        "namePlaceholder": "Ex. : Sac cabas en pagne",
+        "nameMissing": "Donnez un nom à votre produit : c’est ce que vos clients chercheront.",
+        "description": "Description",
+        "descriptionHint": "Décrivez le produit comme si vous parliez à un client en boutique.",
+        "priceTitle": "Prix",
+        "price": "Prix",
+        "priceHint": "Le prix payé par le client.",
+        "priceMissing": "Indiquez le prix payé par le client.",
+        "compareAt": "Prix avant réduction",
+        "compareAtHint": "Facultatif. Affiché barré.",
+        "compareAtInvalid": "Il doit être plus élevé que le prix, sinon la réduction n’apparaît pas.",
+        "visibility": "Visibilité",
+        "noCategory": "Sans catégorie",
+        "save": "Enregistrer le produit",
+        "saveChanges": "Enregistrer les modifications",
+        "saving": "Enregistrement…",
+        "archive": "Retirer de la vente",
+        "archived": "Produit retiré de la vente",
+        "created": "Produit enregistré",
+        "updated": "Modifications enregistrées",
+        "notSaved": "Le produit n’est pas enregistré. Corrigez les champs signalés.",
+        "serverInvalid": "Valeur refusée, vérifiez ce champ."
+      },
+      "errors": {
+        "generic": "Une erreur est survenue. Réessayez dans un instant.",
+        "conflict": "Ce produit a été modifié ailleurs entre-temps. Rechargez la page pour voir la dernière version.",
+        "quota": "Vous avez atteint le nombre de produits de votre offre. Archivez-en un ou changez d’offre."
+      }
     }
   },
   "admin": {

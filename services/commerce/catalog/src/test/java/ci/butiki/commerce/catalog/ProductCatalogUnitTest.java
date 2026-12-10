@@ -55,7 +55,7 @@ class ProductCatalogUnitTest {
 
     @Test
     void createWritesTheProductAndItsEvent() {
-        var response = inShop(() -> controller.create(shopId, ProductTest.request("Robe en wax", 15_000L)));
+        var response = inShop(() -> controller.createProduct(shopId, ProductTest.request("Robe en wax", 15_000L)));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(response.getBody().name()).isEqualTo("Robe en wax");
@@ -80,9 +80,9 @@ class ProductCatalogUnitTest {
     void updateRefusesAStaleVersionAndUnknownCategory() {
         Product product = Product.create(shopId, ProductTest.request("Robe", 1L));
         when(products.findById(any())).thenReturn(Optional.of(product));
-        var stale = new ProductRequest("Robe", null, 2L, null, null, null, null, null, null, null, null, 7L);
-        var unknownCategory =
-                new ProductRequest("Robe", null, 2L, null, null, null, UUID.randomUUID(), null, null, null, null, null);
+        var stale = new ProductRequest("Robe", null, 2L, null, null, null, null, null, null, null, null, null, 7L);
+        var unknownCategory = new ProductRequest(
+                "Robe", null, 2L, null, null, null, UUID.randomUUID(), null, null, null, null, null, null);
 
         assertThatThrownBy(() -> inShop(() -> catalog.update(product.getId(), stale)))
                 .isInstanceOfSatisfying(
@@ -93,9 +93,10 @@ class ProductCatalogUnitTest {
                         CatalogRejectedException.class,
                         e -> assertThat(e.fields()).containsExactly("categoryId"));
 
-        var updated = inShop(() -> controller.update(shopId, product.getId(), ProductTest.request("Robe longue", 3L)));
+        var updated =
+                inShop(() -> controller.updateProduct(shopId, product.getId(), ProductTest.request("Robe longue", 3L)));
         assertThat(updated.name()).isEqualTo("Robe longue");
-        assertThat(inShop(() -> controller.get(shopId, product.getId())).priceAmount())
+        assertThat(inShop(() -> controller.getProduct(shopId, product.getId())).priceAmount())
                 .isEqualTo(3L);
     }
 
@@ -104,14 +105,15 @@ class ProductCatalogUnitTest {
         Product product = Product.create(shopId, ProductTest.request("Robe", 1L));
         when(products.findById(any())).thenReturn(Optional.of(product));
 
-        assertThat(inShop(() -> controller.archive(shopId, product.getId())).getStatusCode())
+        assertThat(inShop(() -> controller.archiveProduct(shopId, product.getId()))
+                        .getStatusCode())
                 .isEqualTo(HttpStatus.NO_CONTENT);
-        inShop(() -> controller.archive(shopId, product.getId()));
+        inShop(() -> controller.archiveProduct(shopId, product.getId()));
         verify(outbox).save(any());
 
         when(products.countByStatusIn(anyCollection())).thenReturn(2L);
         var active = new ProductRequest(
-                "Robe", null, 1L, null, null, ProductStatus.ACTIVE, null, null, null, null, null, null);
+                "Robe", null, 1L, null, null, ProductStatus.ACTIVE, null, null, null, null, null, null, null);
         assertThatThrownBy(() -> inShop(() -> catalog.update(product.getId(), active)))
                 .isInstanceOf(CatalogRejectedException.class);
     }
@@ -121,7 +123,7 @@ class ProductCatalogUnitTest {
         when(products.findAll(any(Specification.class), any(Pageable.class)))
                 .thenAnswer(call -> new PageImpl<Product>(List.of(), call.getArgument(1, Pageable.class), 0));
 
-        var page = inShop(() -> controller.list(shopId, " 50%_Wax ", null, UUID.randomUUID(), -3, 1000));
+        var page = inShop(() -> controller.listProducts(shopId, " 50%_Wax ", null, UUID.randomUUID(), -3, 1000));
 
         assertThat(page.page()).isZero();
         assertThat(page.size()).isEqualTo(ProductCatalog.MAX_PAGE_SIZE);
@@ -148,7 +150,7 @@ class ProductCatalogUnitTest {
                         CatalogRejectedException.class,
                         e -> assertThat(e.reason()).isEqualTo(Reason.NOT_FOUND));
         when(categories.findAllByOrderByPositionAscNameAsc()).thenReturn(List.of());
-        assertThat(inShop(() -> controller.categories(shopId))).isEmpty();
+        assertThat(inShop(() -> controller.listCategories(shopId))).isEmpty();
     }
 
     @Test

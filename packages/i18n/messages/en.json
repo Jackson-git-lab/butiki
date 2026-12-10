@@ -296,6 +296,134 @@
         "network": "Upload failed. Check your connection and try again.",
         "unreadable": "Unreadable image. Try another photo."
       }
+    },
+    "products": {
+      "nav": "Products",
+      "title": "Products",
+      "add": "Add a product",
+      "createShop": "Create my shop",
+      "filter": "Filter products",
+      "views": {
+        "ALL": "All",
+        "ACTIVE": "On sale",
+        "DRAFT": "Drafts"
+      },
+      "search": "Search products",
+      "category": "Category",
+      "allCategories": "All categories",
+      "noMatch": "No product matches.",
+      "retry": "Try again",
+      "pagination": "Product pages",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {total}",
+      "empty": {
+        "title": "No products yet",
+        "description": "Add your first product with a photo and a price: it only takes a few minutes."
+      },
+      "columns": {
+        "product": "Product",
+        "status": "Visibility",
+        "stock": "Stock",
+        "price": "Price"
+      },
+      "status": {
+        "ACTIVE": "On sale",
+        "DRAFT": "Draft"
+      },
+      "stock": {
+        "out": "Sold out",
+        "count": "{count, plural, one {# in stock} other {# in stock}}",
+        "low": ", running low"
+      },
+      "photos": {
+        "title": "Photos",
+        "description": "Show the product from several angles, close up and worn if possible.",
+        "list": "Product photos",
+        "add": "Add photos",
+        "hint": "JPEG, PNG or WebP, 10 MB maximum. Up to {max} photos; the first one is the main photo.",
+        "main": "Main",
+        "mainAlt": "Main photo",
+        "alt": "Photo {position}",
+        "moveBefore": "Move photo {position} earlier",
+        "moveAfter": "Move photo {position} later",
+        "remove": "Delete photo {position}",
+        "removed": "Photo deleted.",
+        "madeMain": "Photo set as main photo.",
+        "moved": "Photo moved to position {position}.",
+        "tooMany": "{max} photos maximum. Delete one to add another.",
+        "uploading": "Uploading {name}",
+        "dismiss": "Close"
+      },
+      "options": {
+        "title": "Options",
+        "description": "Size, colour… Customers choose before adding to cart.",
+        "toggle": "This product has options",
+        "name": "Option name",
+        "namePlaceholder": "E.g. Size",
+        "remove": "Delete option {name}",
+        "values": "Values",
+        "valuesHint": "Confirm each value with Enter or a comma.",
+        "valuesPlaceholder": "E.g. S, M, L",
+        "addValue": "Add",
+        "removeValue": "Remove {value}",
+        "add": "Add an option",
+        "variants": "{count, plural, one {# variant} other {# variants}}. Empty price: product price.",
+        "variantsHint": "Columns: variant, price, quantity in stock.",
+        "variantPrice": "Price for {name}",
+        "variantStock": "Stock for {name}"
+      },
+      "details": {
+        "title": "Details",
+        "description": "Shown as a table on the product page: material, size, origin…",
+        "label": "Detail {position}",
+        "value": "Value of detail {position}",
+        "labelPlaceholder": "Material",
+        "valuePlaceholder": "100% cotton",
+        "remove": "Delete detail {position}",
+        "add": "Add a detail"
+      },
+      "stockCard": {
+        "title": "Stock",
+        "description": "The product shows as “Sold out” at zero.",
+        "total": "Total quantity",
+        "totalHint": "Sum of the variants, set in Options.",
+        "quantity": "Available quantity",
+        "alertAt": "Alert me below"
+      },
+      "form": {
+        "back": "← Back to products",
+        "newTitle": "Add a product",
+        "draftRestored": "Draft restored from this device.",
+        "name": "Product name",
+        "namePlaceholder": "E.g. Wax print tote bag",
+        "nameMissing": "Give your product a name: it’s what your customers will search for.",
+        "description": "Description",
+        "descriptionHint": "Describe the product as if you were talking to a customer in store.",
+        "priceTitle": "Price",
+        "price": "Price",
+        "priceHint": "The price the customer pays.",
+        "priceMissing": "Enter the price the customer pays.",
+        "compareAt": "Price before discount",
+        "compareAtHint": "Optional. Shown struck through.",
+        "compareAtInvalid": "It must be higher than the price, otherwise the discount doesn’t show.",
+        "visibility": "Visibility",
+        "noCategory": "No category",
+        "save": "Save product",
+        "saveChanges": "Save changes",
+        "saving": "Saving…",
+        "archive": "Remove from sale",
+        "archived": "Product removed from sale",
+        "created": "Product saved",
+        "updated": "Changes saved",
+        "notSaved": "The product was not saved. Fix the highlighted fields.",
+        "serverInvalid": "Value refused, please check this field."
+      },
+      "errors": {
+        "generic": "Something went wrong. Please try again in a moment.",
+        "conflict": "This product was changed elsewhere in the meantime. Reload the page to see the latest version.",
+        "quota": "You have reached your plan’s product limit. Archive one or change plan."
+      }
     }
   },
   "admin": {
