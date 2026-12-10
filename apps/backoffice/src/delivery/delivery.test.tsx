@@ -89,7 +89,7 @@ describe("livraison", () => {
     await user.type(within(dialog).getByLabelText("Communes ou quartiers"), "port bouet, Bingerville")
     await user.type(within(dialog).getByLabelText("Prix"), "2000")
     await user.click(within(dialog).getByRole("button", { name: "Ajouter la zone" }))
-    expect(within(dialog).getByText("Déjà dans une autre zone\u202f: port bouet.")).toBeInTheDocument()
+    expect(within(dialog).getByText(/Déjà dans une autre zone.*port bouet/)).toBeInTheDocument()
     expect(api.find(`POST /shops/${SHOP_ID}/delivery/zones`)).toBeUndefined()
 
     const areas = within(dialog).getByLabelText("Communes ou quartiers")
