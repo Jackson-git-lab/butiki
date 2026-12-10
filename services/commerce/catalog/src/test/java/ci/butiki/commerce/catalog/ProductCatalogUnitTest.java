@@ -1,0 +1,170 @@
+package ci.butiki.commerce.catalog;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import ci.butiki.commerce.catalog.CatalogRejectedException.Reason;
+import ci.butiki.commerce.tenancy.ShopContext;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Supplier;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.HttpStatus;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
+
+/** Règles du catalogue et réponses HTTP, sans base : CatalogTest (module app) vérifie le reste. */
+class ProductCatalogUnitTest {
+
+    private final UUID shopId = UUID.randomUUID();
+    private final ProductRepository products = mock(ProductRepository.class);
+    private final CategoryRepository categories = mock(CategoryRepository.class);
+    private final OutboxEventRepository outbox = mock(OutboxEventRepository.class);
+    private final ProductCatalog catalog = new ProductCatalog(
+            products,
+            categories,
+            outbox,
+            new CatalogProperties(2),
+            Clock.fixed(Instant.parse("2026-12-09T10:00:00Z"), ZoneOffset.UTC));
+    private final ProductController controller = new ProductController(catalog);
+    private final CatalogErrors errors = new CatalogErrors();
+
+    @BeforeEach
+    void saves() {
+        when(products.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
+        when(categories.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
+    }
+
+    private <T> T inShop(Supplier<T> work) {
+        return ShopContext.run(shopId, work);
+    }
+
+    @Test
+    void createWritesTheProductAndItsEvent() {
+        var response = inShop(() -> controller.create(shopId, ProductTest.request("Robe en wax", 15_000L)));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(response.getBody().name()).isEqualTo("Robe en wax");
+        var event = ArgumentCaptor.forClass(OutboxEvent.class);
+        verify(outbox).save(event.capture());
+        assertThat(event.getValue().getType()).isEqualTo("commerce.product.changed");
+        assertThat(event.getValue().getPayload()).containsEntry("change", "CREATED");
+    }
+
+    @Test
+    void quotaCountsDraftsAndActiveProducts() {
+        when(products.countByStatusIn(anyCollection())).thenReturn(2L);
+
+        assertThatThrownBy(() -> inShop(() -> catalog.create(ProductTest.request("Robe", 1L))))
+                .isInstanceOfSatisfying(
+                        CatalogRejectedException.class,
+                        e -> assertThat(e.reason()).isEqualTo(Reason.QUOTA_REACHED));
+        verify(products, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void updateRefusesAStaleVersionAndUnknownCategory() {
+        Product product = Product.create(shopId, ProductTest.request("Robe", 1L));
+        when(products.findById(any())).thenReturn(Optional.of(product));
+        var stale = new ProductRequest("Robe", null, 2L, null, null, null, null, null, null, null, null, 7L);
+        var unknownCategory =
+                new ProductRequest("Robe", null, 2L, null, null, null, UUID.randomUUID(), null, null, null, null, null);
+
+        assertThatThrownBy(() -> inShop(() -> catalog.update(product.getId(), stale)))
+                .isInstanceOfSatisfying(
+                        CatalogRejectedException.class,
+                        e -> assertThat(e.reason()).isEqualTo(Reason.CONFLICT));
+        assertThatThrownBy(() -> inShop(() -> catalog.update(product.getId(), unknownCategory)))
+                .isInstanceOfSatisfying(
+                        CatalogRejectedException.class,
+                        e -> assertThat(e.fields()).containsExactly("categoryId"));
+
+        var updated = inShop(() -> controller.update(shopId, product.getId(), ProductTest.request("Robe longue", 3L)));
+        assertThat(updated.name()).isEqualTo("Robe longue");
+        assertThat(inShop(() -> controller.get(shopId, product.getId())).priceAmount())
+                .isEqualTo(3L);
+    }
+
+    @Test
+    void archiveIsIdempotentAndUnarchivingRespectsTheQuota() {
+        Product product = Product.create(shopId, ProductTest.request("Robe", 1L));
+        when(products.findById(any())).thenReturn(Optional.of(product));
+
+        assertThat(inShop(() -> controller.archive(shopId, product.getId())).getStatusCode())
+                .isEqualTo(HttpStatus.NO_CONTENT);
+        inShop(() -> controller.archive(shopId, product.getId()));
+        verify(outbox).save(any());
+
+        when(products.countByStatusIn(anyCollection())).thenReturn(2L);
+        var active = new ProductRequest(
+                "Robe", null, 1L, null, null, ProductStatus.ACTIVE, null, null, null, null, null, null);
+        assertThatThrownBy(() -> inShop(() -> catalog.update(product.getId(), active)))
+                .isInstanceOf(CatalogRejectedException.class);
+    }
+
+    @Test
+    void searchEscapesTheQueryAndBoundsThePage() {
+        when(products.findAll(any(Specification.class), any(Pageable.class)))
+                .thenAnswer(call -> new PageImpl<Product>(List.of(), call.getArgument(1, Pageable.class), 0));
+
+        var page = inShop(() -> controller.list(shopId, " 50%_Wax ", null, UUID.randomUUID(), -3, 1000));
+
+        assertThat(page.page()).isZero();
+        assertThat(page.size()).isEqualTo(ProductCatalog.MAX_PAGE_SIZE);
+        assertThat(page.items()).isEmpty();
+    }
+
+    @Test
+    void categoriesAreUniqueByName() {
+        var created = inShop(() -> controller.createCategory(shopId, new CategoryResponse.Create(" Robes ")));
+        assertThat(created.getBody().name()).isEqualTo("Robes");
+
+        when(categories.existsByNameIgnoreCase("Robes")).thenReturn(true);
+        assertThatThrownBy(() -> inShop(() -> catalog.createCategory("Robes")))
+                .isInstanceOfSatisfying(
+                        CatalogRejectedException.class,
+                        e -> assertThat(e.reason()).isEqualTo(Reason.CATEGORY_EXISTS));
+        assertThatThrownBy(() -> inShop(() -> catalog.createCategory(" ")))
+                .isInstanceOf(CatalogRejectedException.class);
+        assertThatThrownBy(() -> inShop(() -> {
+                    catalog.deleteCategory(UUID.randomUUID());
+                    return null;
+                }))
+                .isInstanceOfSatisfying(
+                        CatalogRejectedException.class,
+                        e -> assertThat(e.reason()).isEqualTo(Reason.NOT_FOUND));
+        when(categories.findAllByOrderByPositionAscNameAsc()).thenReturn(List.of());
+        assertThat(inShop(() -> controller.categories(shopId))).isEmpty();
+    }
+
+    @Test
+    void refusalsBecomeProblems() {
+        var invalid = errors.rejected(new CatalogRejectedException(Reason.INVALID_PRODUCT, List.of("name")));
+        assertThat(invalid.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(invalid.getBody().getProperties()).containsEntry("code", "product.invalid");
+        assertThat(invalid.getBody().getProperties()).containsEntry("fields", List.of("name"));
+
+        for (Reason reason : Reason.values()) {
+            assertThat(errors.rejected(new CatalogRejectedException(reason))
+                            .getBody()
+                            .getProperties())
+                    .containsKey("code");
+        }
+        var concurrent = errors.concurrent(new ObjectOptimisticLockingFailureException(Product.class, "id"));
+        assertThat(concurrent.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    }
+}

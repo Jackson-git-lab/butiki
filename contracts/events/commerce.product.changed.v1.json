@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/commerce.product.changed.v1.json",
+  "title": "ProduitModifié (commerce.product.changed, v1)",
+  "description": "Un produit a été créé, modifié ou archivé ; le consommateur relit le produit s'il a besoin du détail.",
+  "x-producer": "Commerce (catalogue)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "productId",
+    "change",
+    "status",
+    "version"
+  ],
+  "properties": {
+    "productId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "change": {
+      "enum": [
+        "CREATED",
+        "UPDATED",
+        "ARCHIVED"
+      ]
+    },
+    "status": {
+      "enum": [
+        "DRAFT",
+        "ACTIVE",
+        "ARCHIVED"
+      ]
+    },
+    "version": {
+      "type": "integer",
+      "description": "Version du produit après le changement : un consommateur ignore une version plus ancienne que celle qu'il a."
+    }
+  }
+}

@@ -23,6 +23,7 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 
 | Type | Producteur | Consommateurs |
 | --- | --- | --- |
+| `commerce.product.changed` | commerce (catalogue) | cache de la vitrine, recherche |
 | `commerce.order.created` | commerce (commandes) | commerce (catalogue) |
 | `commerce.stock.reserved` | commerce (catalogue) | payments |
 | `commerce.stock.insufficient` | commerce (catalogue) | commerce (commandes) |
