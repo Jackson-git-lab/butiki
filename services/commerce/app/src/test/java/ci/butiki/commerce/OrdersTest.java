@@ -20,9 +20,9 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.amqp.core.AnonymousQueue;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.Message;
@@ -63,10 +63,17 @@ class OrdersTest {
 
     @BeforeEach
     void bindTestQueue() {
-        queue = new AnonymousQueue();
+        // File ordinaire : une file exclusive appartient à une seule connexion, la lecture pourrait en utiliser une
+        // autre.
+        queue = new Queue("test.orders." + UUID.randomUUID(), false, false, false);
         admin.declareQueue(queue);
         Binding binding = BindingBuilder.bind(queue).to(commerceExchange).with("commerce.order.*");
         admin.declareBinding(binding);
+    }
+
+    @AfterEach
+    void deleteTestQueue() {
+        admin.deleteQueue(queue.getName());
     }
 
     @Test
