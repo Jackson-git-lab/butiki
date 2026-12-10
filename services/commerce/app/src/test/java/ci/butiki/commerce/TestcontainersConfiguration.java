@@ -7,9 +7,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 /**
- * PostgreSQL et Valkey jetables pour les tests, dans la même version que l'environnement de développement.
+ * PostgreSQL, Valkey et RabbitMQ jetables pour les tests, dans la même version que l'environnement de développement.
  *
  * <p>Le conteneur est partagé par toutes les classes de test du module : il ne démarre qu'une fois. L'application
  * s'y connecte avec l'utilisateur {@code commerce}, sans droits de superutilisateur, pour que la Row-Level
@@ -26,6 +27,15 @@ public class TestcontainersConfiguration {
     private static final GenericContainer<?> VALKEY = new GenericContainer<>("valkey/valkey:9-alpine")
             .withExposedPorts(6379)
             .withStartupTimeout(Duration.ofMinutes(3));
+
+    private static final RabbitMQContainer RABBITMQ =
+            new RabbitMQContainer("rabbitmq:4.2-alpine").withStartupTimeout(Duration.ofMinutes(3));
+
+    @Bean
+    @ServiceConnection
+    RabbitMQContainer rabbitmq() {
+        return RABBITMQ;
+    }
 
     @Bean
     @ServiceConnection(name = "redis")

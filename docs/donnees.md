@@ -48,7 +48,7 @@ Le code (entités, API) est en anglais ; les commentaires SQL (`COMMENT ON`) et 
   - **Row-Level Security** : `ENABLE` et `FORCE ROW LEVEL SECURITY` (sinon le propriétaire de la table, qui est l'utilisateur de l'application, n'y serait pas soumis), politique `USING (shop_id = <schéma>.current_shop_id()) WITH CHECK (…)`.
 - La **boutique courante** (`ShopContext`) est posée pour chaque route `/shops/{shopId}/…` après vérification du jeton (403 `auth.forbidden` sinon), ou par le code avec `ShopContext.run(shopId, …)`. Au début de chaque transaction, `set_config('app.shop_id', …, true)` la transmet à PostgreSQL pour la durée de la transaction seulement.
 - **Sans boutique courante, rien ne passe** : Hibernate lève `NoShopSelectedException`, PostgreSQL ne renvoie aucune ligne et refuse toute écriture.
-- Une table sans boutique (comme l'annuaire public `shop.shop_slugs`) se déclare dans `RowLevelSecurityTest`, qui vérifie toutes les autres.
+- Une table sans boutique (comme l'annuaire public `shop.shop_slugs` ou les tables outbox, lues par le relais pour toutes les boutiques) se déclare dans `RowLevelSecurityTest`, qui vérifie toutes les autres.
 - Une migration qui modifie des données de boutiques doit poser `app.shop_id` elle-même : la RLS s'applique aussi à Flyway.
 
 ## Types

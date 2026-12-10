@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.slf4j.MDC;
 
 /**
  * Événement à publier, écrit dans la même transaction que le changement qu'il décrit : soit les deux sont
@@ -17,6 +18,9 @@ import org.hibernate.type.SqlTypes;
 @Entity
 @Table(name = "outbox_events", schema = "catalog")
 class OutboxEvent {
+
+    /** Clé du MDC remplie par la trace de la requête (identifiant posé par la passerelle). */
+    private static final String CORRELATION_FIELD = "X-Correlation-Id";
 
     @Id
     private UUID id;
@@ -28,6 +32,7 @@ class OutboxEvent {
     @JdbcTypeCode(SqlTypes.JSON)
     private Map<String, Object> payload;
 
+    private String correlationId;
     private Instant occurredAt;
     private Instant publishedAt;
 
@@ -39,6 +44,7 @@ class OutboxEvent {
         this.type = type;
         this.version = version;
         this.payload = payload;
+        this.correlationId = MDC.get(CORRELATION_FIELD);
         this.occurredAt = occurredAt;
     }
 
