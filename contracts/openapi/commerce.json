@@ -288,6 +288,180 @@
           }
         }
       }
+    },
+    "/shops/{shopId}/theme": {
+      "put": {
+        "tags": ["Boutique"],
+        "summary": "Changer l'apparence",
+        "description": "Modèle, couleur, logo, bannière, phrase d'accueil, pages À propos et Contact. Remplace toute l'apparence ; la révision augmente et le cache de la vitrine est vidé.",
+        "operationId": "changeTheme",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppearanceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Boutique avec sa nouvelle apparence",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "theme.invalid, avec la liste des champs dans fields"
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/media": {
+      "post": {
+        "tags": ["Médias"],
+        "summary": "Préparer l'envoi d'une image",
+        "description": "JPEG, PNG ou WebP, 10 Mo au plus. Renvoie une URL signée valable 10 minutes : le navigateur y envoie le fichier directement, puis appelle complete.",
+        "operationId": "startMediaUpload",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "URL d'envoi",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "media.unsupported-type ou media.too-large"
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/media/{mediaId}/complete": {
+      "post": {
+        "tags": ["Médias"],
+        "summary": "Confirmer l'envoi",
+        "description": "Vérifie que le fichier est arrivé, puis génère les tailles en arrière-plan : relire le média jusqu'à READY ou FAILED.",
+        "operationId": "completeMediaUpload",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "mediaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Traitement lancé",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "media.not-uploaded : fichier absent ou de la mauvaise taille"
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/media/{mediaId}": {
+      "get": {
+        "tags": ["Médias"],
+        "summary": "Lire un média",
+        "description": "Les tailles sont là quand le statut est READY.",
+        "operationId": "getMedia",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "mediaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "media.not-found"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -362,11 +536,27 @@
       "ShopTheme": {
         "type": "object",
         "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
           "primaryColor": {
             "type": "string"
           },
           "logoUrl": {
             "type": "string"
+          },
+          "bannerUrl": {
+            "type": "string"
+          },
+          "tagline": {
+            "type": "string"
+          },
+          "about": {
+            "type": "string"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/Contact"
           }
         }
       },
@@ -422,6 +612,113 @@
           }
         },
         "required": ["address", "email", "phone", "sellerName"]
+      },
+      "Contact": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "hours": {
+            "type": "string"
+          }
+        }
+      },
+      "AppearanceRequest": {
+        "type": "object",
+        "properties": {
+          "template": {
+            "type": "string",
+            "enum": ["FASHION", "GROCERY", "GENERAL"]
+          },
+          "theme": {
+            "$ref": "#/components/schemas/ShopTheme"
+          }
+        }
+      },
+      "UploadRequest": {
+        "type": "object",
+        "properties": {
+          "contentType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "UploadResponse": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Size": {
+        "type": "object",
+        "properties": {
+          "width": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "MediaResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["PENDING_UPLOAD", "PROCESSING", "READY", "FAILED"]
+          },
+          "width": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "height": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sizes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Size"
+            }
+          },
+          "srcset": {
+            "type": "string"
+          },
+          "failureReason": {
+            "type": "string"
+          }
+        }
       }
     }
   }

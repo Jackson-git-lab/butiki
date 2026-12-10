@@ -23,6 +23,7 @@ class ShopErrors {
                 new Spec(HttpStatus.CONFLICT, "shop.limit-reached", "Nombre maximal de boutiques atteint");
             case INVALID_LEGAL ->
                 new Spec(HttpStatus.BAD_REQUEST, "legal.invalid", "Informations légales incomplètes ou invalides");
+            case INVALID_THEME -> new Spec(HttpStatus.BAD_REQUEST, "theme.invalid", "Apparence invalide");
             case LEGAL_INCOMPLETE ->
                 new Spec(HttpStatus.CONFLICT, "shop.legal-incomplete", "Informations légales à compléter");
             case NOT_PUBLISHABLE ->

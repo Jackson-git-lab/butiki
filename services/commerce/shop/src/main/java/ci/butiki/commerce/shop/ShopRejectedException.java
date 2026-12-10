@@ -15,6 +15,8 @@ public class ShopRejectedException extends RuntimeException {
         LIMIT_REACHED,
         /** Informations légales incomplètes ou invalides ; {@link #fields()} dit lesquelles. */
         INVALID_LEGAL,
+        /** Apparence invalide ; {@link #fields()} dit quels champs. */
+        INVALID_THEME,
         /** Publication refusée : informations légales absentes. */
         LEGAL_INCOMPLETE,
         /** Publication refusée : boutique suspendue ou fermée. */
@@ -38,7 +40,11 @@ public class ShopRejectedException extends RuntimeException {
         return new ShopRejectedException(Reason.INVALID_LEGAL, fields);
     }
 
-    /** Champs en cause, pour {@link Reason#INVALID_LEGAL}. */
+    static ShopRejectedException invalidTheme(List<String> fields) {
+        return new ShopRejectedException(Reason.INVALID_THEME, fields);
+    }
+
+    /** Champs en cause, pour {@link Reason#INVALID_LEGAL} et {@link Reason#INVALID_THEME}. */
     public List<String> fields() {
         return fields;
     }

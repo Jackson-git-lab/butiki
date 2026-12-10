@@ -104,6 +104,25 @@ class ShopPublicationTest {
                 .isEqualTo(403);
     }
 
+    @Test
+    void appearanceIsSavedWithANewRevision() throws Exception {
+        var saved = send("PUT", "/shops/" + shopId + "/theme", """
+                {"template": "FASHION", "theme": {"primaryColor": "#0F766E", "tagline": "Pagnes faits main",
+                 "contact": {"phone": "+225 07 12 34 56 78", "address": "Cocody"}}}
+                """, owner);
+        assertThat(saved.statusCode()).isEqualTo(200);
+        JsonNode shop = json.readTree(saved.body());
+        assertThat(shop.get("template").asString()).isEqualTo("FASHION");
+        assertThat(shop.get("theme").get("revision").asInt()).isEqualTo(2);
+        assertThat(shop.get("theme").get("primaryColor").asString()).isEqualTo("#0f766e");
+
+        var refused = send("PUT", "/shops/" + shopId + "/theme", """
+                {"theme": {"primaryColor": "#0f766e", "logoUrl": "javascript:alert(1)"}}
+                """, owner);
+        assertThat(refused.statusCode()).isEqualTo(400);
+        assertThat(json.readTree(refused.body()).get("fields").toString()).isEqualTo("[\"logoUrl\"]");
+    }
+
     private HttpResponse<String> send(String method, String path, String body, String token) throws Exception {
         var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
                 .header("Authorization", "Bearer " + token)

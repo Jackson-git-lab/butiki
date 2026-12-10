@@ -76,8 +76,8 @@ class MediaUploadsTest {
     @Test
     void uploadThenCompleteProducesImmutableWebpSizes() {
         byte[] png = Images.png(800, 400);
-        var started =
-                inShop(() -> controller.start(shopId, new MediaController.UploadRequest("image/png", png.length)));
+        var started = inShop(
+                () -> controller.startMediaUpload(shopId, new MediaController.UploadRequest("image/png", png.length)));
         assertThat(started.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         var upload = started.getBody();
         assertThat(upload.uploadUrl().toString()).contains("X-Amz-Signature");
@@ -91,9 +91,9 @@ class MediaUploadsTest {
                         e -> assertThat(e.reason()).isEqualTo(Reason.NOT_UPLOADED));
 
         storage.files.put("shops/" + shopId + "/media/" + upload.mediaId() + "/original", png);
-        inShop(() -> controller.complete(shopId, upload.mediaId()));
+        inShop(() -> controller.completeMediaUpload(shopId, upload.mediaId()));
 
-        var media = inShop(() -> controller.get(shopId, upload.mediaId()));
+        var media = inShop(() -> controller.getMedia(shopId, upload.mediaId()));
         assertThat(media.status()).isEqualTo(MediaStatus.READY);
         assertThat(media.width()).isEqualTo(800);
         assertThat(media.sizes()).extracting(MediaController.Size::width).containsExactly(320, 640);
@@ -115,7 +115,7 @@ class MediaUploadsTest {
 
         inShop(() -> uploads.complete(upload.media().getId()));
 
-        var media = inShop(() -> controller.get(shopId, upload.media().getId()));
+        var media = inShop(() -> controller.getMedia(shopId, upload.media().getId()));
         assertThat(media.status()).isEqualTo(MediaStatus.FAILED);
         assertThat(media.failureReason()).isEqualTo("unreadable");
         assertThat(media.srcset()).isNull();

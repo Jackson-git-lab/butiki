@@ -243,6 +243,59 @@
         "legalIncomplete": "Complétez d’abord les informations légales.",
         "notPublishable": "Une boutique suspendue ou fermée ne peut pas être publiée."
       }
+    },
+    "appearance": {
+      "nav": "Apparence",
+      "title": "Apparence",
+      "loading": "Chargement de la boutique…",
+      "createShop": "Créer ma boutique",
+      "template": {
+        "title": "Modèle",
+        "description": "La mise en page de la boutique. Vous pouvez en changer à tout moment."
+      },
+      "look": {
+        "title": "Logo, bannière et couleur",
+        "description": "La couleur s’applique aux boutons et aux liens de la boutique.",
+        "logo": "Logo",
+        "logoHint": "Carré de préférence. Sans logo, l’initiale de la boutique s’affiche.",
+        "banner": "Bannière",
+        "bannerHint": "Grande image en haut de l’accueil, en format paysage.",
+        "color": "Couleur"
+      },
+      "pages": {
+        "title": "Textes et contact",
+        "description": "Repris sur l’accueil, dans les pages « À propos » et « Contact », et en bas de chaque page.",
+        "tagline": "Phrase d’accueil",
+        "taglineHint": "Ce que vous vendez, en une phrase.",
+        "about": "Page « À propos »",
+        "phone": "Téléphone et WhatsApp",
+        "address": "Adresse",
+        "hours": "Horaires"
+      },
+      "preview": "Aperçu",
+      "previewButton": "Voir les produits",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "saved": "Apparence enregistrée",
+      "errors": {
+        "generic": "Une erreur est survenue. Réessayez dans un instant.",
+        "invalid": "Certains champs sont à corriger.",
+        "field": "Valeur refusée, vérifiez ce champ."
+      }
+    },
+    "media": {
+      "choose": "Choisir une image",
+      "replace": "Remplacer",
+      "remove": "Retirer",
+      "uploading": "Envoi de l’image",
+      "percent": "{value} %",
+      "processing": "Préparation des tailles…",
+      "errors": {
+        "type": "JPEG, PNG ou WebP uniquement.",
+        "size": "Image trop lourde : 10 Mo au maximum.",
+        "network": "L’envoi a échoué. Vérifiez votre connexion et réessayez.",
+        "unreadable": "Image illisible. Essayez une autre photo."
+      }
     }
   },
   "admin": {
