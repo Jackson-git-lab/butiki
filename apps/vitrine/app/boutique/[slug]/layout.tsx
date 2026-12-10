@@ -1,0 +1,28 @@
+import type { Metadata } from "next"
+import { notFound } from "next/navigation"
+import type { ReactNode } from "react"
+import { ComingSoon } from "../../../components/coming-soon"
+import { ShopFrame } from "../../../components/shop-frame"
+import { loadShop } from "../../../lib/storefront"
+
+type Params = { params: Promise<{ slug: string }> }
+
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const shop = await loadShop((await params).slug)
+  if (!shop) return {}
+  return {
+    title: shop.name,
+    description: shop.theme?.tagline,
+    openGraph: { title: shop.name, description: shop.theme?.tagline, images: shop.theme?.bannerUrl },
+    // Une boutique pas encore ouverte ne doit pas apparaître dans les moteurs de recherche.
+    robots: shop.published ? undefined : { index: false, follow: false },
+  }
+}
+
+/** Cadre commun des pages d'une boutique ; la boutique vient du sous-domaine (voir proxy.ts). */
+export default async function ShopLayout({ params, children }: Params & { children: ReactNode }) {
+  const shop = await loadShop((await params).slug)
+  if (!shop) notFound()
+  if (!shop.published) return <ComingSoon name={shop.name ?? ""} />
+  return <ShopFrame shop={shop}>{children}</ShopFrame>
+}
