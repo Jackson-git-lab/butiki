@@ -1,6 +1,5 @@
 import { messages } from "@butiki/i18n"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { NextIntlClientProvider } from "next-intl"
 import { beforeEach, expect, it, vi } from "vitest"
 import type { PricedCart } from "../lib/cart"
 
@@ -45,11 +44,13 @@ beforeEach(() => {
 
 function renderCart() {
   render(
-    <NextIntlClientProvider locale="fr" messages={messages.fr}>
-      <CartProvider slug="chez-awa">
-        <CartView whatsapp="2250712345678" />
-      </CartProvider>
-    </NextIntlClientProvider>,
+    <CartProvider
+      slug="chez-awa"
+      locale="fr"
+      labels={{ cart: messages.fr.vitrine.cart, product: messages.fr.vitrine.product }}
+    >
+      <CartView whatsapp="2250712345678" />
+    </CartProvider>,
   )
 }
 

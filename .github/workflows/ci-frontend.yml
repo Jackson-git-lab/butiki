@@ -63,3 +63,46 @@ jobs:
       - run: pnpm format:check
       - run: pnpm test
       - run: pnpm build
+
+  # Budget de la vitrine, mesuré sur une boutique de démonstration (API simulée, voir apps/vitrine/perf) en mobile
+  # et réseau 3G lent simulé : JS < 150 Ko compressé, < 300 Ko hors images, premier affichage < 3 s.
+  # Dépasser le budget fait échouer le job.
+  lighthouse:
+    needs: changes
+    if: needs.changes.outputs.front == 'true'
+    name: Budget de performance de la vitrine
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      API_URL: http://127.0.0.1:8099
+      NEXT_PUBLIC_ROOT_DOMAIN: localhost
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @butiki/vitrine build
+      - name: Démarrer l'API de démonstration et la vitrine
+        working-directory: apps/vitrine
+        run: |
+          node perf/demo-api.mjs 8099 &
+          pnpm start > /tmp/vitrine.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf -H "Host: demo.localhost:3000" http://127.0.0.1:3000/ > /dev/null && exit 0
+            sleep 1
+          done
+          cat /tmp/vitrine.log
+          exit 1
+      - name: Lighthouse CI
+        working-directory: apps/vitrine
+        run: pnpm dlx @lhci/cli@0.15.1 autorun
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lighthouse
+          path: apps/vitrine/.lighthouseci
+          include-hidden-files: true
+          retention-days: 14

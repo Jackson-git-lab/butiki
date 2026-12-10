@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react"
 import { NextIntlClientProvider } from "next-intl"
 import { expect, it } from "vitest"
 import type { PublicProduct, PublicShop } from "../lib/storefront"
+import { CartProvider } from "./cart-provider"
 import { ShopFrame } from "./shop-frame"
 import { ShopHome } from "./shop-home"
 
@@ -36,9 +37,15 @@ const products: PublicProduct[] = [
 function renderShop() {
   render(
     <NextIntlClientProvider locale="fr" messages={messages.fr}>
-      <ShopFrame shop={shop}>
-        <ShopHome shop={shop} products={products} />
-      </ShopFrame>
+      <CartProvider
+        slug="chez-awa"
+        locale="fr"
+        labels={{ cart: messages.fr.vitrine.cart, product: messages.fr.vitrine.product }}
+      >
+        <ShopFrame shop={shop}>
+          <ShopHome shop={shop} products={products} />
+        </ShopFrame>
+      </CartProvider>
     </NextIntlClientProvider>,
   )
 }

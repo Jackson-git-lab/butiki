@@ -12,9 +12,12 @@ import {
   type ReactNode,
 } from "react"
 import { saveCart, validateCart, type CartResult } from "../app/boutique/[slug]/panier/actions"
+import type { Labels } from "../lib/labels"
 import { itemCount, loadSaved, storeSaved, type CartLine, type PricedCart, type SavedCart } from "../lib/cart"
 
 interface CartContextValue {
+  labels: Labels
+  locale: string
   lines: CartLine[]
   priced?: PricedCart
   count: number
@@ -26,26 +29,29 @@ interface CartContextValue {
 
 const noSubscription = () => () => {}
 
-/** Hors d'une boutique en ligne (aperçu, tests) : panier vide, sans effet. */
-const EMPTY: CartContextValue = {
-  lines: [],
-  count: 0,
-  offline: false,
-  update: () => {},
-  validate: async () => ({ ok: false }),
-}
-
-const CartContext = createContext<CartContextValue>(EMPTY)
+const CartContext = createContext<CartContextValue | null>(null)
 
 export function useCart() {
-  return useContext(CartContext)
+  const value = useContext(CartContext)
+  if (!value) throw new Error("useCart hors de CartProvider")
+  return value
 }
 
 /**
  * Panier de la boutique : gardé dans le navigateur (il survit à une coupure de réseau), envoyé à Commerce à
  * chaque changement, qui renvoie prix et stock à jour.
  */
-export function CartProvider({ slug, children }: { slug: string; children: ReactNode }) {
+export function CartProvider({
+  slug,
+  locale,
+  labels,
+  children,
+}: {
+  slug: string
+  locale: string
+  labels: Labels
+  children: ReactNode
+}) {
   // Le panier est dans le navigateur : rien à afficher au rendu serveur, lu une fois l'hydratation faite.
   const mounted = useSyncExternalStore(
     noSubscription,
@@ -118,6 +124,8 @@ export function CartProvider({ slug, children }: { slug: string; children: React
 
   const value = useMemo<CartContextValue>(
     () => ({
+      labels,
+      locale,
       lines: saved?.lines ?? [],
       priced: saved?.priced,
       count: itemCount(saved?.lines ?? []),
@@ -125,7 +133,7 @@ export function CartProvider({ slug, children }: { slug: string; children: React
       update,
       validate,
     }),
-    [saved, offline, update, validate],
+    [labels, locale, saved, offline, update, validate],
   )
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }
