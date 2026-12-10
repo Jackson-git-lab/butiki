@@ -24,7 +24,7 @@ import org.mockito.ArgumentCaptor;
 class OrdersServiceTest {
 
     private final OrderRepository repository = mock(OrderRepository.class);
-    private final OutboxEventRepository outbox = mock(OutboxEventRepository.class);
+    private final OrderEventRepository outbox = mock(OrderEventRepository.class);
     private final Orders orders =
             new Orders(repository, outbox, Clock.fixed(Instant.parse("2026-12-10T10:00:00Z"), ZoneOffset.UTC));
     private final UUID shopId = UUID.randomUUID();
@@ -36,7 +36,7 @@ class OrdersServiceTest {
         Order order = ShopContext.run(shopId, () -> orders.place(request(PaymentMethod.WAVE)));
 
         verify(repository).save(order);
-        OutboxEvent event = savedEvent();
+        OrderEvent event = savedEvent();
         assertThat(event.getType()).isEqualTo(Orders.ORDER_CREATED);
         Map<String, Object> data = event.getPayload();
         assertThat(data)
@@ -96,7 +96,7 @@ class OrdersServiceTest {
 
         assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
         assertThat(order.getHistory().getLast().getReason()).isEqualTo("PAYMENT_EXPIRED");
-        OutboxEvent event = savedEvent();
+        OrderEvent event = savedEvent();
         assertThat(event.getType()).isEqualTo(Orders.ORDER_CANCELLED);
         assertThat(event.getPayload()).containsEntry("reason", "PAYMENT_EXPIRED");
     }
@@ -116,8 +116,8 @@ class OrdersServiceTest {
         return order;
     }
 
-    private OutboxEvent savedEvent() {
-        ArgumentCaptor<OutboxEvent> captor = ArgumentCaptor.forClass(OutboxEvent.class);
+    private OrderEvent savedEvent() {
+        ArgumentCaptor<OrderEvent> captor = ArgumentCaptor.forClass(OrderEvent.class);
         verify(outbox).save(captor.capture());
         assertThat(captor.getValue().getId()).isNotNull();
         return captor.getValue();

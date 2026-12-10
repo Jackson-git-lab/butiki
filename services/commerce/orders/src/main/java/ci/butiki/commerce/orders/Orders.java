@@ -25,10 +25,10 @@ public class Orders {
     static final String ORDER_CANCELLED = "commerce.order.cancelled";
 
     private final OrderRepository orders;
-    private final OutboxEventRepository outbox;
+    private final OrderEventRepository outbox;
     private final Clock clock;
 
-    Orders(OrderRepository orders, OutboxEventRepository outbox, Clock clock) {
+    Orders(OrderRepository orders, OrderEventRepository outbox, Clock clock) {
         this.orders = orders;
         this.outbox = outbox;
         this.clock = clock;
@@ -81,7 +81,7 @@ public class Orders {
     }
 
     private void publish(Order order, String type, Map<String, Object> data) {
-        outbox.save(new OutboxEvent(order.getShopId(), type, 1, data, clock.instant()));
+        outbox.save(new OrderEvent(order.getShopId(), type, 1, data, clock.instant()));
     }
 
     private static Map<String, Object> created(Order order) {
