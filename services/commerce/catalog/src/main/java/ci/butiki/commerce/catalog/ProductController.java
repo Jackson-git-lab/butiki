@@ -28,8 +28,11 @@ class ProductController {
 
     private final ProductCatalog catalog;
 
-    ProductController(ProductCatalog catalog) {
+    private final ProductReads reads;
+
+    ProductController(ProductCatalog catalog, ProductReads reads) {
         this.catalog = catalog;
+        this.reads = reads;
     }
 
     @GetMapping("/products")
@@ -62,7 +65,7 @@ class ProductController {
     @Operation(summary = "Lire un produit")
     @ApiResponse(responseCode = "404", description = "catalog.not-found")
     ProductResponse getProduct(@PathVariable UUID shopId, @PathVariable UUID productId) {
-        return ProductResponse.of(catalog.get(productId));
+        return reads.get(shopId, productId);
     }
 
     @PutMapping("/products/{productId}")

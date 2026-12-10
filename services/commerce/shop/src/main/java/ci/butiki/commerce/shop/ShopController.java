@@ -25,8 +25,10 @@ class ShopController {
     private final ShopRepository shops;
     private final ShopCreation creation;
     private final ShopSettings settings;
+    private final ShopReads reads;
 
-    ShopController(ShopRepository shops, ShopCreation creation, ShopSettings settings) {
+    ShopController(ShopRepository shops, ShopCreation creation, ShopSettings settings, ShopReads reads) {
+        this.reads = reads;
         this.shops = shops;
         this.creation = creation;
         this.settings = settings;
@@ -64,10 +66,8 @@ class ShopController {
     @ApiResponse(responseCode = "403", description = "auth.forbidden : le jeton ne donne pas accès à cette boutique")
     ResponseEntity<ShopResponse> get(@PathVariable UUID shopId) {
         // shopId est déjà la boutique courante (vérifiée par ShopRequestInterceptor) : le repository ne voit qu'elle.
-        return shops.findById(ShopContext.require())
-                .map(ShopResponse::of)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        ShopResponse shop = reads.get(ShopContext.require());
+        return shop == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(shop);
     }
 
     @GetMapping("/shops/{shopId}/legal")

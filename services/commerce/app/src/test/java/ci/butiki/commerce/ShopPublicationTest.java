@@ -106,6 +106,12 @@ class ShopPublicationTest {
 
     @Test
     void appearanceIsSavedWithANewRevision() throws Exception {
+        // Lue une première fois : la configuration de la boutique est maintenant en cache.
+        assertThat(json.readTree(send("GET", "/shops/" + shopId, null, owner).body())
+                        .get("template")
+                        .asString())
+                .isEqualTo("GROCERY");
+
         var saved = send("PUT", "/shops/" + shopId + "/theme", """
                 {"template": "FASHION", "theme": {"primaryColor": "#0F766E", "tagline": "Pagnes faits main",
                  "contact": {"phone": "+225 07 12 34 56 78", "address": "Cocody"}}}
@@ -115,6 +121,11 @@ class ShopPublicationTest {
         assertThat(shop.get("template").asString()).isEqualTo("FASHION");
         assertThat(shop.get("theme").get("revision").asInt()).isEqualTo(2);
         assertThat(shop.get("theme").get("primaryColor").asString()).isEqualTo("#0f766e");
+        JsonNode reread =
+                json.readTree(send("GET", "/shops/" + shopId, null, owner).body());
+        assertThat(reread.get("template").asString())
+                .as("le cache a été vidé après le changement")
+                .isEqualTo("FASHION");
 
         var refused = send("PUT", "/shops/" + shopId + "/theme", """
                 {"theme": {"primaryColor": "#0f766e", "logoUrl": "javascript:alert(1)"}}

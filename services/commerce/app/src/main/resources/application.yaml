@@ -18,12 +18,20 @@ spring:
     problemdetails:
       # Erreurs au format RFC 9457 (application/problem+json)
       enabled: true
+  data:
+    redis:
+      host: ${VALKEY_HOST:localhost}
+      port: ${VALKEY_PORT:6379}
+      password: ${VALKEY_PASSWORD:valkey-dev}
   jpa:
     # Pas de session ouverte pendant toute la requête : les accès à la base restent dans les transactions,
     # là où la boutique courante est transmise à PostgreSQL.
     open-in-view: false
 
 butiki:
+  cache:
+    # Filet de sécurité : les changements vident déjà le cache, le TTL rattrape une invalidation manquée.
+    ttl: 10m
   shop:
     identity-url: ${IDENTITY_URL:http://localhost:8081}
     # Secret partagé des appels entre services : le même que butiki.internal.token d'Identité.

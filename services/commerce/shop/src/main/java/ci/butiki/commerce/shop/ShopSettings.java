@@ -50,7 +50,9 @@ class ShopSettings {
         Shop shop = shops.findById(ShopContext.require()).orElseThrow(ShopNotFoundException::new);
         change.accept(shop);
         // saveAndFlush : un refus de la base (contrainte) remonte ici, pas après la réponse.
-        return shops.saveAndFlush(shop);
+        Shop saved = shops.saveAndFlush(shop);
+        events.publishEvent(new ShopChanged(saved.getId()));
+        return saved;
     }
 
     /** La boutique du chemin n'existe pas, ou plus. */

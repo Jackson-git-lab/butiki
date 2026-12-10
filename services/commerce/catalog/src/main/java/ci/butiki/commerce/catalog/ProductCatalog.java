@@ -10,6 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -34,13 +35,16 @@ class ProductCatalog {
     private final OutboxEventRepository outbox;
     private final CatalogProperties properties;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
     ProductCatalog(
             ProductRepository products,
             CategoryRepository categories,
             OutboxEventRepository outbox,
             CatalogProperties properties,
-            Clock clock) {
+            Clock clock,
+            ApplicationEventPublisher events) {
+        this.events = events;
         this.products = products;
         this.categories = categories;
         this.outbox = outbox;
@@ -166,5 +170,6 @@ class ProductCatalog {
         data.put("status", product.getStatus().name());
         data.put("version", product.getVersion());
         outbox.save(new OutboxEvent(product.getShopId(), PRODUCT_CHANGED, 1, data, clock.instant()));
+        events.publishEvent(new ProductChanged(product.getShopId(), product.getId()));
     }
 }
