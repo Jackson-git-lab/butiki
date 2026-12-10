@@ -28,9 +28,18 @@ butiki:
     identity-url: ${IDENTITY_URL:http://localhost:8081}
     # Secret partagé des appels entre services : le même que butiki.internal.token d'Identité.
     internal-token: ${INTERNAL_TOKEN:dev-seulement-a-remplacer}
+  media:
+    # Garage (S3) : make garage-init crée le compartiment et la clé.
+    endpoint: ${S3_ENDPOINT:http://localhost:3900}
+    region: ${S3_REGION:garage}
+    bucket: ${S3_BUCKET:butiki-media}
+    access-key: ${S3_ACCESS_KEY:}
+    secret-key: ${S3_SECRET_KEY:}
+    # Adresse publique des images (site web de Garage en dev, CDN en production).
+    public-base-url: ${MEDIA_PUBLIC_URL:http://localhost:3902}
   migrations:
     # Un schéma et un historique Flyway par module (ADR 0003)
-    modules: shop, catalog, orders, subscriptions
+    modules: shop, catalog, media, orders, subscriptions
 
 springdoc:
   swagger-ui:

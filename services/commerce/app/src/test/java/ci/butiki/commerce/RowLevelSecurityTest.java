@@ -30,7 +30,7 @@ class RowLevelSecurityTest {
                 from pg_class c
                 join pg_namespace n on n.oid = c.relnamespace
                 where c.relkind = 'r'
-                  and n.nspname in ('shop', 'catalog', 'orders', 'subscriptions')
+                  and n.nspname in ('shop', 'catalog', 'media', 'orders', 'subscriptions')
                   and (exists (select 1 from pg_attribute a
                                where a.attrelid = c.oid and a.attname = 'shop_id' and not a.attisdropped)
                        or (n.nspname, c.relname) = ('shop', 'shops'))

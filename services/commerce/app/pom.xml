@@ -29,6 +29,11 @@
         </dependency>
         <dependency>
             <groupId>ci.butiki</groupId>
+            <artifactId>commerce-media</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>ci.butiki</groupId>
             <artifactId>commerce-orders</artifactId>
             <version>${project.version}</version>
         </dependency>

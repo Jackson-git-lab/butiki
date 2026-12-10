@@ -162,6 +162,13 @@ Identité émet les jetons ([ADR 0009](adr/0009-authentification-sans-etat-jwt-r
 - **Appels entre services** : sous `/internal/**`, que la passerelle ne route pas. L'appelant envoie le secret partagé `X-Internal-Token` (`INTERNAL_TOKEN`, le même partout) et retransmet le jeton de l'utilisateur : le service appelé agit pour le compte de ce jeton, jamais pour un compte passé en paramètre. Exemple : à la création d'une boutique, Commerce demande à Identité d'en faire le créateur propriétaire (au plus 3 boutiques par compte) ; si Identité refuse ou ne répond pas, la boutique n'est pas créée. Le front appelle ensuite `/auth/refresh` pour obtenir un jeton de sa boutique.
 - **CSRF** : en plus des cookies `SameSite=Lax`, chaque POST, PUT, PATCH et DELETE venu d'un navigateur doit recopier le cookie `XSRF-TOKEN` dans l'en-tête `X-XSRF-TOKEN` (double envoi, rien n'est stocké côté serveur), connexion comprise. Le client `@butiki/api-client` s'en charge et demande le cookie à `GET /auth/csrf` s'il manque. Sans jeton : 403 `auth.csrf`. Dispensés : les appels avec `Authorization: Bearer` (jamais ajouté par un navigateur) et les webhooks (`butiki.security.csrf.ignored-paths`), signés par le prestataire.
 
+## Images
+
+1. Le back-office demande une URL d'envoi (`POST /shops/{id}/media`) : type et taille sont vérifiés (JPEG, PNG, WebP, 10 Mo).
+2. Le navigateur envoie le fichier **directement à Garage** avec cette URL signée (10 min, type et taille imposés) : il ne passe pas par Commerce.
+3. `POST /shops/{id}/media/{mediaId}/complete` vérifie l'arrivée du fichier et lance le traitement en arrière-plan (2 images à la fois au plus).
+4. Le traitement lit les dimensions avant de décoder (refus des « bombes de décompression »), écrit une version WebP par largeur (320, 640, 1080, 1600) sous `…/v<version>/<largeur>.webp` avec `Cache-Control: immutable`, puis passe le média à `READY`. L'API renvoie un `srcset` prêt à l'emploi.
+
 ## Organisation du dépôt
 
 ```
