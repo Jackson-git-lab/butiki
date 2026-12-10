@@ -71,7 +71,8 @@ class ProductController {
             description = "Remplace tout le contenu. Avec version, refusé (409 product.conflict) si le produit a"
                     + " changé depuis sa lecture.")
     @ApiResponse(responseCode = "409", description = "product.conflict ou catalog.quota-reached")
-    ProductResponse updateProduct(@PathVariable UUID shopId, @PathVariable UUID productId, @RequestBody ProductRequest body) {
+    ProductResponse updateProduct(
+            @PathVariable UUID shopId, @PathVariable UUID productId, @RequestBody ProductRequest body) {
         return ProductResponse.of(catalog.update(productId, body));
     }
 

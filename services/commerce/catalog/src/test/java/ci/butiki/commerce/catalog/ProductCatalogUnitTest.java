@@ -81,8 +81,8 @@ class ProductCatalogUnitTest {
         Product product = Product.create(shopId, ProductTest.request("Robe", 1L));
         when(products.findById(any())).thenReturn(Optional.of(product));
         var stale = new ProductRequest("Robe", null, 2L, null, null, null, null, null, null, null, null, null, 7L);
-        var unknownCategory =
-                new ProductRequest("Robe", null, 2L, null, null, null, UUID.randomUUID(), null, null, null, null, null, null);
+        var unknownCategory = new ProductRequest(
+                "Robe", null, 2L, null, null, null, UUID.randomUUID(), null, null, null, null, null, null);
 
         assertThatThrownBy(() -> inShop(() -> catalog.update(product.getId(), stale)))
                 .isInstanceOfSatisfying(
@@ -93,7 +93,8 @@ class ProductCatalogUnitTest {
                         CatalogRejectedException.class,
                         e -> assertThat(e.fields()).containsExactly("categoryId"));
 
-        var updated = inShop(() -> controller.updateProduct(shopId, product.getId(), ProductTest.request("Robe longue", 3L)));
+        var updated =
+                inShop(() -> controller.updateProduct(shopId, product.getId(), ProductTest.request("Robe longue", 3L)));
         assertThat(updated.name()).isEqualTo("Robe longue");
         assertThat(inShop(() -> controller.getProduct(shopId, product.getId())).priceAmount())
                 .isEqualTo(3L);
@@ -104,7 +105,8 @@ class ProductCatalogUnitTest {
         Product product = Product.create(shopId, ProductTest.request("Robe", 1L));
         when(products.findById(any())).thenReturn(Optional.of(product));
 
-        assertThat(inShop(() -> controller.archiveProduct(shopId, product.getId())).getStatusCode())
+        assertThat(inShop(() -> controller.archiveProduct(shopId, product.getId()))
+                        .getStatusCode())
                 .isEqualTo(HttpStatus.NO_CONTENT);
         inShop(() -> controller.archiveProduct(shopId, product.getId()));
         verify(outbox).save(any());

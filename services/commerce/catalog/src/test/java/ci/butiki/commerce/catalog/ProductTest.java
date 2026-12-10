@@ -46,7 +46,8 @@ class ProductTest {
                 5,
                 List.of(
                         new VariantRequest(kept, Map.of("Taille", "M"), " RW-M ", null, 2),
-                        new VariantRequest(null, Map.of("Taille", "L"), "", 16_000L, 1)), null,
+                        new VariantRequest(null, Map.of("Taille", "L"), "", 16_000L, 1)),
+                null,
                 null);
 
         Product product = Product.create(shopId, content);
@@ -81,7 +82,8 @@ class ProductTest {
                 Map.of("", "Wax"),
                 -1,
                 -1,
-                List.of(new VariantRequest(null, Map.of(), null, null, null)), null,
+                List.of(new VariantRequest(null, Map.of(), null, null, null)),
+                null,
                 null);
 
         assertThatThrownBy(() -> Product.create(shopId, content))
@@ -121,7 +123,8 @@ class ProductTest {
         Product product = Product.create(UUID.randomUUID(), withImages(images));
 
         assertThat(product.getImages()).extracting(ProductImage::mediaId).containsExactly(first, second);
-        assertThat(withImages(List.of(new ProductImage(first, "javascript:alert(1)", null))).invalidFields())
+        assertThat(withImages(List.of(new ProductImage(first, "javascript:alert(1)", null)))
+                        .invalidFields())
                 .containsExactly("images");
         assertThat(withImages(List.of(images.getFirst(), images.getFirst())).invalidFields())
                 .containsExactly("images");
