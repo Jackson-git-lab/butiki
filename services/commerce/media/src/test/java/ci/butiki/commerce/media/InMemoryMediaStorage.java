@@ -1,0 +1,40 @@
+package ci.butiki.commerce.media;
+
+import java.net.URI;
+import java.time.Duration;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** Stockage en mémoire pour les tests ; garde aussi l'en-tête Cache-Control de chaque fichier. */
+class InMemoryMediaStorage implements MediaStorage {
+
+    final Map<String, byte[]> files = new ConcurrentHashMap<>();
+    final Map<String, String> cacheControl = new ConcurrentHashMap<>();
+
+    @Override
+    public URI presignUpload(String key, String contentType, long contentLength, Duration ttl) {
+        return URI.create("https://s3.test/butiki-media/" + key + "?X-Amz-Signature=test");
+    }
+
+    @Override
+    public Optional<Long> size(String key) {
+        return Optional.ofNullable(files.get(key)).map(b -> (long) b.length);
+    }
+
+    @Override
+    public byte[] read(String key) {
+        return files.get(key);
+    }
+
+    @Override
+    public void write(String key, byte[] content, String contentType, String cacheControl) {
+        files.put(key, content);
+        this.cacheControl.put(key, cacheControl);
+    }
+
+    @Override
+    public void delete(String key) {
+        files.remove(key);
+    }
+}

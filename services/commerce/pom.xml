@@ -20,6 +20,7 @@
         <module>tenancy</module>
         <module>shop</module>
         <module>catalog</module>
+        <module>media</module>
         <module>orders</module>
         <module>subscriptions</module>
         <module>app</module>
