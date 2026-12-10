@@ -152,7 +152,11 @@ class OrdersTest {
             Message message = rabbit.receive(queue.getName(), 200);
             if (message != null) {
                 assertThat(message.getMessageProperties().getContentType()).isEqualTo("application/json");
-                received.add(json.readTree(new String(message.getBody(), StandardCharsets.UTF_8)));
+                JsonNode event = json.readTree(new String(message.getBody(), StandardCharsets.UTF_8));
+                // La file reçoit aussi les événements encore en route des autres tests.
+                if (event.get("shopId").asString().equals(shopId.toString())) {
+                    received.add(event);
+                }
             }
             return received.size() >= count;
         });
