@@ -3,6 +3,7 @@ package ci.butiki.commerce.orders;
 import ci.butiki.commerce.tenancy.ShopContext;
 import ci.butiki.commerce.tenancy.ShopDirectory;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.UUID;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -27,12 +29,33 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Vitrine")
 class PublicCartController {
 
+    private static final String DELIVERY_AREA =
+            "Commune de livraison : ajoute les frais de sa zone (400 delivery.unknown-area si aucune zone ne la livre)";
+    private static final String PICKUP =
+            "Retrait à la boutique, sans frais (400 delivery.pickup-unavailable si la boutique ne le propose pas)";
+
     private final ShopDirectory directory;
     private final Carts carts;
+    private final Delivery delivery;
 
-    PublicCartController(ShopDirectory directory, Carts carts) {
+    PublicCartController(ShopDirectory directory, Carts carts, Delivery delivery) {
         this.directory = directory;
         this.carts = carts;
+        this.delivery = delivery;
+    }
+
+    @GetMapping("/public/shops/{slug}/delivery")
+    @Operation(
+            summary = "Livraison de la boutique",
+            description = "Zones (communes, prix, délai), retrait, paiement à la livraison, livraison offerte.")
+    @ApiResponse(responseCode = "200", description = "Les réglages de livraison")
+    @ApiResponse(responseCode = "404", description = "Boutique inconnue ou pas encore en ligne")
+    ResponseEntity<DeliveryResponse> getShopDelivery(@PathVariable String slug) {
+        return directory
+                .publishedShopId(slug)
+                .map(shopId -> ShopContext.run(shopId, delivery::get))
+                .map(options -> ResponseEntity.ok().body(options))
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @GetMapping("/public/shops/{slug}/carts/{cartId}")
@@ -41,8 +64,12 @@ class PublicCartController {
             description = "Recalculé avec les prix et le stock du moment ; vide s'il n'existe pas.")
     @ApiResponse(responseCode = "200", description = "Le panier")
     @ApiResponse(responseCode = "404", description = "Boutique inconnue ou pas encore en ligne")
-    ResponseEntity<PricedCart> getCart(@PathVariable String slug, @PathVariable UUID cartId) {
-        return inShop(slug, shopId -> carts.get(shopId, cartId));
+    ResponseEntity<PricedCart> getCart(
+            @PathVariable String slug,
+            @PathVariable UUID cartId,
+            @Parameter(description = DELIVERY_AREA) @RequestParam(required = false) String area,
+            @Parameter(description = PICKUP) @RequestParam(defaultValue = "false") boolean pickup) {
+        return inShop(slug, shopId -> withDelivery(carts.get(shopId, cartId), area, pickup));
     }
 
     @PutMapping("/public/shops/{slug}/carts/{cartId}")
@@ -53,8 +80,12 @@ class PublicCartController {
     @ApiResponse(responseCode = "400", description = "Trop de lignes (cart.invalid)")
     @ApiResponse(responseCode = "404", description = "Boutique inconnue ou pas encore en ligne")
     ResponseEntity<PricedCart> replaceCart(
-            @PathVariable String slug, @PathVariable UUID cartId, @RequestBody CartRequest request) {
-        return inShop(slug, shopId -> carts.replace(shopId, cartId, request));
+            @PathVariable String slug,
+            @PathVariable UUID cartId,
+            @RequestBody CartRequest request,
+            @Parameter(description = DELIVERY_AREA) @RequestParam(required = false) String area,
+            @Parameter(description = PICKUP) @RequestParam(defaultValue = "false") boolean pickup) {
+        return inShop(slug, shopId -> withDelivery(carts.replace(shopId, cartId, request), area, pickup));
     }
 
     @PostMapping("/public/shops/{slug}/carts/{cartId}/validate")
@@ -65,8 +96,12 @@ class PublicCartController {
     @ApiResponse(responseCode = "200", description = "Panier prêt pour la commande")
     @ApiResponse(responseCode = "409", description = "Panier vide ou à corriger")
     @ApiResponse(responseCode = "404", description = "Boutique inconnue ou pas encore en ligne")
-    ResponseEntity<PricedCart> validateCart(@PathVariable String slug, @PathVariable UUID cartId) {
-        var response = inShop(slug, shopId -> carts.get(shopId, cartId));
+    ResponseEntity<PricedCart> validateCart(
+            @PathVariable String slug,
+            @PathVariable UUID cartId,
+            @Parameter(description = DELIVERY_AREA) @RequestParam(required = false) String area,
+            @Parameter(description = PICKUP) @RequestParam(defaultValue = "false") boolean pickup) {
+        var response = inShop(slug, shopId -> withDelivery(carts.get(shopId, cartId), area, pickup));
         if (response.getBody() == null || response.getBody().ready()) {
             return response;
         }
@@ -81,6 +116,17 @@ class PublicCartController {
         problem.setTitle("Panier invalide");
         problem.setProperty("code", "cart.invalid");
         return ResponseEntity.badRequest().body(problem);
+    }
+
+    /** Frais de livraison ajoutés si le client a choisi sa commune ou le retrait ; sinon le panier seul. */
+    private PricedCart withDelivery(PricedCart cart, String area, boolean pickup) {
+        if (pickup) {
+            return cart.withDelivery(delivery.quote(cart.totalAmount(), null));
+        }
+        if (area != null && !area.isBlank()) {
+            return cart.withDelivery(delivery.quote(cart.totalAmount(), area));
+        }
+        return cart;
     }
 
     private ResponseEntity<PricedCart> inShop(String slug, Function<UUID, PricedCart> work) {

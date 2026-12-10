@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -125,19 +126,37 @@ class CartsTest {
                 return Optional.empty();
             }
         };
-        var controller = new PublicCartController(directory, carts);
+        Delivery delivery = mock(Delivery.class);
+        when(delivery.quote(anyLong(), eq("Koumassi")))
+                .thenReturn(new DeliveryQuote(DeliveryQuote.Method.HOME, "Koumassi", "Sud", 1_500, false, "24 h"));
+        var controller = new PublicCartController(directory, carts, delivery);
         when(store.load(shopId, cartId)).thenReturn(List.of());
 
-        assertThat(controller.getCart("chez-awa", cartId).getBody().lines()).isEmpty();
-        assertThat(controller.validateCart("chez-awa", cartId).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(controller.getCart("inconnue", cartId).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(controller.getCart("chez-awa", cartId, null, false).getBody().lines())
+                .isEmpty();
+        assertThat(controller.validateCart("chez-awa", cartId, null, false).getStatusCode())
+                .isEqualTo(HttpStatus.CONFLICT);
+        assertThat(controller.getCart("inconnue", cartId, null, false).getStatusCode())
+                .isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(controller
-                        .replaceCart("chez-awa", cartId, new CartRequest(List.of(new CartLine(attieke, null, 1, null))))
+                        .replaceCart(
+                                "chez-awa",
+                                cartId,
+                                new CartRequest(List.of(new CartLine(attieke, null, 1, null))),
+                                null,
+                                false)
                         .getBody()
                         .ready())
                 .isTrue();
         when(store.load(shopId, cartId)).thenReturn(List.of(new CartLine(attieke, null, 1, null)));
-        assertThat(controller.validateCart("chez-awa", cartId).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(controller.validateCart("chez-awa", cartId, null, false).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        PricedCart delivered =
+                controller.getCart("chez-awa", cartId, "Koumassi", false).getBody();
+        assertThat(delivered.delivery().feeAmount()).isEqualTo(1_500);
+        assertThat(delivered.payableAmount()).isEqualTo(delivered.totalAmount() + 1_500);
+        assertThat(controller.getCart("chez-awa", cartId, " ", false).getBody().delivery())
+                .isNull();
         assertThat(controller
                         .invalid(new Carts.InvalidCartException())
                         .getBody()

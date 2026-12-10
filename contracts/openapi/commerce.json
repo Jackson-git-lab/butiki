@@ -6,62 +6,14 @@
     "version": "v1"
   },
   "paths": {
-    "/shops": {
-      "post": {
-        "tags": ["Boutique"],
-        "summary": "Créer une boutique",
-        "description": "Le compte connecté en devient propriétaire. Le jeton d'accès actuel ne le sait pas encore : le front appelle ensuite /auth/refresh pour obtenir un jeton de cette boutique.",
-        "operationId": "create",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateShopRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Boutique créée, en brouillon",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ShopResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "shop.incomplete, shop.name-invalid, shop.color-invalid, slug.invalid ou slug.reserved",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ShopResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "slug.taken ou shop.limit-reached",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ShopResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/shops/{shopId}": {
-      "get": {
-        "tags": ["Boutique"],
-        "summary": "Lire sa boutique",
-        "description": "Réservé au propriétaire et aux employés de la boutique.",
-        "operationId": "get",
+    "/shops/{shopId}/theme": {
+      "put": {
+        "tags": [
+          "Boutique"
+        ],
+        "summary": "Changer l'apparence",
+        "description": "Modèle, couleur, logo, bannière, phrase d'accueil, pages À propos et Contact. Remplace toute l'apparence ; la révision augmente et le cache de la vitrine est vidé.",
+        "operationId": "changeTheme",
         "parameters": [
           {
             "name": "shopId",
@@ -73,9 +25,19 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppearanceRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
-            "description": "La boutique",
+            "description": "Boutique avec sa nouvelle apparence",
             "content": {
               "*/*": {
                 "schema": {
@@ -84,8 +46,8 @@
               }
             }
           },
-          "403": {
-            "description": "auth.forbidden : le jeton ne donne pas accès à cette boutique",
+          "400": {
+            "description": "theme.invalid, avec la liste des champs dans fields",
             "content": {
               "*/*": {
                 "schema": {
@@ -97,39 +59,135 @@
         }
       }
     },
-    "/shops/slug-available": {
+    "/shops/{shopId}/products/{productId}": {
       "get": {
-        "tags": ["Boutique"],
-        "summary": "L'adresse est-elle libre ?",
-        "description": "Format, adresses réservées, puis adresses déjà prises. Indicatif : la création revérifie.",
-        "operationId": "slugAvailable",
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Lire un produit",
+        "operationId": "getProduct",
         "parameters": [
           {
-            "name": "slug",
-            "in": "query",
+            "name": "shopId",
+            "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
         "responses": {
-          "200": {
-            "description": "Disponibilité de l'adresse",
+          "404": {
+            "description": "catalog.not-found",
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/SlugAvailability"
+                  "$ref": "#/components/schemas/ProductResponse"
                 }
               }
             }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Modifier un produit",
+        "description": "Remplace tout le contenu. Avec version, refusé (409 product.conflict) si le produit a changé depuis sa lecture.",
+        "operationId": "updateProduct",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "409": {
+            "description": "product.conflict ou catalog.quota-reached",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Archiver un produit",
+        "description": "Le retire de la vente sans l'effacer : les commandes passées le référencent encore.",
+        "operationId": "archiveProduct",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Produit archivé"
           }
         }
       }
     },
     "/shops/{shopId}/legal": {
       "get": {
-        "tags": ["Boutique"],
+        "tags": [
+          "Boutique"
+        ],
         "summary": "Informations légales du vendeur",
         "description": "204 tant qu'elles n'ont pas été saisies.",
         "operationId": "legal",
@@ -168,7 +226,9 @@
         }
       },
       "put": {
-        "tags": ["Boutique"],
+        "tags": [
+          "Boutique"
+        ],
         "summary": "Enregistrer les informations légales",
         "description": "Nom, adresse, e-mail et téléphone obligatoires (loi n° 2013-546, art. 5). Réservé au propriétaire.",
         "operationId": "changeLegal",
@@ -217,9 +277,414 @@
         }
       }
     },
+    "/shops/{shopId}/delivery/zones/{zoneId}": {
+      "put": {
+        "tags": [
+          "Livraison"
+        ],
+        "summary": "Modifier une zone",
+        "description": "Remplace nom, communes, prix et délai.",
+        "operationId": "updateZone",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "zoneId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZoneRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "delivery.invalid (champs dans fields)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Zone"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "delivery.zone-not-found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Zone"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "delivery.area-taken (communes dans areas)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Zone"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Livraison"
+        ],
+        "summary": "Supprimer une zone",
+        "operationId": "deleteZone",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "zoneId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Zone supprimée"
+          },
+          "404": {
+            "description": "delivery.zone-not-found"
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/delivery/options": {
+      "put": {
+        "tags": [
+          "Livraison"
+        ],
+        "summary": "Enregistrer les options",
+        "description": "Retrait, paiement à la livraison, livraison offerte.",
+        "operationId": "saveDeliveryOptions",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeliveryOptionsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "delivery.invalid (champs dans fields)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "delivery.conflict : modifiées entre-temps",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/shops/{slug}/carts/{cartId}": {
+      "get": {
+        "tags": [
+          "Vitrine"
+        ],
+        "summary": "Panier",
+        "description": "Recalculé avec les prix et le stock du moment ; vide s'il n'existe pas.",
+        "operationId": "getCart",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cartId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "area",
+            "in": "query",
+            "description": "Commune de livraison : ajoute les frais de sa zone (400 delivery.unknown-area si aucune zone ne la livre)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pickup",
+            "in": "query",
+            "description": "Retrait à la boutique, sans frais (400 delivery.pickup-unavailable si la boutique ne le propose pas)",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Le panier",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricedCart"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Boutique inconnue ou pas encore en ligne",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricedCart"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Vitrine"
+        ],
+        "summary": "Remplacer le panier",
+        "description": "Ajout, retrait et quantités : le panier complet est envoyé.",
+        "operationId": "replaceCart",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cartId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "area",
+            "in": "query",
+            "description": "Commune de livraison : ajoute les frais de sa zone (400 delivery.unknown-area si aucune zone ne la livre)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pickup",
+            "in": "query",
+            "description": "Retrait à la boutique, sans frais (400 delivery.pickup-unavailable si la boutique ne le propose pas)",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Le panier recalculé",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricedCart"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Trop de lignes (cart.invalid)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricedCart"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Boutique inconnue ou pas encore en ligne",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricedCart"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops": {
+      "post": {
+        "tags": [
+          "Boutique"
+        ],
+        "summary": "Créer une boutique",
+        "description": "Le compte connecté en devient propriétaire. Le jeton d'accès actuel ne le sait pas encore : le front appelle ensuite /auth/refresh pour obtenir un jeton de cette boutique.",
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateShopRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Boutique créée, en brouillon",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "shop.incomplete, shop.name-invalid, shop.color-invalid, slug.invalid ou slug.reserved",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "slug.taken ou shop.limit-reached",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/unpublish": {
+      "post": {
+        "tags": [
+          "Boutique"
+        ],
+        "summary": "Dépublier la boutique",
+        "description": "La vitrine n'est plus visible ; rien n'est effacé.",
+        "operationId": "unpublish",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La boutique, redevenue brouillon",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/shops/{shopId}/publish": {
       "post": {
-        "tags": ["Boutique"],
+        "tags": [
+          "Boutique"
+        ],
         "summary": "Publier la boutique",
         "description": "Ouvre la vitrine au public. Sans effet si elle l'est déjà. Réservé au propriétaire.",
         "operationId": "publish",
@@ -258,214 +723,11 @@
         }
       }
     },
-    "/shops/{shopId}/unpublish": {
-      "post": {
-        "tags": ["Boutique"],
-        "summary": "Dépublier la boutique",
-        "description": "La vitrine n'est plus visible ; rien n'est effacé.",
-        "operationId": "unpublish",
-        "parameters": [
-          {
-            "name": "shopId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "La boutique, redevenue brouillon",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ShopResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/shops/{shopId}/theme": {
-      "put": {
-        "tags": ["Boutique"],
-        "summary": "Changer l'apparence",
-        "description": "Modèle, couleur, logo, bannière, phrase d'accueil, pages À propos et Contact. Remplace toute l'apparence ; la révision augmente et le cache de la vitrine est vidé.",
-        "operationId": "changeTheme",
-        "parameters": [
-          {
-            "name": "shopId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AppearanceRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Boutique avec sa nouvelle apparence",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ShopResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "theme.invalid, avec la liste des champs dans fields"
-          }
-        }
-      }
-    },
-    "/shops/{shopId}/media": {
-      "post": {
-        "tags": ["Médias"],
-        "summary": "Préparer l'envoi d'une image",
-        "description": "JPEG, PNG ou WebP, 10 Mo au plus. Renvoie une URL signée valable 10 minutes : le navigateur y envoie le fichier directement, puis appelle complete.",
-        "operationId": "startMediaUpload",
-        "parameters": [
-          {
-            "name": "shopId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UploadRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "URL d'envoi",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/UploadResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "media.unsupported-type ou media.too-large"
-          }
-        }
-      }
-    },
-    "/shops/{shopId}/media/{mediaId}/complete": {
-      "post": {
-        "tags": ["Médias"],
-        "summary": "Confirmer l'envoi",
-        "description": "Vérifie que le fichier est arrivé, puis génère les tailles en arrière-plan : relire le média jusqu'à READY ou FAILED.",
-        "operationId": "completeMediaUpload",
-        "parameters": [
-          {
-            "name": "shopId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "mediaId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": "Traitement lancé",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/MediaResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "media.not-uploaded : fichier absent ou de la mauvaise taille"
-          }
-        }
-      }
-    },
-    "/shops/{shopId}/media/{mediaId}": {
-      "get": {
-        "tags": ["Médias"],
-        "summary": "Lire un média",
-        "description": "Les tailles sont là quand le statut est READY.",
-        "operationId": "getMedia",
-        "parameters": [
-          {
-            "name": "shopId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "mediaId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/MediaResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "media.not-found"
-          }
-        }
-      }
-    },
     "/shops/{shopId}/products": {
       "get": {
-        "tags": ["Catalogue"],
+        "tags": [
+          "Catalogue"
+        ],
         "summary": "Lister les produits",
         "description": "Les plus récents d'abord. Sans statut : brouillons et produits en vente. q cherche dans le nom. 100 produits par page au plus.",
         "operationId": "listProducts",
@@ -493,7 +755,11 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": ["DRAFT", "ACTIVE", "ARCHIVED"]
+              "enum": [
+                "DRAFT",
+                "ACTIVE",
+                "ARCHIVED"
+              ]
             }
           },
           {
@@ -540,7 +806,9 @@
         }
       },
       "post": {
-        "tags": ["Catalogue"],
+        "tags": [
+          "Catalogue"
+        ],
         "summary": "Créer un produit",
         "description": "En brouillon si aucun statut n'est donné.",
         "operationId": "createProduct",
@@ -577,42 +845,7 @@
             }
           },
           "400": {
-            "description": "product.invalid (champs dans fields) ou category.unknown"
-          },
-          "409": {
-            "description": "catalog.quota-reached : plafond de produits de l'offre atteint"
-          }
-        }
-      }
-    },
-    "/shops/{shopId}/products/{productId}": {
-      "get": {
-        "tags": ["Catalogue"],
-        "summary": "Lire un produit",
-        "operationId": "getProduct",
-        "parameters": [
-          {
-            "name": "shopId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "productId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
+            "description": "product.invalid (champs dans fields) ou category.unknown",
             "content": {
               "*/*": {
                 "schema": {
@@ -621,28 +854,30 @@
               }
             }
           },
-          "404": {
-            "description": "catalog.not-found"
+          "409": {
+            "description": "catalog.quota-reached : plafond de produits de l'offre atteint",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductResponse"
+                }
+              }
+            }
           }
         }
-      },
-      "put": {
-        "tags": ["Catalogue"],
-        "summary": "Modifier un produit",
-        "description": "Remplace tout le contenu. Avec version, refusé (409 product.conflict) si le produit a changé depuis sa lecture.",
-        "operationId": "updateProduct",
+      }
+    },
+    "/shops/{shopId}/media": {
+      "post": {
+        "tags": [
+          "Médias"
+        ],
+        "summary": "Préparer l'envoi d'une image",
+        "description": "JPEG, PNG ou WebP, 10 Mo au plus. Renvoie une URL signée valable 10 minutes : le navigateur y envoie le fichier directement, puis appelle complete.",
+        "operationId": "startMediaUpload",
         "parameters": [
           {
             "name": "shopId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "productId",
             "in": "path",
             "required": true,
             "schema": {
@@ -655,33 +890,44 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ProductRequest"
+                "$ref": "#/components/schemas/UploadRequest"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
+          "201": {
+            "description": "URL d'envoi",
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProductResponse"
+                  "$ref": "#/components/schemas/UploadResponse"
                 }
               }
             }
           },
-          "409": {
-            "description": "product.conflict ou catalog.quota-reached"
+          "400": {
+            "description": "media.unsupported-type ou media.too-large",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadResponse"
+                }
+              }
+            }
           }
         }
-      },
-      "delete": {
-        "tags": ["Catalogue"],
-        "summary": "Archiver un produit",
-        "description": "Le retire de la vente sans l'effacer : les commandes passées le référencent encore.",
-        "operationId": "archiveProduct",
+      }
+    },
+    "/shops/{shopId}/media/{mediaId}/complete": {
+      "post": {
+        "tags": [
+          "Médias"
+        ],
+        "summary": "Confirmer l'envoi",
+        "description": "Vérifie que le fichier est arrivé, puis génère les tailles en arrière-plan : relire le média jusqu'à READY ou FAILED.",
+        "operationId": "completeMediaUpload",
         "parameters": [
           {
             "name": "shopId",
@@ -693,7 +939,7 @@
             }
           },
           {
-            "name": "productId",
+            "name": "mediaId",
             "in": "path",
             "required": true,
             "schema": {
@@ -703,15 +949,96 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": "Produit archivé"
+          "202": {
+            "description": "Traitement lancé",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "media.not-uploaded : fichier absent ou de la mauvaise taille",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/delivery/zones": {
+      "post": {
+        "tags": [
+          "Livraison"
+        ],
+        "summary": "Ajouter une zone",
+        "operationId": "createZone",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZoneRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Zone créée",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Zone"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "delivery.invalid (champs dans fields)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Zone"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "delivery.area-taken (communes dans areas) ou delivery.too-many-zones",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Zone"
+                }
+              }
+            }
           }
         }
       }
     },
     "/shops/{shopId}/categories": {
       "get": {
-        "tags": ["Catalogue"],
+        "tags": [
+          "Catalogue"
+        ],
         "summary": "Lister les catégories",
         "operationId": "listCategories",
         "parameters": [
@@ -742,7 +1069,9 @@
         }
       },
       "post": {
-        "tags": ["Catalogue"],
+        "tags": [
+          "Catalogue"
+        ],
         "summary": "Créer une catégorie",
         "operationId": "createCategory",
         "parameters": [
@@ -778,17 +1107,149 @@
             }
           },
           "409": {
-            "description": "category.exists"
+            "description": "category.exists",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryResponse"
+                }
+              }
+            }
           }
         }
       }
     },
-    "/shops/{shopId}/categories/{categoryId}": {
-      "delete": {
-        "tags": ["Catalogue"],
-        "summary": "Supprimer une catégorie",
-        "description": "Ses produits restent, sans catégorie.",
-        "operationId": "deleteCategory",
+    "/public/shops/{slug}/carts/{cartId}/validate": {
+      "post": {
+        "tags": [
+          "Vitrine"
+        ],
+        "summary": "Valider le panier",
+        "description": "Revérifie prix et stock avant la commande. 409 si une ligne pose problème : le corps dit laquelle (prix changé, stock insuffisant, retiré de la vente).",
+        "operationId": "validateCart",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cartId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "area",
+            "in": "query",
+            "description": "Commune de livraison : ajoute les frais de sa zone (400 delivery.unknown-area si aucune zone ne la livre)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pickup",
+            "in": "query",
+            "description": "Retrait à la boutique, sans frais (400 delivery.pickup-unavailable si la boutique ne le propose pas)",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Panier prêt pour la commande",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricedCart"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Panier vide ou à corriger",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricedCart"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Boutique inconnue ou pas encore en ligne",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricedCart"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops/{shopId}": {
+      "get": {
+        "tags": [
+          "Boutique"
+        ],
+        "summary": "Lire sa boutique",
+        "description": "Réservé au propriétaire et aux employés de la boutique.",
+        "operationId": "get",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La boutique",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden : le jeton ne donne pas accès à cette boutique",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/media/{mediaId}": {
+      "get": {
+        "tags": [
+          "Médias"
+        ],
+        "summary": "Lire un média",
+        "description": "Les tailles sont là quand le statut est READY.",
+        "operationId": "getMedia",
         "parameters": [
           {
             "name": "shopId",
@@ -800,7 +1261,7 @@
             }
           },
           {
-            "name": "categoryId",
+            "name": "mediaId",
             "in": "path",
             "required": true,
             "schema": {
@@ -810,15 +1271,89 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": "Catégorie supprimée"
+          "404": {
+            "description": "media.not-found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/delivery": {
+      "get": {
+        "tags": [
+          "Livraison"
+        ],
+        "summary": "Réglages de livraison",
+        "description": "Zones dans l'ordre de création.",
+        "operationId": "getDelivery",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops/slug-available": {
+      "get": {
+        "tags": [
+          "Boutique"
+        ],
+        "summary": "L'adresse est-elle libre ?",
+        "description": "Format, adresses réservées, puis adresses déjà prises. Indicatif : la création revérifie.",
+        "operationId": "slugAvailable",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Disponibilité de l'adresse",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SlugAvailability"
+                }
+              }
+            }
           }
         }
       }
     },
     "/public/shops/{slug}": {
       "get": {
-        "tags": ["Vitrine"],
+        "tags": [
+          "Vitrine"
+        ],
         "summary": "Boutique par son adresse",
         "description": "Sans connexion. Une boutique pas encore en ligne est renvoyée avec published = false.",
         "operationId": "publicShop",
@@ -844,14 +1379,23 @@
             }
           },
           "404": {
-            "description": "Aucune boutique à cette adresse"
+            "description": "Aucune boutique à cette adresse",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicShopResponse"
+                }
+              }
+            }
           }
         }
       }
     },
     "/public/shops/{slug}/products": {
       "get": {
-        "tags": ["Vitrine"],
+        "tags": [
+          "Vitrine"
+        ],
         "summary": "Produits en vente",
         "description": "Sans connexion. Seulement les produits en vente d'une boutique en ligne, les plus récents d'abord ; avec q, les plus pertinents (sans accents, début de mot, fautes de frappe).",
         "operationId": "publicProducts",
@@ -914,14 +1458,23 @@
             }
           },
           "404": {
-            "description": "Boutique inconnue ou pas encore en ligne"
+            "description": "Boutique inconnue ou pas encore en ligne",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicProductPage"
+                }
+              }
+            }
           }
         }
       }
     },
     "/public/shops/{slug}/products/{productId}": {
       "get": {
-        "tags": ["Vitrine"],
+        "tags": [
+          "Vitrine"
+        ],
         "summary": "Fiche produit",
         "description": "Sans connexion. Seulement un produit en vente.",
         "operationId": "publicProduct",
@@ -956,14 +1509,65 @@
             }
           },
           "404": {
-            "description": "Boutique pas en ligne, ou produit absent ou retiré de la vente"
+            "description": "Boutique pas en ligne, ou produit absent ou retiré de la vente",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicProductDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/shops/{slug}/delivery": {
+      "get": {
+        "tags": [
+          "Vitrine"
+        ],
+        "summary": "Livraison de la boutique",
+        "description": "Zones (communes, prix, délai), retrait, paiement à la livraison, livraison offerte.",
+        "operationId": "getShopDelivery",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Les réglages de livraison",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Boutique inconnue ou pas encore en ligne",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryResponse"
+                }
+              }
+            }
           }
         }
       }
     },
     "/public/shops/{slug}/categories": {
       "get": {
-        "tags": ["Vitrine"],
+        "tags": [
+          "Vitrine"
+        ],
         "summary": "Catégories de la boutique",
         "description": "Sans connexion, dans l'ordre choisi.",
         "operationId": "publicCategories",
@@ -992,28 +1596,41 @@
             }
           },
           "404": {
-            "description": "Boutique inconnue ou pas encore en ligne"
+            "description": "Boutique inconnue ou pas encore en ligne",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryResponse"
+                  }
+                }
+              }
+            }
           }
         }
       }
     },
-    "/public/shops/{slug}/carts/{cartId}": {
-      "get": {
-        "tags": ["Vitrine"],
-        "summary": "Panier",
-        "description": "Recalculé avec les prix et le stock du moment ; vide s'il n'existe pas.",
-        "operationId": "getCart",
+    "/shops/{shopId}/categories/{categoryId}": {
+      "delete": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Supprimer une catégorie",
+        "description": "Ses produits restent, sans catégorie.",
+        "operationId": "deleteCategory",
         "parameters": [
           {
-            "name": "slug",
+            "name": "shopId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
-            "name": "cartId",
+            "name": "categoryId",
             "in": "path",
             "required": true,
             "schema": {
@@ -1023,123 +1640,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "Le panier",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/PricedCart"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Boutique inconnue ou pas encore en ligne"
-          }
-        }
-      },
-      "put": {
-        "tags": ["Vitrine"],
-        "summary": "Remplacer le panier",
-        "description": "Ajout, retrait et quantités : le panier complet est envoyé.",
-        "operationId": "replaceCart",
-        "parameters": [
-          {
-            "name": "slug",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "cartId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CartRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Le panier recalculé",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/PricedCart"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Trop de lignes (cart.invalid)"
-          },
-          "404": {
-            "description": "Boutique inconnue ou pas encore en ligne"
-          }
-        }
-      }
-    },
-    "/public/shops/{slug}/carts/{cartId}/validate": {
-      "post": {
-        "tags": ["Vitrine"],
-        "summary": "Valider le panier",
-        "description": "Revérifie prix et stock avant la commande. 409 si une ligne pose problème : le corps dit laquelle (prix changé, stock insuffisant, retiré de la vente).",
-        "operationId": "validateCart",
-        "parameters": [
-          {
-            "name": "slug",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "cartId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Panier prêt pour la commande",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/PricedCart"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Panier vide ou à corriger",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/PricedCart"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Boutique inconnue ou pas encore en ligne"
+          "204": {
+            "description": "Catégorie supprimée"
           }
         }
       }
@@ -1147,70 +1649,33 @@
   },
   "components": {
     "schemas": {
-      "CreateShopRequest": {
+      "AppearanceRequest": {
         "type": "object",
         "properties": {
-          "name": {
-            "type": "string",
-            "example": "Chez Awa"
-          },
-          "slug": {
-            "type": "string",
-            "example": "chez-awa"
-          },
-          "category": {
-            "type": "string",
-            "enum": ["FASHION_BEAUTY", "FOOD", "CRAFTS", "ELECTRONICS", "HOME", "OTHER"]
-          },
           "template": {
             "type": "string",
-            "enum": ["FASHION", "GROCERY", "GENERAL"]
-          },
-          "primaryColor": {
-            "type": "string",
-            "example": "#0f766e"
-          }
-        },
-        "required": ["category", "name", "slug", "template"]
-      },
-      "ShopResponse": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "slug": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "category": {
-            "type": "string",
-            "enum": ["FASHION_BEAUTY", "FOOD", "CRAFTS", "ELECTRONICS", "HOME", "OTHER"]
-          },
-          "template": {
-            "type": "string",
-            "enum": ["FASHION", "GROCERY", "GENERAL"]
+            "enum": [
+              "FASHION",
+              "GROCERY",
+              "GENERAL"
+            ]
           },
           "theme": {
             "$ref": "#/components/schemas/ShopTheme"
+          }
+        }
+      },
+      "Contact": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
           },
-          "status": {
-            "type": "string",
-            "enum": ["DRAFT", "PUBLISHED", "SUSPENDED", "CLOSED"]
+          "address": {
+            "type": "string"
           },
-          "legalComplete": {
-            "type": "boolean"
-          },
-          "publishedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
+          "hours": {
+            "type": "string"
           }
         }
       },
@@ -1241,163 +1706,60 @@
           }
         }
       },
-      "Reason": {
-        "type": "string",
-        "enum": ["INVALID", "RESERVED", "TAKEN"]
-      },
-      "SlugAvailability": {
-        "type": "object",
-        "properties": {
-          "slug": {
-            "type": "string"
-          },
-          "available": {
-            "type": "boolean"
-          },
-          "reason": {
-            "$ref": "#/components/schemas/Reason"
-          }
-        }
-      },
-      "SellerLegalInfo": {
-        "type": "object",
-        "properties": {
-          "sellerName": {
-            "type": "string",
-            "example": "Awa Koné"
-          },
-          "address": {
-            "type": "string",
-            "example": "Cocody Riviera 2, Abidjan"
-          },
-          "email": {
-            "type": "string",
-            "example": "awa@example.com"
-          },
-          "phone": {
-            "type": "string",
-            "example": "+2250712345678"
-          },
-          "rccm": {
-            "type": "string",
-            "example": "CI-ABJ-2024-B-12345"
-          },
-          "taxpayerNumber": {
-            "type": "string"
-          },
-          "shareCapital": {
-            "type": "string"
-          },
-          "taxesIncluded": {
-            "type": "boolean"
-          }
-        },
-        "required": ["address", "email", "phone", "sellerName"]
-      },
-      "Contact": {
-        "type": "object",
-        "properties": {
-          "phone": {
-            "type": "string"
-          },
-          "address": {
-            "type": "string"
-          },
-          "hours": {
-            "type": "string"
-          }
-        }
-      },
-      "AppearanceRequest": {
-        "type": "object",
-        "properties": {
-          "template": {
-            "type": "string",
-            "enum": ["FASHION", "GROCERY", "GENERAL"]
-          },
-          "theme": {
-            "$ref": "#/components/schemas/ShopTheme"
-          }
-        }
-      },
-      "UploadRequest": {
-        "type": "object",
-        "properties": {
-          "contentType": {
-            "type": "string"
-          },
-          "sizeBytes": {
-            "type": "integer",
-            "format": "int64"
-          }
-        }
-      },
-      "UploadResponse": {
-        "type": "object",
-        "properties": {
-          "mediaId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "uploadUrl": {
-            "type": "string",
-            "format": "uri"
-          },
-          "headers": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            }
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
-      "Size": {
-        "type": "object",
-        "properties": {
-          "width": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "url": {
-            "type": "string",
-            "format": "uri"
-          }
-        }
-      },
-      "MediaResponse": {
+      "ShopResponse": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
           },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "FASHION_BEAUTY",
+              "FOOD",
+              "CRAFTS",
+              "ELECTRONICS",
+              "HOME",
+              "OTHER"
+            ]
+          },
+          "template": {
+            "type": "string",
+            "enum": [
+              "FASHION",
+              "GROCERY",
+              "GENERAL"
+            ]
+          },
+          "theme": {
+            "$ref": "#/components/schemas/ShopTheme"
+          },
           "status": {
             "type": "string",
-            "enum": ["PENDING_UPLOAD", "PROCESSING", "READY", "FAILED"]
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "SUSPENDED",
+              "CLOSED"
+            ]
           },
-          "width": {
-            "type": "integer",
-            "format": "int32"
+          "legalComplete": {
+            "type": "boolean"
           },
-          "height": {
-            "type": "integer",
-            "format": "int32"
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
           },
-          "sizes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Size"
-            }
-          },
-          "srcset": {
-            "type": "string"
-          },
-          "failureReason": {
-            "type": "string"
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -1416,35 +1778,8 @@
           }
         }
       },
-      "VariantRequest": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "options": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            }
-          },
-          "sku": {
-            "type": "string"
-          },
-          "priceAmount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "stockQuantity": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
       "ProductRequest": {
         "type": "object",
-        "required": ["name", "priceAmount"],
         "properties": {
           "name": {
             "type": "string",
@@ -1460,7 +1795,8 @@
           },
           "compareAtAmount": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "example": 18000
           },
           "currency": {
             "type": "string",
@@ -1468,7 +1804,11 @@
           },
           "status": {
             "type": "string",
-            "enum": ["DRAFT", "ACTIVE", "ARCHIVED"]
+            "enum": [
+              "DRAFT",
+              "ACTIVE",
+              "ARCHIVED"
+            ]
           },
           "categoryId": {
             "type": "string",
@@ -1504,9 +1844,13 @@
             "type": "integer",
             "format": "int64"
           }
-        }
+        },
+        "required": [
+          "name",
+          "priceAmount"
+        ]
       },
-      "Variant": {
+      "VariantRequest": {
         "type": "object",
         "properties": {
           "id": {
@@ -1517,6 +1861,10 @@
             "type": "object",
             "additionalProperties": {
               "type": "string"
+            },
+            "example": {
+              "Taille": "M",
+              "Couleur": "Rouge"
             }
           },
           "sku": {
@@ -1558,7 +1906,11 @@
           },
           "status": {
             "type": "string",
-            "enum": ["DRAFT", "ACTIVE", "ARCHIVED"]
+            "enum": [
+              "DRAFT",
+              "ACTIVE",
+              "ARCHIVED"
+            ]
           },
           "categoryId": {
             "type": "string",
@@ -1607,6 +1959,488 @@
           }
         }
       },
+      "Variant": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "options": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "sku": {
+            "type": "string"
+          },
+          "priceAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "stockQuantity": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "SellerLegalInfo": {
+        "type": "object",
+        "properties": {
+          "sellerName": {
+            "type": "string",
+            "example": "Awa Koné"
+          },
+          "address": {
+            "type": "string",
+            "example": "Cocody Riviera 2, Abidjan"
+          },
+          "email": {
+            "type": "string",
+            "example": "awa@example.com"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+2250712345678"
+          },
+          "rccm": {
+            "type": "string",
+            "example": "CI-ABJ-2024-B-12345"
+          },
+          "taxpayerNumber": {
+            "type": "string"
+          },
+          "shareCapital": {
+            "type": "string"
+          },
+          "taxesIncluded": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "address",
+          "email",
+          "phone",
+          "sellerName"
+        ]
+      },
+      "ZoneRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Abidjan sud"
+          },
+          "areas": {
+            "type": "array",
+            "example": [
+              "Koumassi",
+              "Port-Bouët"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "feeAmount": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1500
+          },
+          "delay": {
+            "type": "string",
+            "example": "24 h"
+          }
+        },
+        "required": [
+          "areas",
+          "delay",
+          "feeAmount",
+          "name"
+        ]
+      },
+      "Zone": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "feeAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "delay": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "areas",
+          "delay",
+          "feeAmount",
+          "id",
+          "name"
+        ]
+      },
+      "DeliveryOptionsRequest": {
+        "type": "object",
+        "properties": {
+          "pickup": {
+            "type": "boolean"
+          },
+          "cashOnDelivery": {
+            "type": "boolean"
+          },
+          "freeShippingFromAmount": {
+            "type": "integer",
+            "format": "int64",
+            "example": 30000
+          }
+        },
+        "required": [
+          "cashOnDelivery",
+          "pickup"
+        ]
+      },
+      "DeliveryResponse": {
+        "type": "object",
+        "properties": {
+          "pickup": {
+            "type": "boolean"
+          },
+          "cashOnDelivery": {
+            "type": "boolean"
+          },
+          "freeShippingFromAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Zone"
+            }
+          }
+        },
+        "required": [
+          "cashOnDelivery",
+          "pickup",
+          "zones"
+        ]
+      },
+      "CartLine": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "seenPriceAmount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CartRequest": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartLine"
+            }
+          }
+        }
+      },
+      "DeliveryQuote": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "HOME",
+              "PICKUP"
+            ]
+          },
+          "area": {
+            "type": "string"
+          },
+          "zoneName": {
+            "type": "string"
+          },
+          "feeAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "free": {
+            "type": "boolean"
+          },
+          "delay": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "feeAmount",
+          "free",
+          "method"
+        ]
+      },
+      "PricedCart": {
+        "type": "object",
+        "properties": {
+          "cartId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PricedLine"
+            }
+          },
+          "totalAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "itemCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/DeliveryQuote"
+          },
+          "payableAmount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PricedLine": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "variantLabel": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": "string"
+          },
+          "unitPriceAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "PRICE_CHANGED",
+              "INSUFFICIENT_STOCK",
+              "UNAVAILABLE"
+            ]
+          },
+          "available": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "previousPriceAmount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CreateShopRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Chez Awa"
+          },
+          "slug": {
+            "type": "string",
+            "example": "chez-awa"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "FASHION_BEAUTY",
+              "FOOD",
+              "CRAFTS",
+              "ELECTRONICS",
+              "HOME",
+              "OTHER"
+            ]
+          },
+          "template": {
+            "type": "string",
+            "enum": [
+              "FASHION",
+              "GROCERY",
+              "GENERAL"
+            ]
+          },
+          "primaryColor": {
+            "type": "string",
+            "example": "#0f766e"
+          }
+        },
+        "required": [
+          "category",
+          "name",
+          "slug",
+          "template"
+        ]
+      },
+      "UploadRequest": {
+        "type": "object",
+        "properties": {
+          "contentType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "UploadResponse": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MediaResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_UPLOAD",
+              "PROCESSING",
+              "READY",
+              "FAILED"
+            ]
+          },
+          "width": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "height": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sizes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Size"
+            }
+          },
+          "srcset": {
+            "type": "string"
+          },
+          "failureReason": {
+            "type": "string"
+          }
+        }
+      },
+      "Size": {
+        "type": "object",
+        "properties": {
+          "width": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "Create": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "CategoryResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "ProductPage": {
         "type": "object",
         "properties": {
@@ -1634,27 +2468,25 @@
           }
         }
       },
-      "CategoryResponse": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "position": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
+      "Reason": {
+        "type": "string",
+        "enum": [
+          "INVALID",
+          "RESERVED",
+          "TAKEN"
+        ]
       },
-      "Create": {
+      "SlugAvailability": {
         "type": "object",
         "properties": {
-          "name": {
+          "slug": {
             "type": "string"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/Reason"
           }
         }
       },
@@ -1673,14 +2505,23 @@
           },
           "template": {
             "type": "string",
-            "enum": ["FASHION", "GROCERY", "GENERAL"]
+            "enum": [
+              "FASHION",
+              "GROCERY",
+              "GENERAL"
+            ]
           },
           "theme": {
             "$ref": "#/components/schemas/ShopTheme"
           },
           "status": {
             "type": "string",
-            "enum": ["DRAFT", "PUBLISHED", "SUSPENDED", "CLOSED"]
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "SUSPENDED",
+              "CLOSED"
+            ]
           },
           "published": {
             "type": "boolean"
@@ -1768,28 +2609,6 @@
           }
         }
       },
-      "PublicVariant": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "options": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            }
-          },
-          "priceAmount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "inStock": {
-            "type": "boolean"
-          }
-        }
-      },
       "PublicProductDetail": {
         "type": "object",
         "properties": {
@@ -1810,109 +2629,24 @@
           }
         }
       },
-      "CartLine": {
+      "PublicVariant": {
         "type": "object",
         "properties": {
-          "productId": {
+          "id": {
             "type": "string",
             "format": "uuid"
           },
-          "variantId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "quantity": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "seenPriceAmount": {
-            "type": "integer",
-            "format": "int64"
-          }
-        }
-      },
-      "CartRequest": {
-        "type": "object",
-        "properties": {
-          "lines": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CartLine"
-            }
-          }
-        }
-      },
-      "PricedLine": {
-        "type": "object",
-        "properties": {
-          "productId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "variantId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "variantLabel": {
-            "type": "string"
-          },
-          "imageUrl": {
-            "type": "string"
-          },
-          "unitPriceAmount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "quantity": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "totalAmount": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "status": {
-            "type": "string",
-            "enum": ["OK", "PRICE_CHANGED", "INSUFFICIENT_STOCK", "UNAVAILABLE"]
-          },
-          "available": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "previousPriceAmount": {
-            "type": "integer",
-            "format": "int64"
-          }
-        }
-      },
-      "PricedCart": {
-        "type": "object",
-        "properties": {
-          "cartId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "lines": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PricedLine"
+          "options": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
             }
           },
-          "totalAmount": {
+          "priceAmount": {
             "type": "integer",
             "format": "int64"
           },
-          "currency": {
-            "type": "string"
-          },
-          "itemCount": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "ready": {
+          "inStock": {
             "type": "boolean"
           }
         }

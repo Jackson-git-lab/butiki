@@ -283,6 +283,70 @@
         "field": "Value refused, please check this field."
       }
     },
+    "delivery": {
+      "nav": "Delivery",
+      "title": "Delivery",
+      "loading": "Loading delivery…",
+      "createShop": "Create my shop",
+      "zones": {
+        "title": "Delivery zones",
+        "description": "Customers pick their area; the zone price applies.",
+        "add": "Add a zone",
+        "addShort": "Add",
+        "delay": "Stated delivery time: {delay}",
+        "edit": "Edit zone {name}",
+        "empty": "No zones yet. Add one, or offer in-store pickup only."
+      },
+      "free": {
+        "title": "Free delivery",
+        "description": "Above this order amount, delivery is free for the customer.",
+        "from": "From",
+        "hint": "Empty: never free. Shown at the top of your shop."
+      },
+      "options": {
+        "title": "Other options",
+        "pickup": "In-store pickup",
+        "pickupAt": "Free, {address}",
+        "pickupHint": "Free, at the shop address",
+        "cod": "Cash on delivery",
+        "codHint": "Customers pay the courier in cash or with Wave."
+      },
+      "save": "Save",
+      "saved": "Delivery saved",
+      "savedHint": "Customers now see these prices in your shop.",
+      "errors": {
+        "generic": "Can’t reach the server. Please try again shortly.",
+        "freeFrom": "The free delivery amount isn’t valid."
+      },
+      "dialog": {
+        "addTitle": "Add a zone",
+        "editTitle": "Edit zone",
+        "description": "Group the areas that share the same delivery price.",
+        "name": "Zone name",
+        "namePlaceholder": "E.g. Abidjan South",
+        "areas": "Areas or neighbourhoods",
+        "areasPlaceholder": "Koumassi, Port-Bouët",
+        "areasHint": "Separated by commas.",
+        "fee": "Price",
+        "delay": "Stated delivery time",
+        "delete": "Delete",
+        "cancel": "Cancel",
+        "save": "Save",
+        "add": "Add zone",
+        "added": "Zone added",
+        "updated": "Zone updated",
+        "deleted": "Zone {name} deleted",
+        "errors": {
+          "name": "Give the zone a name.",
+          "areas": "Enter at least one area or neighbourhood.",
+          "taken": "Already in another zone: {areas}.",
+          "fee": "Enter the delivery price.",
+          "takenServer": "One of these areas is already in another zone.",
+          "tooMany": "Maximum number of zones reached.",
+          "generic": "Can’t reach the server. Please try again shortly."
+        }
+      }
+    },
     "media": {
       "choose": "Choose an image",
       "replace": "Replace",

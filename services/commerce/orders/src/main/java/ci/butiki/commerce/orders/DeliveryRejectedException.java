@@ -1,0 +1,42 @@
+package ci.butiki.commerce.orders;
+
+import java.util.List;
+
+/** Demande refusée sur la livraison, avec un code stable pour l'API (voir {@link DeliveryErrors}). */
+public class DeliveryRejectedException extends RuntimeException {
+
+    public enum Reason {
+        /** Champs invalides ; {@link #details()} dit lesquels. */
+        INVALID,
+        /** Communes déjà dans une autre zone ; {@link #details()} dit lesquelles. */
+        AREA_TAKEN,
+        ZONE_NOT_FOUND,
+        TOO_MANY_ZONES,
+        /** Commune livrée par aucune zone. */
+        UNKNOWN_AREA,
+        PICKUP_UNAVAILABLE,
+        /** Réglages modifiés en même temps par quelqu'un d'autre. */
+        CONFLICT
+    }
+
+    private final Reason reason;
+    private final List<String> details;
+
+    DeliveryRejectedException(Reason reason) {
+        this(reason, List.of());
+    }
+
+    DeliveryRejectedException(Reason reason, List<String> details) {
+        super(reason.name());
+        this.reason = reason;
+        this.details = List.copyOf(details);
+    }
+
+    public Reason reason() {
+        return reason;
+    }
+
+    public List<String> details() {
+        return details;
+    }
+}
