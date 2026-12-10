@@ -40,12 +40,16 @@ export function listProducts(shopId: string, query: ProductQuery = {}) {
 
 export function getProduct(shopId: string, productId: string) {
   return call(() =>
-    withRefresh(() => api.commerce.GET("/shops/{shopId}/products/{productId}", { params: { path: { shopId, productId } } })),
+    withRefresh(() =>
+      api.commerce.GET("/shops/{shopId}/products/{productId}", { params: { path: { shopId, productId } } }),
+    ),
   )
 }
 
 export function createProduct(shopId: string, body: ProductRequest) {
-  return call(() => withRefresh(() => api.commerce.POST("/shops/{shopId}/products", { params: { path: { shopId } }, body })))
+  return call(() =>
+    withRefresh(() => api.commerce.POST("/shops/{shopId}/products", { params: { path: { shopId } }, body })),
+  )
 }
 
 export function updateProduct(shopId: string, productId: string, body: ProductRequest) {
@@ -70,6 +74,8 @@ export function listCategories(shopId: string) {
 
 export function createCategory(shopId: string, name: string) {
   return call(() =>
-    withRefresh(() => api.commerce.POST("/shops/{shopId}/categories", { params: { path: { shopId } }, body: { name } })),
+    withRefresh(() =>
+      api.commerce.POST("/shops/{shopId}/categories", { params: { path: { shopId } }, body: { name } }),
+    ),
   )
 }

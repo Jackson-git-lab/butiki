@@ -57,7 +57,9 @@ export function ProductEditPage() {
   const { t } = useTranslation(undefined, { keyPrefix: "backoffice.products" })
   const { productId } = useParams()
   const shop = useCurrentShop()
-  const [loaded, setLoaded] = useState<Loaded>({ kind: "loading" })
+  const [fetched, setLoaded] = useState<Loaded>({ kind: "loading" })
+  // Un nouveau produit n'a rien à charger.
+  const loaded: Loaded = productId ? fetched : { kind: "ready" }
   const [categories, setCategories] = useState<Category[]>([])
   const shopId = shop.kind === "ready" ? shop.shop.id! : null
 
@@ -67,14 +69,13 @@ export function ProductEditPage() {
     listCategories(shopId)
       .then((list) => active && setCategories(list))
       .catch(() => undefined)
-    if (!productId) {
-      setLoaded({ kind: "ready" })
-    } else {
+    if (productId) {
       getProduct(shopId, productId)
         .then((product) => active && setLoaded({ kind: "ready", product }))
         .catch((e) => {
           if (!active) return
-          const notFound = e instanceof AuthError && e.failure.kind === "problem" && e.failure.code === "catalog.not-found"
+          const notFound =
+            e instanceof AuthError && e.failure.kind === "problem" && e.failure.code === "catalog.not-found"
           setLoaded({ kind: notFound ? "not-found" : "error" })
         })
     }
@@ -97,9 +98,7 @@ export function ProductEditPage() {
         <Skeleton className="h-48 w-full rounded-xl" />
       </div>
     )
-  return (
-    <Editor key={productId ?? "nouveau"} shopId={shopId} product={loaded.product} categories={categories} />
-  )
+  return <Editor key={productId ?? "nouveau"} shopId={shopId} product={loaded.product} categories={categories} />
 }
 
 function Editor({ shopId, product, categories }: { shopId: string; product?: Product; categories: Category[] }) {
@@ -124,7 +123,10 @@ function Editor({ shopId, product, categories }: { shopId: string; product?: Pro
   const combos = useMemo(() => (form.hasOptions ? combinations(form.options) : []), [form.hasOptions, form.options])
   const variantOf = (k: string): VariantForm => form.variants[k] ?? { price: null, stock: "0" }
   const setVariant = (k: string, patch: Partial<VariantForm>) =>
-    setForm((f) => ({ ...f, variants: { ...f.variants, [k]: { ...(f.variants[k] ?? { price: null, stock: "0" }), ...patch } } }))
+    setForm((f) => ({
+      ...f,
+      variants: { ...f.variants, [k]: { ...(f.variants[k] ?? { price: null, stock: "0" }), ...patch } },
+    }))
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -185,7 +187,9 @@ function Editor({ shopId, product, categories }: { shopId: string; product?: Pro
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-semibold tracking-tight">{product ? product.name : t("form.newTitle")}</h1>
-          {product && <Badge variant={form.status === "ACTIVE" ? "success" : "neutral"}>{t(`status.${form.status}`)}</Badge>}
+          {product && (
+            <Badge variant={form.status === "ACTIVE" ? "success" : "neutral"}>{t(`status.${form.status}`)}</Badge>
+          )}
         </div>
         {restored && <p className="text-sm text-muted-foreground">{t("form.draftRestored")}</p>}
       </div>
@@ -248,7 +252,12 @@ function Editor({ shopId, product, categories }: { shopId: string; product?: Pro
             <CardContent className="grid gap-5 sm:grid-cols-2">
               <Field data-invalid={invalid.includes("price") || undefined}>
                 <FieldLabel htmlFor="price">{t("form.price")}</FieldLabel>
-                <MoneyInput id="price" value={form.price} onChange={(price) => change({ price })} invalid={invalid.includes("price")} />
+                <MoneyInput
+                  id="price"
+                  value={form.price}
+                  onChange={(price) => change({ price })}
+                  invalid={invalid.includes("price")}
+                />
                 {invalid.includes("price") ? (
                   <FieldError>{t("form.priceMissing")}</FieldError>
                 ) : (
@@ -296,7 +305,9 @@ function Editor({ shopId, product, categories }: { shopId: string; product?: Pro
                           value={opt.name}
                           placeholder={t("options.namePlaceholder")}
                           onChange={(e) =>
-                            change({ options: form.options.map((o, i) => (i === oi ? { ...o, name: e.target.value } : o)) })
+                            change({
+                              options: form.options.map((o, i) => (i === oi ? { ...o, name: e.target.value } : o)),
+                            })
                           }
                         />
                       </Field>
@@ -309,7 +320,9 @@ function Editor({ shopId, product, categories }: { shopId: string; product?: Pro
                         onClick={() =>
                           change({
                             options:
-                              form.options.length === 1 ? [{ name: "", values: [] }] : form.options.filter((_, i) => i !== oi),
+                              form.options.length === 1
+                                ? [{ name: "", values: [] }]
+                                : form.options.filter((_, i) => i !== oi),
                           })
                         }
                       >
@@ -407,7 +420,9 @@ function Editor({ shopId, product, categories }: { shopId: string; product?: Pro
                     onClick={() =>
                       change({
                         details:
-                          form.details.length === 1 ? [{ label: "", value: "" }] : form.details.filter((_, j) => j !== i),
+                          form.details.length === 1
+                            ? [{ label: "", value: "" }]
+                            : form.details.filter((_, j) => j !== i),
                       })
                     }
                   >

@@ -19,7 +19,7 @@ export interface ProductForm {
   images: ProductImage[]
   price: number | null
   compareAt: number | null
-  status: ProductStatus
+  status: Exclude<ProductStatus, "ARCHIVED">
   categoryId: string
   hasOptions: boolean
   options: ProductOption[]
