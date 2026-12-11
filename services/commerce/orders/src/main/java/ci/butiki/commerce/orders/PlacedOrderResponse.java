@@ -1,0 +1,113 @@
+package ci.butiki.commerce.orders;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * La commande créée, telle que la vitrine l'affiche sur l'accusé de réception.
+ *
+ * @param nextAction ce que le client doit faire ensuite : rien pour le paiement à la livraison
+ */
+public record PlacedOrderResponse(
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String number,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) OrderStatus status,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) PaymentMethod paymentMethod,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant createdAt,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) PlacedOrderBuyer customer,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) PlacedOrderDelivery delivery,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<PlacedOrderLine> lines,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long subtotalAmount,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long deliveryAmount,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long totalAmount,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String currency,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) NextAction nextAction) {
+
+    public enum NextAction {
+        NONE
+    }
+
+    public record PlacedOrderBuyer(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            String name,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            String phone) {}
+
+    /** @param free livraison offerte */
+    public record PlacedOrderDelivery(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            DeliveryQuote.Method method,
+
+            String area,
+            String district,
+            String landmark,
+            String zoneName,
+            String delay,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            long feeAmount,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            boolean free) {}
+
+    public record PlacedOrderLine(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            UUID productId,
+
+            UUID variantId,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            String name,
+
+            String variantLabel,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            int quantity,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            long unitPriceAmount,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            long totalAmount) {}
+
+    static PlacedOrderResponse of(Order order) {
+        Customer customer = order.getCustomer();
+        DeliveryAddress address = order.getDelivery();
+        boolean home = address != null && address.getMethod() == DeliveryQuote.Method.HOME;
+        var delivery = new PlacedOrderDelivery(
+                address == null ? DeliveryQuote.Method.PICKUP : address.getMethod(),
+                home ? address.getArea() : null,
+                home ? address.getDistrict() : null,
+                home ? address.getLandmark() : null,
+                home ? address.getZoneName() : null,
+                home ? address.getDelay() : null,
+                order.getDeliveryAmount(),
+                home && order.getDeliveryAmount() == 0);
+        return new PlacedOrderResponse(
+                order.getId(),
+                order.getNumber(),
+                order.getStatus(),
+                order.getPaymentMethod(),
+                order.getCreatedAt(),
+                new PlacedOrderBuyer(customer.name(), customer.phone()),
+                delivery,
+                order.getLines().stream()
+                        .map(line -> new PlacedOrderLine(
+                                line.getProductId(),
+                                line.getVariantId(),
+                                line.getProductName(),
+                                line.getVariantLabel(),
+                                line.getQuantity(),
+                                line.getUnitPriceAmount(),
+                                line.amount()))
+                        .toList(),
+                order.getSubtotalAmount(),
+                order.getDeliveryAmount(),
+                order.getTotalAmount(),
+                order.getCurrency(),
+                NextAction.NONE);
+    }
+}

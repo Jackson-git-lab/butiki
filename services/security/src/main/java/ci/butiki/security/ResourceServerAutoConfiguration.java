@@ -39,6 +39,10 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
  * <p>Tout est fermé par défaut ; un service ouvre ses chemins publics avec {@code butiki.security.public-paths}. Les
  * rôles du jeton deviennent des autorités {@code ROLE_*}, utilisables avec {@code @PreAuthorize("hasRole('ADMIN')")}.
  *
+ * <p>Les chemins de {@code butiki.security.optional-auth-paths} sont ouverts à tous, mais le jeton y est lu quand il
+ * est présent : le service sait alors qui appelle. Un jeton présent et invalide y est refusé (401), jamais traité
+ * comme un invité.
+ *
  * <p>Les requêtes qui modifient quelque chose doivent aussi porter le jeton CSRF ({@link CsrfProtection}), chemins
  * publics compris : sinon un autre site pourrait, par exemple, connecter le visiteur à un compte de l'attaquant.
  */
@@ -67,6 +71,7 @@ public class ResourceServerAutoConfiguration {
     SecurityFilterChain resourceServerFilterChain(HttpSecurity http, ResourceServerProperties properties)
             throws Exception {
         RequestMatcher publicPaths = publicPaths(properties);
+        RequestMatcher optionalAuthPaths = optionalAuthPaths(properties);
         var problems = new ProblemResponses();
         var roles = new JwtGrantedAuthoritiesConverter();
         roles.setAuthoritiesClaimName(ROLES);
@@ -74,14 +79,15 @@ public class ResourceServerAutoConfiguration {
         var authentication = new JwtAuthenticationConverter();
         authentication.setJwtGrantedAuthoritiesConverter(roles);
 
-        http.authorizeHttpRequests(auth -> auth.requestMatchers(publicPaths)
+        http.authorizeHttpRequests(auth -> auth.requestMatchers(publicPaths, optionalAuthPaths)
                         .permitAll()
                         .anyRequest()
                         .authenticated())
-                .oauth2ResourceServer(server -> server.bearerTokenResolver(new AccessTokenResolver(publicPaths))
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(authentication))
-                        .authenticationEntryPoint(problems)
-                        .accessDeniedHandler(problems))
+                .oauth2ResourceServer(
+                        server -> server.bearerTokenResolver(new AccessTokenResolver(publicPaths, optionalAuthPaths))
+                                .jwt(jwt -> jwt.jwtAuthenticationConverter(authentication))
+                                .authenticationEntryPoint(problems)
+                                .accessDeniedHandler(problems))
                 .exceptionHandling(e -> e.authenticationEntryPoint(problems).accessDeniedHandler(problems))
                 // Aucun état côté serveur : chaque requête porte son jeton.
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -93,7 +99,8 @@ public class ResourceServerAutoConfiguration {
                 // CsrfProtection), avant la lecture du jeton d'accès.
                 .csrf(csrf -> csrf.disable())
                 .addFilterBefore(
-                        CsrfProtection.filter(properties.csrf(), problems), BearerTokenAuthenticationFilter.class);
+                        CsrfProtection.filter(properties.csrf(), optionalAuthPaths, problems),
+                        BearerTokenAuthenticationFilter.class);
         return http.build();
     }
 
@@ -139,6 +146,18 @@ public class ResourceServerAutoConfiguration {
         }
         for (String path : properties.publicPaths()) {
             matchers.add(PathPatternRequestMatcher.pathPattern(path));
+        }
+        return new OrRequestMatcher(matchers);
+    }
+
+    static RequestMatcher optionalAuthPaths(ResourceServerProperties properties) {
+        List<RequestMatcher> matchers = new ArrayList<>();
+        for (String path : properties.optionalAuthPaths()) {
+            matchers.add(PathPatternRequestMatcher.pathPattern(path));
+        }
+        // Sans chemin configuré, aucune requête ne correspond : OrRequestMatcher refuse une liste vide.
+        if (matchers.isEmpty()) {
+            return request -> false;
         }
         return new OrRequestMatcher(matchers);
     }

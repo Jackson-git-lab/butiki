@@ -47,6 +47,12 @@ class PublicShops implements ShopDirectory {
                 .map(ShopResponse::slug);
     }
 
+    @Override
+    public Optional<String> nameOf(UUID shopId) {
+        return Optional.ofNullable(ShopContext.run(shopId, () -> reads.get(shopId)))
+                .map(ShopResponse::name);
+    }
+
     private Optional<UUID> idOf(String slug) {
         if (slug == null || slug.length() > 63) {
             return Optional.empty();

@@ -14,4 +14,9 @@ public interface ShopDirectory {
 
     /** Adresse de la boutique, si elle existe. */
     Optional<String> slugOf(UUID shopId);
+
+    /** Nom affiché de la boutique, si elle existe. */
+    default Optional<String> nameOf(UUID shopId) {
+        return Optional.empty();
+    }
 }

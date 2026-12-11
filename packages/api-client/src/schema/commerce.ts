@@ -514,6 +514,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Passer commande
+         * @description Prix et frais de livraison sont recalculés par le serveur. Le client envoie le total qu'il a vu : s'il diffère, la commande est refusée. Avec la même clé d'idempotence et le même contenu, un nouvel envoi renvoie la commande déjà créée.
+         */
+        post: operations["placeOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -712,6 +732,8 @@ export interface components {
             /** Format: int64 */
             freeShippingFromAmount?: number;
             zones: components["schemas"]["Zone"][];
+            /** @description Moyens de paiement que la boutique accepte à la commande */
+            paymentMethods: ("WAVE" | "CARD" | "CASH_ON_DELIVERY")[];
         };
         CartLine: {
             /** Format: uuid */
@@ -905,6 +927,113 @@ export interface components {
             /** Format: int64 */
             priceAmount?: number;
             inStock?: boolean;
+        };
+        OrderItemRequest: {
+            /** Format: uuid */
+            productId: string;
+            /**
+             * Format: uuid
+             * @description Déclinaison choisie ; null pour un produit simple
+             */
+            variantId?: string;
+            /** Format: int32 */
+            quantity: number;
+            /**
+             * Format: int64
+             * @description Prix unitaire que le client a vu
+             */
+            seenPriceAmount: number;
+        };
+        OrderBuyerRequest: {
+            name: string;
+            phone: string;
+        };
+        OrderDeliveryRequest: {
+            /** @enum {string} */
+            method: "HOME" | "PICKUP";
+            /** @description Commune, la même clé que area du panier ; obligatoire à domicile */
+            area?: string;
+            /** @description Quartier, obligatoire à domicile */
+            district?: string;
+            /** @description Repère pour le livreur */
+            landmark?: string;
+        };
+        /** @description Commande telle que la vitrine l'envoie. Aucun prix n'est lu ici : les montants du corps ne servent qu'à vérifier que le client a vu les mêmes que ceux que le serveur recalcule. */
+        PlaceOrderRequest: {
+            shopSlug: string;
+            /**
+             * Format: uuid
+             * @description Panier à vider une fois la commande passée
+             */
+            cartId: string;
+            lines: components["schemas"]["OrderItemRequest"][];
+            customer: components["schemas"]["OrderBuyerRequest"];
+            delivery: components["schemas"]["OrderDeliveryRequest"];
+            /** @enum {string} */
+            paymentMethod: "WAVE" | "CARD" | "CASH_ON_DELIVERY";
+            /**
+             * Format: int64
+             * @description Total que le client a vu (articles et livraison)
+             */
+            expectedPayableAmount: number;
+            smsMarketingConsent?: boolean;
+        };
+        PlacedOrderBuyer: {
+            name: string;
+            phone: string;
+        };
+        PlacedOrderDelivery: {
+            /** @enum {string} */
+            method: "HOME" | "PICKUP";
+            area?: string;
+            district?: string;
+            landmark?: string;
+            zoneName?: string;
+            delay?: string;
+            /** Format: int64 */
+            feeAmount: number;
+            free: boolean;
+        };
+        PlacedOrderLine: {
+            /** Format: uuid */
+            productId: string;
+            /** Format: uuid */
+            variantId?: string;
+            name: string;
+            variantLabel?: string;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: int64 */
+            unitPriceAmount: number;
+            /** Format: int64 */
+            totalAmount: number;
+        };
+        /** @description La commande créée, telle que la vitrine l'affiche sur l'accusé de réception. */
+        PlacedOrderResponse: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            /** @enum {string} */
+            status: "PENDING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED";
+            /** @enum {string} */
+            paymentMethod: "WAVE" | "CARD" | "CASH_ON_DELIVERY";
+            /** Format: date-time */
+            createdAt: string;
+            customer: components["schemas"]["PlacedOrderBuyer"];
+            delivery: components["schemas"]["PlacedOrderDelivery"];
+            lines: components["schemas"]["PlacedOrderLine"][];
+            /** Format: int64 */
+            subtotalAmount: number;
+            /** Format: int64 */
+            deliveryAmount: number;
+            /** Format: int64 */
+            totalAmount: number;
+            currency: string;
+            /**
+             * @description Ce que le client doit faire ensuite : rien pour le paiement à la livraison
+             * @enum {string}
+             */
+            nextAction: "NONE";
         };
     };
     responses: never;
@@ -1940,6 +2069,96 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    placeOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID tiré par le navigateur pour cette commande */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Commande déjà créée avec cette clé (en-tête Idempotent-Replayed: true) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlacedOrderResponse"];
+                };
+            };
+            /** @description Commande créée */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlacedOrderResponse"];
+                };
+            };
+            /** @description order.invalid (champs dans fields), order.idempotency-key-missing, delivery.unknown-area ou delivery.pickup-unavailable */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlacedOrderResponse"];
+                };
+            };
+            /** @description Jeton présent mais invalide ou révoqué (auth.invalid-token) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlacedOrderResponse"];
+                };
+            };
+            /** @description shop.not-found : boutique inconnue ou pas encore en ligne */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlacedOrderResponse"];
+                };
+            };
+            /** @description order.cart-changed (panier recalculé dans cart) ou order.total-changed (total actuel dans payableAmount) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlacedOrderResponse"];
+                };
+            };
+            /** @description order.payment-method-unavailable ou order.idempotency-key-reused */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlacedOrderResponse"];
+                };
+            };
+            /** @description order.too-many : réessayer après Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlacedOrderResponse"];
+                };
             };
         };
     };

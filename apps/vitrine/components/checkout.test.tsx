@@ -1,0 +1,281 @@
+import { messages } from "@butiki/i18n"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { beforeEach, expect, it, vi } from "vitest"
+import type { PricedCart } from "../lib/cart"
+import { emptyDraft, finishOrder, loadReceipt, storeDraft, type PlacedOrder } from "../lib/checkout"
+
+const saveCart = vi.fn()
+const validateCart = vi.fn()
+vi.mock("../app/boutique/[slug]/panier/actions", () => ({
+  saveCart: (...args: unknown[]) => saveCart(...args),
+  validateCart: (...args: unknown[]) => validateCart(...args),
+}))
+const quoteCart = vi.fn()
+const placeOrder = vi.fn()
+vi.mock("../app/boutique/[slug]/commande/actions", () => ({
+  quoteCart: (...args: unknown[]) => quoteCart(...args),
+  placeOrder: (...args: unknown[]) => placeOrder(...args),
+}))
+const push = vi.fn()
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }))
+
+const { CartProvider } = await import("./cart-provider")
+const { CheckoutDeliveryForm } = await import("./checkout-delivery-form")
+const { CheckoutPayment } = await import("./checkout-payment")
+const { OrderConfirmation } = await import("./order-confirmation")
+
+const labels = messages.fr.vitrine.checkout
+const delivery = {
+  pickup: true,
+  zones: [
+    { id: "z1", name: "Abidjan nord", areas: ["Cocody", "Bingerville"], feeAmount: 1500, delay: "2 h" },
+    { id: "z2", name: "Abidjan sud", areas: ["Koumassi"], feeAmount: 2000, delay: "24 h" },
+  ],
+}
+
+const cart = (overrides: Partial<PricedCart> = {}): PricedCart => ({
+  cartId: "c1",
+  ready: true,
+  totalAmount: 10_000,
+  currency: "XOF",
+  itemCount: 2,
+  payableAmount: 11_500,
+  delivery: { method: "HOME", area: "Cocody", zoneName: "Abidjan nord", feeAmount: 1500, free: false, delay: "2 h" },
+  lines: [
+    {
+      productId: "p1",
+      name: "Pagne wax",
+      unitPriceAmount: 5000,
+      quantity: 2,
+      totalAmount: 10_000,
+      status: "OK",
+    },
+  ],
+  ...overrides,
+})
+
+beforeEach(() => {
+  window.localStorage.clear()
+  window.sessionStorage.clear()
+  window.localStorage.setItem(
+    "butiki.panier.chez-awa",
+    JSON.stringify({
+      cartId: "6f9619ff-8b86-4011-b42d-00c04fc964ff",
+      lines: [{ productId: "p1", quantity: 2, seenPriceAmount: 5000 }],
+    }),
+  )
+  for (const mock of [saveCart, validateCart, quoteCart, placeOrder, push]) mock.mockReset()
+  saveCart.mockResolvedValue({ ok: true, cart: cart() })
+  quoteCart.mockResolvedValue({ ok: true, cart: cart() })
+})
+
+function inShop(children: React.ReactNode) {
+  render(
+    <CartProvider
+      slug="chez-awa"
+      locale="fr"
+      labels={{ cart: messages.fr.vitrine.cart, product: messages.fr.vitrine.product }}
+    >
+      {children}
+    </CartProvider>,
+  )
+}
+
+const filledDraft = { ...emptyDraft(), name: "Awa K.", phone: "07 12 34 56 78", area: "Cocody", district: "Riviera 2" }
+
+it("Livraison : dit quels champs corriger et ne passe pas à l'écran suivant", async () => {
+  inShop(<CheckoutDeliveryForm slug="chez-awa" labels={labels} delivery={delivery} />)
+  await screen.findByRole("heading", { name: "Livraison", level: 1 })
+
+  fireEvent.change(screen.getByLabelText("Téléphone"), { target: { value: "27 21 23 45 67" } })
+  fireEvent.click(screen.getByRole("button", { name: "Continuer vers le paiement" }))
+
+  expect(await screen.findByText(labels.delivery.nameError)).toBeInTheDocument()
+  expect(screen.getByText(labels.delivery.phoneFormat)).toBeInTheDocument()
+  expect(screen.getByText(labels.delivery.areaError)).toBeInTheDocument()
+  expect(screen.getByText(labels.delivery.districtError)).toBeInTheDocument()
+  expect(push).not.toHaveBeenCalled()
+})
+
+it("Livraison : distingue un numéro qui n'est pas un mobile", async () => {
+  inShop(<CheckoutDeliveryForm slug="chez-awa" labels={labels} delivery={delivery} />)
+  await screen.findByRole("heading", { name: "Livraison", level: 1 })
+
+  fireEvent.change(screen.getByLabelText("Téléphone"), { target: { value: "+225 06 12 34 56 78" } })
+  fireEvent.click(screen.getByRole("button", { name: "Continuer vers le paiement" }))
+
+  expect(await screen.findByText(labels.delivery.phoneMobile)).toBeInTheDocument()
+})
+
+it("Livraison : garde le brouillon et passe au paiement", async () => {
+  inShop(<CheckoutDeliveryForm slug="chez-awa" labels={labels} delivery={delivery} />)
+  await screen.findByRole("heading", { name: "Livraison", level: 1 })
+
+  fireEvent.change(screen.getByLabelText("Nom et prénom"), { target: { value: "Awa K." } })
+  fireEvent.change(screen.getByLabelText("Téléphone"), { target: { value: "07 12 34 56 78" } })
+  fireEvent.change(screen.getByLabelText("Commune"), { target: { value: "Cocody" } })
+  fireEvent.change(screen.getByLabelText("Quartier"), { target: { value: "Riviera 2" } })
+  fireEvent.click(screen.getByRole("button", { name: "Continuer vers le paiement" }))
+
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/commande/paiement"))
+  const saved = JSON.parse(window.sessionStorage.getItem("butiki.commande.chez-awa")!)
+  expect(saved).toMatchObject({ name: "Awa K.", method: "HOME", area: "Cocody", district: "Riviera 2" })
+})
+
+it("Livraison : un retrait n'a besoin ni de commune ni de quartier", async () => {
+  inShop(<CheckoutDeliveryForm slug="chez-awa" labels={labels} delivery={delivery} />)
+  await screen.findByRole("heading", { name: "Livraison", level: 1 })
+
+  fireEvent.click(screen.getByRole("radio", { name: /Retrait à la boutique/ }))
+  expect(screen.queryByLabelText("Commune")).not.toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText("Nom et prénom"), { target: { value: "Awa K." } })
+  fireEvent.change(screen.getByLabelText("Téléphone"), { target: { value: "0712345678" } })
+  fireEvent.click(screen.getByRole("button", { name: "Continuer vers le paiement" }))
+
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/commande/paiement"))
+})
+
+it("Livraison : un panier vide renvoie vers les produits", async () => {
+  window.localStorage.clear()
+  inShop(<CheckoutDeliveryForm slug="chez-awa" labels={labels} delivery={delivery} />)
+
+  expect(await screen.findByText(labels.emptyCart)).toBeInTheDocument()
+})
+
+it("Paiement : n'affiche que les moyens de la boutique et le total de Commerce", async () => {
+  storeDraft("chez-awa", filledDraft)
+  inShop(<CheckoutPayment slug="chez-awa" shopName="Chez Awa" labels={labels} paymentMethods={["CASH_ON_DELIVERY"]} />)
+
+  expect(await screen.findByText("À la livraison")).toBeInTheDocument()
+  expect(quoteCart).toHaveBeenCalledWith("chez-awa", "6f9619ff-8b86-4011-b42d-00c04fc964ff", {
+    method: "HOME",
+    area: "Cocody",
+  })
+  expect(await screen.findByRole("button", { name: "Confirmer la commande" })).toBeEnabled()
+  expect(screen.getByText(/Vous paierez/)).toHaveTextContent("11")
+  expect(screen.queryByText("Wave")).not.toBeInTheDocument()
+  expect(screen.getByLabelText(/Recevoir les nouveautés/)).not.toBeChecked()
+})
+
+it("Paiement : sans moyen proposé, on ne peut pas commander", async () => {
+  storeDraft("chez-awa", filledDraft)
+  inShop(<CheckoutPayment slug="chez-awa" shopName="Chez Awa" labels={labels} paymentMethods={[]} />)
+
+  expect(await screen.findByText(labels.payment.none)).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "Confirmer la commande" })).toBeDisabled()
+})
+
+it("Paiement : envoie la commande, garde l'accusé, vide le panier et passe à la confirmation", async () => {
+  storeDraft("chez-awa", { ...filledDraft, smsMarketingConsent: false })
+  const order = { id: "o1", number: "1049", totalAmount: 11_500 } as PlacedOrder
+  placeOrder.mockResolvedValue({ ok: true, order })
+  inShop(<CheckoutPayment slug="chez-awa" shopName="Chez Awa" labels={labels} paymentMethods={["CASH_ON_DELIVERY"]} />)
+
+  fireEvent.click(await screen.findByLabelText(/Recevoir les nouveautés/))
+  const confirm = await screen.findByRole("button", { name: "Confirmer la commande" })
+  await waitFor(() => expect(confirm).toBeEnabled())
+  fireEvent.click(confirm)
+
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/commande/confirmation"))
+  expect(placeOrder).toHaveBeenCalledTimes(1)
+  expect(placeOrder.mock.calls[0]![0]).toMatchObject({
+    slug: "chez-awa",
+    expectedPayableAmount: 11_500,
+    customer: { name: "Awa K.", phone: "+2250712345678" },
+    delivery: { method: "HOME", area: "Cocody", district: "Riviera 2" },
+    lines: [{ productId: "p1", quantity: 2, seenPriceAmount: 5000 }],
+    smsMarketingConsent: true,
+  })
+  expect(loadReceipt("chez-awa")).toEqual(order)
+  expect(JSON.parse(window.localStorage.getItem("butiki.panier.chez-awa")!).lines).toEqual([])
+})
+
+it("Paiement : garde la même clé d'idempotence quand on réessaie après une erreur", async () => {
+  storeDraft("chez-awa", filledDraft)
+  placeOrder.mockResolvedValue({ ok: false, reason: "failed" })
+  inShop(<CheckoutPayment slug="chez-awa" shopName="Chez Awa" labels={labels} paymentMethods={["CASH_ON_DELIVERY"]} />)
+  const confirm = await screen.findByRole("button", { name: "Confirmer la commande" })
+  await waitFor(() => expect(confirm).toBeEnabled())
+
+  fireEvent.click(confirm)
+  expect(await screen.findByRole("alert")).toHaveTextContent("ne sera pas passée deux fois")
+  await waitFor(() => expect(confirm).toBeEnabled())
+  fireEvent.click(confirm)
+
+  await waitFor(() => expect(placeOrder).toHaveBeenCalledTimes(2))
+  expect(placeOrder.mock.calls[1]![0].idempotencyKey).toBe(placeOrder.mock.calls[0]![0].idempotencyKey)
+  expect(push).not.toHaveBeenCalled()
+})
+
+it("Paiement : annonce un total qui a changé et le recalcule", async () => {
+  storeDraft("chez-awa", filledDraft)
+  placeOrder.mockResolvedValue({ ok: false, reason: "total-changed", payableAmount: 12_000 })
+  inShop(<CheckoutPayment slug="chez-awa" shopName="Chez Awa" labels={labels} paymentMethods={["CASH_ON_DELIVERY"]} />)
+  const confirm = await screen.findByRole("button", { name: "Confirmer la commande" })
+  await waitFor(() => expect(confirm).toBeEnabled())
+
+  fireEvent.click(confirm)
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Le total a changé")
+  expect(quoteCart).toHaveBeenCalledTimes(2)
+})
+
+it("Paiement : un panier à corriger renvoie vers le panier", async () => {
+  storeDraft("chez-awa", filledDraft)
+  placeOrder.mockResolvedValue({ ok: false, reason: "cart-changed", cart: cart({ ready: false }) })
+  inShop(<CheckoutPayment slug="chez-awa" shopName="Chez Awa" labels={labels} paymentMethods={["CASH_ON_DELIVERY"]} />)
+  const confirm = await screen.findByRole("button", { name: "Confirmer la commande" })
+  await waitFor(() => expect(confirm).toBeEnabled())
+
+  fireEvent.click(confirm)
+
+  expect(await screen.findByRole("link", { name: "Revoir le panier" })).toHaveAttribute("href", "/panier")
+})
+
+it("Paiement : sans livraison renseignée, renvoie à l'étape Livraison", async () => {
+  inShop(<CheckoutPayment slug="chez-awa" shopName="Chez Awa" labels={labels} paymentMethods={["CASH_ON_DELIVERY"]} />)
+
+  expect(await screen.findByRole("link", { name: labels.payment.fillDelivery })).toHaveAttribute("href", "/commande")
+  expect(quoteCart).not.toHaveBeenCalled()
+})
+
+it("Confirmation : affiche le numéro, le récapitulatif et le montant à régler", async () => {
+  finishOrder("chez-awa", {
+    id: "o1",
+    number: "1049",
+    status: "PENDING_PAYMENT",
+    paymentMethod: "CASH_ON_DELIVERY",
+    createdAt: "2026-12-11T10:00:00Z",
+    customer: { name: "Awa K.", phone: "+2250712345678" },
+    delivery: {
+      method: "HOME",
+      area: "Cocody",
+      district: "Riviera 2",
+      landmark: "portail bleu",
+      zoneName: "Abidjan nord",
+      delay: "2 h",
+      feeAmount: 1500,
+      free: false,
+    },
+    lines: [{ productId: "p1", name: "Pagne wax", quantity: 2, unitPriceAmount: 5000, totalAmount: 10_000 }],
+    subtotalAmount: 10_000,
+    deliveryAmount: 1500,
+    totalAmount: 11_500,
+    currency: "XOF",
+    nextAction: "NONE",
+  })
+  render(<OrderConfirmation slug="chez-awa" labels={labels} />)
+
+  expect(await screen.findByText("Commande n° 1049")).toBeInTheDocument()
+  expect(screen.getByText(/Merci Awa K\./)).toBeInTheDocument()
+  expect(screen.getByText(/SMS au/).textContent?.replace(/\u00a0/g, " ")).toContain("+225 07 12 34 56 78")
+  expect(screen.getByText("Pagne wax")).toBeInTheDocument()
+  expect(screen.getByText(/Livraison à Cocody, Riviera 2/)).toBeInTheDocument()
+  expect(screen.getByText(/portail bleu/)).toBeInTheDocument()
+})
+
+it("Confirmation : sans accusé gardé, propose de retourner à la boutique", async () => {
+  render(<OrderConfirmation slug="chez-awa" labels={labels} />)
+
+  expect(await screen.findByText(labels.confirmation.none)).toBeInTheDocument()
+})

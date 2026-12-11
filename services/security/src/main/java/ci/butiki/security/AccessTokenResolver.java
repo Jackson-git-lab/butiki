@@ -12,7 +12,8 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
  * Trouve le jeton d'accès : en-tête {@code Authorization: Bearer} (appels entre services, outils), sinon cookie
  * {@code butiki_access} (navigateur).
  *
- * <p>Sur un chemin public, le jeton est ignoré : un vieux cookie expiré ne doit pas empêcher de se connecter.
+ * <p>Sur un chemin public, le jeton est ignoré : un vieux cookie expiré ne doit pas empêcher de se connecter. Sur un
+ * chemin à authentification facultative, il est lu s'il est présent.
  */
 public class AccessTokenResolver implements BearerTokenResolver {
 
@@ -20,14 +21,20 @@ public class AccessTokenResolver implements BearerTokenResolver {
 
     private final BearerTokenResolver header = new DefaultBearerTokenResolver();
     private final RequestMatcher publicPaths;
+    private final RequestMatcher optionalAuthPaths;
 
     public AccessTokenResolver(RequestMatcher publicPaths) {
+        this(publicPaths, request -> false);
+    }
+
+    public AccessTokenResolver(RequestMatcher publicPaths, RequestMatcher optionalAuthPaths) {
         this.publicPaths = publicPaths;
+        this.optionalAuthPaths = optionalAuthPaths;
     }
 
     @Override
     public String resolve(HttpServletRequest request) {
-        if (publicPaths.matches(request)) {
+        if (publicPaths.matches(request) && !optionalAuthPaths.matches(request)) {
             return null;
         }
         if (request.getHeader(HttpHeaders.AUTHORIZATION) != null) {

@@ -90,6 +90,44 @@
           "type": "string"
         }
       }
+    },
+    "shopName": {
+      "type": "string",
+      "description": "Nom de la boutique, pour les messages au client"
+    },
+    "delivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "feeAmount"
+      ],
+      "description": "Mode de réception ; le repère donné au livreur n'y figure pas",
+      "properties": {
+        "method": {
+          "enum": [
+            "HOME",
+            "PICKUP"
+          ]
+        },
+        "area": {
+          "type": "string",
+          "description": "Commune de livraison, seulement à domicile"
+        },
+        "district": {
+          "type": "string",
+          "description": "Quartier, seulement à domicile"
+        },
+        "feeAmount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Montant en FCFA, entier (le franc CFA n'a pas de subdivision)"
+        }
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
     }
   }
 }

@@ -9,7 +9,12 @@ public record DeliveryResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean pickup,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean cashOnDelivery,
         Long freeShippingFromAmount,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<Zone> zones) {
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<Zone> zones,
+
+        @Schema(
+                requiredMode = Schema.RequiredMode.REQUIRED,
+                description = "Moyens de paiement que la boutique accepte à la commande")
+        List<PaymentMethod> paymentMethods) {
 
     public record Zone(
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
@@ -42,6 +47,7 @@ public record DeliveryResponse(
                 settings.isPickupEnabled(),
                 settings.isCashOnDeliveryEnabled(),
                 settings.getFreeShippingFromAmount(),
-                zones.stream().map(Zone::of).toList());
+                zones.stream().map(Zone::of).toList(),
+                settings.isCashOnDeliveryEnabled() ? List.of(PaymentMethod.CASH_ON_DELIVERY) : List.of());
     }
 }

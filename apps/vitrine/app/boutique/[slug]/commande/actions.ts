@@ -1,0 +1,164 @@
+"use server"
+
+import { cookies } from "next/headers"
+import type { CartLine, PricedCart } from "../../../../lib/cart"
+import type { PlacedOrder, Reception } from "../../../../lib/checkout"
+
+const API_URL = process.env.API_URL ?? "http://localhost:8080"
+const SLUG = /^[a-z0-9-]{1,63}$/
+const UUID = /^[0-9a-f-]{36}$/i
+const ACCESS_COOKIE = "butiki_access"
+/** Marge avant l'expiration : un jeton qui expire pendant l'envoi serait refusé. */
+const TOKEN_MARGIN_SECONDS = 30
+
+export interface DeliveryChoice {
+  method: Reception
+  area?: string
+}
+
+export type QuoteResult =
+  { ok: true; cart: PricedCart } | { ok: false; reason: "unknown-area" | "pickup-unavailable" | "error" }
+
+export interface PlaceOrderInput {
+  slug: string
+  cartId: string
+  idempotencyKey: string
+  /** Lignes telles que le client les a vues, avec le prix affiché. */
+  lines: CartLine[]
+  customer: { name: string; phone: string }
+  delivery: { method: Reception; area?: string; district?: string; landmark?: string }
+  expectedPayableAmount: number
+  smsMarketingConsent: boolean
+}
+
+export type PlaceOrderResult =
+  | { ok: true; order: PlacedOrder }
+  | { ok: false; reason: "cart-changed"; cart?: PricedCart }
+  | { ok: false; reason: "total-changed"; payableAmount: number }
+  | {
+      ok: false
+      reason:
+        | "invalid"
+        | "unknown-area"
+        | "pickup-unavailable"
+        | "method-unavailable"
+        | "key-reused"
+        | "too-many"
+        | "shop-unavailable"
+        | "failed"
+    }
+
+/** Panier recalculé avec les frais de livraison du choix du client : le total à payer vient de Commerce. */
+export async function quoteCart(slug: string, cartId: string, delivery: DeliveryChoice): Promise<QuoteResult> {
+  if (!SLUG.test(slug) || !UUID.test(cartId)) return { ok: false, reason: "error" }
+  const query = delivery.method === "PICKUP" ? "pickup=true" : `area=${encodeURIComponent(delivery.area ?? "")}`
+  try {
+    const response = await fetch(`${API_URL}/public/shops/${slug}/carts/${cartId}?${query}`, {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    })
+    if (response.ok) return { ok: true, cart: (await response.json()) as PricedCart }
+    const code = (await problem(response)).code
+    if (code === "delivery.unknown-area") return { ok: false, reason: "unknown-area" }
+    if (code === "delivery.pickup-unavailable") return { ok: false, reason: "pickup-unavailable" }
+  } catch {
+    // Passerelle injoignable : le client réessaiera.
+  }
+  return { ok: false, reason: "error" }
+}
+
+/**
+ * Envoie la commande à Commerce. Le jeton de connexion, s'il y en a un et s'il n'est pas expiré, est transmis
+ * pour rattacher la commande au compte ; sinon (ou s'il est refusé) la commande part en invité, avec la même
+ * clé d'idempotence. Le jeton n'est jamais journalisé ni renvoyé au navigateur.
+ */
+export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResult> {
+  if (!SLUG.test(input.slug) || !UUID.test(input.cartId) || !UUID.test(input.idempotencyKey)) {
+    return { ok: false, reason: "invalid" }
+  }
+  const body = JSON.stringify({
+    shopSlug: input.slug,
+    cartId: input.cartId,
+    lines: input.lines.map((line) => ({
+      productId: line.productId,
+      variantId: line.variantId ?? null,
+      quantity: line.quantity,
+      seenPriceAmount: line.seenPriceAmount,
+    })),
+    customer: input.customer,
+    delivery: input.delivery,
+    paymentMethod: "CASH_ON_DELIVERY",
+    expectedPayableAmount: input.expectedPayableAmount,
+    smsMarketingConsent: input.smsMarketingConsent,
+  })
+  const send = (token?: string) =>
+    fetch(`${API_URL}/orders`, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        "Idempotency-Key": input.idempotencyKey,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body,
+      cache: "no-store",
+    })
+  try {
+    const token = usableToken((await cookies()).get(ACCESS_COOKIE)?.value)
+    let response = await send(token)
+    // Jeton refusé (session fermée entre-temps) : on commande en invité plutôt que de perdre la commande.
+    if (response.status === 401 && token) response = await send()
+    return await read(response)
+  } catch {
+    return { ok: false, reason: "failed" }
+  }
+}
+
+async function read(response: Response): Promise<PlaceOrderResult> {
+  if (response.ok) return { ok: true, order: (await response.json()) as PlacedOrder }
+  const detail = await problem(response)
+  switch (detail.code) {
+    case "order.cart-changed":
+      return { ok: false, reason: "cart-changed", cart: detail.cart as PricedCart | undefined }
+    case "order.total-changed":
+      return { ok: false, reason: "total-changed", payableAmount: Number(detail.payableAmount) }
+    case "order.invalid":
+    case "order.idempotency-key-missing":
+      return { ok: false, reason: "invalid" }
+    case "delivery.unknown-area":
+      return { ok: false, reason: "unknown-area" }
+    case "delivery.pickup-unavailable":
+      return { ok: false, reason: "pickup-unavailable" }
+    case "order.payment-method-unavailable":
+      return { ok: false, reason: "method-unavailable" }
+    case "order.idempotency-key-reused":
+      return { ok: false, reason: "key-reused" }
+    case "order.too-many":
+      return { ok: false, reason: "too-many" }
+    case "shop.not-found":
+      return { ok: false, reason: "shop-unavailable" }
+    default:
+      return { ok: false, reason: "failed" }
+  }
+}
+
+async function problem(response: Response): Promise<{ code?: string; [key: string]: unknown }> {
+  try {
+    return (await response.json()) as { code?: string }
+  } catch {
+    return {}
+  }
+}
+
+/** Le jeton, s'il a la forme d'un JWT et n'est pas expiré (lecture de `exp` seulement, sans le vérifier). */
+function usableToken(value: string | undefined) {
+  if (!value) return undefined
+  const parts = value.split(".")
+  if (parts.length !== 3) return undefined
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1]!, "base64url").toString("utf8")) as { exp?: number }
+    return typeof payload.exp === "number" && payload.exp > Date.now() / 1000 + TOKEN_MARGIN_SECONDS ? value : undefined
+  } catch {
+    return undefined
+  }
+}

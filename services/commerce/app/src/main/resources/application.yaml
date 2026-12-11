@@ -34,11 +34,19 @@ spring:
     # Pas de session ouverte pendant toute la requête : les accès à la base restent dans les transactions,
     # là où la boutique courante est transmise à PostgreSQL.
     open-in-view: false
+    properties:
+      hibernate:
+        # Les lignes d'une commande partent en un seul envoi.
+        jdbc:
+          batch_size: 50
+        order_inserts: true
 
 butiki:
   security:
     # Vitrine : lecture des boutiques en ligne et panier, sans connexion.
     public-paths: /public/**
+    # Commande : ouverte aux invités, mais le jeton d'un client connecté est lu pour rattacher la commande à son compte.
+    optional-auth-paths: /orders
     csrf:
       # Pas de session par cookie sur ces chemins : rien qu'un autre site pourrait utiliser à la place du client.
       # Le panier est protégé par son identifiant, tiré au hasard par le navigateur.

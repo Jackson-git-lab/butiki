@@ -1,0 +1,415 @@
+package ci.butiki.commerce.orders;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import ci.butiki.commerce.orders.DeliveryRejectedException.Reason;
+import ci.butiki.commerce.orders.PricedCart.LineStatus;
+import ci.butiki.commerce.orders.PricedCart.PricedLine;
+import ci.butiki.commerce.tenancy.ShopDirectory;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.transaction.PlatformTransactionManager;
+
+class CheckoutTest {
+
+    private final UUID shopId = UUID.randomUUID();
+    private final UUID cartId = UUID.randomUUID();
+    private final UUID productId = UUID.randomUUID();
+    private final UUID key = UUID.randomUUID();
+
+    private final ShopDirectory directory = mock(ShopDirectory.class);
+    private final Carts carts = mock(Carts.class);
+    private final CartStore cartStore = mock(CartStore.class);
+    private final Delivery delivery = mock(Delivery.class);
+    private final Orders orders = mock(Orders.class);
+    private final OrderRepository repository = mock(OrderRepository.class);
+    private final OrderNumbers numbers = mock(OrderNumbers.class);
+    private final OrderRateLimiter limiter = mock(OrderRateLimiter.class);
+    private final Checkout checkout = new Checkout(
+            directory,
+            carts,
+            cartStore,
+            delivery,
+            orders,
+            repository,
+            numbers,
+            limiter,
+            mock(PlatformTransactionManager.class));
+
+    private DeliverySettings settings;
+
+    @BeforeEach
+    void shopWithCashOnDelivery() {
+        when(directory.publishedShopId("chez-awa")).thenReturn(Optional.of(shopId));
+        when(directory.nameOf(shopId)).thenReturn(Optional.of("Chez Awa"));
+        settings = DeliverySettings.defaults(shopId);
+        settings.apply(new DeliveryOptionsRequest(true, true, null));
+        when(delivery.currentSettings()).thenReturn(settings);
+        when(carts.price(eq(cartId), any())).thenReturn(readyCart(5_000, 2));
+        when(delivery.quote(10_000, "Cocody"))
+                .thenReturn(
+                        new DeliveryQuote(DeliveryQuote.Method.HOME, "Cocody", "Abidjan Nord", 1_500, false, "2 h"));
+        when(delivery.quote(10_000, null))
+                .thenReturn(new DeliveryQuote(DeliveryQuote.Method.PICKUP, null, null, 0, false, null));
+        when(limiter.acquire(any(), any())).thenReturn(Optional.empty());
+        when(numbers.next(shopId)).thenReturn("1001");
+        when(repository.findByIdempotencyKey(key)).thenReturn(Optional.empty());
+        when(orders.place(any())).thenAnswer(call -> stored(call.getArgument(0)));
+    }
+
+    @Test
+    void recomputesTheAmountsAndStoresOnlyWhatTheServerComputed() {
+        var placement = checkout.place(request(11_500), key, null);
+
+        assertThat(placement.replayed()).isFalse();
+        NewOrder saved = savedOrder();
+        assertThat(saved.number()).isEqualTo("1001");
+        assertThat(saved.deliveryAmount()).isEqualTo(1_500);
+        assertThat(saved.lines()).singleElement().satisfies(line -> {
+            assertThat(line.getProductName()).isEqualTo("Pagne wax");
+            assertThat(line.getUnitPriceAmount()).isEqualTo(5_000);
+            assertThat(line.getQuantity()).isEqualTo(2);
+        });
+        assertThat(saved.customer().phone()).isEqualTo("+2250712345678");
+        assertThat(saved.customer().name()).isEqualTo("Awa K.");
+        assertThat(saved.delivery().getZoneName()).isEqualTo("Abidjan Nord");
+        assertThat(saved.delivery().getDistrict()).isEqualTo("Riviera 2");
+        assertThat(saved.idempotencyKey()).isEqualTo(key);
+        assertThat(saved.shopName()).isEqualTo("Chez Awa");
+        assertThat(placement.order().getTotalAmount()).isEqualTo(11_500);
+    }
+
+    @Test
+    void theAccountComesFromTheCallerNeverFromTheBody() {
+        UUID account = UUID.randomUUID();
+
+        checkout.place(request(11_500), key, account);
+        assertThat(savedOrder().customer().accountId()).isEqualTo(account);
+    }
+
+    @Test
+    void aGuestOrderHasNoAccount() {
+        checkout.place(request(11_500), key, null);
+
+        assertThat(savedOrder().customer().accountId()).isNull();
+    }
+
+    @Test
+    void pickupCostsNothingAndKeepsNoAddress() {
+        var body = new PlaceOrderRequest(
+                "chez-awa",
+                cartId,
+                lines(),
+                new PlaceOrderRequest.OrderBuyerRequest("Awa K.", "07 12 34 56 78"),
+                new PlaceOrderRequest.OrderDeliveryRequest(DeliveryQuote.Method.PICKUP, "Cocody", "Riviera", null),
+                PaymentMethod.CASH_ON_DELIVERY,
+                10_000L,
+                false);
+
+        checkout.place(body, key, null);
+
+        NewOrder saved = savedOrder();
+        assertThat(saved.deliveryAmount()).isZero();
+        assertThat(saved.delivery().getMethod()).isEqualTo(DeliveryQuote.Method.PICKUP);
+        assertThat(saved.delivery().getArea()).isNull();
+        assertThat(saved.delivery().getDistrict()).isNull();
+    }
+
+    @Test
+    void cleansTextAndRemembersTheSmsConsent() {
+        var body = new PlaceOrderRequest(
+                "chez-awa",
+                cartId,
+                lines(),
+                new PlaceOrderRequest.OrderBuyerRequest("  Awa\tK.\n", "0712345678"),
+                new PlaceOrderRequest.OrderDeliveryRequest(
+                        DeliveryQuote.Method.HOME, " Cocody ", " Riviera\u0000 2 ", "  "),
+                PaymentMethod.CASH_ON_DELIVERY,
+                11_500L,
+                true);
+
+        checkout.place(body, key, null);
+
+        NewOrder saved = savedOrder();
+        assertThat(saved.customer().name()).isEqualTo("AwaK.");
+        assertThat(saved.delivery().getDistrict()).isEqualTo("Riviera 2");
+        assertThat(saved.delivery().getLandmark()).isNull();
+        assertThat(saved.smsMarketingConsent()).isTrue();
+    }
+
+    @Test
+    void refusesWhenPriceOrStockChanged() {
+        var lines = List.of(new PricedLine(
+                productId, null, "Pagne wax", null, null, 5_000, 2, 10_000, LineStatus.INSUFFICIENT_STOCK, 1, null));
+        when(carts.price(eq(cartId), any())).thenReturn(new PricedCart(cartId, lines, 10_000, "XOF", 2, false));
+
+        assertThatThrownBy(() -> checkout.place(request(11_500), key, null))
+                .isInstanceOfSatisfying(OrderRejectedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(OrderRejectedException.Reason.CART_CHANGED);
+                    assertThat(e.cart().lines().get(0).status()).isEqualTo(LineStatus.INSUFFICIENT_STOCK);
+                    assertThat(e.cart().delivery().feeAmount()).isEqualTo(1_500);
+                });
+        verify(orders, never()).place(any());
+    }
+
+    @Test
+    void refusesWhenTheTotalTheCustomerSawIsNotTheCurrentOne() {
+        assertThatThrownBy(() -> checkout.place(request(11_000), key, null))
+                .isInstanceOfSatisfying(OrderRejectedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(OrderRejectedException.Reason.TOTAL_CHANGED);
+                    assertThat(e.payableAmount()).isEqualTo(11_500);
+                });
+        verify(orders, never()).place(any());
+    }
+
+    @Test
+    void refusesAnAreaTheShopDoesNotServe() {
+        when(delivery.quote(10_000, "Cocody")).thenThrow(new DeliveryRejectedException(Reason.UNKNOWN_AREA));
+
+        assertThatThrownBy(() -> checkout.place(request(11_500), key, null))
+                .isInstanceOfSatisfying(
+                        DeliveryRejectedException.class,
+                        e -> assertThat(e.reason()).isEqualTo(Reason.UNKNOWN_AREA));
+    }
+
+    @Test
+    void refusesCashOnDeliveryWhenTheShopDisabledIt() {
+        settings.apply(new DeliveryOptionsRequest(true, false, null));
+
+        assertThatThrownBy(() -> checkout.place(request(11_500), key, null))
+                .isInstanceOfSatisfying(
+                        OrderRejectedException.class,
+                        e -> assertThat(e.reason())
+                                .isEqualTo(OrderRejectedException.Reason.PAYMENT_METHOD_UNAVAILABLE));
+    }
+
+    @Test
+    void onlinePaymentIsNotAvailableYet() {
+        for (PaymentMethod method : List.of(PaymentMethod.WAVE, PaymentMethod.CARD)) {
+            var body = new PlaceOrderRequest(
+                    "chez-awa",
+                    cartId,
+                    lines(),
+                    new PlaceOrderRequest.OrderBuyerRequest("Awa K.", "0712345678"),
+                    home(),
+                    method,
+                    11_500L,
+                    false);
+
+            assertThatThrownBy(() -> checkout.place(body, key, null))
+                    .isInstanceOfSatisfying(
+                            OrderRejectedException.class,
+                            e -> assertThat(e.reason())
+                                    .isEqualTo(OrderRejectedException.Reason.PAYMENT_METHOD_UNAVAILABLE));
+        }
+    }
+
+    @Test
+    void refusesInvalidFieldsAndSaysWhich() {
+        var body = new PlaceOrderRequest(
+                "chez-awa",
+                cartId,
+                lines(),
+                new PlaceOrderRequest.OrderBuyerRequest("A", "27 21 23 45 67"),
+                new PlaceOrderRequest.OrderDeliveryRequest(DeliveryQuote.Method.HOME, "Cocody", null, null),
+                PaymentMethod.CASH_ON_DELIVERY,
+                11_500L,
+                false);
+
+        assertThatThrownBy(() -> checkout.place(body, key, null))
+                .isInstanceOfSatisfying(OrderRejectedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(OrderRejectedException.Reason.INVALID);
+                    assertThat(e.fields()).containsExactly("customer.name", "customer.phone", "delivery.district");
+                });
+    }
+
+    @Test
+    void anUnknownShopIsNotFound() {
+        var body = new PlaceOrderRequest(
+                "inconnue",
+                cartId,
+                lines(),
+                new PlaceOrderRequest.OrderBuyerRequest("Awa K.", "0712345678"),
+                home(),
+                PaymentMethod.CASH_ON_DELIVERY,
+                11_500L,
+                false);
+        when(directory.publishedShopId("inconnue")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> checkout.place(body, key, null))
+                .isInstanceOfSatisfying(
+                        OrderRejectedException.class,
+                        e -> assertThat(e.reason()).isEqualTo(OrderRejectedException.Reason.SHOP_NOT_FOUND));
+    }
+
+    @Test
+    void theIdempotencyKeyIsRequired() {
+        assertThatThrownBy(() -> checkout.place(request(11_500), null, null))
+                .isInstanceOfSatisfying(
+                        OrderRejectedException.class,
+                        e -> assertThat(e.reason()).isEqualTo(OrderRejectedException.Reason.KEY_MISSING));
+    }
+
+    @Test
+    void sendingTheSameRequestAgainReturnsTheSameOrder() {
+        Order first = checkout.place(request(11_500), key, null).order();
+        when(repository.findByIdempotencyKey(key)).thenReturn(Optional.of(first));
+
+        var again = checkout.place(request(11_500), key, null);
+
+        assertThat(again.replayed()).isTrue();
+        assertThat(again.order()).isSameAs(first);
+        verify(orders).place(any());
+        verify(limiter).acquire(any(), any());
+    }
+
+    @Test
+    void theKeyCannotBeReusedWithAnotherContent() {
+        Order first = checkout.place(request(11_500), key, null).order();
+        when(repository.findByIdempotencyKey(key)).thenReturn(Optional.of(first));
+        var other = new PlaceOrderRequest(
+                "chez-awa",
+                cartId,
+                lines(),
+                new PlaceOrderRequest.OrderBuyerRequest("Awa K.", "0712345678"),
+                new PlaceOrderRequest.OrderDeliveryRequest(DeliveryQuote.Method.HOME, "Cocody", "Angré", null),
+                PaymentMethod.CASH_ON_DELIVERY,
+                11_500L,
+                false);
+
+        assertThatThrownBy(() -> checkout.place(other, key, null))
+                .isInstanceOfSatisfying(
+                        OrderRejectedException.class,
+                        e -> assertThat(e.reason()).isEqualTo(OrderRejectedException.Reason.KEY_REUSED));
+    }
+
+    @Test
+    void ofTwoSimultaneousSendsTheLoserGetsTheWinnersOrder() {
+        Order winner = stored(new NewOrder(
+                "1001",
+                PaymentMethod.CASH_ON_DELIVERY,
+                new Customer(null, "+2250712345678", "Awa K."),
+                List.of(new OrderLine(productId, null, "Pagne wax", null, 2, 5_000)),
+                1_500,
+                null,
+                false,
+                key,
+                hashOf(request(11_500)),
+                null));
+        doThrow(new DataIntegrityViolationException("uq_orders_shop_id_idempotency_key"))
+                .when(orders)
+                .place(any());
+        when(repository.findByIdempotencyKey(key)).thenReturn(Optional.empty(), Optional.empty(), Optional.of(winner));
+
+        var placement = checkout.place(request(11_500), key, null);
+
+        assertThat(placement.replayed()).isTrue();
+        assertThat(placement.order()).isSameAs(winner);
+        verify(cartStore, never()).save(any(), any(), any());
+    }
+
+    @Test
+    void tooManyOrdersFromTheSamePhone() {
+        when(limiter.acquire(shopId, "+2250712345678")).thenReturn(Optional.of(Duration.ofMinutes(20)));
+
+        assertThatThrownBy(() -> checkout.place(request(11_500), key, null))
+                .isInstanceOfSatisfying(OrderRejectedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(OrderRejectedException.Reason.TOO_MANY);
+                    assertThat(e.retryAfter()).isEqualTo(Duration.ofMinutes(20));
+                });
+        verify(orders, never()).place(any());
+    }
+
+    @Test
+    void emptiesTheCartOnlyAfterANewOrder() {
+        checkout.place(request(11_500), key, null);
+
+        verify(cartStore, timeout(1_000)).save(shopId, cartId, List.of());
+    }
+
+    @Test
+    void aCartThatCannotBeEmptiedDoesNotFailTheOrder() {
+        doThrow(new IllegalStateException("Valkey injoignable")).when(cartStore).save(any(), any(), any());
+
+        assertThat(checkout.place(request(11_500), key, null).order().getNumber())
+                .isEqualTo("1001");
+    }
+
+    private NewOrder savedOrder() {
+        ArgumentCaptor<NewOrder> captor = ArgumentCaptor.forClass(NewOrder.class);
+        verify(orders).place(captor.capture());
+        return captor.getValue();
+    }
+
+    private Order stored(NewOrder request) {
+        return new Order(
+                shopId,
+                request.number(),
+                request.paymentMethod(),
+                request.customer(),
+                request.lines(),
+                request.deliveryAmount(),
+                request.delivery(),
+                request.smsMarketingConsent(),
+                request.idempotencyKey(),
+                request.requestHash(),
+                Instant.parse("2026-12-11T10:00:00Z"));
+    }
+
+    private String hashOf(PlaceOrderRequest body) {
+        return Checkout.Input.read(body).hash();
+    }
+
+    private PricedCart readyCart(long unitPrice, int quantity) {
+        var line = new PricedLine(
+                productId,
+                null,
+                "Pagne wax",
+                null,
+                null,
+                unitPrice,
+                quantity,
+                unitPrice * quantity,
+                LineStatus.OK,
+                null,
+                null);
+        return new PricedCart(cartId, List.of(line), unitPrice * quantity, "XOF", quantity, true);
+    }
+
+    private List<PlaceOrderRequest.OrderItemRequest> lines() {
+        return List.of(new PlaceOrderRequest.OrderItemRequest(productId, null, 2, 5_000L));
+    }
+
+    private PlaceOrderRequest.OrderDeliveryRequest home() {
+        return new PlaceOrderRequest.OrderDeliveryRequest(
+                DeliveryQuote.Method.HOME, "Cocody", "Riviera 2", "portail bleu");
+    }
+
+    private PlaceOrderRequest request(long expected) {
+        return new PlaceOrderRequest(
+                "chez-awa",
+                cartId,
+                lines(),
+                new PlaceOrderRequest.OrderBuyerRequest("Awa K.", "07 12 34 56 78"),
+                home(),
+                PaymentMethod.CASH_ON_DELIVERY,
+                expected,
+                false);
+    }
+}

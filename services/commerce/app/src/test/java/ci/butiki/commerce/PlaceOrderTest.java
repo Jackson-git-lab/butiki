@@ -1,0 +1,404 @@
+package ci.butiki.commerce;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+import ci.butiki.commerce.orders.Order;
+import ci.butiki.commerce.orders.Orders;
+import ci.butiki.commerce.shop.ShopOwners;
+import ci.butiki.commerce.tenancy.ShopContext;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** Création de commande par HTTP avec PostgreSQL et Valkey réels : invité ou connecté, idempotence, numéros. */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Import({TestcontainersConfiguration.class, TestTokens.class})
+class PlaceOrderTest {
+
+    private static final String LEGAL = """
+            {"sellerName":"Awa Koné","address":"Cocody Riviera 2, Abidjan","email":"awa@example.com",
+             "phone":"+2250712345678","taxesIncluded":true}
+            """;
+
+    @LocalServerPort
+    int port;
+
+    @Autowired
+    TestTokens.Issuer tokens;
+
+    @Autowired
+    Orders orders;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @MockitoBean
+    ShopOwners owners;
+
+    private final HttpClient http = HttpClient.newHttpClient();
+    private final JsonMapper json = JsonMapper.builder().build();
+
+    /** Une boutique en ligne : un produit à 5 000 FCFA (stock 50), livraison à Cocody à 1 500, paiement à la livraison. */
+    private record Shop(String slug, UUID id, String productId) {}
+
+    private Shop publishedShop() throws Exception {
+        UUID account = UUID.randomUUID();
+        String slug = "commande-" + UUID.randomUUID().toString().substring(0, 8);
+        var created = send("POST", "/shops", """
+                {"name":"Chez Awa","slug":"%s","category":"FOOD","template":"GROCERY"}
+                """.formatted(slug), tokens.customer(account), null);
+        UUID shopId = UUID.fromString(json.readTree(created.body()).get("id").asString());
+        String owner = tokens.owner(account, shopId);
+        String productId = json.readTree(send(
+                                "POST",
+                                "/shops/" + shopId + "/products",
+                                "{\"name\":\"Pagne wax\",\"priceAmount\":5000,\"status\":\"ACTIVE\",\"stockQuantity\":50}",
+                                owner,
+                                null)
+                        .body())
+                .get("id")
+                .asString();
+        send("PUT", "/shops/" + shopId + "/legal", LEGAL, owner, null);
+        send("PUT", "/shops/" + shopId + "/delivery/options", """
+                {"pickup":true,"cashOnDelivery":true,"freeShippingFromAmount":null}
+                """, owner, null);
+        send("POST", "/shops/" + shopId + "/delivery/zones", """
+                {"name":"Abidjan nord","areas":["Cocody"],"feeAmount":1500,"delay":"2 h"}
+                """, owner, null);
+        send("POST", "/shops/" + shopId + "/publish", null, owner, null);
+        return new Shop(slug, shopId, productId);
+    }
+
+    private String body(Shop shop, UUID cartId, int quantity, long seenPrice, String phone, long expected) {
+        return """
+                {"shopSlug":"%s","cartId":"%s",
+                 "lines":[{"productId":"%s","variantId":null,"quantity":%d,"seenPriceAmount":%d}],
+                 "customer":{"name":"Awa K.","phone":"%s"},
+                 "delivery":{"method":"HOME","area":"Cocody","district":"Riviera 2","landmark":"portail bleu"},
+                 "paymentMethod":"CASH_ON_DELIVERY","expectedPayableAmount":%d,"smsMarketingConsent":false}
+                """.formatted(shop.slug(), cartId, shop.productId(), quantity, seenPrice, phone, expected);
+    }
+
+    private String standardBody(Shop shop, UUID cartId, String phone) {
+        return body(shop, cartId, 2, 5_000, phone, 11_500);
+    }
+
+    @Test
+    void aGuestOrdersAndAResendReturnsTheSameOrder() throws Exception {
+        Shop shop = publishedShop();
+        UUID cartId = UUID.randomUUID();
+        String cart = "/public/shops/" + shop.slug() + "/carts/" + cartId;
+        send("PUT", cart, """
+                {"lines":[{"productId":"%s","quantity":2,"seenPriceAmount":5000}]}
+                """.formatted(shop.productId()), null, null);
+        UUID key = UUID.randomUUID();
+        String payload = standardBody(shop, cartId, "07 12 34 56 78");
+
+        var created = send("POST", "/orders", payload, null, key);
+
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+        JsonNode order = json.readTree(created.body());
+        assertThat(order.get("number").asString()).isEqualTo("1001");
+        assertThat(order.get("status").asString()).isEqualTo("PENDING_PAYMENT");
+        assertThat(order.get("nextAction").asString()).isEqualTo("NONE");
+        assertThat(order.get("customer").get("phone").asString()).isEqualTo("+2250712345678");
+        assertThat(order.get("subtotalAmount").asLong()).isEqualTo(10_000);
+        assertThat(order.get("deliveryAmount").asLong()).isEqualTo(1_500);
+        assertThat(order.get("totalAmount").asLong()).isEqualTo(11_500);
+        assertThat(order.get("delivery").get("zoneName").asString()).isEqualTo("Abidjan nord");
+        assertThat(order.get("delivery").get("landmark").asString()).isEqualTo("portail bleu");
+        assertThat(order.get("lines").get(0).get("name").asString()).isEqualTo("Pagne wax");
+
+        // Un seul événement, conforme au contrat, sans le repère du client.
+        UUID orderId = UUID.fromString(order.get("id").asString());
+        List<String> events = jdbc.queryForList(
+                "select payload::text from orders.outbox_events where shop_id = ? and type = 'commerce.order.created'",
+                String.class,
+                shop.id());
+        assertThat(events).hasSize(1);
+        JsonNode data = json.readTree(events.getFirst());
+        assertThat(data.get("orderId").asString()).isEqualTo(orderId.toString());
+        assertThat(data.get("shopName").asString()).isEqualTo("Chez Awa");
+        assertThat(data.get("delivery").get("district").asString()).isEqualTo("Riviera 2");
+        assertThat(events.getFirst()).doesNotContain("portail bleu");
+        assertMatchesEventSchema(data);
+
+        // Le panier est vidé une fois la commande enregistrée.
+        await().atMost(Duration.ofSeconds(5))
+                .untilAsserted(() -> assertThat(json.readTree(
+                                        send("GET", cart, null, null, null).body())
+                                .get("lines"))
+                        .isEmpty());
+
+        var again = send("POST", "/orders", payload, null, key);
+        assertThat(again.statusCode()).isEqualTo(200);
+        assertThat(again.headers().firstValue("Idempotent-Replayed")).hasValue("true");
+        assertThat(json.readTree(again.body()).get("id").asString()).isEqualTo(orderId.toString());
+
+        var other = send(
+                "POST",
+                "/orders",
+                body(shop, cartId, 2, 5_000, "07 12 34 56 78", 11_500).replace("Riviera 2", "Angré"),
+                null,
+                key);
+        assertThat(other.statusCode()).isEqualTo(422);
+        assertThat(other.body()).contains("\"code\":\"order.idempotency-key-reused\"");
+    }
+
+    @Test
+    void aConnectedCustomerOrderIsLinkedToTheAccountOfTheToken() throws Exception {
+        Shop shop = publishedShop();
+        UUID account = UUID.randomUUID();
+
+        var created = send(
+                "POST",
+                "/orders",
+                standardBody(shop, UUID.randomUUID(), "0712345601"),
+                tokens.customer(account),
+                UUID.randomUUID());
+
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+        UUID orderId = UUID.fromString(json.readTree(created.body()).get("id").asString());
+        Order stored = ShopContext.run(shop.id(), () -> orders.get(orderId));
+        assertThat(stored.getCustomer().accountId()).isEqualTo(account);
+    }
+
+    @Test
+    void anInvalidTokenIsRefusedNotTreatedAsAGuest() throws Exception {
+        Shop shop = publishedShop();
+
+        var refused = send(
+                "POST",
+                "/orders",
+                standardBody(shop, UUID.randomUUID(), "0712345602"),
+                "pas.un.jeton",
+                UUID.randomUUID());
+
+        assertThat(refused.statusCode()).isEqualTo(401);
+        assertThat(refused.body()).contains("\"code\":\"auth.invalid-token\"");
+    }
+
+    @Test
+    void aBrowserSessionNeedsTheCsrfTokenButAGuestDoesNot() throws Exception {
+        Shop shop = publishedShop();
+        String session = tokens.customer(UUID.randomUUID());
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/orders"))
+                .header("Content-Type", "application/json")
+                .header("Idempotency-Key", UUID.randomUUID().toString())
+                .header("Cookie", "butiki_access=" + session)
+                .POST(HttpRequest.BodyPublishers.ofString(standardBody(shop, UUID.randomUUID(), "0712345603")))
+                .build();
+
+        var refused = http.send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertThat(refused.statusCode()).isEqualTo(403);
+        assertThat(refused.body()).contains("\"code\":\"auth.csrf\"");
+    }
+
+    @Test
+    void twoSimultaneousSendsWithTheSameKeyCreateOneOrder() throws Exception {
+        Shop shop = publishedShop();
+        UUID key = UUID.randomUUID();
+        String payload = standardBody(shop, UUID.randomUUID(), "0712345604");
+        var start = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<HttpResponse<String>>> sends = new ArrayList<>();
+            for (int i = 0; i < 2; i++) {
+                Callable<HttpResponse<String>> send = () -> {
+                    start.await();
+                    return send("POST", "/orders", payload, null, key);
+                };
+                sends.add(executor.submit(send));
+            }
+            start.countDown();
+            Set<Integer> statuses = new HashSet<>();
+            Set<String> ids = new HashSet<>();
+            for (var send : sends) {
+                var response = send.get();
+                statuses.add(response.statusCode());
+                ids.add(json.readTree(response.body()).get("id").asString());
+            }
+            assertThat(statuses).containsExactlyInAnyOrder(200, 201);
+            assertThat(ids).hasSize(1);
+        } finally {
+            executor.shutdownNow();
+        }
+
+        var next =
+                send("POST", "/orders", standardBody(shop, UUID.randomUUID(), "0712345604"), null, UUID.randomUUID());
+        assertThat(json.readTree(next.body()).get("number").asString())
+                .as("l'envoi perdu n'a pas consommé de numéro")
+                .isEqualTo("1002");
+    }
+
+    @Test
+    void numbersFollowEachOtherInEachShop() throws Exception {
+        Shop first = publishedShop();
+        Shop second = publishedShop();
+
+        List<String> numbers = new ArrayList<>();
+        for (Shop shop : List.of(first, first, second)) {
+            var response = send(
+                    "POST", "/orders", standardBody(shop, UUID.randomUUID(), "0712345605"), null, UUID.randomUUID());
+            numbers.add(json.readTree(response.body()).get("number").asString());
+        }
+
+        assertThat(numbers).containsExactly("1001", "1002", "1001");
+        assertThat(jdbc.queryForObject("select count(*) from orders.order_number_counters", Long.class))
+                .as("sans boutique courante, la Row-Level Security cache les compteurs")
+                .isZero();
+    }
+
+    @Test
+    void theSixthOrderOfTheHourFromTheSamePhoneIsRefused() throws Exception {
+        Shop shop = publishedShop();
+        for (int i = 0; i < 5; i++) {
+            var accepted = send(
+                    "POST", "/orders", standardBody(shop, UUID.randomUUID(), "0712345606"), null, UUID.randomUUID());
+            assertThat(accepted.statusCode()).isEqualTo(201);
+        }
+
+        var refused =
+                send("POST", "/orders", standardBody(shop, UUID.randomUUID(), "0712345606"), null, UUID.randomUUID());
+
+        assertThat(refused.statusCode()).isEqualTo(429);
+        assertThat(refused.body()).contains("\"code\":\"order.too-many\"");
+        assertThat(Long.parseLong(refused.headers().firstValue("Retry-After").orElseThrow()))
+                .isBetween(1L, 3_600L);
+    }
+
+    @Test
+    void refusesWhatTheCustomerDidNotSee() throws Exception {
+        Shop shop = publishedShop();
+        UUID cartId = UUID.randomUUID();
+
+        var priceChanged =
+                send("POST", "/orders", body(shop, cartId, 2, 4_000, "0712345607", 9_500), null, UUID.randomUUID());
+        assertThat(priceChanged.statusCode()).isEqualTo(409);
+        JsonNode problem = json.readTree(priceChanged.body());
+        assertThat(problem.get("code").asString()).isEqualTo("order.cart-changed");
+        assertThat(problem.get("cart").get("lines").get(0).get("status").asString())
+                .isEqualTo("PRICE_CHANGED");
+
+        var totalChanged =
+                send("POST", "/orders", body(shop, cartId, 2, 5_000, "0712345607", 10_000), null, UUID.randomUUID());
+        assertThat(totalChanged.statusCode()).isEqualTo(409);
+        assertThat(json.readTree(totalChanged.body()).get("code").asString()).isEqualTo("order.total-changed");
+        assertThat(json.readTree(totalChanged.body()).get("payableAmount").asLong())
+                .isEqualTo(11_500);
+
+        var outOfStock =
+                send("POST", "/orders", body(shop, cartId, 99, 5_000, "0712345607", 496_500), null, UUID.randomUUID());
+        assertThat(outOfStock.statusCode()).as("stock de 50").isEqualTo(409);
+    }
+
+    @Test
+    void refusesInvalidRequestsWithAStableCode() throws Exception {
+        Shop shop = publishedShop();
+        String payload = standardBody(shop, UUID.randomUUID(), "0712345608");
+
+        var noKey = send("POST", "/orders", payload, null, null);
+        assertThat(noKey.statusCode()).isEqualTo(400);
+        assertThat(noKey.body()).contains("\"code\":\"order.idempotency-key-missing\"");
+
+        var landline =
+                send("POST", "/orders", payload.replace("0712345608", "27 21 23 45 67"), null, UUID.randomUUID());
+        assertThat(landline.statusCode()).isEqualTo(400);
+        assertThat(landline.body()).contains("\"code\":\"order.invalid\"").contains("customer.phone");
+
+        var area = send("POST", "/orders", payload.replace("\"Cocody\"", "\"Yopougon\""), null, UUID.randomUUID());
+        assertThat(area.statusCode()).isEqualTo(400);
+        assertThat(area.body()).contains("\"code\":\"delivery.unknown-area\"");
+
+        var online = send("POST", "/orders", payload.replace("CASH_ON_DELIVERY", "WAVE"), null, UUID.randomUUID());
+        assertThat(online.statusCode()).isEqualTo(422);
+        assertThat(online.body()).contains("\"code\":\"order.payment-method-unavailable\"");
+
+        var unknownShop = send("POST", "/orders", payload.replace(shop.slug(), "inconnue"), null, UUID.randomUUID());
+        assertThat(unknownShop.statusCode()).isEqualTo(404);
+        assertThat(unknownShop.body()).contains("\"code\":\"shop.not-found\"");
+
+        var unreadable = send("POST", "/orders", "{", null, UUID.randomUUID());
+        assertThat(unreadable.statusCode()).isEqualTo(400);
+        assertThat(unreadable.body()).contains("\"code\":\"order.invalid\"");
+    }
+
+    @Test
+    void theStorefrontLearnsWhichPaymentMethodsAreOffered() throws Exception {
+        Shop shop = publishedShop();
+
+        var delivery = send("GET", "/public/shops/" + shop.slug() + "/delivery", null, null, null);
+
+        assertThat(json.readTree(delivery.body()).get("paymentMethods"))
+                .extracting(JsonNode::asString)
+                .containsExactly("CASH_ON_DELIVERY");
+    }
+
+    /** Pas de bibliothèque de schéma JSON ici : champs obligatoires et propriétés inconnues, au premier et second niveau. */
+    private void assertMatchesEventSchema(JsonNode data) throws Exception {
+        Path file = Path.of("..", "..", "..", "contracts", "events", "commerce.order.created.v1.json");
+        JsonNode schema = json.readTree(Files.readString(file));
+        for (JsonNode required : schema.get("required")) {
+            assertThat(data.has(required.asString()))
+                    .as("champ obligatoire " + required.asString())
+                    .isTrue();
+        }
+        for (String field : data.propertyNames()) {
+            assertThat(schema.get("properties").has(field))
+                    .as("propriété " + field)
+                    .isTrue();
+        }
+        JsonNode deliverySchema = schema.get("properties").get("delivery");
+        for (JsonNode required : deliverySchema.get("required")) {
+            assertThat(data.get("delivery").has(required.asString())).isTrue();
+        }
+        for (String field : data.get("delivery").propertyNames()) {
+            assertThat(deliverySchema.get("properties").has(field))
+                    .as("delivery." + field)
+                    .isTrue();
+        }
+    }
+
+    private HttpResponse<String> send(String method, String path, String body, String token, UUID idempotencyKey)
+            throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                .method(
+                        method,
+                        body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
+        if (token != null) {
+            request.header("Authorization", "Bearer " + token);
+        }
+        if (idempotencyKey != null) {
+            request.header("Idempotency-Key", idempotencyKey.toString());
+        }
+        if (body != null) {
+            request.header("Content-Type", "application/json");
+        }
+        return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+}

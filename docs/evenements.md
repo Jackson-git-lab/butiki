@@ -24,13 +24,15 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 | Type | Producteur | Consommateurs |
 | --- | --- | --- |
 | `commerce.product.changed` | commerce (catalogue) | cache de la vitrine, recherche |
-| `commerce.order.created` | commerce (commandes) | commerce (catalogue) |
+| `commerce.order.created` | commerce (commandes) | commerce (catalogue), notifications (`notifications.order-created`, à venir) |
 | `commerce.stock.reserved` | commerce (catalogue) | payments |
 | `commerce.stock.insufficient` | commerce (catalogue) | commerce (commandes) |
 | `payments.payment.confirmed` | payments | commerce (commandes) |
 | `payments.payment.failed` | payments | commerce (commandes, catalogue) |
 | `commerce.order.paid` | commerce (commandes) | notifications |
 | `commerce.order.cancelled` | commerce (commandes) | commerce (catalogue), notifications |
+
+`commerce.order.created` porte, en plus des lignes et du client, le nom de la boutique (`shopName`), le mode de réception (`delivery` : mode, commune, quartier, frais) et `createdAt`, tous facultatifs. Le repère donné au livreur reste dans la commande : il n'est pas publié.
 
 Règles :
 
