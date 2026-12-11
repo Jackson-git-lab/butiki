@@ -10,14 +10,22 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param issuer valeur attendue de {@code iss}
  * @param audience valeur attendue dans {@code aud}
  * @param publicPaths chemins ouverts sans jeton, en plus de la santé, des métriques et de la documentation
+ * @param optionalAuthPaths chemins ouverts à tous, où le jeton est lu s'il est présent (commande en invité ou
+ *     connecté) ; un jeton invalide y est refusé comme ailleurs
  * @param csrf protection contre les requêtes forgées depuis un autre site
  */
 @ConfigurationProperties("butiki.security")
 public record ResourceServerProperties(
-        String jwkSetUri, String issuer, String audience, List<String> publicPaths, Csrf csrf) {
+        String jwkSetUri,
+        String issuer,
+        String audience,
+        List<String> publicPaths,
+        List<String> optionalAuthPaths,
+        Csrf csrf) {
 
     public ResourceServerProperties {
         publicPaths = publicPaths == null ? List.of() : List.copyOf(publicPaths);
+        optionalAuthPaths = optionalAuthPaths == null ? List.of() : List.copyOf(optionalAuthPaths);
         csrf = csrf == null ? new Csrf(null, null, null) : csrf;
     }
 

@@ -5,6 +5,7 @@ export type PublicProduct = components["schemas"]["PublicProduct"]
 export type PublicProductPage = components["schemas"]["PublicProductPage"]
 export type PublicProductDetail = components["schemas"]["PublicProductDetail"]
 export type Category = components["schemas"]["CategoryResponse"]
+export type DeliveryOptions = components["schemas"]["DeliveryResponse"]
 
 /** Passerelle de l'API, appelée côté serveur uniquement (le navigateur ne la voit pas). */
 const API_URL = process.env.API_URL ?? "http://localhost:8080"
@@ -53,4 +54,9 @@ export function loadProduct(slug: string, productId: string) {
 
 export async function loadCategories(slug: string): Promise<Category[]> {
   return (await get<Category[]>(`${base(slug)}/categories`, slug)) ?? []
+}
+
+/** Livraison, retrait et moyens de paiement proposés par la boutique, ou `null` si elle n'est pas en ligne. */
+export function loadDelivery(slug: string) {
+  return get<DeliveryOptions>(`${base(slug)}/delivery`, slug)
 }

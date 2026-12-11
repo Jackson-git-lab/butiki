@@ -1,0 +1,298 @@
+"use client"
+
+import { formatMoney } from "@butiki/ui/lib/utils"
+import { useRouter } from "next/navigation"
+import { useCallback, useEffect, useState } from "react"
+import { placeOrder, quoteCart, type PlaceOrderResult } from "../app/boutique/[slug]/commande/actions"
+import type { PricedCart } from "../lib/cart"
+import {
+  checkPhone,
+  clean,
+  displayPhone,
+  finishOrder,
+  idempotencyKey,
+  loadDraft,
+  renewIdempotencyKey,
+  storeDraft,
+  validateDraft,
+  type CheckoutDraft,
+} from "../lib/checkout"
+import { fill, type CheckoutLabels } from "../lib/labels"
+import { useCart } from "./cart-provider"
+import { CheckoutSteps } from "./checkout-steps"
+import { EmptyCart } from "./checkout-delivery-form"
+import { OrderSummary } from "./order-summary"
+
+type Problem = Extract<PlaceOrderResult, { ok: false }>["reason"] | "offline"
+
+/** Écran Paiement : récapitulatif calculé par Commerce, moyens proposés par la boutique, confirmation. */
+export function CheckoutPayment({
+  slug,
+  shopName,
+  labels,
+  paymentMethods,
+}: {
+  slug: string
+  shopName: string
+  labels: CheckoutLabels
+  paymentMethods: string[]
+}) {
+  const { ready, lines, cartId, clear } = useCart()
+  if (!ready) return null
+  if (lines.length === 0 || !cartId) return <EmptyCart labels={labels} />
+  return (
+    <Payment
+      slug={slug}
+      shopName={shopName}
+      labels={labels}
+      cashOnDelivery={paymentMethods.includes("CASH_ON_DELIVERY")}
+      cartId={cartId}
+      clear={clear}
+    />
+  )
+}
+
+function Payment({
+  slug,
+  shopName,
+  labels,
+  cashOnDelivery,
+  cartId,
+  clear,
+}: {
+  slug: string
+  shopName: string
+  labels: CheckoutLabels
+  cashOnDelivery: boolean
+  cartId: string
+  clear: () => void
+}) {
+  const router = useRouter()
+  const t = labels.payment
+  const [draft, setDraft] = useState<CheckoutDraft>(() => loadDraft(slug))
+  const complete = Object.keys(validateDraft(draft)).length === 0
+  const [quote, setQuote] = useState<PricedCart | null>(null)
+  const [problem, setProblem] = useState<Problem | null>(null)
+  const [changedTotal, setChangedTotal] = useState<number | null>(null)
+  const [sending, setSending] = useState(false)
+
+  const refresh = useCallback(async () => {
+    const result = await quoteCart(slug, cartId, { method: draft.method, area: draft.area })
+    if (result.ok) {
+      setQuote(result.cart)
+      setProblem(null)
+    } else {
+      setProblem(result.reason === "error" ? "failed" : result.reason)
+    }
+  }, [slug, cartId, draft.method, draft.area])
+
+  useEffect(() => {
+    if (!complete) return
+    // Le total vient de Commerce : lu une fois les choix de livraison connus.
+    const timer = window.setTimeout(() => void refresh(), 0)
+    return () => window.clearTimeout(timer)
+  }, [complete, refresh])
+
+  if (!complete) {
+    return (
+      <div className="flex flex-col items-start gap-4 py-10">
+        <p className="text-lg">{t.needDelivery}</p>
+        <a href="/commande" className="underline underline-offset-4">
+          {t.fillDelivery}
+        </a>
+      </div>
+    )
+  }
+
+  const phone = checkPhone(draft.phone).phone ?? draft.phone
+  const payable = quote?.payableAmount ?? 0
+  const delivery = quote?.delivery
+  const canOrder = cashOnDelivery && quote?.ready === true && !sending
+
+  async function confirm() {
+    if (!quote || !canOrder) return
+    if (!navigator.onLine) {
+      setProblem("offline")
+      return
+    }
+    setSending(true)
+    setProblem(null)
+    setChangedTotal(null)
+    try {
+      const result = await placeOrder({
+        slug,
+        cartId,
+        idempotencyKey: idempotencyKey(slug),
+        lines: (quote.lines ?? []).map((line) => ({
+          productId: line.productId,
+          variantId: line.variantId,
+          quantity: line.quantity,
+          seenPriceAmount: line.unitPriceAmount,
+        })),
+        customer: { name: clean(draft.name), phone },
+        delivery:
+          draft.method === "HOME"
+            ? {
+                method: "HOME",
+                area: clean(draft.area),
+                district: clean(draft.district),
+                landmark: clean(draft.landmark),
+              }
+            : { method: "PICKUP" },
+        expectedPayableAmount: payable,
+        smsMarketingConsent: draft.smsMarketingConsent,
+      })
+      if (result.ok) {
+        finishOrder(slug, result.order)
+        clear()
+        router.push("/commande/confirmation")
+        return
+      }
+      if (result.reason === "key-reused") renewIdempotencyKey(slug)
+      if (result.reason === "total-changed") {
+        setChangedTotal(result.payableAmount)
+        await refresh()
+      }
+      setProblem(result.reason)
+    } catch {
+      setProblem("failed")
+    }
+    setSending(false)
+  }
+
+  const errors = labels.errors
+  const message: Record<Problem, string> = {
+    "cart-changed": errors.cartChanged,
+    "total-changed": fill(errors.totalChanged, { total: formatMoney(changedTotal ?? payable) }),
+    invalid: errors.invalid,
+    "unknown-area": errors.unknownArea,
+    "pickup-unavailable": errors.pickupUnavailable,
+    "method-unavailable": errors.methodUnavailable,
+    "key-reused": errors.failed,
+    "too-many": errors.tooMany,
+    "shop-unavailable": errors.shopUnavailable,
+    failed: errors.failed,
+    offline: t.offline,
+  }
+
+  return (
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <div className="flex flex-col gap-4">
+        <a href="/commande" className="text-sm text-muted-foreground underline underline-offset-4">
+          {labels.backToDelivery}
+        </a>
+        <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight md:text-[2.5rem]">{t.title}</h1>
+        <CheckoutSteps current={2} labels={labels} />
+      </div>
+      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_22rem] md:items-start">
+        <div className="flex flex-col gap-5">
+          <section
+            aria-labelledby="pay-delivery"
+            className="flex items-start justify-between gap-4 rounded-[var(--shop-radius)] bg-card p-5"
+          >
+            <div className="flex min-w-0 flex-col gap-1 text-sm">
+              <h2 id="pay-delivery" className="text-base font-semibold">
+                {draft.method === "HOME" ? t.delivery : t.pickup}
+              </h2>
+              <p>
+                {clean(draft.name)}, {displayPhone(phone)}
+              </p>
+              {draft.method === "HOME" && (
+                <p className="text-muted-foreground">
+                  {clean(draft.district)}, {clean(draft.area)}
+                  {clean(draft.landmark) && <>. {clean(draft.landmark)}</>}
+                </p>
+              )}
+            </div>
+            <a href="/commande" className="shrink-0 text-sm font-medium underline underline-offset-4">
+              {t.edit}
+            </a>
+          </section>
+
+          <section
+            aria-labelledby="pay-method"
+            className="flex flex-col gap-4 rounded-[var(--shop-radius)] bg-card p-5"
+          >
+            <h2 id="pay-method" className="font-semibold">
+              {t.method}
+            </h2>
+            {cashOnDelivery ? (
+              <>
+                <label className="flex min-h-16 items-center gap-3 rounded-[var(--shop-radius)] px-4 py-3 shadow-[inset_0_0_0_2px_var(--shop-color)]">
+                  <input type="radio" name="pay-method" checked readOnly className="accent-[var(--shop-color)]" />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="font-medium">{t.cod}</span>
+                    <span className="text-sm text-muted-foreground">{t.codHint}</span>
+                  </span>
+                </label>
+                {quote && (
+                  <p className="text-sm text-muted-foreground">{fill(t.codTotal, { total: formatMoney(payable) })}</p>
+                )}
+              </>
+            ) : (
+              <p className="rounded-[var(--shop-radius)] bg-muted px-4 py-3 text-sm text-muted-foreground">{t.none}</p>
+            )}
+          </section>
+
+          <div className="flex items-start gap-3 rounded-[var(--shop-radius)] bg-card p-5">
+            <input
+              id="sms-optin"
+              type="checkbox"
+              checked={draft.smsMarketingConsent}
+              onChange={(e) => {
+                const next = { ...draft, smsMarketingConsent: e.target.checked }
+                setDraft(next)
+                storeDraft(slug, next)
+              }}
+              className="mt-1 size-4 accent-[var(--shop-color)]"
+            />
+            <label htmlFor="sms-optin" className="flex flex-col gap-0.5">
+              <span className="text-sm font-medium">{fill(t.smsConsent, { shop: shopName })}</span>
+              <span className="text-xs text-muted-foreground">{t.smsConsentHint}</span>
+            </label>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3 md:sticky md:top-8">
+          <OrderSummary
+            labels={labels}
+            lines={quote?.lines ?? []}
+            subtotal={quote?.totalAmount ?? 0}
+            shipping={
+              !delivery
+                ? { kind: "pending" }
+                : delivery.method === "PICKUP"
+                  ? { kind: "pickup" }
+                  : { kind: "fee", amount: delivery.feeAmount ?? 0 }
+            }
+            total={payable}
+          >
+            <button
+              type="button"
+              onClick={confirm}
+              disabled={!canOrder}
+              className="inline-flex h-12 items-center justify-center rounded-[var(--shop-radius)] bg-[var(--shop-color)] px-6 font-semibold text-white disabled:opacity-50"
+            >
+              {sending ? t.confirming : quote || !cashOnDelivery ? t.confirm : t.checking}
+            </button>
+            <p role="alert" className="text-sm text-destructive empty:hidden">
+              {problem && message[problem]}
+            </p>
+            {(problem === "cart-changed" || problem === "total-changed") && (
+              <a href="/panier" className="self-start text-sm font-semibold underline underline-offset-4">
+                {errors.seeCart}
+              </a>
+            )}
+          </OrderSummary>
+          <p className="px-1 text-xs text-muted-foreground">
+            {t.termsBefore}
+            <a href="/a-propos" className="underline underline-offset-2">
+              {t.termsLink}
+            </a>
+            {fill(t.termsAfter, { shop: shopName })}
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -71,6 +71,39 @@ class OrderTest {
     }
 
     @Test
+    void homeDeliveryKeepsTheAddressAndTheTotalIncludesTheFee() {
+        var address = DeliveryAddress.home("Cocody", "Riviera 2", "portail bleu", "Abidjan Nord", "2 h");
+        Order order = new Order(
+                UUID.randomUUID(),
+                "1001",
+                PaymentMethod.CASH_ON_DELIVERY,
+                CUSTOMER,
+                List.of(new OrderLine(UUID.randomUUID(), null, "Pagne wax", null, 2, 5_000)),
+                1_500,
+                address,
+                true,
+                UUID.randomUUID(),
+                "empreinte",
+                NOW);
+
+        assertThat(order.getDelivery()).isEqualTo(address);
+        assertThat(order.getDelivery().getLandmark()).isEqualTo("portail bleu");
+        assertThat(order.getTotalAmount()).isEqualTo(order.getSubtotalAmount() + order.getDeliveryAmount());
+        assertThat(order.getTotalAmount()).isEqualTo(11_500);
+        assertThat(order.isSmsMarketingConsent()).isTrue();
+        assertThat(order.getRequestHash()).isEqualTo("empreinte");
+    }
+
+    @Test
+    void aHomeAddressNeedsAnAreaAndADistrict() {
+        assertThatThrownBy(() -> DeliveryAddress.home("Cocody", null, null, "Abidjan Nord", "2 h"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> DeliveryAddress.home(" ", "Riviera 2", null, null, null))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(DeliveryAddress.pickup().getArea()).isNull();
+    }
+
+    @Test
     void rejectsAnEmptyOrderAndAnInvalidPhone() {
         assertThatThrownBy(() -> new Order(UUID.randomUUID(), "1001", PaymentMethod.WAVE, CUSTOMER, List.of(), 0, NOW))
                 .isInstanceOf(IllegalArgumentException.class);

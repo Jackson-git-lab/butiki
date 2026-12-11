@@ -18,6 +18,8 @@ import { itemCount, loadSaved, storeSaved, type CartLine, type PricedCart, type 
 interface CartContextValue {
   labels: Labels
   locale: string
+  /** Identifiant du panier côté Commerce ; absent tant que le navigateur n'a pas été lu. */
+  cartId?: string
   lines: CartLine[]
   priced?: PricedCart
   count: number
@@ -25,6 +27,10 @@ interface CartContextValue {
   offline: boolean
   update: (change: (lines: CartLine[]) => CartLine[]) => void
   validate: () => Promise<CartResult>
+  /** Vide le panier du navigateur : Commerce a déjà vidé le sien en enregistrant la commande. */
+  clear: () => void
+  /** Le navigateur est lu : avant, le rendu serveur et le premier rendu client sont identiques (vides). */
+  ready: boolean
 }
 
 const noSubscription = () => () => {}
@@ -122,18 +128,27 @@ export function CartProvider({
     return result
   }, [keep, slug])
 
+  const clear = useCallback(() => {
+    const base = current.current ?? loadSaved(slug)
+    sending.current++
+    keep({ cartId: base.cartId, lines: [] })
+  }, [keep, slug])
+
   const value = useMemo<CartContextValue>(
     () => ({
       labels,
       locale,
+      cartId: saved?.cartId,
+      ready: mounted,
       lines: saved?.lines ?? [],
       priced: saved?.priced,
       count: itemCount(saved?.lines ?? []),
       offline,
       update,
       validate,
+      clear,
     }),
-    [labels, locale, saved, offline, update, validate],
+    [labels, locale, saved, mounted, offline, update, validate, clear],
   )
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }

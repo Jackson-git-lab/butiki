@@ -43,6 +43,7 @@ export function CartView({ whatsapp }: { whatsapp?: string }) {
     }
   }
 
+  const blockedOrder = offline || shown.some((l) => l.status !== "OK")
   const summary = shown
     .map((l) => `${l.quantity} × ${l.name}${l.variantLabel ? ` (${l.variantLabel})` : ""}`)
     .join("\n")
@@ -114,11 +115,19 @@ export function CartView({ whatsapp }: { whatsapp?: string }) {
           <span className="font-semibold tabular-nums">{formatMoney(priced?.totalAmount ?? 0)}</span>
         </div>
         {offline && <p className="text-sm text-muted-foreground">{t("offline")}</p>}
+        <a
+          href="/commande"
+          aria-disabled={blockedOrder}
+          tabIndex={blockedOrder ? -1 : undefined}
+          className="inline-flex h-12 items-center justify-center rounded-[var(--shop-radius)] bg-[var(--shop-color)] px-6 font-semibold text-white aria-disabled:pointer-events-none aria-disabled:opacity-50"
+        >
+          {t("order")}
+        </a>
         <button
           type="button"
           onClick={check}
           disabled={state === "checking" || offline}
-          className="inline-flex h-12 items-center justify-center rounded-[var(--shop-radius)] bg-[var(--shop-color)] px-6 font-semibold text-white disabled:opacity-50"
+          className="inline-flex h-12 items-center justify-center rounded-[var(--shop-radius)] px-6 font-semibold shadow-[inset_0_0_0_1px_var(--border)] disabled:opacity-50"
         >
           {state === "checking" ? t("checking") : t("validate")}
         </button>

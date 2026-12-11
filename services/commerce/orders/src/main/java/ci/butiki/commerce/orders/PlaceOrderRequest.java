@@ -1,0 +1,58 @@
+package ci.butiki.commerce.orders;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Commande telle que la vitrine l'envoie. Aucun prix n'est lu ici : les montants du corps ne servent qu'à vérifier
+ * que le client a vu les mêmes que ceux que le serveur recalcule.
+ *
+ * @param cartId panier à vider une fois la commande passée
+ * @param expectedPayableAmount total que le client a vu (articles et livraison)
+ */
+public record PlaceOrderRequest(
+        @NotBlank @Size(max = 63) String shopSlug,
+        @NotNull UUID cartId,
+        @NotEmpty @Size(max = Carts.MAX_LINES) List<@NotNull @Valid OrderItemRequest> lines,
+        @NotNull @Valid OrderBuyerRequest customer,
+        @NotNull @Valid OrderDeliveryRequest delivery,
+        @NotNull PaymentMethod paymentMethod,
+        @NotNull @PositiveOrZero Long expectedPayableAmount,
+        boolean smsMarketingConsent) {
+
+    /**
+     * @param variantId déclinaison choisie ; null pour un produit simple
+     * @param seenPriceAmount prix unitaire que le client a vu
+     */
+    public record OrderItemRequest(
+            @NotNull UUID productId,
+            UUID variantId,
+            @Min(1) @Max(Carts.MAX_QUANTITY) int quantity,
+            @NotNull @PositiveOrZero Long seenPriceAmount) {}
+
+    public record OrderBuyerRequest(
+            @NotBlank @Size(max = 200) String name,
+            @NotBlank @Size(max = 40) String phone) {}
+
+    /**
+     * @param area commune, la même clé que {@code area} du panier ; obligatoire à domicile
+     * @param district quartier, obligatoire à domicile
+     * @param landmark repère pour le livreur
+     */
+    public record OrderDeliveryRequest(
+            @NotNull DeliveryQuote.Method method,
+            @Size(max = 200) String area,
+            @Size(max = 200) String district,
+
+            @Schema(description = "Repère pour le livreur") @Size(max = 400)
+            String landmark) {}
+}

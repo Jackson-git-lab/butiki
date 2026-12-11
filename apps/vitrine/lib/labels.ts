@@ -10,6 +10,8 @@ export type Labels = {
   product: Messages["vitrine"]["product"]
 }
 
+export type CheckoutLabels = Messages["vitrine"]["checkout"]
+
 export function fill(template: string, values: Record<string, string | number>) {
   return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match))
 }

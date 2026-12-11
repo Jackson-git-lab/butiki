@@ -4,7 +4,8 @@
       "url": [
         "http://demo.localhost:3000/",
         "http://demo.localhost:3000/produits",
-        "http://demo.localhost:3000/produits/10000000-0000-4000-8000-000000000002"
+        "http://demo.localhost:3000/produits/10000000-0000-4000-8000-000000000002",
+        "http://demo.localhost:3000/commande"
       ],
       "numberOfRuns": 3,
       "settings": {

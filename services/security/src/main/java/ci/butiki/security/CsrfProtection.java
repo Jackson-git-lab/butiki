@@ -1,7 +1,9 @@
 package ci.butiki.security;
 
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.web.access.AccessDeniedHandler;
@@ -30,9 +32,10 @@ final class CsrfProtection {
 
     private CsrfProtection() {}
 
-    static CsrfFilter filter(ResourceServerProperties.Csrf settings, AccessDeniedHandler denied) {
+    static CsrfFilter filter(
+            ResourceServerProperties.Csrf settings, RequestMatcher optionalAuthPaths, AccessDeniedHandler denied) {
         var filter = new CsrfFilter(repository(settings));
-        filter.setRequireCsrfProtectionMatcher(requiresProtection(settings));
+        filter.setRequireCsrfProtectionMatcher(requiresProtection(settings, optionalAuthPaths));
         filter.setRequestHandler(new CsrfTokenRequestAttributeHandler());
         filter.setAccessDeniedHandler(denied);
         return filter;
@@ -55,17 +58,28 @@ final class CsrfProtection {
      * <ul>
      *   <li>requêtes avec {@code Authorization: Bearer} : un navigateur n'ajoute jamais cet en-tête de lui-même, seul
      *       un programme qui détient le jeton peut le faire (appels entre services, outils) ;
-     *   <li>chemins déclarés dans {@code butiki.security.csrf.ignored-paths} (webhooks, signés par le prestataire).
+     *   <li>chemins déclarés dans {@code butiki.security.csrf.ignored-paths} (webhooks, signés par le prestataire) ;
+     *   <li>chemins à authentification facultative, tant que le navigateur n'envoie pas le cookie d'accès : un
+     *       invité n'a aucune session qu'un autre site pourrait emprunter, donc pas de cookie CSRF non plus.
      * </ul>
      */
-    static RequestMatcher requiresProtection(ResourceServerProperties.Csrf settings) {
+    static RequestMatcher requiresProtection(ResourceServerProperties.Csrf settings, RequestMatcher optionalAuthPaths) {
         List<RequestMatcher> ignored = new ArrayList<>();
         for (String path : settings.ignoredPaths()) {
             ignored.add(PathPatternRequestMatcher.pathPattern(path));
         }
         return request -> CsrfFilter.DEFAULT_CSRF_MATCHER.matches(request)
                 && !hasBearerHeader(request)
+                && !(optionalAuthPaths.matches(request) && !hasAccessCookie(request))
                 && ignored.stream().noneMatch(m -> m.matches(request));
+    }
+
+    private static boolean hasAccessCookie(HttpServletRequest request) {
+        Cookie[] cookies = request.getCookies();
+        return cookies != null
+                && Arrays.stream(cookies)
+                        .anyMatch(c -> AccessTokenResolver.COOKIE.equals(c.getName())
+                                && !c.getValue().isBlank());
     }
 
     private static boolean hasBearerHeader(HttpServletRequest request) {

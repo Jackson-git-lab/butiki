@@ -1645,6 +1645,119 @@
           }
         }
       }
+    },
+    "/orders": {
+      "post": {
+        "tags": [
+          "Vitrine"
+        ],
+        "summary": "Passer commande",
+        "description": "Prix et frais de livraison sont recalculés par le serveur. Le client envoie le total qu'il a vu : s'il diffère, la commande est refusée. Avec la même clé d'idempotence et le même contenu, un nouvel envoi renvoie la commande déjà créée.",
+        "operationId": "placeOrder",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "UUID tiré par le navigateur pour cette commande",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceOrderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Commande créée",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacedOrderResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Commande déjà créée avec cette clé (en-tête Idempotent-Replayed: true)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacedOrderResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "order.invalid (champs dans fields), order.idempotency-key-missing, delivery.unknown-area ou delivery.pickup-unavailable",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacedOrderResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Jeton présent mais invalide ou révoqué (auth.invalid-token)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacedOrderResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "shop.not-found : boutique inconnue ou pas encore en ligne",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacedOrderResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "order.cart-changed (panier recalculé dans cart) ou order.total-changed (total actuel dans payableAmount)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacedOrderResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "order.payment-method-unavailable ou order.idempotency-key-reused",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacedOrderResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "order.too-many : réessayer après Retry-After",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacedOrderResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2129,10 +2242,23 @@
             "items": {
               "$ref": "#/components/schemas/Zone"
             }
+          },
+          "paymentMethods": {
+            "type": "array",
+            "description": "Moyens de paiement que la boutique accepte à la commande",
+            "items": {
+              "type": "string",
+              "enum": [
+                "WAVE",
+                "CARD",
+                "CASH_ON_DELIVERY"
+              ]
+            }
           }
         },
         "required": [
           "cashOnDelivery",
+          "paymentMethods",
           "pickup",
           "zones"
         ]
@@ -2650,6 +2776,320 @@
             "type": "boolean"
           }
         }
+      },
+      "OrderItemRequest": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Déclinaison choisie ; null pour un produit simple"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 99
+          },
+          "seenPriceAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Prix unitaire que le client a vu",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "productId",
+          "quantity",
+          "seenPriceAmount"
+        ]
+      },
+      "OrderBuyerRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "name",
+          "phone"
+        ]
+      },
+      "OrderDeliveryRequest": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "HOME",
+              "PICKUP"
+            ]
+          },
+          "area": {
+            "type": "string",
+            "description": "Commune, la même clé que area du panier ; obligatoire à domicile",
+            "maxLength": 200
+          },
+          "district": {
+            "type": "string",
+            "description": "Quartier, obligatoire à domicile",
+            "maxLength": 200
+          },
+          "landmark": {
+            "type": "string",
+            "description": "Repère pour le livreur",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "method"
+        ]
+      },
+      "PlaceOrderRequest": {
+        "type": "object",
+        "description": "Commande telle que la vitrine l'envoie. Aucun prix n'est lu ici : les montants du corps ne servent qu'à vérifier que le client a vu les mêmes que ceux que le serveur recalcule.",
+        "properties": {
+          "shopSlug": {
+            "type": "string",
+            "maxLength": 63,
+            "minLength": 1
+          },
+          "cartId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Panier à vider une fois la commande passée"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItemRequest"
+            },
+            "maxItems": 50,
+            "minItems": 1
+          },
+          "customer": {
+            "$ref": "#/components/schemas/OrderBuyerRequest"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/OrderDeliveryRequest"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "WAVE",
+              "CARD",
+              "CASH_ON_DELIVERY"
+            ]
+          },
+          "expectedPayableAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Total que le client a vu (articles et livraison)",
+            "minimum": 0
+          },
+          "smsMarketingConsent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cartId",
+          "customer",
+          "delivery",
+          "expectedPayableAmount",
+          "lines",
+          "paymentMethod",
+          "shopSlug"
+        ]
+      },
+      "PlacedOrderBuyer": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "phone"
+        ]
+      },
+      "PlacedOrderDelivery": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "HOME",
+              "PICKUP"
+            ]
+          },
+          "area": {
+            "type": "string"
+          },
+          "district": {
+            "type": "string"
+          },
+          "landmark": {
+            "type": "string"
+          },
+          "zoneName": {
+            "type": "string"
+          },
+          "delay": {
+            "type": "string"
+          },
+          "feeAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "free": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "feeAmount",
+          "free",
+          "method"
+        ]
+      },
+      "PlacedOrderLine": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "variantLabel": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unitPriceAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalAmount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "name",
+          "productId",
+          "quantity",
+          "totalAmount",
+          "unitPriceAmount"
+        ]
+      },
+      "PlacedOrderResponse": {
+        "type": "object",
+        "description": "La commande créée, telle que la vitrine l'affiche sur l'accusé de réception.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_PAYMENT",
+              "PAID",
+              "PREPARING",
+              "SHIPPED",
+              "DELIVERED",
+              "CANCELLED",
+              "REFUNDED"
+            ]
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "WAVE",
+              "CARD",
+              "CASH_ON_DELIVERY"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/PlacedOrderBuyer"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/PlacedOrderDelivery"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlacedOrderLine"
+            }
+          },
+          "subtotalAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "deliveryAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "nextAction": {
+            "type": "string",
+            "description": "Ce que le client doit faire ensuite : rien pour le paiement à la livraison",
+            "enum": [
+              "NONE"
+            ]
+          }
+        },
+        "required": [
+          "createdAt",
+          "currency",
+          "customer",
+          "delivery",
+          "deliveryAmount",
+          "id",
+          "lines",
+          "nextAction",
+          "number",
+          "paymentMethod",
+          "status",
+          "subtotalAmount",
+          "totalAmount"
+        ]
       }
     }
   }

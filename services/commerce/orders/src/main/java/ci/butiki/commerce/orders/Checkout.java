@@ -1,0 +1,316 @@
+package ci.butiki.commerce.orders;
+
+import ci.butiki.commerce.orders.OrderRejectedException.Reason;
+import ci.butiki.commerce.tenancy.ShopContext;
+import ci.butiki.commerce.tenancy.ShopDirectory;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * Création d'une commande à partir de ce que le client envoie. Le navigateur ne décide d'aucun montant : prix et
+ * frais de livraison sont recalculés ici, et la commande est refusée si le client n'a pas vu les mêmes.
+ *
+ * <p>Les lectures (prix, livraison) se font avant la transaction, qui ne contient que ce qui doit être
+ * indivisible : retrouver une commande déjà passée avec la même clé, prendre le numéro, écrire la commande et
+ * son événement. Le stock n'est pas réservé ici : il est seulement revérifié, la réservation suit par événement.
+ */
+@Service
+public class Checkout {
+
+    private static final Logger LOG = LoggerFactory.getLogger(Checkout.class);
+    private static final Duration CART_CLEANUP_TIMEOUT = Duration.ofMillis(200);
+
+    private final ShopDirectory directory;
+    private final Carts carts;
+    private final CartStore cartStore;
+    private final Delivery delivery;
+    private final Orders orders;
+    private final OrderRepository repository;
+    private final OrderNumbers numbers;
+    private final OrderRateLimiter limiter;
+    private final TransactionTemplate transaction;
+    private final TransactionTemplate readOnly;
+
+    Checkout(
+            ShopDirectory directory,
+            Carts carts,
+            CartStore cartStore,
+            Delivery delivery,
+            Orders orders,
+            OrderRepository repository,
+            OrderNumbers numbers,
+            OrderRateLimiter limiter,
+            PlatformTransactionManager transactionManager) {
+        this.directory = directory;
+        this.carts = carts;
+        this.cartStore = cartStore;
+        this.delivery = delivery;
+        this.orders = orders;
+        this.repository = repository;
+        this.numbers = numbers;
+        this.limiter = limiter;
+        this.transaction = new TransactionTemplate(transactionManager);
+        this.readOnly = new TransactionTemplate(transactionManager);
+        this.readOnly.setReadOnly(true);
+    }
+
+    /**
+     * @param replayed la commande existait déjà : même clé d'idempotence et même contenu
+     */
+    public record Placement(Order order, boolean replayed) {}
+
+    /**
+     * @param accountId compte connecté, pris dans le jeton d'accès et jamais dans le corps ; null pour un invité
+     */
+    public Placement place(PlaceOrderRequest request, UUID idempotencyKey, UUID accountId) {
+        if (idempotencyKey == null) {
+            throw OrderRejectedException.of(Reason.KEY_MISSING);
+        }
+        Input input = Input.read(request);
+        UUID shopId = directory
+                .publishedShopId(input.shopSlug())
+                .orElseThrow(() -> OrderRejectedException.of(Reason.SHOP_NOT_FOUND));
+        return ShopContext.run(shopId, () -> placeInShop(shopId, request, input, idempotencyKey, accountId));
+    }
+
+    private Placement placeInShop(
+            UUID shopId, PlaceOrderRequest request, Input input, UUID idempotencyKey, UUID accountId) {
+        String hash = input.hash();
+        Optional<Order> existing = placedWith(idempotencyKey);
+        if (existing.isPresent()) {
+            return replay(existing.get(), hash);
+        }
+        if (request.paymentMethod() != PaymentMethod.CASH_ON_DELIVERY
+                || !delivery.currentSettings().isCashOnDeliveryEnabled()) {
+            throw OrderRejectedException.of(Reason.PAYMENT_METHOD_UNAVAILABLE);
+        }
+
+        PricedCart cart = carts.price(request.cartId(), input.lines());
+        DeliveryQuote quote = null;
+        DeliveryRejectedException refusedDelivery = null;
+        try {
+            quote = delivery.quote(cart.totalAmount(), input.delivery().area());
+        } catch (DeliveryRejectedException e) {
+            refusedDelivery = e;
+        }
+        if (!cart.ready()) {
+            throw OrderRejectedException.cartChanged(quote == null ? cart : cart.withDelivery(quote));
+        }
+        if (refusedDelivery != null) {
+            throw refusedDelivery;
+        }
+        DeliveryQuote fee = quote;
+        long payable = cart.totalAmount() + fee.feeAmount();
+        if (request.expectedPayableAmount() != payable) {
+            throw OrderRejectedException.totalChanged(payable);
+        }
+
+        Optional<Duration> retryAfter = limiter.acquire(shopId, input.phone());
+        if (retryAfter.isPresent()) {
+            throw OrderRejectedException.tooMany(retryAfter.get());
+        }
+
+        var lines = cart.lines().stream()
+                .map(line -> new OrderLine(
+                        line.productId(),
+                        line.variantId(),
+                        line.name(),
+                        line.variantLabel(),
+                        line.quantity(),
+                        line.unitPriceAmount()))
+                .toList();
+        DeliveryAddress address = fee.method() == DeliveryQuote.Method.PICKUP
+                ? DeliveryAddress.pickup()
+                : DeliveryAddress.home(
+                        fee.area(),
+                        input.delivery().district(),
+                        input.delivery().landmark(),
+                        fee.zoneName(),
+                        fee.delay());
+        String shopName = directory.nameOf(shopId).orElse(null);
+        var customer = new Customer(accountId, input.phone(), input.name());
+
+        Placement placement;
+        try {
+            placement = transaction.execute(status -> {
+                Optional<Order> concurrent = repository.findByIdempotencyKey(idempotencyKey);
+                if (concurrent.isPresent()) {
+                    return replay(concurrent.get(), hash);
+                }
+                String number = numbers.next(shopId);
+                Order order = orders.place(new NewOrder(
+                        number,
+                        request.paymentMethod(),
+                        customer,
+                        lines,
+                        fee.feeAmount(),
+                        address,
+                        request.smsMarketingConsent(),
+                        idempotencyKey,
+                        hash,
+                        shopName));
+                return new Placement(order, false);
+            });
+        } catch (DataIntegrityViolationException e) {
+            // Deux envois simultanés avec la même clé : la contrainte de la base a départagé, on renvoie la gagnante.
+            // Relue dans une nouvelle transaction : celle qui a échoué est annulée.
+            Optional<Order> winner = placedWith(idempotencyKey);
+            if (winner.isEmpty()) {
+                throw e;
+            }
+            return replay(winner.get(), hash);
+        }
+        if (!placement.replayed()) {
+            clearCart(shopId, request.cartId());
+        }
+        return placement;
+    }
+
+    /**
+     * Commande déjà passée avec cette clé. Toujours dans une transaction : c'est elle qui transmet la boutique à
+     * PostgreSQL, et hors transaction la Row-Level Security ne laisse voir aucune commande.
+     */
+    private Optional<Order> placedWith(UUID idempotencyKey) {
+        return readOnly.execute(status -> repository.findByIdempotencyKey(idempotencyKey));
+    }
+
+    private static Placement replay(Order order, String hash) {
+        if (!hash.equals(order.getRequestHash())) {
+            throw OrderRejectedException.of(Reason.KEY_REUSED);
+        }
+        return new Placement(order, true);
+    }
+
+    /** Le panier est vidé une fois la commande enregistrée ; s'il ne l'est pas, il expire seul (30 jours). */
+    private void clearCart(UUID shopId, UUID cartId) {
+        try {
+            CompletableFuture.runAsync(() -> cartStore.save(shopId, cartId, List.of()))
+                    .get(CART_CLEANUP_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException | TimeoutException | RuntimeException e) {
+            LOG.warn("Panier {} non vidé après la commande : {}", cartId, e.toString());
+        }
+    }
+
+    /** Ce que le client a saisi, nettoyé et vérifié ; rien n'en est enregistré tel quel. */
+    record Input(
+            String shopSlug,
+            String name,
+            String phone,
+            Address delivery,
+            List<CartLine> lines,
+            PlaceOrderRequest request) {
+
+        record Address(DeliveryQuote.Method method, String area, String district, String landmark) {}
+
+        static Input read(PlaceOrderRequest request) {
+            List<String> invalid = new ArrayList<>();
+            String name = text(request.customer().name());
+            if (name == null || name.length() < 2 || name.length() > 80) {
+                invalid.add("customer.name");
+            }
+            String phone = CustomerPhones.normalize(request.customer().phone()).orElse(null);
+            if (phone == null) {
+                invalid.add("customer.phone");
+            }
+            var raw = request.delivery();
+            boolean home = raw.method() == DeliveryQuote.Method.HOME;
+            String area = home ? text(raw.area()) : null;
+            String district = home ? text(raw.district()) : null;
+            String landmark = home ? text(raw.landmark()) : null;
+            if (home && area == null) {
+                invalid.add("delivery.area");
+            }
+            if (home && (district == null || district.length() > 80)) {
+                invalid.add("delivery.district");
+            }
+            if (landmark != null && landmark.length() > 200) {
+                invalid.add("delivery.landmark");
+            }
+            List<CartLine> lines = List.of();
+            try {
+                lines = Carts.normalize(request.lines().stream()
+                        .map(l -> new CartLine(l.productId(), l.variantId(), l.quantity(), l.seenPriceAmount()))
+                        .toList());
+            } catch (Carts.InvalidCartException e) {
+                invalid.add("lines");
+            }
+            if (lines.isEmpty() && !invalid.contains("lines")) {
+                invalid.add("lines");
+            }
+            if (!invalid.isEmpty()) {
+                throw OrderRejectedException.invalid(invalid);
+            }
+            return new Input(
+                    request.shopSlug().strip().toLowerCase(java.util.Locale.ROOT),
+                    name,
+                    phone,
+                    new Address(raw.method(), area, district, landmark),
+                    lines,
+                    request);
+        }
+
+        /** Retire les caractères de contrôle et les espaces autour ; null s'il ne reste rien. */
+        private static String text(String value) {
+            if (value == null) {
+                return null;
+            }
+            String cleaned = value.replaceAll("\\p{Cntrl}", "").strip();
+            return cleaned.isEmpty() ? null : cleaned;
+        }
+
+        /**
+         * Empreinte du contenu de la demande, sans le compte connecté : un renvoi en invité après un jeton refusé
+         * garde la même empreinte.
+         */
+        String hash() {
+            var canonical = new StringBuilder();
+            part(canonical, shopSlug);
+            part(canonical, request.cartId());
+            for (CartLine line : lines) {
+                part(canonical, line.productId());
+                part(canonical, line.variantId());
+                part(canonical, line.quantity());
+                part(canonical, line.seenPriceAmount());
+            }
+            part(canonical, name);
+            part(canonical, phone);
+            part(canonical, delivery.method());
+            part(canonical, delivery.area());
+            part(canonical, delivery.district());
+            part(canonical, delivery.landmark());
+            part(canonical, request.paymentMethod());
+            part(canonical, request.expectedPayableAmount());
+            part(canonical, request.smsMarketingConsent());
+            try {
+                byte[] digest = MessageDigest.getInstance("SHA-256")
+                        .digest(canonical.toString().getBytes(StandardCharsets.UTF_8));
+                return HexFormat.of().formatHex(digest);
+            } catch (NoSuchAlgorithmException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
+        private static void part(StringBuilder canonical, Object value) {
+            canonical.append(value).append('\u0000');
+        }
+    }
+}

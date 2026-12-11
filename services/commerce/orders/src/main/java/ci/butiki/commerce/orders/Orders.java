@@ -43,9 +43,15 @@ public class Orders {
                 request.customer(),
                 request.lines(),
                 request.deliveryAmount(),
+                request.delivery(),
+                request.smsMarketingConsent(),
+                request.idempotencyKey(),
+                request.requestHash(),
                 clock.instant());
         orders.save(order);
-        publish(order, ORDER_CREATED, created(order));
+        // Les contraintes de la base (clé d'idempotence, numéro) refusent la commande ici, avant l'événement.
+        orders.flush();
+        publish(order, ORDER_CREATED, created(order, request.shopName()));
         return order;
     }
 
@@ -84,7 +90,7 @@ public class Orders {
         outbox.save(new OrderEvent(order.getShopId(), type, 1, data, clock.instant()));
     }
 
-    private static Map<String, Object> created(Order order) {
+    private static Map<String, Object> created(Order order, String shopName) {
         List<Map<String, Object>> lines = order.getLines().stream()
                 .map(line -> {
                     Map<String, Object> item = new LinkedHashMap<>();
@@ -114,6 +120,22 @@ public class Orders {
         data.put("currency", order.getCurrency());
         data.put("paymentMethod", order.getPaymentMethod().name());
         data.put("customer", buyer);
+        if (shopName != null) {
+            data.put("shopName", shopName);
+        }
+        DeliveryAddress address = order.getDelivery();
+        if (address != null) {
+            // Le repère reste dans la commande : il n'a rien à faire dans un événement lu par d'autres services.
+            Map<String, Object> delivery = new LinkedHashMap<>();
+            delivery.put("method", address.getMethod().name());
+            if (address.getArea() != null) {
+                delivery.put("area", address.getArea());
+                delivery.put("district", address.getDistrict());
+            }
+            delivery.put("feeAmount", order.getDeliveryAmount());
+            data.put("delivery", delivery);
+        }
+        data.put("createdAt", order.getHistory().get(0).getChangedAt().toString());
         return data;
     }
 

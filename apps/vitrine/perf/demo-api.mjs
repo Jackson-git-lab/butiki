@@ -63,6 +63,25 @@ createServer((req, res) => {
   const rest = path.slice("/public/shops/demo".length)
   if (rest === "") return json(res, shop)
   if (rest === "/categories") return json(res, [])
+  if (rest === "/delivery") {
+    const zones = [
+      {
+        id: "40000000-0000-4000-8000-000000000001",
+        name: "Abidjan nord",
+        areas: ["Cocody", "Bingerville"],
+        feeAmount: 1500,
+        delay: "2 h",
+      },
+      {
+        id: "40000000-0000-4000-8000-000000000002",
+        name: "Abidjan sud",
+        areas: ["Koumassi", "Port-Bouët"],
+        feeAmount: 2000,
+        delay: "24 h",
+      },
+    ]
+    return json(res, { pickup: true, cashOnDelivery: true, zones, paymentMethods: ["CASH_ON_DELIVERY"] })
+  }
   if (rest === "/products") {
     const q = url.searchParams.get("q")?.toLowerCase()
     const items = q ? products.filter((p) => p.name.toLowerCase().includes(q)) : products

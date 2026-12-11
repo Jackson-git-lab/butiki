@@ -5,6 +5,7 @@ import ci.butiki.commerce.tenancy.ShopFilter;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -57,6 +58,13 @@ public class Order {
     private String customerPhone;
     private String customerName;
 
+    @Embedded
+    private DeliveryAddress delivery;
+
+    private boolean smsMarketingConsent;
+    private UUID idempotencyKey;
+    private String requestHash;
+
     private long subtotalAmount;
     private long deliveryAmount;
     private long totalAmount;
@@ -104,6 +112,21 @@ public class Order {
             List<OrderLine> lines,
             long deliveryAmount,
             Instant now) {
+        this(shopId, number, paymentMethod, customer, lines, deliveryAmount, null, false, null, null, now);
+    }
+
+    public Order(
+            UUID shopId,
+            String number,
+            PaymentMethod paymentMethod,
+            Customer customer,
+            List<OrderLine> lines,
+            long deliveryAmount,
+            DeliveryAddress delivery,
+            boolean smsMarketingConsent,
+            UUID idempotencyKey,
+            String requestHash,
+            Instant now) {
         if (lines.isEmpty()) {
             throw new IllegalArgumentException("Une commande a au moins une ligne");
         }
@@ -117,6 +140,10 @@ public class Order {
         this.customerAccountId = customer.accountId();
         this.customerPhone = customer.phone();
         this.customerName = customer.name();
+        this.delivery = delivery;
+        this.smsMarketingConsent = smsMarketingConsent;
+        this.idempotencyKey = idempotencyKey;
+        this.requestHash = requestHash;
         this.lines = new ArrayList<>(lines);
         this.subtotalAmount = lines.stream().mapToLong(OrderLine::amount).sum();
         this.deliveryAmount = deliveryAmount;
@@ -169,6 +196,23 @@ public class Order {
 
     public List<StatusChange> getHistory() {
         return Collections.unmodifiableList(history);
+    }
+
+    /** Adresse ou retrait ; null pour une commande enregistrée sans adresse. */
+    public DeliveryAddress getDelivery() {
+        return delivery;
+    }
+
+    public boolean isSmsMarketingConsent() {
+        return smsMarketingConsent;
+    }
+
+    public UUID getIdempotencyKey() {
+        return idempotencyKey;
+    }
+
+    public String getRequestHash() {
+        return requestHash;
     }
 
     public long getSubtotalAmount() {

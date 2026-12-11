@@ -65,6 +65,34 @@ class OrdersServiceTest {
     }
 
     @Test
+    void theCreatedEventCarriesTheShopAndTheDeliveryButNotTheLandmark() {
+        var address = DeliveryAddress.home("Cocody", "Riviera 2", "portail bleu", "Abidjan Nord", "2 h");
+        var request = new NewOrder(
+                "1001",
+                PaymentMethod.CASH_ON_DELIVERY,
+                new Customer(null, "+2250700000001", "Awa"),
+                List.of(new OrderLine(UUID.randomUUID(), null, "Pagne wax", null, 1, 5_000)),
+                1_500,
+                address,
+                false,
+                UUID.randomUUID(),
+                "empreinte",
+                "Chez Awa");
+
+        ShopContext.run(shopId, () -> orders.place(request));
+
+        Map<String, Object> data = savedEvent().getPayload();
+        assertThat(data)
+                .containsEntry("shopName", "Chez Awa")
+                .containsEntry("createdAt", "2026-12-10T10:00:00Z")
+                .containsEntry("totalAmount", 6_500L);
+        assertThat(data.get("delivery"))
+                .isEqualTo(Map.of("method", "HOME", "area", "Cocody", "district", "Riviera 2", "feeAmount", 1_500L));
+        assertThat(data.toString()).doesNotContain("portail bleu");
+        verify(repository).flush();
+    }
+
+    @Test
     void payingAnOrderWritesThePaidEvent() {
         Order order = stored(PaymentMethod.WAVE);
 
