@@ -1,6 +1,7 @@
 package ci.butiki.commerce.shop;
 
 import ci.butiki.commerce.tenancy.CacheDefinition;
+import ci.butiki.commerce.tenancy.Country;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,6 +14,11 @@ class ShopConfiguration {
     @Bean
     CacheDefinition shopCache() {
         return new CacheDefinition(ShopReads.CACHE, ShopResponse.class);
+    }
+
+    @Bean
+    CacheDefinition shopCountryCache() {
+        return new CacheDefinition(ShopCountryReads.CACHE, Country.class);
     }
 
     @Bean
