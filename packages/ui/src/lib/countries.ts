@@ -1,6 +1,8 @@
+import referential from "../../../../contracts/countries.json"
+
 /**
- * Pays où Wave fonctionne, avec leur indicatif, le format des numéros et la devise.
- * Butiki est en français partout ; seuls l'indicatif, les numéros, la devise et les villes changent.
+ * Pays où Wave fonctionne. Code, indicatif, devise, langue, fuseau et ouverture viennent de
+ * `contracts/countries.json` (commun au back) ; le reste ne sert qu'à l'affichage.
  */
 export interface Country {
   code: string
@@ -13,6 +15,8 @@ export interface Country {
   /** Début d'un numéro mobile d'exemple. */
   mobilePrefix: string
   currency: string
+  /** Décimales de la devise (ISO 4217). */
+  currencyExponent: number
   /** Libellé affiché après le montant. */
   currencyLabel: string
   city: string
@@ -20,88 +24,101 @@ export interface Country {
   areas: Array<{ name: string; areas: string[] }>
   /** Langue de la boutique côté client : anglais en Ouganda, en Gambie et en Sierra Leone. */
   lang?: "fr" | "en"
+  /** Fuseau IANA d'affichage des heures. */
+  timeZone: string
+  /** Pays proposé à l'inscription. */
+  open: boolean
 }
 
-export const COUNTRIES: Country[] = [
-  {
-    code: "CI", name: "Côte d’Ivoire", dial: "225", digits: 10, groups: [2, 2, 2, 2, 2], mobilePrefix: "07", currency: "XOF", currencyLabel: "FCFA", city: "Abidjan",
+/** Ce qui ne vient pas du référentiel : format des numéros, libellé de la devise, villes. */
+type Display = Pick<Country, "digits" | "groups" | "mobilePrefix" | "currencyLabel" | "city" | "areas">
+
+const DISPLAY: Record<string, Display> = {
+  CI: {
+    digits: 10, groups: [2, 2, 2, 2, 2], mobilePrefix: "07", currencyLabel: "FCFA", city: "Abidjan",
     areas: [
       { name: "Abidjan centre", areas: ["Cocody", "Plateau", "Marcory", "Treichville", "Adjamé"] },
       { name: "Abidjan nord et ouest", areas: ["Yopougon", "Abobo", "Attécoubé", "Koumassi", "Port-Bouët"] },
       { name: "Bingerville", areas: ["Bingerville"] },
     ],
   },
-  {
-    code: "SN", name: "Sénégal", dial: "221", digits: 9, groups: [2, 3, 2, 2], mobilePrefix: "77", currency: "XOF", currencyLabel: "FCFA", city: "Dakar",
+  SN: {
+    digits: 9, groups: [2, 3, 2, 2], mobilePrefix: "77", currencyLabel: "FCFA", city: "Dakar",
     areas: [
       { name: "Dakar centre", areas: ["Plateau", "Médina", "Fann", "Point E", "Mermoz"] },
       { name: "Dakar nord", areas: ["Parcelles Assainies", "Grand Yoff", "Ouakam", "Ngor", "Yoff"] },
       { name: "Banlieue", areas: ["Pikine", "Guédiawaye", "Keur Massar", "Rufisque"] },
     ],
   },
-  {
-    code: "ML", name: "Mali", dial: "223", digits: 8, groups: [2, 2, 2, 2], mobilePrefix: "70", currency: "XOF", currencyLabel: "FCFA", city: "Bamako",
+  ML: {
+    digits: 8, groups: [2, 2, 2, 2], mobilePrefix: "70", currencyLabel: "FCFA", city: "Bamako",
     areas: [
       { name: "Rive gauche", areas: ["Commune I", "Commune II", "Commune III", "Commune IV"] },
       { name: "Rive droite", areas: ["Commune V", "Commune VI"] },
       { name: "Kati", areas: ["Kati"] },
     ],
   },
-  {
-    code: "BF", name: "Burkina Faso", dial: "226", digits: 8, groups: [2, 2, 2, 2], mobilePrefix: "70", currency: "XOF", currencyLabel: "FCFA", city: "Ouagadougou",
+  BF: {
+    digits: 8, groups: [2, 2, 2, 2], mobilePrefix: "70", currencyLabel: "FCFA", city: "Ouagadougou",
     areas: [
       { name: "Ouaga centre", areas: ["Arrondissement 1", "Arrondissement 2", "Arrondissement 3", "Arrondissement 4"] },
       { name: "Ouaga périphérie", areas: ["Arrondissement 5", "Arrondissement 6", "Arrondissement 7", "Arrondissement 8", "Arrondissement 9"] },
       { name: "Saaba", areas: ["Saaba"] },
     ],
   },
-  {
-    code: "NE", name: "Niger", dial: "227", digits: 8, groups: [2, 2, 2, 2], mobilePrefix: "90", currency: "XOF", currencyLabel: "FCFA", city: "Niamey",
+  NE: {
+    digits: 8, groups: [2, 2, 2, 2], mobilePrefix: "90", currencyLabel: "FCFA", city: "Niamey",
     areas: [
       { name: "Niamey centre", areas: ["Commune I", "Commune II", "Commune III"] },
       { name: "Niamey périphérie", areas: ["Commune IV", "Commune V"] },
       { name: "Kollo", areas: ["Kollo"] },
     ],
   },
-  {
-    code: "CM", name: "Cameroun", dial: "237", digits: 9, groups: [1, 2, 2, 2, 2], mobilePrefix: "6", currency: "XAF", currencyLabel: "FCFA", city: "Douala",
+  CM: {
+    digits: 9, groups: [1, 2, 2, 2, 2], mobilePrefix: "6", currencyLabel: "FCFA", city: "Douala",
     areas: [
       { name: "Douala centre", areas: ["Akwa", "Bonanjo", "Bonapriso", "Deïdo"] },
       { name: "Douala périphérie", areas: ["Makepe", "Logbessou", "Bonabéri", "Ndokoti"] },
       { name: "Yaoundé", areas: ["Yaoundé"] },
     ],
   },
-  {
-    code: "GN", name: "Guinée", dial: "224", digits: 9, groups: [3, 2, 2, 2], mobilePrefix: "62", currency: "GNF", currencyLabel: "GNF", city: "Conakry",
+  GN: {
+    digits: 9, groups: [3, 2, 2, 2], mobilePrefix: "62", currencyLabel: "GNF", city: "Conakry",
     areas: [
       { name: "Conakry centre", areas: ["Kaloum", "Dixinn", "Matam"] },
       { name: "Conakry périphérie", areas: ["Ratoma", "Matoto"] },
       { name: "Coyah", areas: ["Coyah", "Dubréka"] },
     ],
   },
-  {
-    code: "GM", lang: "en", name: "Gambie", dial: "220", digits: 7, groups: [3, 4], mobilePrefix: "30", currency: "GMD", currencyLabel: "GMD", city: "Banjul",
+  GM: {
+    digits: 7, groups: [3, 4], mobilePrefix: "30", currencyLabel: "GMD", city: "Banjul",
     areas: [
       { name: "Grand Banjul", areas: ["Banjul", "Bakau", "Serrekunda"] },
       { name: "West Coast", areas: ["Brikama", "Brusubi"] },
     ],
   },
-  {
-    code: "SL", lang: "en", name: "Sierra Leone", dial: "232", digits: 8, groups: [2, 3, 3], mobilePrefix: "76", currency: "SLE", currencyLabel: "SLE", city: "Freetown",
+  SL: {
+    digits: 8, groups: [2, 3, 3], mobilePrefix: "76", currencyLabel: "SLE", city: "Freetown",
     areas: [
       { name: "Freetown centre", areas: ["Central", "East End"] },
       { name: "Freetown ouest", areas: ["West End", "Lumley", "Aberdeen"] },
     ],
   },
-  {
-    code: "UG", lang: "en", name: "Ouganda", dial: "256", digits: 9, groups: [3, 3, 3], mobilePrefix: "77", currency: "UGX", currencyLabel: "UGX", city: "Kampala",
+  UG: {
+    digits: 9, groups: [3, 3, 3], mobilePrefix: "77", currencyLabel: "UGX", city: "Kampala",
     areas: [
       { name: "Kampala centre", areas: ["Central", "Nakawa", "Kawempe"] },
       { name: "Kampala sud et ouest", areas: ["Makindye", "Rubaga"] },
       { name: "Entebbe", areas: ["Entebbe"] },
     ],
   },
-]
+}
+
+export const COUNTRIES: Country[] = referential.map(({ language, ...r }) => ({
+  ...r,
+  ...DISPLAY[r.code]!,
+  ...(language === "en" ? { lang: "en" as const } : {}),
+}))
 
 let current: Country = COUNTRIES[0]!
 

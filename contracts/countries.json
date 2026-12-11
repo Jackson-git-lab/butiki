@@ -1,0 +1,102 @@
+[
+  {
+    "code": "CI",
+    "name": "Côte d’Ivoire",
+    "dial": "225",
+    "currency": "XOF",
+    "currencyExponent": 0,
+    "language": "fr",
+    "timeZone": "Africa/Abidjan",
+    "open": true
+  },
+  {
+    "code": "SN",
+    "name": "Sénégal",
+    "dial": "221",
+    "currency": "XOF",
+    "currencyExponent": 0,
+    "language": "fr",
+    "timeZone": "Africa/Dakar",
+    "open": false
+  },
+  {
+    "code": "ML",
+    "name": "Mali",
+    "dial": "223",
+    "currency": "XOF",
+    "currencyExponent": 0,
+    "language": "fr",
+    "timeZone": "Africa/Bamako",
+    "open": false
+  },
+  {
+    "code": "BF",
+    "name": "Burkina Faso",
+    "dial": "226",
+    "currency": "XOF",
+    "currencyExponent": 0,
+    "language": "fr",
+    "timeZone": "Africa/Ouagadougou",
+    "open": false
+  },
+  {
+    "code": "NE",
+    "name": "Niger",
+    "dial": "227",
+    "currency": "XOF",
+    "currencyExponent": 0,
+    "language": "fr",
+    "timeZone": "Africa/Niamey",
+    "open": false
+  },
+  {
+    "code": "CM",
+    "name": "Cameroun",
+    "dial": "237",
+    "currency": "XAF",
+    "currencyExponent": 0,
+    "language": "fr",
+    "timeZone": "Africa/Douala",
+    "open": false
+  },
+  {
+    "code": "GN",
+    "name": "Guinée",
+    "dial": "224",
+    "currency": "GNF",
+    "currencyExponent": 0,
+    "language": "fr",
+    "timeZone": "Africa/Conakry",
+    "open": false
+  },
+  {
+    "code": "GM",
+    "name": "Gambie",
+    "dial": "220",
+    "currency": "GMD",
+    "currencyExponent": 2,
+    "language": "en",
+    "timeZone": "Africa/Banjul",
+    "open": false
+  },
+  {
+    "code": "SL",
+    "name": "Sierra Leone",
+    "dial": "232",
+    "currency": "SLE",
+    "currencyExponent": 2,
+    "language": "en",
+    "timeZone": "Africa/Freetown",
+    "open": false
+  },
+  {
+    "code": "UG",
+    "name": "Ouganda",
+    "dial": "256",
+    "currency": "UGX",
+    "currencyExponent": 0,
+    "language": "en",
+    "timeZone": "Africa/Kampala",
+    "open": false
+  }
+]
