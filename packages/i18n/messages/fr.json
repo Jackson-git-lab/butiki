@@ -283,6 +283,70 @@
         "field": "Valeur refusée, vérifiez ce champ."
       }
     },
+    "delivery": {
+      "nav": "Livraison",
+      "title": "Livraison",
+      "loading": "Chargement de la livraison…",
+      "createShop": "Créer ma boutique",
+      "zones": {
+        "title": "Zones de livraison",
+        "description": "Le client choisit sa commune, le prix de la zone s’applique.",
+        "add": "Ajouter une zone",
+        "addShort": "Ajouter",
+        "delay": "Délai annoncé : {delay}",
+        "edit": "Modifier la zone {name}",
+        "empty": "Aucune zone. Ajoutez-en une, ou proposez seulement le retrait à la boutique."
+      },
+      "free": {
+        "title": "Livraison offerte",
+        "description": "Au-delà de ce montant d’articles, la livraison est gratuite pour le client.",
+        "from": "À partir de",
+        "hint": "Vide : jamais offerte. Affiché en haut de votre boutique."
+      },
+      "options": {
+        "title": "Autres options",
+        "pickup": "Retrait à la boutique",
+        "pickupAt": "Gratuit, {address}",
+        "pickupHint": "Gratuit, à l’adresse de la boutique",
+        "cod": "Paiement à la livraison",
+        "codHint": "Le client paie le livreur en espèces ou par Wave."
+      },
+      "save": "Enregistrer",
+      "saved": "Livraison enregistrée",
+      "savedHint": "Vos clients voient ces prix dans la boutique.",
+      "errors": {
+        "generic": "Impossible de joindre le serveur. Réessayez dans un instant.",
+        "freeFrom": "Le montant de la livraison offerte n’est pas valide."
+      },
+      "dialog": {
+        "addTitle": "Ajouter une zone",
+        "editTitle": "Modifier la zone",
+        "description": "Regroupez les communes qui ont le même prix de livraison.",
+        "name": "Nom de la zone",
+        "namePlaceholder": "Ex. : Abidjan sud",
+        "areas": "Communes ou quartiers",
+        "areasPlaceholder": "Koumassi, Port-Bouët",
+        "areasHint": "Séparés par des virgules.",
+        "fee": "Prix",
+        "delay": "Délai annoncé",
+        "delete": "Supprimer",
+        "cancel": "Annuler",
+        "save": "Enregistrer",
+        "add": "Ajouter la zone",
+        "added": "Zone ajoutée",
+        "updated": "Zone modifiée",
+        "deleted": "Zone {name} supprimée",
+        "errors": {
+          "name": "Donnez un nom à la zone.",
+          "areas": "Indiquez au moins une commune ou un quartier.",
+          "taken": "Déjà dans une autre zone : {areas}.",
+          "fee": "Indiquez le prix de la livraison.",
+          "takenServer": "Une de ces communes est déjà dans une autre zone.",
+          "tooMany": "Nombre maximal de zones atteint.",
+          "generic": "Impossible de joindre le serveur. Réessayez dans un instant."
+        }
+      }
+    },
     "media": {
       "choose": "Choisir une image",
       "replace": "Remplacer",

@@ -1,7 +1,7 @@
 // Généré depuis contracts/openapi/commerce.json par `pnpm api:generate`. Ne pas modifier à la main.
 
 export interface paths {
-    "/shops": {
+    "/shops/{shopId}/theme": {
         parameters: {
             query?: never;
             header?: never;
@@ -9,31 +9,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
         /**
-         * Créer une boutique
-         * @description Le compte connecté en devient propriétaire. Le jeton d'accès actuel ne le sait pas encore : le front appelle ensuite /auth/refresh pour obtenir un jeton de cette boutique.
+         * Changer l'apparence
+         * @description Modèle, couleur, logo, bannière, phrase d'accueil, pages À propos et Contact. Remplace toute l'apparence ; la révision augmente et le cache de la vitrine est vidé.
          */
-        post: operations["create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/shops/{shopId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Lire sa boutique
-         * @description Réservé au propriétaire et aux employés de la boutique.
-         */
-        get: operations["get"];
-        put?: never;
+        put: operations["changeTheme"];
         post?: never;
         delete?: never;
         options?: never;
@@ -41,21 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/shops/slug-available": {
+    "/shops/{shopId}/products/{productId}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
+        /** Lire un produit */
+        get: operations["getProduct"];
         /**
-         * L'adresse est-elle libre ?
-         * @description Format, adresses réservées, puis adresses déjà prises. Indicatif : la création revérifie.
+         * Modifier un produit
+         * @description Remplace tout le contenu. Avec version, refusé (409 product.conflict) si le produit a changé depuis sa lecture.
          */
-        get: operations["slugAvailable"];
-        put?: never;
+        put: operations["updateProduct"];
         post?: never;
-        delete?: never;
+        /**
+         * Archiver un produit
+         * @description Le retire de la vente sans l'effacer : les commandes passées le référencent encore.
+         */
+        delete: operations["archiveProduct"];
         options?: never;
         head?: never;
         patch?: never;
@@ -85,7 +70,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/shops/{shopId}/publish": {
+    "/shops/{shopId}/delivery/zones/{zoneId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Modifier une zone
+         * @description Remplace nom, communes, prix et délai.
+         */
+        put: operations["updateZone"];
+        post?: never;
+        /** Supprimer une zone */
+        delete: operations["deleteZone"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/delivery/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Enregistrer les options
+         * @description Retrait, paiement à la livraison, livraison offerte.
+         */
+        put: operations["saveDeliveryOptions"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/shops/{slug}/carts/{cartId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Panier
+         * @description Recalculé avec les prix et le stock du moment ; vide s'il n'existe pas.
+         */
+        get: operations["getCart"];
+        /**
+         * Remplacer le panier
+         * @description Ajout, retrait et quantités : le panier complet est envoyé.
+         */
+        put: operations["replaceCart"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops": {
         parameters: {
             query?: never;
             header?: never;
@@ -95,10 +145,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Publier la boutique
-         * @description Ouvre la vitrine au public. Sans effet si elle l'est déjà. Réservé au propriétaire.
+         * Créer une boutique
+         * @description Le compte connecté en devient propriétaire. Le jeton d'accès actuel ne le sait pas encore : le front appelle ensuite /auth/refresh pour obtenir un jeton de cette boutique.
          */
-        post: operations["publish"];
+        post: operations["create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -125,7 +175,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/shops/{shopId}/theme": {
+    "/shops/{shopId}/publish": {
         parameters: {
             query?: never;
             header?: never;
@@ -133,12 +183,36 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        put?: never;
         /**
-         * Changer l'apparence
-         * @description Modèle, couleur, logo, bannière, phrase d'accueil, pages À propos et Contact. Remplace toute l'apparence ; la révision augmente et le cache de la vitrine est vidé.
+         * Publier la boutique
+         * @description Ouvre la vitrine au public. Sans effet si elle l'est déjà. Réservé au propriétaire.
          */
-        put: operations["changeTheme"];
-        post?: never;
+        post: operations["publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les produits
+         * @description Les plus récents d'abord. Sans statut : brouillons et produits en vente. q cherche dans le nom. 100 produits par page au plus.
+         */
+        get: operations["listProducts"];
+        put?: never;
+        /**
+         * Créer un produit
+         * @description En brouillon si aucun statut n'est donné.
+         */
+        post: operations["createProduct"];
         delete?: never;
         options?: never;
         head?: never;
@@ -185,70 +259,18 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/shops/{shopId}/media/{mediaId}": {
+    "/shops/{shopId}/delivery/zones": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /**
-         * Lire un média
-         * @description Les tailles sont là quand le statut est READY.
-         */
-        get: operations["getMedia"];
+        get?: never;
         put?: never;
-        post?: never;
+        /** Ajouter une zone */
+        post: operations["createZone"];
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/shops/{shopId}/products": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Lister les produits
-         * @description Les plus récents d'abord. Sans statut : brouillons et produits en vente. q cherche dans le nom. 100 produits par page au plus.
-         */
-        get: operations["listProducts"];
-        put?: never;
-        /**
-         * Créer un produit
-         * @description En brouillon si aucun statut n'est donné.
-         */
-        post: operations["createProduct"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/shops/{shopId}/products/{productId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Lire un produit */
-        get: operations["getProduct"];
-        /**
-         * Modifier un produit
-         * @description Remplace tout le contenu. Avec version, refusé (409 product.conflict) si le produit a changé depuis sa lecture.
-         */
-        put: operations["updateProduct"];
-        post?: never;
-        /**
-         * Archiver un produit
-         * @description Le retire de la vente sans l'effacer : les commandes passées le référencent encore.
-         */
-        delete: operations["archiveProduct"];
         options?: never;
         head?: never;
         patch?: never;
@@ -272,7 +294,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/shops/{shopId}/categories/{categoryId}": {
+    "/public/shops/{slug}/carts/{cartId}/validate": {
         parameters: {
             query?: never;
             header?: never;
@@ -281,12 +303,92 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
         /**
-         * Supprimer une catégorie
-         * @description Ses produits restent, sans catégorie.
+         * Valider le panier
+         * @description Revérifie prix et stock avant la commande. 409 si une ligne pose problème : le corps dit laquelle (prix changé, stock insuffisant, retiré de la vente).
          */
-        delete: operations["deleteCategory"];
+        post: operations["validateCart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire sa boutique
+         * @description Réservé au propriétaire et aux employés de la boutique.
+         */
+        get: operations["get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/media/{mediaId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire un média
+         * @description Les tailles sont là quand le statut est READY.
+         */
+        get: operations["getMedia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Réglages de livraison
+         * @description Zones dans l'ordre de création.
+         */
+        get: operations["getDelivery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/slug-available": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * L'adresse est-elle libre ?
+         * @description Format, adresses réservées, puis adresses déjà prises. Indicatif : la création revérifie.
+         */
+        get: operations["slugAvailable"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -352,6 +454,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/shops/{slug}/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Livraison de la boutique
+         * @description Zones (communes, prix, délai), retrait, paiement à la livraison, livraison offerte.
+         */
+        get: operations["getShopDelivery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/shops/{slug}/categories": {
         parameters: {
             query?: never;
@@ -372,31 +494,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/public/shops/{slug}/carts/{cartId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Panier
-         * @description Recalculé avec les prix et le stock du moment ; vide s'il n'existe pas.
-         */
-        get: operations["getCart"];
-        /**
-         * Remplacer le panier
-         * @description Ajout, retrait et quantités : le panier complet est envoyé.
-         */
-        put: operations["replaceCart"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/public/shops/{slug}/carts/{cartId}/validate": {
+    "/shops/{shopId}/categories/{categoryId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -405,12 +503,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        post?: never;
         /**
-         * Valider le panier
-         * @description Revérifie prix et stock avant la commande. 409 si une ligne pose problème : le corps dit laquelle (prix changé, stock insuffisant, retiré de la vente).
+         * Supprimer une catégorie
+         * @description Ses produits restent, sans catégorie.
          */
-        post: operations["validateCart"];
-        delete?: never;
+        delete: operations["deleteCategory"];
         options?: never;
         head?: never;
         patch?: never;
@@ -420,17 +518,25 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        CreateShopRequest: {
-            /** @example Chez Awa */
-            name: string;
-            /** @example chez-awa */
-            slug: string;
+        AppearanceRequest: {
             /** @enum {string} */
-            category: "FASHION_BEAUTY" | "FOOD" | "CRAFTS" | "ELECTRONICS" | "HOME" | "OTHER";
-            /** @enum {string} */
-            template: "FASHION" | "GROCERY" | "GENERAL";
-            /** @example #0f766e */
+            template?: "FASHION" | "GROCERY" | "GENERAL";
+            theme?: components["schemas"]["ShopTheme"];
+        };
+        Contact: {
+            phone?: string;
+            address?: string;
+            hours?: string;
+        };
+        ShopTheme: {
+            /** Format: int32 */
+            revision?: number;
             primaryColor?: string;
+            logoUrl?: string;
+            bannerUrl?: string;
+            tagline?: string;
+            about?: string;
+            contact?: components["schemas"]["Contact"];
         };
         ShopResponse: {
             /** Format: uuid */
@@ -450,100 +556,11 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
-        ShopTheme: {
-            /** Format: int32 */
-            revision?: number;
-            primaryColor?: string;
-            logoUrl?: string;
-            bannerUrl?: string;
-            tagline?: string;
-            about?: string;
-            contact?: components["schemas"]["Contact"];
-        };
-        /** @enum {string} */
-        Reason: "INVALID" | "RESERVED" | "TAKEN";
-        SlugAvailability: {
-            slug?: string;
-            available?: boolean;
-            reason?: components["schemas"]["Reason"];
-        };
-        SellerLegalInfo: {
-            /** @example Awa Koné */
-            sellerName: string;
-            /** @example Cocody Riviera 2, Abidjan */
-            address: string;
-            /** @example awa@example.com */
-            email: string;
-            /** @example +2250712345678 */
-            phone: string;
-            /** @example CI-ABJ-2024-B-12345 */
-            rccm?: string;
-            taxpayerNumber?: string;
-            shareCapital?: string;
-            taxesIncluded?: boolean;
-        };
-        Contact: {
-            phone?: string;
-            address?: string;
-            hours?: string;
-        };
-        AppearanceRequest: {
-            /** @enum {string} */
-            template?: "FASHION" | "GROCERY" | "GENERAL";
-            theme?: components["schemas"]["ShopTheme"];
-        };
-        UploadRequest: {
-            contentType?: string;
-            /** Format: int64 */
-            sizeBytes?: number;
-        };
-        UploadResponse: {
-            /** Format: uuid */
-            mediaId?: string;
-            /** Format: uri */
-            uploadUrl?: string;
-            headers?: {
-                [key: string]: string;
-            };
-            /** Format: date-time */
-            expiresAt?: string;
-        };
-        Size: {
-            /** Format: int32 */
-            width?: number;
-            /** Format: uri */
-            url?: string;
-        };
-        MediaResponse: {
-            /** Format: uuid */
-            id?: string;
-            /** @enum {string} */
-            status?: "PENDING_UPLOAD" | "PROCESSING" | "READY" | "FAILED";
-            /** Format: int32 */
-            width?: number;
-            /** Format: int32 */
-            height?: number;
-            sizes?: components["schemas"]["Size"][];
-            srcset?: string;
-            failureReason?: string;
-        };
         ProductImage: {
             /** Format: uuid */
             mediaId?: string;
             url?: string;
             srcset?: string;
-        };
-        VariantRequest: {
-            /** Format: uuid */
-            id?: string;
-            options?: {
-                [key: string]: string;
-            };
-            sku?: string;
-            /** Format: int64 */
-            priceAmount?: number;
-            /** Format: int32 */
-            stockQuantity?: number;
         };
         ProductRequest: {
             /** @example Robe en wax */
@@ -554,7 +571,10 @@ export interface components {
              * @example 15000
              */
             priceAmount: number;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @example 18000
+             */
             compareAtAmount?: number;
             /** @example XOF */
             currency?: string;
@@ -574,9 +594,15 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
-        Variant: {
+        VariantRequest: {
             /** Format: uuid */
             id?: string;
+            /**
+             * @example {
+             *       "Taille": "M",
+             *       "Couleur": "Rouge"
+             *     }
+             */
             options?: {
                 [key: string]: string;
             };
@@ -617,6 +643,191 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
         };
+        Variant: {
+            /** Format: uuid */
+            id?: string;
+            options?: {
+                [key: string]: string;
+            };
+            sku?: string;
+            /** Format: int64 */
+            priceAmount?: number;
+            /** Format: int32 */
+            stockQuantity?: number;
+        };
+        SellerLegalInfo: {
+            /** @example Awa Koné */
+            sellerName: string;
+            /** @example Cocody Riviera 2, Abidjan */
+            address: string;
+            /** @example awa@example.com */
+            email: string;
+            /** @example +2250712345678 */
+            phone: string;
+            /** @example CI-ABJ-2024-B-12345 */
+            rccm?: string;
+            taxpayerNumber?: string;
+            shareCapital?: string;
+            taxesIncluded?: boolean;
+        };
+        ZoneRequest: {
+            /** @example Abidjan sud */
+            name: string;
+            /**
+             * @example [
+             *       "Koumassi",
+             *       "Port-Bouët"
+             *     ]
+             */
+            areas: string[];
+            /**
+             * Format: int64
+             * @example 1500
+             */
+            feeAmount: number;
+            /** @example 24 h */
+            delay: string;
+        };
+        Zone: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            areas: string[];
+            /** Format: int64 */
+            feeAmount: number;
+            delay: string;
+        };
+        DeliveryOptionsRequest: {
+            pickup: boolean;
+            cashOnDelivery: boolean;
+            /**
+             * Format: int64
+             * @example 30000
+             */
+            freeShippingFromAmount?: number;
+        };
+        DeliveryResponse: {
+            pickup: boolean;
+            cashOnDelivery: boolean;
+            /** Format: int64 */
+            freeShippingFromAmount?: number;
+            zones: components["schemas"]["Zone"][];
+        };
+        CartLine: {
+            /** Format: uuid */
+            productId?: string;
+            /** Format: uuid */
+            variantId?: string;
+            /** Format: int32 */
+            quantity?: number;
+            /** Format: int64 */
+            seenPriceAmount?: number;
+        };
+        CartRequest: {
+            lines?: components["schemas"]["CartLine"][];
+        };
+        DeliveryQuote: {
+            /** @enum {string} */
+            method: "HOME" | "PICKUP";
+            area?: string;
+            zoneName?: string;
+            /** Format: int64 */
+            feeAmount: number;
+            free: boolean;
+            delay?: string;
+        };
+        PricedCart: {
+            /** Format: uuid */
+            cartId?: string;
+            lines?: components["schemas"]["PricedLine"][];
+            /** Format: int64 */
+            totalAmount?: number;
+            currency?: string;
+            /** Format: int32 */
+            itemCount?: number;
+            ready?: boolean;
+            delivery?: components["schemas"]["DeliveryQuote"];
+            /** Format: int64 */
+            payableAmount?: number;
+        };
+        PricedLine: {
+            /** Format: uuid */
+            productId?: string;
+            /** Format: uuid */
+            variantId?: string;
+            name?: string;
+            variantLabel?: string;
+            imageUrl?: string;
+            /** Format: int64 */
+            unitPriceAmount?: number;
+            /** Format: int32 */
+            quantity?: number;
+            /** Format: int64 */
+            totalAmount?: number;
+            /** @enum {string} */
+            status?: "OK" | "PRICE_CHANGED" | "INSUFFICIENT_STOCK" | "UNAVAILABLE";
+            /** Format: int32 */
+            available?: number;
+            /** Format: int64 */
+            previousPriceAmount?: number;
+        };
+        CreateShopRequest: {
+            /** @example Chez Awa */
+            name: string;
+            /** @example chez-awa */
+            slug: string;
+            /** @enum {string} */
+            category: "FASHION_BEAUTY" | "FOOD" | "CRAFTS" | "ELECTRONICS" | "HOME" | "OTHER";
+            /** @enum {string} */
+            template: "FASHION" | "GROCERY" | "GENERAL";
+            /** @example #0f766e */
+            primaryColor?: string;
+        };
+        UploadRequest: {
+            contentType?: string;
+            /** Format: int64 */
+            sizeBytes?: number;
+        };
+        UploadResponse: {
+            /** Format: uuid */
+            mediaId?: string;
+            /** Format: uri */
+            uploadUrl?: string;
+            headers?: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            expiresAt?: string;
+        };
+        MediaResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            status?: "PENDING_UPLOAD" | "PROCESSING" | "READY" | "FAILED";
+            /** Format: int32 */
+            width?: number;
+            /** Format: int32 */
+            height?: number;
+            sizes?: components["schemas"]["Size"][];
+            srcset?: string;
+            failureReason?: string;
+        };
+        Size: {
+            /** Format: int32 */
+            width?: number;
+            /** Format: uri */
+            url?: string;
+        };
+        Create: {
+            name?: string;
+        };
+        CategoryResponse: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            /** Format: int32 */
+            position?: number;
+        };
         ProductPage: {
             items?: components["schemas"]["ProductResponse"][];
             /** Format: int32 */
@@ -628,15 +839,12 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
-        CategoryResponse: {
-            /** Format: uuid */
-            id?: string;
-            name?: string;
-            /** Format: int32 */
-            position?: number;
-        };
-        Create: {
-            name?: string;
+        /** @enum {string} */
+        Reason: "INVALID" | "RESERVED" | "TAKEN";
+        SlugAvailability: {
+            slug?: string;
+            available?: boolean;
+            reason?: components["schemas"]["Reason"];
         };
         PublicShopResponse: {
             /** Format: uuid */
@@ -681,6 +889,13 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        PublicProductDetail: {
+            product?: components["schemas"]["PublicProduct"];
+            attributes?: {
+                [key: string]: string;
+            };
+            variants?: components["schemas"]["PublicVariant"][];
+        };
         PublicVariant: {
             /** Format: uuid */
             id?: string;
@@ -691,58 +906,6 @@ export interface components {
             priceAmount?: number;
             inStock?: boolean;
         };
-        PublicProductDetail: {
-            product?: components["schemas"]["PublicProduct"];
-            attributes?: {
-                [key: string]: string;
-            };
-            variants?: components["schemas"]["PublicVariant"][];
-        };
-        CartLine: {
-            /** Format: uuid */
-            productId?: string;
-            /** Format: uuid */
-            variantId?: string;
-            /** Format: int32 */
-            quantity?: number;
-            /** Format: int64 */
-            seenPriceAmount?: number;
-        };
-        CartRequest: {
-            lines?: components["schemas"]["CartLine"][];
-        };
-        PricedLine: {
-            /** Format: uuid */
-            productId?: string;
-            /** Format: uuid */
-            variantId?: string;
-            name?: string;
-            variantLabel?: string;
-            imageUrl?: string;
-            /** Format: int64 */
-            unitPriceAmount?: number;
-            /** Format: int32 */
-            quantity?: number;
-            /** Format: int64 */
-            totalAmount?: number;
-            /** @enum {string} */
-            status?: "OK" | "PRICE_CHANGED" | "INSUFFICIENT_STOCK" | "UNAVAILABLE";
-            /** Format: int32 */
-            available?: number;
-            /** Format: int64 */
-            previousPriceAmount?: number;
-        };
-        PricedCart: {
-            /** Format: uuid */
-            cartId?: string;
-            lines?: components["schemas"]["PricedLine"][];
-            /** Format: int64 */
-            totalAmount?: number;
-            currency?: string;
-            /** Format: int32 */
-            itemCount?: number;
-            ready?: boolean;
-        };
     };
     responses: never;
     parameters: never;
@@ -752,49 +915,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateShopRequest"];
-            };
-        };
-        responses: {
-            /** @description Boutique créée, en brouillon */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ShopResponse"];
-                };
-            };
-            /** @description shop.incomplete, shop.name-invalid, shop.color-invalid, slug.invalid ou slug.reserved */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ShopResponse"];
-                };
-            };
-            /** @description slug.taken ou shop.limit-reached */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ShopResponse"];
-                };
-            };
-        };
-    };
-    get: {
+    changeTheme: {
         parameters: {
             query?: never;
             header?: never;
@@ -803,9 +924,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppearanceRequest"];
+            };
+        };
         responses: {
-            /** @description La boutique */
+            /** @description Boutique avec sa nouvelle apparence */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -814,8 +939,8 @@ export interface operations {
                     "*/*": components["schemas"]["ShopResponse"];
                 };
             };
-            /** @description auth.forbidden : le jeton ne donne pas accès à cette boutique */
-            403: {
+            /** @description theme.invalid, avec la liste des champs dans fields */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -825,25 +950,74 @@ export interface operations {
             };
         };
     };
-    slugAvailable: {
+    getProduct: {
         parameters: {
-            query: {
-                slug: string;
-            };
+            query?: never;
             header?: never;
-            path?: never;
+            path: {
+                shopId: string;
+                productId: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Disponibilité de l'adresse */
-            200: {
+            /** @description catalog.not-found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["SlugAvailability"];
+                    "*/*": components["schemas"]["ProductResponse"];
                 };
+            };
+        };
+    };
+    updateProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductRequest"];
+            };
+        };
+        responses: {
+            /** @description product.conflict ou catalog.quota-reached */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductResponse"];
+                };
+            };
+        };
+    };
+    archiveProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Produit archivé */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -913,7 +1087,80 @@ export interface operations {
             };
         };
     };
-    publish: {
+    updateZone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                zoneId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZoneRequest"];
+            };
+        };
+        responses: {
+            /** @description delivery.invalid (champs dans fields) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Zone"];
+                };
+            };
+            /** @description delivery.zone-not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Zone"];
+                };
+            };
+            /** @description delivery.area-taken (communes dans areas) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Zone"];
+                };
+            };
+        };
+    };
+    deleteZone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                zoneId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Zone supprimée */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description delivery.zone-not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    saveDeliveryOptions: {
         parameters: {
             query?: never;
             header?: never;
@@ -922,10 +1169,134 @@ export interface operations {
             };
             cookie?: never;
         };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryOptionsRequest"];
+            };
+        };
+        responses: {
+            /** @description delivery.invalid (champs dans fields) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliveryResponse"];
+                };
+            };
+            /** @description delivery.conflict : modifiées entre-temps */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliveryResponse"];
+                };
+            };
+        };
+    };
+    getCart: {
+        parameters: {
+            query?: {
+                /** @description Commune de livraison : ajoute les frais de sa zone (400 delivery.unknown-area si aucune zone ne la livre) */
+                area?: string;
+                /** @description Retrait à la boutique, sans frais (400 delivery.pickup-unavailable si la boutique ne le propose pas) */
+                pickup?: boolean;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                cartId: string;
+            };
+            cookie?: never;
+        };
         requestBody?: never;
         responses: {
-            /** @description La boutique, publiée */
+            /** @description Le panier */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PricedCart"];
+                };
+            };
+            /** @description Boutique inconnue ou pas encore en ligne */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PricedCart"];
+                };
+            };
+        };
+    };
+    replaceCart: {
+        parameters: {
+            query?: {
+                /** @description Commune de livraison : ajoute les frais de sa zone (400 delivery.unknown-area si aucune zone ne la livre) */
+                area?: string;
+                /** @description Retrait à la boutique, sans frais (400 delivery.pickup-unavailable si la boutique ne le propose pas) */
+                pickup?: boolean;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                cartId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CartRequest"];
+            };
+        };
+        responses: {
+            /** @description Le panier recalculé */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PricedCart"];
+                };
+            };
+            /** @description Trop de lignes (cart.invalid) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PricedCart"];
+                };
+            };
+            /** @description Boutique inconnue ou pas encore en ligne */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PricedCart"];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateShopRequest"];
+            };
+        };
+        responses: {
+            /** @description Boutique créée, en brouillon */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -933,7 +1304,16 @@ export interface operations {
                     "*/*": components["schemas"]["ShopResponse"];
                 };
             };
-            /** @description shop.legal-incomplete (informations légales à compléter) ou shop.not-publishable (boutique suspendue ou fermée) */
+            /** @description shop.incomplete, shop.name-invalid, shop.color-invalid, slug.invalid ou slug.reserved */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopResponse"];
+                };
+            };
+            /** @description slug.taken ou shop.limit-reached */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -966,7 +1346,7 @@ export interface operations {
             };
         };
     };
-    changeTheme: {
+    publish: {
         parameters: {
             query?: never;
             header?: never;
@@ -975,13 +1355,9 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AppearanceRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description Boutique avec sa nouvelle apparence */
+            /** @description La boutique, publiée */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -990,105 +1366,14 @@ export interface operations {
                     "*/*": components["schemas"]["ShopResponse"];
                 };
             };
-            /** @description theme.invalid, avec la liste des champs dans fields */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    startMediaUpload: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                shopId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UploadRequest"];
-            };
-        };
-        responses: {
-            /** @description URL d'envoi */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["UploadResponse"];
-                };
-            };
-            /** @description media.unsupported-type ou media.too-large */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    completeMediaUpload: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                shopId: string;
-                mediaId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Traitement lancé */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["MediaResponse"];
-                };
-            };
-            /** @description media.not-uploaded : fichier absent ou de la mauvaise taille */
+            /** @description shop.legal-incomplete (informations légales à compléter) ou shop.not-publishable (boutique suspendue ou fermée) */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
-            };
-        };
-    };
-    getMedia: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                shopId: string;
-                mediaId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
                 content: {
-                    "*/*": components["schemas"]["MediaResponse"];
+                    "*/*": components["schemas"]["ShopResponse"];
                 };
-            };
-            /** @description media.not-found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
@@ -1149,99 +1434,129 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "*/*": components["schemas"]["ProductResponse"];
+                };
             };
             /** @description catalog.quota-reached : plafond de produits de l'offre atteint */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
-            };
-        };
-    };
-    getProduct: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                shopId: string;
-                productId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
                 content: {
                     "*/*": components["schemas"]["ProductResponse"];
                 };
             };
-            /** @description catalog.not-found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
         };
     };
-    updateProduct: {
+    startMediaUpload: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 shopId: string;
-                productId: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProductRequest"];
+                "application/json": components["schemas"]["UploadRequest"];
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description URL d'envoi */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ProductResponse"];
+                    "*/*": components["schemas"]["UploadResponse"];
                 };
             };
-            /** @description product.conflict ou catalog.quota-reached */
-            409: {
+            /** @description media.unsupported-type ou media.too-large */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "*/*": components["schemas"]["UploadResponse"];
+                };
             };
         };
     };
-    archiveProduct: {
+    completeMediaUpload: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 shopId: string;
-                productId: string;
+                mediaId: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Produit archivé */
-            204: {
+            /** @description Traitement lancé */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "*/*": components["schemas"]["MediaResponse"];
+                };
+            };
+            /** @description media.not-uploaded : fichier absent ou de la mauvaise taille */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MediaResponse"];
+                };
+            };
+        };
+    };
+    createZone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZoneRequest"];
+            };
+        };
+        responses: {
+            /** @description Zone créée */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Zone"];
+                };
+            };
+            /** @description delivery.invalid (champs dans fields) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Zone"];
+                };
+            };
+            /** @description delivery.area-taken (communes dans areas) ou delivery.too-many-zones */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Zone"];
+                };
             };
         };
     };
@@ -1296,28 +1611,153 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "*/*": components["schemas"]["CategoryResponse"];
+                };
             };
         };
     };
-    deleteCategory: {
+    validateCart: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Commune de livraison : ajoute les frais de sa zone (400 delivery.unknown-area si aucune zone ne la livre) */
+                area?: string;
+                /** @description Retrait à la boutique, sans frais (400 delivery.pickup-unavailable si la boutique ne le propose pas) */
+                pickup?: boolean;
+            };
             header?: never;
             path: {
-                shopId: string;
-                categoryId: string;
+                slug: string;
+                cartId: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Catégorie supprimée */
-            204: {
+            /** @description Panier prêt pour la commande */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "*/*": components["schemas"]["PricedCart"];
+                };
+            };
+            /** @description Boutique inconnue ou pas encore en ligne */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PricedCart"];
+                };
+            };
+            /** @description Panier vide ou à corriger */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PricedCart"];
+                };
+            };
+        };
+    };
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La boutique */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopResponse"];
+                };
+            };
+            /** @description auth.forbidden : le jeton ne donne pas accès à cette boutique */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopResponse"];
+                };
+            };
+        };
+    };
+    getMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description media.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MediaResponse"];
+                };
+            };
+        };
+    };
+    getDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliveryResponse"];
+                };
+            };
+        };
+    };
+    slugAvailable: {
+        parameters: {
+            query: {
+                slug: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Disponibilité de l'adresse */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SlugAvailability"];
+                };
             };
         };
     };
@@ -1346,7 +1786,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "*/*": components["schemas"]["PublicShopResponse"];
+                };
             };
         };
     };
@@ -1380,7 +1822,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "*/*": components["schemas"]["PublicProductPage"];
+                };
             };
         };
     };
@@ -1410,7 +1854,40 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "*/*": components["schemas"]["PublicProductDetail"];
+                };
+            };
+        };
+    };
+    getShopDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Les réglages de livraison */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliveryResponse"];
+                };
+            };
+            /** @description Boutique inconnue ou pas encore en ligne */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliveryResponse"];
+                };
             };
         };
     };
@@ -1439,117 +1916,30 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "*/*": components["schemas"]["CategoryResponse"][];
+                };
             };
         };
     };
-    getCart: {
+    deleteCategory: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                slug: string;
-                cartId: string;
+                shopId: string;
+                categoryId: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Le panier */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PricedCart"];
-                };
-            };
-            /** @description Boutique inconnue ou pas encore en ligne */
-            404: {
+            /** @description Catégorie supprimée */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    replaceCart: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-                cartId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CartRequest"];
-            };
-        };
-        responses: {
-            /** @description Le panier recalculé */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PricedCart"];
-                };
-            };
-            /** @description Trop de lignes (cart.invalid) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Boutique inconnue ou pas encore en ligne */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    validateCart: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-                cartId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Panier prêt pour la commande */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PricedCart"];
-                };
-            };
-            /** @description Boutique inconnue ou pas encore en ligne */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Panier vide ou à corriger */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PricedCart"];
-                };
             };
         };
     };

@@ -4,6 +4,7 @@ import { ShopWizardPage } from "./onboarding/shop-wizard"
 import { DashboardPage } from "./pages/dashboard"
 import { NotFoundPage } from "./pages/not-found"
 import { AppearancePage } from "./pages/appearance"
+import { DeliveryPage } from "./pages/delivery"
 import { ProductEditPage } from "./pages/product-edit"
 import { ProductsPage } from "./pages/products"
 import { SettingsPage } from "./pages/settings"
@@ -22,6 +23,7 @@ export const routes: RouteObject[] = [
       { path: "/produits/nouveau", element: <ProductEditPage /> },
       { path: "/produits/:productId", element: <ProductEditPage /> },
       { path: "/apparence", element: <AppearancePage /> },
+      { path: "/livraison", element: <DeliveryPage /> },
       { path: "/parametres", element: <SettingsPage /> },
       { path: "*", element: <NotFoundPage /> },
     ],
