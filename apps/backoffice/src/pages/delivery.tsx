@@ -119,7 +119,7 @@ function DeliverySettings({ shopId }: { shopId: string }) {
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex flex-wrap items-baseline justify-between gap-x-3">
                     <span className="font-medium">{zone.name}</span>
-                    <span className="font-medium tabular">{formatMoney(zone.feeAmount)}</span>
+                    <span className="font-medium tabular">{formatMoney(zone.feeAmount, getCountry().currency)}</span>
                   </span>
                   <span className="text-sm text-muted-foreground">{zone.areas.join(", ")}</span>
                   <span className="text-xs text-muted-foreground">{t("zones.delay", { delay: zone.delay })}</span>
