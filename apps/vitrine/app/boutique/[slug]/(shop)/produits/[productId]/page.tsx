@@ -1,8 +1,9 @@
-import { formatMoney } from "@butiki/ui/lib/utils"
+import { formatMoney, majorAmount } from "@butiki/ui/lib/utils"
 import { getTranslations } from "next-intl/server"
 import { notFound } from "next/navigation"
-import { AddToCart } from "../../../../../components/add-to-cart"
-import { loadProduct, loadShop } from "../../../../../lib/storefront"
+import { AddToCart } from "../../../../../../components/add-to-cart"
+import { shopMarket } from "../../../../../../lib/market"
+import { loadProduct, loadShop } from "../../../../../../lib/storefront"
 
 type Props = { params: Promise<{ slug: string; productId: string }> }
 
@@ -35,6 +36,7 @@ export default async function ProductPage({ params }: Props) {
   const product = detail?.product
   if (!shop?.published || !product) notFound()
 
+  const { currency } = shopMarket(shop)
   const images = product.images ?? []
   const variants = detail.variants ?? []
   const attributes = Object.entries(detail.attributes ?? {})
@@ -51,8 +53,9 @@ export default async function ProductPage({ params }: Props) {
     image: images.map((i) => i.url),
     offers: {
       "@type": "Offer",
-      price: product.priceAmount,
-      priceCurrency: product.currency ?? "XOF",
+      // schema.org attend le montant dans l'unité de la devise, pas en unités mineures.
+      price: majorAmount(product.priceAmount ?? 0, currency),
+      priceCurrency: currency,
       availability: product.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
     },
   }
@@ -89,12 +92,14 @@ export default async function ProductPage({ params }: Props) {
           </h1>
           <p className="flex items-baseline gap-3 text-xl tabular-nums">
             <span className="font-semibold">
-              {from != null ? t("from", { price: formatMoney(from) }) : formatMoney(product.priceAmount ?? 0)}
+              {from != null
+                ? t("from", { price: formatMoney(from, currency) })
+                : formatMoney(product.priceAmount ?? 0, currency)}
             </span>
             {onSale && (
               <s className="text-base text-muted-foreground">
                 <span className="sr-only">{t("priceBefore")}</span>
-                {formatMoney(product.compareAtAmount!)}
+                {formatMoney(product.compareAtAmount!, currency)}
               </s>
             )}
           </p>

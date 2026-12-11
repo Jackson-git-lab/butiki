@@ -7,6 +7,7 @@ import {
   idempotencyKey,
   loadDraft,
   loadReceipt,
+  phoneHint,
   renewIdempotencyKey,
   storeDraft,
   validateDraft,
@@ -49,23 +50,63 @@ const invalid = [
 
 describe("téléphone", () => {
   it.each(valid)("accepte « %s »", (input, expected) => {
-    expect(checkPhone(input)).toEqual({ phone: expected })
+    expect(checkPhone(input, "CI")).toEqual({ phone: expected })
   })
 
   it.each(invalid)("refuse « %s »", (input) => {
-    expect(checkPhone(input).phone).toBeUndefined()
+    expect(checkPhone(input, "CI").phone).toBeUndefined()
   })
 
   it("distingue un mauvais format d'un numéro qui n'est pas un mobile", () => {
-    expect(checkPhone("0612345678").problem).toBe("mobile")
-    expect(checkPhone("+2250612345678").problem).toBe("mobile")
-    expect(checkPhone("2721234567").problem).toBe("format")
-    expect(checkPhone("07123").problem).toBe("format")
+    expect(checkPhone("0612345678", "CI").problem).toBe("mobile")
+    expect(checkPhone("+2250612345678", "CI").problem).toBe("mobile")
+    expect(checkPhone("2721234567", "CI").problem).toBe("format")
+    expect(checkPhone("07123", "CI").problem).toBe("format")
   })
 
   it("affiche un numéro ivoirien groupé par deux", () => {
-    expect(displayPhone("+2250712345678").replace(/\u00a0/g, " ")).toBe("+225 07 12 34 56 78")
-    expect(displayPhone("+33612345678")).toBe("+33612345678")
+    expect(displayPhone("+2250712345678", "CI").replace(/\u00a0/g, " ")).toBe("+225 07 12 34 56 78")
+    expect(displayPhone("+33612345678", "CI")).toBe("+33612345678")
+  })
+})
+
+describe("téléphone des autres pays", () => {
+  it.each([
+    ["SN", "77 123 45 67", "+221771234567"],
+    ["SN", "+221 77 123 45 67", "+221771234567"],
+    ["SN", "00221771234567", "+221771234567"],
+    ["SN", "+225 07 12 34 56 78", "+2250712345678"],
+    ["GM", "301 2345", "+2203012345"],
+    ["GM", "+220 301 2345", "+2203012345"],
+    ["SL", "076 123 456", "+23276123456"],
+    ["SL", "76 123 456", "+23276123456"],
+    ["SL", "+232 76 123456", "+23276123456"],
+  ])("%s : accepte « %s »", (country, input, expected) => {
+    expect(checkPhone(input, country)).toEqual({ phone: expected })
+  })
+
+  it.each([
+    ["SN", "0712345678"],
+    ["SN", "7712345"],
+    ["SN", "+221 77 123 45"],
+    ["GM", "3012345678"],
+    ["SL", "07612345"],
+    ["SL", "+232 076 123456"],
+  ])("%s : refuse « %s »", (country, input) => {
+    expect(checkPhone(input, country)).toEqual({ problem: "format" })
+  })
+
+  it("groupe le numéro comme dans le pays de la boutique", () => {
+    const shown = (phone: string, country: string) => displayPhone(phone, country).replace(/\u00a0/g, " ")
+    expect(shown("+221771234567", "SN")).toBe("+221 77 123 45 67")
+    expect(shown("+2203012345", "GM")).toBe("+220 301 2345")
+    expect(shown("+23276123456", "SL")).toBe("+232 76 123 456")
+    expect(shown("+2250712345678", "SN")).toBe("+2250712345678")
+  })
+
+  it("donne la longueur et un exemple pour le message d'erreur", () => {
+    expect(phoneHint("CI")).toEqual({ digits: 10, example: "07 12 34 56 78" })
+    expect(phoneHint("SN")).toEqual({ digits: 9, example: "77 123 45 67" })
   })
 })
 
@@ -73,11 +114,11 @@ describe("étape Livraison", () => {
   const filled = { ...emptyDraft(), name: "Awa K.", phone: "07 12 34 56 78", area: "Cocody", district: "Riviera 2" }
 
   it("est complète quand tout est renseigné", () => {
-    expect(validateDraft(filled)).toEqual({})
+    expect(validateDraft(filled, "CI")).toEqual({})
   })
 
   it("dit quels champs corriger", () => {
-    expect(validateDraft({ ...filled, name: "A", phone: "27 21 23 45 67", area: " ", district: "" })).toEqual({
+    expect(validateDraft({ ...filled, name: "A", phone: "27 21 23 45 67", area: " ", district: "" }, "CI")).toEqual({
       name: true,
       phone: "format",
       area: true,
@@ -86,11 +127,11 @@ describe("étape Livraison", () => {
   })
 
   it("n'exige ni commune ni quartier pour un retrait", () => {
-    expect(validateDraft({ ...filled, method: "PICKUP", area: "", district: "" })).toEqual({})
+    expect(validateDraft({ ...filled, method: "PICKUP", area: "", district: "" }, "CI")).toEqual({})
   })
 
   it("limite le quartier à 80 caractères", () => {
-    expect(validateDraft({ ...filled, district: "x".repeat(81) }).district).toBe(true)
+    expect(validateDraft({ ...filled, district: "x".repeat(81) }, "CI").district).toBe(true)
   })
 })
 

@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server"
 import { notFound } from "next/navigation"
-import { CartView } from "../../../../components/cart-view"
-import { loadShop } from "../../../../lib/storefront"
+import { CartView } from "../../../../../components/cart-view"
+import { loadShop } from "../../../../../lib/storefront"
 
 type Props = { params: Promise<{ slug: string }> }
 

@@ -40,6 +40,8 @@ function renderShop() {
       <CartProvider
         slug="chez-awa"
         locale="fr"
+        country="CI"
+        currency="XOF"
         labels={{ cart: messages.fr.vitrine.cart, product: messages.fr.vitrine.product }}
       >
         <ShopFrame shop={shop}>

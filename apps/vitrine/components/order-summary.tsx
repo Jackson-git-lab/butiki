@@ -11,6 +11,7 @@ export function OrderSummary({
   subtotal,
   shipping,
   total,
+  currency,
   children,
 }: {
   labels: CheckoutLabels
@@ -18,6 +19,7 @@ export function OrderSummary({
   subtotal: number
   shipping: Shipping
   total: number
+  currency: string
   children?: React.ReactNode
 }) {
   const t = labels.summary
@@ -41,14 +43,14 @@ export function OrderSummary({
               <span className="block truncate font-medium">{line.name}</span>
               {line.variantLabel && <span className="block truncate text-muted-foreground">{line.variantLabel}</span>}
             </span>
-            <span className="tabular-nums">{formatMoney(line.totalAmount ?? 0)}</span>
+            <span className="tabular-nums">{formatMoney(line.totalAmount ?? 0, currency)}</span>
           </li>
         ))}
       </ul>
       <dl className="flex flex-col gap-2 border-t border-border/70 pt-3 text-sm">
         <div className="flex justify-between">
           <dt className="text-muted-foreground">{t.items}</dt>
-          <dd className="tabular-nums">{formatMoney(subtotal)}</dd>
+          <dd className="tabular-nums">{formatMoney(subtotal, currency)}</dd>
         </div>
         <div className="flex justify-between">
           <dt className="text-muted-foreground">{t.shipping}</dt>
@@ -59,12 +61,12 @@ export function OrderSummary({
                 ? t.pickupFree
                 : shipping.amount === 0
                   ? t.shippingFree
-                  : formatMoney(shipping.amount)}
+                  : formatMoney(shipping.amount, currency)}
           </dd>
         </div>
         <div className="flex items-baseline justify-between border-t border-border/70 pt-3">
           <dt className="font-medium">{t.total}</dt>
-          <dd className="text-xl font-semibold tabular-nums">{formatMoney(total)}</dd>
+          <dd className="text-xl font-semibold tabular-nums">{formatMoney(total, currency)}</dd>
         </div>
       </dl>
       {children}

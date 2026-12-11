@@ -3,7 +3,7 @@
 import { formatMoney } from "@butiki/ui/lib/utils"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useState } from "react"
-import { placeOrder, quoteCart, type PlaceOrderResult } from "../app/boutique/[slug]/commande/actions"
+import { placeOrder, quoteCart, type PlaceOrderResult } from "../app/boutique/[slug]/(shop)/commande/actions"
 import type { PricedCart } from "../lib/cart"
 import {
   checkPhone,
@@ -68,9 +68,10 @@ function Payment({
   clear: () => void
 }) {
   const router = useRouter()
+  const { country, currency } = useCart()
   const t = labels.payment
   const [draft, setDraft] = useState<CheckoutDraft>(() => loadDraft(slug))
-  const complete = Object.keys(validateDraft(draft)).length === 0
+  const complete = Object.keys(validateDraft(draft, country)).length === 0
   const [quote, setQuote] = useState<PricedCart | null>(null)
   const [problem, setProblem] = useState<Problem | null>(null)
   const [changedTotal, setChangedTotal] = useState<number | null>(null)
@@ -104,7 +105,7 @@ function Payment({
     )
   }
 
-  const phone = checkPhone(draft.phone).phone ?? draft.phone
+  const phone = checkPhone(draft.phone, country).phone ?? draft.phone
   const payable = quote?.payableAmount ?? 0
   const delivery = quote?.delivery
   const canOrder = cashOnDelivery && quote?.ready === true && !sending
@@ -163,7 +164,7 @@ function Payment({
   const errors = labels.errors
   const message: Record<Problem, string> = {
     "cart-changed": errors.cartChanged,
-    "total-changed": fill(errors.totalChanged, { total: formatMoney(changedTotal ?? payable) }),
+    "total-changed": fill(errors.totalChanged, { total: formatMoney(changedTotal ?? payable, currency) }),
     invalid: errors.invalid,
     "unknown-area": errors.unknownArea,
     "pickup-unavailable": errors.pickupUnavailable,
@@ -195,7 +196,7 @@ function Payment({
                 {draft.method === "HOME" ? t.delivery : t.pickup}
               </h2>
               <p>
-                {clean(draft.name)}, {displayPhone(phone)}
+                {clean(draft.name)}, {displayPhone(phone, country)}
               </p>
               {draft.method === "HOME" && (
                 <p className="text-muted-foreground">
@@ -226,7 +227,9 @@ function Payment({
                   </span>
                 </label>
                 {quote && (
-                  <p className="text-sm text-muted-foreground">{fill(t.codTotal, { total: formatMoney(payable) })}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {fill(t.codTotal, { total: formatMoney(payable, currency) })}
+                  </p>
                 )}
               </>
             ) : (
@@ -266,6 +269,7 @@ function Payment({
                   : { kind: "fee", amount: delivery.feeAmount ?? 0 }
             }
             total={payable}
+            currency={currency}
           >
             <button
               type="button"

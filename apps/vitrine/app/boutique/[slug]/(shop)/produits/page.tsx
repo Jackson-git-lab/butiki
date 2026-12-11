@@ -1,9 +1,10 @@
 import { cn } from "@butiki/ui/lib/utils"
 import { getTranslations } from "next-intl/server"
 import { notFound } from "next/navigation"
-import type { Template } from "../../../../components/product-card"
-import { ProductGrid } from "../../../../components/product-grid"
-import { loadCategories, loadProducts, loadShop } from "../../../../lib/storefront"
+import type { Template } from "../../../../../components/product-card"
+import { ProductGrid } from "../../../../../components/product-grid"
+import { shopMarket } from "../../../../../lib/market"
+import { loadCategories, loadProducts, loadShop } from "../../../../../lib/storefront"
 
 type Props = {
   params: Promise<{ slug: string }>
@@ -82,7 +83,11 @@ export default async function ProductsPage({ params, searchParams }: Props) {
           )}
         </div>
       ) : (
-        <ProductGrid products={items} template={(shop.template ?? "GENERAL") as Template} />
+        <ProductGrid
+          products={items}
+          template={(shop.template ?? "GENERAL") as Template}
+          currency={shopMarket(shop).currency}
+        />
       )}
 
       {totalPages > 1 && (

@@ -11,11 +11,12 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react"
-import { saveCart, validateCart, type CartResult } from "../app/boutique/[slug]/panier/actions"
+import { saveCart, validateCart, type CartResult } from "../app/boutique/[slug]/(shop)/panier/actions"
 import type { Labels } from "../lib/labels"
+import type { Market } from "../lib/market"
 import { itemCount, loadSaved, storeSaved, type CartLine, type PricedCart, type SavedCart } from "../lib/cart"
 
-interface CartContextValue {
+interface CartContextValue extends Market {
   labels: Labels
   locale: string
   /** Identifiant du panier côté Commerce ; absent tant que le navigateur n'a pas été lu. */
@@ -51,8 +52,10 @@ export function CartProvider({
   slug,
   locale,
   labels,
+  country,
+  currency,
   children,
-}: {
+}: Market & {
   slug: string
   locale: string
   labels: Labels
@@ -138,6 +141,8 @@ export function CartProvider({
     () => ({
       labels,
       locale,
+      country,
+      currency,
       cartId: saved?.cartId,
       ready: mounted,
       lines: saved?.lines ?? [],
@@ -148,7 +153,7 @@ export function CartProvider({
       validate,
       clear,
     }),
-    [labels, locale, saved, mounted, offline, update, validate, clear],
+    [labels, locale, country, currency, saved, mounted, offline, update, validate, clear],
   )
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }

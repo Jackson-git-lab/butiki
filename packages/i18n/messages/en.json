@@ -617,7 +617,7 @@
         "nameError": "Enter your name so the courier can find you.",
         "phone": "Phone",
         "phoneHelp": "For the SMS confirmation and the courier’s call.",
-        "phoneFormat": "Enter a 10-digit number, for example 07 12 34 56 78.",
+        "phoneFormat": "Enter a {digits}-digit number, for example {example}.",
         "phoneMobile": "Enter a mobile number, starting with 01, 05 or 07.",
         "mode": "How to receive it",
         "home": "Home delivery",

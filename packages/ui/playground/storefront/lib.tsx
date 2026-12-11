@@ -1,7 +1,7 @@
 import { HugeiconsIcon } from "@hugeicons/react"
 import { Delete02Icon, MinusSignIcon, PlusSignIcon } from "@hugeicons/core-free-icons"
 
-import { formatMoney } from "../../src/lib/utils"
+import { formatFCFA } from "../../src/lib/utils"
 import { products, promoDiscount, shippingFor, type PromoCode } from "../data"
 import { useProto, type CartLine, type Delivery } from "../store"
 
@@ -35,7 +35,7 @@ export function checkPromo(code: string, promos: PromoCode[], subtotal: number):
   if (!p) return { ok: false, error: "Ce code n’existe pas. Vérifiez l’orthographe." }
   if (!p.active) return { ok: false, error: "Ce code n’est plus valable." }
   if (p.limit != null && p.uses >= p.limit) return { ok: false, error: "Ce code a atteint son nombre d’utilisations." }
-  if (subtotal < p.minimum) return { ok: false, error: `Ce code s’applique dès ${formatMoney(p.minimum)} d’articles.` }
+  if (subtotal < p.minimum) return { ok: false, error: `Ce code s’applique dès ${formatFCFA(p.minimum)} d’articles.` }
   return { ok: true, promo: p }
 }
 

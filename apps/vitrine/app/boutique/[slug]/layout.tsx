@@ -1,38 +1,15 @@
-import type { Metadata } from "next"
-import { getLocale, getMessages } from "next-intl/server"
-import { notFound } from "next/navigation"
 import type { ReactNode } from "react"
-import { CartProvider } from "../../../components/cart-provider"
-import { ComingSoon } from "../../../components/coming-soon"
-import { ShopFrame } from "../../../components/shop-frame"
-import { ShopUnavailable } from "../../../components/shop-states"
-import { loadShop } from "../../../lib/storefront"
+import { HtmlDocument } from "../../../components/html-document"
+import { defaultMetadata } from "../../../lib/metadata"
+import "../../globals.css"
 
-type Params = { params: Promise<{ slug: string }> }
+export const generateMetadata = defaultMetadata
 
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const shop = await loadShop((await params).slug)
-  if (!shop) return {}
-  return {
-    title: shop.name,
-    description: shop.theme?.tagline,
-    openGraph: { title: shop.name, description: shop.theme?.tagline, images: shop.theme?.bannerUrl },
-    // Une boutique pas encore ouverte ne doit pas apparaître dans les moteurs de recherche.
-    robots: shop.published ? undefined : { index: false, follow: false },
-  }
-}
-
-/** Cadre commun des pages d'une boutique ; la boutique vient du sous-domaine (voir proxy.ts). */
-export default async function ShopLayout({ params, children }: Params & { children: ReactNode }) {
-  const shop = await loadShop((await params).slug)
-  if (!shop) notFound()
-  if (shop.status === "SUSPENDED" || shop.status === "CLOSED") return <ShopUnavailable name={shop.name ?? ""} />
-  if (!shop.published) return <ComingSoon name={shop.name ?? ""} />
-  const [locale, messages] = await Promise.all([getLocale(), getMessages()])
-  const labels = { cart: messages.vitrine.cart, product: messages.vitrine.product }
-  return (
-    <CartProvider slug={shop.slug ?? ""} locale={locale} labels={labels}>
-      <ShopFrame shop={shop}>{children}</ShopFrame>
-    </CartProvider>
-  )
+/**
+ * Mise en page racine des boutiques : `slug` devient un paramètre racine, lu par i18n/request.ts pour rendre toute
+ * la page dans la langue de la boutique. La boutique elle-même est chargée un niveau plus bas, dans (shop), pour
+ * qu'une adresse sans boutique affiche la page 404.
+ */
+export default function ShopRootLayout({ children }: { children: ReactNode }) {
+  return <HtmlDocument>{children}</HtmlDocument>
 }

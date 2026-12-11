@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
-import { ShopHome } from "../../../components/shop-home"
-import { loadProducts, loadShop } from "../../../lib/storefront"
+import { ShopHome } from "../../../../components/shop-home"
+import { loadProducts, loadShop } from "../../../../lib/storefront"
 
 /**
  * Accueil de la boutique, rendu côté serveur puis gardé en cache (ISR) : régénéré au plus tard toutes les
