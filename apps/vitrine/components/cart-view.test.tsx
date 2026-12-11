@@ -5,7 +5,7 @@ import type { PricedCart } from "../lib/cart"
 
 const saveCart = vi.fn()
 const validateCart = vi.fn()
-vi.mock("../app/boutique/[slug]/panier/actions", () => ({
+vi.mock("../app/boutique/[slug]/(shop)/panier/actions", () => ({
   saveCart: (...args: unknown[]) => saveCart(...args),
   validateCart: (...args: unknown[]) => validateCart(...args),
 }))
@@ -47,6 +47,8 @@ function renderCart() {
     <CartProvider
       slug="chez-awa"
       locale="fr"
+      country="CI"
+      currency="XOF"
       labels={{ cart: messages.fr.vitrine.cart, product: messages.fr.vitrine.product }}
     >
       <CartView whatsapp="2250712345678" />

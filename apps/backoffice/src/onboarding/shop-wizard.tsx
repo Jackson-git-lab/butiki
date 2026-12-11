@@ -13,7 +13,7 @@ import {
   phoneDigits,
   setCountryCode,
 } from "@butiki/ui/lib/countries"
-import { formatMoney } from "@butiki/ui/lib/utils"
+import { formatFCFA } from "@butiki/ui/lib/utils"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate } from "react-router"
@@ -416,7 +416,7 @@ function Finish({ name, slug }: { name: string; slug: string }) {
           {t("dashboard")}
         </Link>
       </Button>
-      <p className="text-xs text-muted-foreground">{t("pricing", { price: formatMoney(5000) })}</p>
+      <p className="text-xs text-muted-foreground">{t("pricing", { price: formatFCFA(5000) })}</p>
     </main>
   )
 }

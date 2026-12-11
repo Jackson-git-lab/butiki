@@ -1,8 +1,8 @@
 "use server"
 
 import { cookies } from "next/headers"
-import type { CartLine, PricedCart } from "../../../../lib/cart"
-import type { PlacedOrder, Reception } from "../../../../lib/checkout"
+import type { CartLine, PricedCart } from "../../../../../lib/cart"
+import type { PlacedOrder, Reception } from "../../../../../lib/checkout"
 
 const API_URL = process.env.API_URL ?? "http://localhost:8080"
 const SLUG = /^[a-z0-9-]{1,63}$/

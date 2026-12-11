@@ -1,5 +1,5 @@
 import type { CommerceComponents as components } from "@butiki/api-client"
-import { intlPhone } from "@butiki/ui/lib/countries"
+import { COUNTRIES, examplePhone, formatPhone, intlPhone, type Country } from "@butiki/ui/lib/countries"
 
 export type PlacedOrder = components["schemas"]["PlacedOrderResponse"]
 
@@ -99,32 +99,65 @@ export type PhoneProblem = "format" | "mobile"
 
 const SEPARATORS = /[\s.\-()\u00a0]/g
 
+/** Pays où le numéro national se compose avec un 0 en tête, absent du format international. */
+const TRUNK_ZERO = new Set(["SL", "UG"])
+
+const findCountry = (code: string) => COUNTRIES.find((c) => c.code === code)
+
+/** Le numéro national saisi sans indicatif, tel qu'il suit l'indicatif ; `null` s'il n'en a pas la forme. */
+function nationalNumber(digits: string, country: Country) {
+  // En Côte d'Ivoire, les 10 chiffres commencent par 0 et le gardent à l'international.
+  if (country.code === "CI") return /^0\d{9}$/.test(digits) ? digits : null
+  if (TRUNK_ZERO.has(country.code) && digits.startsWith("0")) {
+    return digits.length === country.digits + 1 ? digits.slice(1) : null
+  }
+  return digits.length === country.digits ? digits : null
+}
+
 /**
- * Téléphone au format international (+2250712345678), mêmes règles que Commerce : saisie avec espaces, points ou
- * tirets, préfixe +225 ou 00225, ou 0 suivi de 9 chiffres. En Côte d'Ivoire, seuls les mobiles (01, 05, 07) sont
- * acceptés. Les autres pays suivent le format international général.
+ * Téléphone au format international (+2250712345678) : saisie avec espaces, points ou tirets, préfixe « + » ou
+ * « 00 », ou numéro national du pays de la boutique. Les numéros ivoiriens suivent les mêmes règles que Commerce
+ * (mobiles 01, 05, 07) ; ceux du pays de la boutique doivent avoir sa longueur ; les autres suivent le format
+ * international général. Le serveur décide.
  *
- * `phoneError` de @butiki/ui ne convient pas ici : il tronque la saisie à la longueur du pays courant, donc
- * accepterait « 07123456789 ».
+ * `phoneError` de @butiki/ui ne convient pas ici : il tronque la saisie à la longueur du pays, donc accepterait
+ * « 07123456789 ».
  */
 export function checkPhone(
   input: string,
+  countryCode: string,
 ): { phone: string; problem?: undefined } | { phone?: undefined; problem: PhoneProblem } {
+  const home = findCountry(countryCode)
   const compact = input.trim().replace(SEPARATORS, "")
   let number = compact
   if (compact.startsWith("00")) number = `+${compact.slice(2)}`
-  else if (/^0\d{9}$/.test(compact)) number = `+225${compact}`
+  else if (home && /^\d+$/.test(compact)) {
+    const national = nationalNumber(compact, home)
+    if (national) number = `+${home.dial}${national}`
+  }
   if (number.startsWith("+225")) {
     const national = number.slice(4)
     if (!/^\d{10}$/.test(national)) return { problem: "format" }
     return /^0[157]/.test(national) ? { phone: number } : { problem: "mobile" }
   }
-  return /^\+[1-9]\d{7,14}$/.test(number) ? { phone: number } : { problem: "format" }
+  if (!/^\+[1-9]\d{7,14}$/.test(number)) return { problem: "format" }
+  if (home && number.startsWith(`+${home.dial}`) && number.length !== home.dial.length + 1 + home.digits) {
+    return { problem: "format" }
+  }
+  return { phone: number }
 }
 
-/** Numéro pour l'affichage : « +225 07 12 34 56 78 » en Côte d'Ivoire, tel quel ailleurs. */
-export function displayPhone(phone: string) {
-  return phone.startsWith("+225") ? intlPhone(phone.slice(4)) : phone
+/** Numéro pour l'affichage : groupé comme dans le pays de la boutique (« +221 77 123 45 67 »), tel quel ailleurs. */
+export function displayPhone(phone: string, countryCode: string) {
+  const home = findCountry(countryCode)
+  const prefix = home && `+${home.dial}`
+  return home && prefix && phone.startsWith(prefix) ? intlPhone(phone.slice(prefix.length), home) : phone
+}
+
+/** Longueur et exemple du numéro national, pour le message d'erreur. */
+export function phoneHint(countryCode: string) {
+  const home = findCountry(countryCode) ?? COUNTRIES[0]!
+  return { digits: home.digits, example: formatPhone(examplePhone(home), home) }
 }
 
 export interface DraftErrors {
@@ -135,11 +168,11 @@ export interface DraftErrors {
 }
 
 /** Les champs à corriger ; objet vide si l'étape Livraison est complète. */
-export function validateDraft(draft: CheckoutDraft): DraftErrors {
+export function validateDraft(draft: CheckoutDraft, countryCode: string): DraftErrors {
   const errors: DraftErrors = {}
   const name = clean(draft.name)
   if (name.length < 2 || name.length > 80) errors.name = true
-  const phone = checkPhone(draft.phone)
+  const phone = checkPhone(draft.phone, countryCode)
   if (phone.problem) errors.phone = phone.problem
   if (draft.method === "HOME") {
     if (!clean(draft.area)) errors.area = true

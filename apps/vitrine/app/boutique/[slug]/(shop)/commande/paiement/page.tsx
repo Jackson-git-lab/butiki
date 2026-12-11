@@ -1,7 +1,7 @@
 import { getMessages } from "next-intl/server"
 import { notFound } from "next/navigation"
-import { CheckoutPayment } from "../../../../../components/checkout-payment"
-import { loadDelivery, loadShop } from "../../../../../lib/storefront"
+import { CheckoutPayment } from "../../../../../../components/checkout-payment"
+import { loadDelivery, loadShop } from "../../../../../../lib/storefront"
 
 type Props = { params: Promise<{ slug: string }> }
 

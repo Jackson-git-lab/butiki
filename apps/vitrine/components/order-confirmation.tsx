@@ -8,7 +8,15 @@ import { useMounted } from "./use-mounted"
 import { OrderSummary } from "./order-summary"
 
 /** Accusé de réception : numéro, récapitulatif, montant à régler, lu dans la réponse gardée par le navigateur. */
-export function OrderConfirmation({ slug, labels }: { slug: string; labels: CheckoutLabels }) {
+export function OrderConfirmation({
+  slug,
+  country,
+  labels,
+}: {
+  slug: string
+  country: string
+  labels: CheckoutLabels
+}) {
   const mounted = useMounted()
   if (!mounted) return null
   const order = loadReceipt(slug)
@@ -34,8 +42,12 @@ export function OrderConfirmation({ slug, labels }: { slug: string; labels: Chec
       <section aria-live="polite" className="flex flex-col gap-2 rounded-[var(--shop-radius)] bg-card p-5">
         <p className="text-lg font-semibold">{fill(t.number, { number: order.number })}</p>
         <p>{fill(t.thanks, { name: order.customer.name })}</p>
-        <p className="text-sm text-muted-foreground">{fill(t.sms, { phone: displayPhone(order.customer.phone) })}</p>
-        <p className="text-sm font-medium">{fill(t.payOnReceipt, { total: formatMoney(order.totalAmount) })}</p>
+        <p className="text-sm text-muted-foreground">
+          {fill(t.sms, { phone: displayPhone(order.customer.phone, country) })}
+        </p>
+        <p className="text-sm font-medium">
+          {fill(t.payOnReceipt, { total: formatMoney(order.totalAmount, order.currency) })}
+        </p>
       </section>
       <section className="flex flex-col gap-1 rounded-[var(--shop-radius)] bg-card p-5 text-sm">
         <h2 className="text-base font-semibold">
@@ -54,6 +66,7 @@ export function OrderConfirmation({ slug, labels }: { slug: string; labels: Chec
         subtotal={order.subtotalAmount}
         shipping={home ? { kind: "fee", amount: order.deliveryAmount } : { kind: "pickup" }}
         total={order.totalAmount}
+        currency={order.currency}
       />
       <a href="/produits" className="self-start underline underline-offset-4">
         {t.backToShop}

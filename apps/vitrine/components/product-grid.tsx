@@ -3,7 +3,15 @@ import type { PublicProduct } from "../lib/storefront"
 import { ProductCard, type Template } from "./product-card"
 
 /** Grille de produits ; le nombre de colonnes suit le modèle de la boutique. */
-export function ProductGrid({ products, template }: { products: PublicProduct[]; template: Template }) {
+export function ProductGrid({
+  products,
+  template,
+  currency,
+}: {
+  products: PublicProduct[]
+  template: Template
+  currency: string
+}) {
   return (
     <ul
       className={cn(
@@ -13,7 +21,7 @@ export function ProductGrid({ products, template }: { products: PublicProduct[];
     >
       {products.map((p, i) => (
         <li key={p.id}>
-          <ProductCard product={p} template={template} priority={i < 2} />
+          <ProductCard product={p} template={template} currency={currency} priority={i < 2} />
         </li>
       ))}
     </ul>

@@ -617,7 +617,7 @@
         "nameError": "Indiquez votre nom, pour que le livreur vous trouve.",
         "phone": "Téléphone",
         "phoneHelp": "Pour la confirmation par SMS et l’appel du livreur.",
-        "phoneFormat": "Indiquez un numéro à 10 chiffres, par exemple 07 12 34 56 78.",
+        "phoneFormat": "Indiquez un numéro à {digits} chiffres, par exemple {example}.",
         "phoneMobile": "Indiquez un numéro mobile, qui commence par 01, 05 ou 07.",
         "mode": "Mode de réception",
         "home": "Livraison à domicile",

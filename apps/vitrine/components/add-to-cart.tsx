@@ -8,7 +8,7 @@ import { useCart } from "./cart-provider"
 
 /** Choix des options (les valeurs épuisées sont barrées), quantité, ajout au panier. */
 export function AddToCart({ detail }: { detail: PublicProductDetail }) {
-  const { update, labels } = useCart()
+  const { update, labels, currency } = useCart()
   const t = (key: keyof typeof labels.product) => labels.product[key]
   const product = detail.product!
   const options = Object.entries(product.options ?? {})
@@ -68,7 +68,7 @@ export function AddToCart({ detail }: { detail: PublicProductDetail }) {
       ))}
 
       {variant && variant.priceAmount !== product.priceAmount && (
-        <p className="text-lg font-semibold tabular-nums">{formatMoney(price)}</p>
+        <p className="text-lg font-semibold tabular-nums">{formatMoney(price, currency)}</p>
       )}
 
       <div className="flex items-stretch gap-3">

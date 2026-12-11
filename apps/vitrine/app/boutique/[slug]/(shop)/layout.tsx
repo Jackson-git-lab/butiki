@@ -1,0 +1,39 @@
+import type { Metadata } from "next"
+import { getLocale, getMessages } from "next-intl/server"
+import { notFound } from "next/navigation"
+import type { ReactNode } from "react"
+import { CartProvider } from "../../../../components/cart-provider"
+import { ComingSoon } from "../../../../components/coming-soon"
+import { ShopFrame } from "../../../../components/shop-frame"
+import { ShopUnavailable } from "../../../../components/shop-states"
+import { shopMarket } from "../../../../lib/market"
+import { loadShop } from "../../../../lib/storefront"
+
+type Params = { params: Promise<{ slug: string }> }
+
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const shop = await loadShop((await params).slug)
+  if (!shop) return {}
+  return {
+    title: shop.name,
+    description: shop.theme?.tagline,
+    openGraph: { title: shop.name, description: shop.theme?.tagline, images: shop.theme?.bannerUrl },
+    // Une boutique pas encore ouverte ne doit pas apparaître dans les moteurs de recherche.
+    robots: shop.published ? undefined : { index: false, follow: false },
+  }
+}
+
+/** Cadre commun des pages d'une boutique ; la boutique vient du sous-domaine (voir proxy.ts). */
+export default async function ShopLayout({ params, children }: Params & { children: ReactNode }) {
+  const shop = await loadShop((await params).slug)
+  if (!shop) notFound()
+  if (shop.status === "SUSPENDED" || shop.status === "CLOSED") return <ShopUnavailable name={shop.name ?? ""} />
+  if (!shop.published) return <ComingSoon name={shop.name ?? ""} />
+  const [locale, messages] = await Promise.all([getLocale(), getMessages()])
+  const labels = { cart: messages.vitrine.cart, product: messages.vitrine.product }
+  return (
+    <CartProvider slug={shop.slug ?? ""} locale={locale} labels={labels} {...shopMarket(shop)}>
+      <ShopFrame shop={shop}>{children}</ShopFrame>
+    </CartProvider>
+  )
+}

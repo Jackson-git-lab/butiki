@@ -1,6 +1,6 @@
 "use server"
 
-import type { CartLine, PricedCart } from "../../../../lib/cart"
+import type { CartLine, PricedCart } from "../../../../../lib/cart"
 
 const API_URL = process.env.API_URL ?? "http://localhost:8080"
 const SLUG = /^[a-z0-9-]{1,63}$/

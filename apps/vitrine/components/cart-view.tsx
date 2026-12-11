@@ -11,7 +11,7 @@ import { useCart } from "./cart-provider"
  * à corriger dit quoi faire.
  */
 export function CartView({ whatsapp }: { whatsapp?: string }) {
-  const { lines, priced, offline, update, validate, labels } = useCart()
+  const { lines, priced, offline, update, validate, labels, currency } = useCart()
   const t = (key: keyof typeof labels.cart, values: Record<string, string | number> = {}) =>
     fill(labels.cart[key], values)
   const [state, setState] = useState<"idle" | "checking" | "ready" | "blocked" | "error">("idle")
@@ -62,7 +62,7 @@ export function CartView({ whatsapp }: { whatsapp?: string }) {
                   <p className="font-medium">{line.name ?? t("unknownProduct")}</p>
                   {line.variantLabel && <p className="text-sm text-muted-foreground">{line.variantLabel}</p>}
                 </div>
-                <p className="font-medium tabular-nums">{formatMoney(line.totalAmount ?? 0)}</p>
+                <p className="font-medium tabular-nums">{formatMoney(line.totalAmount ?? 0, currency)}</p>
               </div>
               <LineProblem
                 line={line}
@@ -112,7 +112,7 @@ export function CartView({ whatsapp }: { whatsapp?: string }) {
       <aside className="flex h-fit flex-col gap-4 rounded-[var(--shop-radius)] bg-card p-6 lg:sticky lg:top-8">
         <div className="flex items-baseline justify-between text-lg">
           <span>{t("total")}</span>
-          <span className="font-semibold tabular-nums">{formatMoney(priced?.totalAmount ?? 0)}</span>
+          <span className="font-semibold tabular-nums">{formatMoney(priced?.totalAmount ?? 0, currency)}</span>
         </div>
         {offline && <p className="text-sm text-muted-foreground">{t("offline")}</p>}
         <a
@@ -138,7 +138,7 @@ export function CartView({ whatsapp }: { whatsapp?: string }) {
         </p>
         {state === "ready" && whatsapp && (
           <a
-            href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(t("whatsappMessage", { summary, total: formatMoney(priced?.totalAmount ?? 0) }))}`}
+            href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(t("whatsappMessage", { summary, total: formatMoney(priced?.totalAmount ?? 0, currency) }))}`}
             target="_blank"
             rel="noreferrer"
             className="inline-flex h-12 items-center justify-center rounded-[var(--shop-radius)] px-6 font-semibold shadow-[inset_0_0_0_1px_var(--border)]"
@@ -160,7 +160,7 @@ function LineProblem({
   onQuantity: (quantity: number) => void
   onAccept: () => void
 }) {
-  const { labels, locale } = useCart()
+  const { labels, locale, currency } = useCart()
   const t = (key: keyof typeof labels.cart, values: Record<string, string | number> = {}) =>
     fill(labels.cart[key], values)
   const action = "self-start text-sm font-semibold underline underline-offset-4"
@@ -192,8 +192,8 @@ function LineProblem({
         <div className="flex flex-col gap-1 text-sm text-warning">
           <p>
             {t("priceChanged", {
-              before: formatMoney(line.previousPriceAmount ?? 0),
-              after: formatMoney(line.unitPriceAmount ?? 0),
+              before: formatMoney(line.previousPriceAmount ?? 0, currency),
+              after: formatMoney(line.unitPriceAmount ?? 0, currency),
             })}
           </p>
           <button type="button" onClick={onAccept} className={action}>

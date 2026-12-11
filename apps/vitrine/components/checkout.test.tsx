@@ -6,13 +6,13 @@ import { emptyDraft, finishOrder, loadReceipt, storeDraft, type PlacedOrder } fr
 
 const saveCart = vi.fn()
 const validateCart = vi.fn()
-vi.mock("../app/boutique/[slug]/panier/actions", () => ({
+vi.mock("../app/boutique/[slug]/(shop)/panier/actions", () => ({
   saveCart: (...args: unknown[]) => saveCart(...args),
   validateCart: (...args: unknown[]) => validateCart(...args),
 }))
 const quoteCart = vi.fn()
 const placeOrder = vi.fn()
-vi.mock("../app/boutique/[slug]/commande/actions", () => ({
+vi.mock("../app/boutique/[slug]/(shop)/commande/actions", () => ({
   quoteCart: (...args: unknown[]) => quoteCart(...args),
   placeOrder: (...args: unknown[]) => placeOrder(...args),
 }))
@@ -74,6 +74,8 @@ function inShop(children: React.ReactNode) {
     <CartProvider
       slug="chez-awa"
       locale="fr"
+      country="CI"
+      currency="XOF"
       labels={{ cart: messages.fr.vitrine.cart, product: messages.fr.vitrine.product }}
     >
       {children}
@@ -91,7 +93,7 @@ it("Livraison : dit quels champs corriger et ne passe pas à l'écran suivant", 
   fireEvent.click(screen.getByRole("button", { name: "Continuer vers le paiement" }))
 
   expect(await screen.findByText(labels.delivery.nameError)).toBeInTheDocument()
-  expect(screen.getByText(labels.delivery.phoneFormat)).toBeInTheDocument()
+  expect(screen.getByText("Indiquez un numéro à 10 chiffres, par exemple 07 12 34 56 78.")).toBeInTheDocument()
   expect(screen.getByText(labels.delivery.areaError)).toBeInTheDocument()
   expect(screen.getByText(labels.delivery.districtError)).toBeInTheDocument()
   expect(push).not.toHaveBeenCalled()
@@ -264,7 +266,7 @@ it("Confirmation : affiche le numéro, le récapitulatif et le montant à régle
     currency: "XOF",
     nextAction: "NONE",
   })
-  render(<OrderConfirmation slug="chez-awa" labels={labels} />)
+  render(<OrderConfirmation slug="chez-awa" country="CI" labels={labels} />)
 
   expect(await screen.findByText("Commande n° 1049")).toBeInTheDocument()
   expect(screen.getByText(/Merci Awa K\./)).toBeInTheDocument()
@@ -275,7 +277,28 @@ it("Confirmation : affiche le numéro, le récapitulatif et le montant à régle
 })
 
 it("Confirmation : sans accusé gardé, propose de retourner à la boutique", async () => {
-  render(<OrderConfirmation slug="chez-awa" labels={labels} />)
+  render(<OrderConfirmation slug="chez-awa" country="CI" labels={labels} />)
 
   expect(await screen.findByText(labels.confirmation.none)).toBeInTheDocument()
+})
+
+it("Livraison : une boutique sénégalaise demande un numéro sénégalais et affiche les frais dans sa devise", async () => {
+  render(
+    <CartProvider
+      slug="chez-awa"
+      locale="fr"
+      country="SN"
+      currency="XOF"
+      labels={{ cart: messages.fr.vitrine.cart, product: messages.fr.vitrine.product }}
+    >
+      <CheckoutDeliveryForm slug="chez-awa" labels={labels} delivery={delivery} />
+    </CartProvider>,
+  )
+  await screen.findByRole("heading", { name: "Livraison", level: 1 })
+
+  fireEvent.change(screen.getByLabelText("Téléphone"), { target: { value: "07 12 34 56 78" } })
+  fireEvent.click(screen.getByRole("button", { name: "Continuer vers le paiement" }))
+
+  expect(await screen.findByText("Indiquez un numéro à 9 chiffres, par exemple 77 123 45 67.")).toBeInTheDocument()
+  expect(push).not.toHaveBeenCalled()
 })

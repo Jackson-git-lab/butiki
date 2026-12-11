@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server"
 import { notFound } from "next/navigation"
-import { loadShop } from "../../../../lib/storefront"
+import { loadShop } from "../../../../../lib/storefront"
 
 type Props = { params: Promise<{ slug: string }> }
 

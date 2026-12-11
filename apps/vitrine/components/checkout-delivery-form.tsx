@@ -6,12 +6,13 @@ import { useState, type FormEvent } from "react"
 import {
   loadDraft,
   storeDraft,
+  phoneHint,
   validateDraft,
   type CheckoutDraft,
   type DraftErrors,
   type Reception,
 } from "../lib/checkout"
-import type { CheckoutLabels } from "../lib/labels"
+import { fill, type CheckoutLabels } from "../lib/labels"
 import type { DeliveryOptions } from "../lib/storefront"
 import { useCart } from "./cart-provider"
 import { CheckoutSteps } from "./checkout-steps"
@@ -48,6 +49,7 @@ function Form({
   priced: ReturnType<typeof useCart>["priced"]
 }) {
   const router = useRouter()
+  const { country, currency } = useCart()
   const t = labels.delivery
   const zones = delivery.zones ?? []
   const canDeliver = zones.length > 0
@@ -59,7 +61,7 @@ function Form({
     return { ...saved, method }
   })
   const [tried, setTried] = useState(false)
-  const errors: DraftErrors = validateDraft(draft)
+  const errors: DraftErrors = validateDraft(draft, country)
   const shown = tried ? errors : {}
   const set = (patch: Partial<CheckoutDraft>) => setDraft((current) => ({ ...current, ...patch }))
   const noMode = !canDeliver && !delivery.pickup
@@ -77,7 +79,7 @@ function Form({
   }
 
   const zone = zones.find((candidate) => candidate.areas?.includes(draft.area))
-  const phoneMessage = shown.phone === "mobile" ? t.phoneMobile : t.phoneFormat
+  const phoneMessage = shown.phone === "mobile" ? t.phoneMobile : fill(t.phoneFormat, phoneHint(country))
   return (
     <form noValidate onSubmit={submit} className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div className="flex flex-col gap-4">
@@ -151,7 +153,7 @@ function Form({
                     onSelect={() => set({ method: "HOME" })}
                     title={t.home}
                     hint={zone ? `${zone.name}, ${zone.delay}` : t.homeHint}
-                    price={zone ? formatMoney(zone.feeAmount ?? 0) : undefined}
+                    price={zone ? formatMoney(zone.feeAmount ?? 0, currency) : undefined}
                   />
                 )}
                 {delivery.pickup && (
@@ -183,7 +185,7 @@ function Form({
                       {zones.map((candidate) => (
                         <optgroup
                           key={candidate.id}
-                          label={`${candidate.name}, ${formatMoney(candidate.feeAmount ?? 0)}`}
+                          label={`${candidate.name}, ${formatMoney(candidate.feeAmount ?? 0, currency)}`}
                         >
                           {candidate.areas?.map((area) => (
                             <option key={area} value={area}>
@@ -248,6 +250,7 @@ function Form({
             subtotal={priced?.totalAmount ?? 0}
             shipping={{ kind: "pending" }}
             total={priced?.totalAmount ?? 0}
+            currency={currency}
           >
             <button
               type="submit"

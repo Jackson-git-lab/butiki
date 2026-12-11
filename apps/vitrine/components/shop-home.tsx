@@ -1,5 +1,6 @@
 import { cn } from "@butiki/ui/lib/utils"
 import { useTranslations } from "next-intl"
+import { shopMarket } from "../lib/market"
 import type { PublicProduct, PublicShop } from "../lib/storefront"
 import type { Template } from "./product-card"
 import { ProductGrid } from "./product-grid"
@@ -50,7 +51,7 @@ export function ShopHome({ shop, products }: { shop: PublicShop; products: Publi
         {products.length === 0 ? (
           <p className="text-muted-foreground">{t("empty")}</p>
         ) : (
-          <ProductGrid products={products} template={template} />
+          <ProductGrid products={products} template={template} currency={shopMarket(shop).currency} />
         )}
       </section>
     </div>

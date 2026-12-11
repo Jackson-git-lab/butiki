@@ -8,10 +8,12 @@ export type Template = "FASHION" | "GROCERY" | "GENERAL"
 export function ProductCard({
   product,
   template,
+  currency,
   priority = false,
 }: {
   product: PublicProduct
   template: Template
+  currency: string
   priority?: boolean
 }) {
   const t = useTranslations("vitrine.shop")
@@ -61,11 +63,11 @@ export function ProductCard({
           {product.name}
         </a>
         <p className="flex items-baseline gap-2 text-sm tabular-nums">
-          <span className="font-medium">{formatMoney(product.priceAmount ?? 0)}</span>
+          <span className="font-medium">{formatMoney(product.priceAmount ?? 0, currency)}</span>
           {onSale && (
             <s className="text-[0.8125rem] text-muted-foreground">
               <span className="sr-only">{t("priceBefore")}</span>
-              {formatMoney(product.compareAtAmount!)}
+              {formatMoney(product.compareAtAmount!, currency)}
             </s>
           )}
         </p>

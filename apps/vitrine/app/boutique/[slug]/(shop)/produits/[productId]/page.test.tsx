@@ -1,7 +1,7 @@
 import { messages } from "@butiki/i18n"
 import { render, screen } from "@testing-library/react"
 import { createTranslator } from "next-intl"
-import { CartProvider } from "../../../../../components/cart-provider"
+import { CartProvider } from "../../../../../../components/cart-provider"
 import { expect, it, vi } from "vitest"
 
 vi.mock("next-intl/server", () => ({
@@ -13,8 +13,10 @@ vi.mock("next/navigation", () => ({
     throw new Error("NEXT_NOT_FOUND")
   },
 }))
-vi.mock("../../../../../lib/storefront", () => ({
+const market = vi.hoisted(() => ({ country: "CI", currency: "XOF" }))
+vi.mock("../../../../../../lib/storefront", () => ({
   loadShop: async () => ({
+    ...market,
     slug: "chez-awa",
     name: "Chez Awa",
     published: true,
@@ -50,6 +52,8 @@ it("affiche la fiche : prix, options disponibles, caractéristiques et commande 
     <CartProvider
       slug="chez-awa"
       locale="fr"
+      country="CI"
+      currency="XOF"
       labels={{ cart: messages.fr.vitrine.cart, product: messages.fr.vitrine.product }}
     >
       {await ProductPage(params("p1"))}
@@ -67,4 +71,23 @@ it("affiche la fiche : prix, options disponibles, caractéristiques et commande 
 
 it("renvoie une 404 pour un produit absent ou retiré de la vente", async () => {
   await expect(ProductPage(params("inconnu"))).rejects.toThrow("NEXT_NOT_FOUND")
+})
+
+it("donne le prix des données structurées dans l'unité et la devise de la boutique", async () => {
+  Object.assign(market, { country: "GM", currency: "GMD" })
+  const { container } = render(
+    <CartProvider
+      slug="chez-awa"
+      locale="en"
+      country="GM"
+      currency="GMD"
+      labels={{ cart: messages.en.vitrine.cart, product: messages.en.vitrine.product }}
+    >
+      {await ProductPage(params("p1"))}
+    </CartProvider>,
+  )
+
+  const data = JSON.parse(container.querySelector('script[type="application/ld+json"]')!.textContent!)
+  expect(data.offers).toMatchObject({ price: 150, priceCurrency: "GMD" })
+  expect(container.textContent).toContain("150\u00a0GMD")
 })
