@@ -4,7 +4,15 @@ import { Logo } from "@butiki/ui/components/logo"
 import { Button } from "@butiki/ui/components/ui/button"
 import { Progress } from "@butiki/ui/components/ui/progress"
 import { toast } from "@butiki/ui/components/ui/sonner"
-import { examplePhone, formatPhone, getCountry, intlPhone, phoneDigits, setCountryCode } from "@butiki/ui/lib/countries"
+import {
+  examplePhone,
+  formatPhone,
+  getCountry,
+  intlPhone,
+  OPEN_COUNTRIES,
+  phoneDigits,
+  setCountryCode,
+} from "@butiki/ui/lib/countries"
 import { formatMoney } from "@butiki/ui/lib/utils"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -62,6 +70,11 @@ export function ShopWizardPage() {
 
 function initialDraft(accountId: string, hasPhone: boolean): Draft {
   const draft = { ...emptyDraft(getCountry().code), ...loadDraft(accountId) }
+  // Un brouillon peut désigner un pays où l'inscription n'est pas ouverte : le serveur le refuserait.
+  if (!OPEN_COUNTRIES.some((c) => c.code === draft.countryCode)) {
+    draft.countryCode = OPEN_COUNTRIES[0]!.code
+    draft.phone = ""
+  }
   if (hasPhone && draft.step <= PHONE_STEPS) draft.step = PHONE_STEPS + 1
   setCountryCode(draft.countryCode)
   return draft
@@ -204,6 +217,7 @@ function Wizard({ accountId, hasPhone }: { accountId: string; hasPhone: boolean 
         slug,
         category: draft.category!,
         template: draft.template,
+        country: draft.countryCode,
         primaryColor: draft.color,
       })
       savePendingSetup(shop.id!, {

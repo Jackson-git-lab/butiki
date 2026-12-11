@@ -14,4 +14,11 @@ record CreateShopRequest(
 
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) ShopCategory category,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) ShopTemplate template,
+
+        @Schema(
+                example = "CI",
+                description = "Code ISO 3166-1 alpha-2 ; définitif après la création",
+                requiredMode = Schema.RequiredMode.REQUIRED)
+        String country,
+
         @Schema(example = "#0f766e") String primaryColor) {}

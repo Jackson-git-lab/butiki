@@ -94,6 +94,7 @@ describe("assistant de création de boutique", () => {
       slug: "chez-awa",
       category: "FOOD",
       template: "GROCERY",
+      country: "CI",
       primaryColor: "#0f766e",
     })
     expect(api.find("POST /auth/refresh")).toBeDefined()
@@ -150,6 +151,15 @@ describe("assistant de création de boutique", () => {
 
     expect(await screen.findByRole("heading", { name: "Choisissez un modèle" })).toBeInTheDocument()
     expect(screen.getByLabelText(/Élégance/)).toBeChecked()
+  })
+
+  it("remplace un pays fermé à l'inscription gardé dans le brouillon", async () => {
+    localStorage.setItem(`butiki.assistant.${ACCOUNT_ID}`, JSON.stringify({ step: 1, countryCode: "SN" }))
+    fakeApi({ "GET /me": me() })
+    renderAt("/bienvenue/boutique")
+
+    expect(await screen.findByRole("heading", { name: "Vérifiez votre numéro" })).toBeInTheDocument()
+    expect(screen.getByText("+225")).toBeInTheDocument()
   })
 
   it("renvoie vers la création du compte sans session", async () => {

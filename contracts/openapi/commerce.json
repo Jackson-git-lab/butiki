@@ -625,7 +625,7 @@
             }
           },
           "400": {
-            "description": "shop.incomplete, shop.name-invalid, shop.color-invalid, slug.invalid ou slug.reserved",
+            "description": "shop.incomplete, shop.name-invalid, shop.color-invalid, shop.country-unavailable, slug.invalid ou slug.reserved",
             "content": {
               "*/*": {
                 "schema": {
@@ -1851,6 +1851,16 @@
               "GENERAL"
             ]
           },
+          "country": {
+            "type": "string",
+            "description": "Code ISO du pays ; la devise et la langue de la vitrine en découlent."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
           "theme": {
             "$ref": "#/components/schemas/ShopTheme"
           },
@@ -2445,6 +2455,11 @@
               "GENERAL"
             ]
           },
+          "country": {
+            "type": "string",
+            "description": "Code ISO 3166-1 alpha-2 ; définitif après la création",
+            "example": "CI"
+          },
           "primaryColor": {
             "type": "string",
             "example": "#0f766e"
@@ -2452,6 +2467,7 @@
         },
         "required": [
           "category",
+          "country",
           "name",
           "slug",
           "template"
@@ -2636,6 +2652,15 @@
               "GROCERY",
               "GENERAL"
             ]
+          },
+          "country": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
           },
           "theme": {
             "$ref": "#/components/schemas/ShopTheme"

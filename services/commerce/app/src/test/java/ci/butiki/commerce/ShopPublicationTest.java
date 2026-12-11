@@ -47,7 +47,7 @@ class ShopPublicationTest {
     void createShop() throws Exception {
         String slug = "boutique-" + UUID.randomUUID().toString().substring(0, 8);
         var created = send("POST", "/shops", """
-                {"name":"Chez Awa","slug":"%s","category":"FOOD","template":"GROCERY"}
+                {"name":"Chez Awa","slug":"%s","category":"FOOD","template":"GROCERY","country":"CI"}
                 """.formatted(slug), tokens.customer(account));
         assertThat(created.statusCode()).isEqualTo(201);
         shopId = UUID.fromString(json.readTree(created.body()).get("id").asString());
@@ -113,12 +113,13 @@ class ShopPublicationTest {
                 .isEqualTo("GROCERY");
 
         var saved = send("PUT", "/shops/" + shopId + "/theme", """
-                {"template": "FASHION", "theme": {"primaryColor": "#0F766E", "tagline": "Pagnes faits main",
+                {"template": "FASHION", "country": "UG", "theme": {"primaryColor": "#0F766E", "tagline": "Pagnes faits main",
                  "contact": {"phone": "+225 07 12 34 56 78", "address": "Cocody"}}}
                 """, owner);
         assertThat(saved.statusCode()).isEqualTo(200);
         JsonNode shop = json.readTree(saved.body());
         assertThat(shop.get("template").asString()).isEqualTo("FASHION");
+        assertThat(shop.get("country").asString()).as("le pays ne change pas").isEqualTo("CI");
         assertThat(shop.get("theme").get("revision").asInt()).isEqualTo(2);
         assertThat(shop.get("theme").get("primaryColor").asString()).isEqualTo("#0f766e");
         JsonNode reread =

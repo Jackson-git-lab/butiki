@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import ci.butiki.commerce.shop.ShopRejectedException.Reason;
+import ci.butiki.commerce.tenancy.Country;
 import ci.butiki.commerce.tenancy.ShopContext;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
@@ -57,6 +58,27 @@ class ShopCreationUnitTest {
     }
 
     @Test
+    void theCountryIsKeptFromTheRequest() {
+        Shop shop = creation.create(account, request("Chez Awa", "chez-awa", null));
+
+        assertThat(shop.getCountry()).isEqualTo(Country.CI);
+        var response = ShopResponse.of(shop);
+        assertThat(response.country()).isEqualTo("CI");
+        assertThat(response.currency()).isEqualTo("XOF");
+        assertThat(response.locale()).isEqualTo("fr");
+    }
+
+    @Test
+    void refusesAnUnknownOrClosedCountry() {
+        for (String code : new String[] {"XX", "ci", "", "SN", "UG"}) {
+            assertRejected(
+                    new CreateShopRequest("Chez Awa", "chez-awa", ShopCategory.FOOD, ShopTemplate.FASHION, code, null),
+                    Reason.UNAVAILABLE_COUNTRY);
+        }
+        verify(shops, never()).saveAndFlush(any());
+    }
+
+    @Test
     void keepsTheDefaultThemeWithoutColor() {
         Shop shop = creation.create(account, request("Chez Awa", "chez-awa", null));
 
@@ -72,7 +94,11 @@ class ShopCreationUnitTest {
         assertRejected(request("Chez Awa", "Chez-Awa", null), Reason.INVALID_SLUG);
         assertRejected(request("Chez Awa", "admin", null), Reason.RESERVED_SLUG);
         assertRejected(
-                new CreateShopRequest("Chez Awa", "chez-awa", null, ShopTemplate.FASHION, null), Reason.INCOMPLETE);
+                new CreateShopRequest("Chez Awa", "chez-awa", null, ShopTemplate.FASHION, "CI", null),
+                Reason.INCOMPLETE);
+        assertRejected(
+                new CreateShopRequest("Chez Awa", "chez-awa", ShopCategory.FOOD, ShopTemplate.FASHION, null, null),
+                Reason.INCOMPLETE);
 
         when(slugs.existsById("prise")).thenReturn(true);
         assertRejected(request("Chez Awa", "prise", null), Reason.SLUG_TAKEN);
@@ -116,6 +142,6 @@ class ShopCreationUnitTest {
     }
 
     private static CreateShopRequest request(String name, String slug, String color) {
-        return new CreateShopRequest(name, slug, ShopCategory.FASHION_BEAUTY, ShopTemplate.FASHION, color);
+        return new CreateShopRequest(name, slug, ShopCategory.FASHION_BEAUTY, ShopTemplate.FASHION, "CI", color);
     }
 }

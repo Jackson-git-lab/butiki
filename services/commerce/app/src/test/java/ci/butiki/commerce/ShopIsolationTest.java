@@ -10,6 +10,7 @@ import ci.butiki.commerce.shop.ShopSlug;
 import ci.butiki.commerce.shop.ShopSlugRepository;
 import ci.butiki.commerce.shop.ShopTemplate;
 import ci.butiki.commerce.shop.ShopTheme;
+import ci.butiki.commerce.tenancy.Country;
 import ci.butiki.commerce.tenancy.Ids;
 import ci.butiki.commerce.tenancy.NoShopSelectedException;
 import ci.butiki.commerce.tenancy.ShopContext;
@@ -159,7 +160,13 @@ class ShopIsolationTest {
                 id,
                 () -> tx.executeWithoutResult(status -> {
                     shops.save(new Shop(
-                            id, slug, "Boutique", ShopCategory.CRAFTS, ShopTemplate.GENERAL, UUID.randomUUID()));
+                            id,
+                            slug,
+                            "Boutique",
+                            ShopCategory.CRAFTS,
+                            ShopTemplate.GENERAL,
+                            Country.CI,
+                            UUID.randomUUID()));
                     shops.flush();
                     slugs.save(new ShopSlug(slug, id));
                 }));

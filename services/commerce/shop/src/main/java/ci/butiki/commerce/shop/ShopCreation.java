@@ -1,6 +1,7 @@
 package ci.butiki.commerce.shop;
 
 import ci.butiki.commerce.shop.ShopRejectedException.Reason;
+import ci.butiki.commerce.tenancy.Country;
 import ci.butiki.commerce.tenancy.Ids;
 import ci.butiki.commerce.tenancy.ShopContext;
 import java.util.UUID;
@@ -50,10 +51,23 @@ class ShopCreation {
                 : new SlugAvailability(slug, true, null);
     }
 
+    private static Country openCountry(String code) {
+        try {
+            Country country = Country.of(code);
+            if (country.open()) {
+                return country;
+            }
+        } catch (IllegalArgumentException unknown) {
+            // traité comme un pays fermé
+        }
+        throw new ShopRejectedException(Reason.UNAVAILABLE_COUNTRY);
+    }
+
     Shop create(UUID accountId, CreateShopRequest request) {
-        if (request.category() == null || request.template() == null) {
+        if (request.category() == null || request.template() == null || request.country() == null) {
             throw new ShopRejectedException(Reason.INCOMPLETE);
         }
+        Country country = openCountry(request.country());
         String name = request.name() == null ? "" : request.name().strip();
         if (name.length() < 2 || name.length() > 60) {
             throw new ShopRejectedException(Reason.INVALID_NAME);
@@ -79,7 +93,13 @@ class ShopCreation {
                     shopId,
                     () -> tx.execute(status -> {
                         Shop shop = new Shop(
-                                shopId, request.slug(), name, request.category(), request.template(), accountId);
+                                shopId,
+                                request.slug(),
+                                name,
+                                request.category(),
+                                request.template(),
+                                country,
+                                accountId);
                         if (request.primaryColor() != null) {
                             shop.changeTheme(
                                     new ShopTheme(request.primaryColor().toLowerCase(), null));

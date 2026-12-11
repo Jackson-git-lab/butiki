@@ -1,5 +1,6 @@
 package ci.butiki.commerce.shop;
 
+import ci.butiki.commerce.tenancy.Country;
 import ci.butiki.commerce.tenancy.ShopFilter;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -46,6 +47,11 @@ public class Shop {
     @JdbcTypeCode(SqlTypes.JSON)
     private ShopTheme theme = ShopTheme.DEFAULT;
 
+    /** Fixé à la création : une boutique ne change pas de pays. */
+    @Enumerated(EnumType.STRING)
+    @Column(updatable = false)
+    private Country country;
+
     @Enumerated(EnumType.STRING)
     private ShopStatus status = ShopStatus.DRAFT;
 
@@ -70,12 +76,20 @@ public class Shop {
 
     protected Shop() {}
 
-    public Shop(UUID id, String slug, String name, ShopCategory category, ShopTemplate template, UUID ownerAccountId) {
+    public Shop(
+            UUID id,
+            String slug,
+            String name,
+            ShopCategory category,
+            ShopTemplate template,
+            Country country,
+            UUID ownerAccountId) {
         this.id = Objects.requireNonNull(id, "id");
         this.slug = Objects.requireNonNull(slug, "slug");
         this.name = Objects.requireNonNull(name, "name").strip();
         this.category = Objects.requireNonNull(category, "category");
         this.template = Objects.requireNonNull(template, "template");
+        this.country = Objects.requireNonNull(country, "country");
         this.ownerAccountId = Objects.requireNonNull(ownerAccountId, "ownerAccountId");
     }
 
@@ -160,6 +174,10 @@ public class Shop {
 
     public ShopTemplate getTemplate() {
         return template;
+    }
+
+    public Country getCountry() {
+        return country;
     }
 
     public ShopTheme getTheme() {
