@@ -120,6 +120,9 @@ export const COUNTRIES: Country[] = referential.map(({ language, ...r }) => ({
   ...(language === "en" ? { lang: "en" as const } : {}),
 }))
 
+/** Pays proposés à la création d'une boutique. */
+export const OPEN_COUNTRIES = COUNTRIES.filter((c) => c.open)
+
 let current: Country = COUNTRIES[0]!
 
 /** Pays de la boutique en cours. */

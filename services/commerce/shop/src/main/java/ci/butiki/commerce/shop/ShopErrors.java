@@ -13,7 +13,8 @@ class ShopErrors {
     @ExceptionHandler
     ResponseEntity<ProblemDetail> rejected(ShopRejectedException e) {
         var spec = switch (e.reason()) {
-            case INCOMPLETE -> new Spec(HttpStatus.BAD_REQUEST, "shop.incomplete", "Catégorie ou modèle manquant");
+            case INCOMPLETE ->
+                new Spec(HttpStatus.BAD_REQUEST, "shop.incomplete", "Catégorie, modèle ou pays manquant");
             case INVALID_NAME -> new Spec(HttpStatus.BAD_REQUEST, "shop.name-invalid", "Nom de boutique invalide");
             case INVALID_COLOR -> new Spec(HttpStatus.BAD_REQUEST, "shop.color-invalid", "Couleur invalide");
             case INVALID_SLUG -> new Spec(HttpStatus.BAD_REQUEST, "slug.invalid", "Adresse invalide");
@@ -23,6 +24,8 @@ class ShopErrors {
                 new Spec(HttpStatus.CONFLICT, "shop.limit-reached", "Nombre maximal de boutiques atteint");
             case INVALID_LEGAL ->
                 new Spec(HttpStatus.BAD_REQUEST, "legal.invalid", "Informations légales incomplètes ou invalides");
+            case UNAVAILABLE_COUNTRY ->
+                new Spec(HttpStatus.BAD_REQUEST, "shop.country-unavailable", "Pays indisponible");
             case INVALID_THEME -> new Spec(HttpStatus.BAD_REQUEST, "theme.invalid", "Apparence invalide");
             case LEGAL_INCOMPLETE ->
                 new Spec(HttpStatus.CONFLICT, "shop.legal-incomplete", "Informations légales à compléter");

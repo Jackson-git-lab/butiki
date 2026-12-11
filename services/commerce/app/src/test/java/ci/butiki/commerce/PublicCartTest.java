@@ -44,7 +44,7 @@ class PublicCartTest {
         UUID account = UUID.randomUUID();
         String slug = "panier-" + UUID.randomUUID().toString().substring(0, 8);
         var created = send("POST", "/shops", """
-                {"name":"Chez Awa","slug":"%s","category":"FOOD","template":"GROCERY"}
+                {"name":"Chez Awa","slug":"%s","category":"FOOD","template":"GROCERY","country":"CI"}
                 """.formatted(slug), tokens.customer(account));
         UUID shopId = UUID.fromString(json.readTree(created.body()).get("id").asString());
         String owner = tokens.owner(account, shopId);

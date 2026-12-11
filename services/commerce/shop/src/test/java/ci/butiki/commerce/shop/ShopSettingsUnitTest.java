@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import ci.butiki.commerce.tenancy.Country;
 import ci.butiki.commerce.tenancy.ShopContext;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,8 +24,8 @@ class ShopSettingsUnitTest {
     private final List<Object> events = new ArrayList<>();
     private final ShopSettings settings = new ShopSettings(shops, events::add);
     private final ShopController controller = new ShopController(shops, null, settings, new ShopReads(shops));
-    private final Shop shop =
-            new Shop(shopId, "chez-awa", "Chez Awa", ShopCategory.FOOD, ShopTemplate.GROCERY, UUID.randomUUID());
+    private final Shop shop = new Shop(
+            shopId, "chez-awa", "Chez Awa", ShopCategory.FOOD, ShopTemplate.GROCERY, Country.CI, UUID.randomUUID());
 
     private static final SellerLegalInfo LEGAL = new SellerLegalInfo(
             "Awa Koné", "Cocody Riviera 2, Abidjan", "awa@example.com", "+2250712345678", null, null, null, true);

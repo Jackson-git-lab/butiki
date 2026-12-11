@@ -44,7 +44,7 @@ class PublicStorefrontTest {
         UUID account = UUID.randomUUID();
         String slug = "vitrine-" + UUID.randomUUID().toString().substring(0, 8);
         var created = send("POST", "/shops", """
-                {"name":"Chez Awa","slug":"%s","category":"FOOD","template":"GROCERY"}
+                {"name":"Chez Awa","slug":"%s","category":"FOOD","template":"GROCERY","country":"CI"}
                 """.formatted(slug), tokens.customer(account));
         UUID shopId = UUID.fromString(json.readTree(created.body()).get("id").asString());
         String owner = tokens.owner(account, shopId);
@@ -58,6 +58,9 @@ class PublicStorefrontTest {
         var draft = send("GET", "/public/shops/" + slug, null, null);
         assertThat(draft.statusCode()).isEqualTo(200);
         assertThat(json.readTree(draft.body()).get("published").asBoolean()).isFalse();
+        assertThat(json.readTree(draft.body()).get("country").asString()).isEqualTo("CI");
+        assertThat(json.readTree(draft.body()).get("currency").asString()).isEqualTo("XOF");
+        assertThat(json.readTree(draft.body()).get("locale").asString()).isEqualTo("fr");
         assertThat(draft.body()).doesNotContain("ownerAccountId");
         assertThat(send("GET", "/public/shops/" + slug + "/products", null, null)
                         .statusCode())
@@ -89,7 +92,7 @@ class PublicStorefrontTest {
         UUID account = UUID.randomUUID();
         String slug = "recherche-" + UUID.randomUUID().toString().substring(0, 8);
         var created = send("POST", "/shops", """
-                {"name":"Chez Ama","slug":"%s","category":"FOOD","template":"GROCERY"}
+                {"name":"Chez Ama","slug":"%s","category":"FOOD","template":"GROCERY","country":"CI"}
                 """.formatted(slug), tokens.customer(account));
         UUID shopId = UUID.fromString(json.readTree(created.body()).get("id").asString());
         String owner = tokens.owner(account, shopId);

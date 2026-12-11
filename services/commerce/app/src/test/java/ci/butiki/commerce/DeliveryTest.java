@@ -47,7 +47,7 @@ class DeliveryTest {
         String slug = "livraison-" + UUID.randomUUID().toString().substring(0, 8);
         UUID shopId =
                 UUID.fromString(json.readTree(send("POST", "/shops", """
-                                {"name":"Chez Awa","slug":"%s","category":"FOOD","template":"GROCERY"}
+                                {"name":"Chez Awa","slug":"%s","category":"FOOD","template":"GROCERY","country":"CI"}
                                 """.formatted(slug), tokens.customer(account))
                                 .body())
                         .get("id")

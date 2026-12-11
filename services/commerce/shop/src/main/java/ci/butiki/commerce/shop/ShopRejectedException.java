@@ -17,6 +17,8 @@ public class ShopRejectedException extends RuntimeException {
         INVALID_LEGAL,
         /** Apparence invalide ; {@link #fields()} dit quels champs. */
         INVALID_THEME,
+        /** Pays inconnu ou pas encore ouvert aux inscriptions. */
+        UNAVAILABLE_COUNTRY,
         /** Publication refusée : informations légales absentes. */
         LEGAL_INCOMPLETE,
         /** Publication refusée : boutique suspendue ou fermée. */

@@ -567,6 +567,10 @@ export interface components {
             category?: "FASHION_BEAUTY" | "FOOD" | "CRAFTS" | "ELECTRONICS" | "HOME" | "OTHER";
             /** @enum {string} */
             template?: "FASHION" | "GROCERY" | "GENERAL";
+            /** @description Code ISO du pays ; la devise et la langue de la vitrine en découlent. */
+            country?: string;
+            currency?: string;
+            locale?: string;
             theme?: components["schemas"]["ShopTheme"];
             /** @enum {string} */
             status?: "DRAFT" | "PUBLISHED" | "SUSPENDED" | "CLOSED";
@@ -802,6 +806,11 @@ export interface components {
             category: "FASHION_BEAUTY" | "FOOD" | "CRAFTS" | "ELECTRONICS" | "HOME" | "OTHER";
             /** @enum {string} */
             template: "FASHION" | "GROCERY" | "GENERAL";
+            /**
+             * @description Code ISO 3166-1 alpha-2 ; définitif après la création
+             * @example CI
+             */
+            country: string;
             /** @example #0f766e */
             primaryColor?: string;
         };
@@ -875,6 +884,9 @@ export interface components {
             name?: string;
             /** @enum {string} */
             template?: "FASHION" | "GROCERY" | "GENERAL";
+            country?: string;
+            currency?: string;
+            locale?: string;
             theme?: components["schemas"]["ShopTheme"];
             /** @enum {string} */
             status?: "DRAFT" | "PUBLISHED" | "SUSPENDED" | "CLOSED";
@@ -1433,7 +1445,7 @@ export interface operations {
                     "*/*": components["schemas"]["ShopResponse"];
                 };
             };
-            /** @description shop.incomplete, shop.name-invalid, shop.color-invalid, slug.invalid ou slug.reserved */
+            /** @description shop.incomplete, shop.name-invalid, shop.color-invalid, shop.country-unavailable, slug.invalid ou slug.reserved */
             400: {
                 headers: {
                     [name: string]: unknown;

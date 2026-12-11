@@ -3,6 +3,7 @@ package ci.butiki.commerce.shop;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ci.butiki.commerce.tenancy.Country;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -12,7 +13,13 @@ class ShopPublicationUnitTest {
     private static final Instant NOW = Instant.parse("2026-12-09T10:00:00Z");
 
     private final Shop shop = new Shop(
-            UUID.randomUUID(), "chez-awa", "Chez Awa", ShopCategory.FOOD, ShopTemplate.GROCERY, UUID.randomUUID());
+            UUID.randomUUID(),
+            "chez-awa",
+            "Chez Awa",
+            ShopCategory.FOOD,
+            ShopTemplate.GROCERY,
+            Country.CI,
+            UUID.randomUUID());
 
     private static SellerLegalInfo complete() {
         return new SellerLegalInfo(

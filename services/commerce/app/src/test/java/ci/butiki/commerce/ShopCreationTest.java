@@ -54,6 +54,9 @@ class ShopCreationTest {
         assertThat(shop.get("slug").asString()).isEqualTo(slug);
         assertThat(shop.get("status").asString()).isEqualTo("DRAFT");
         assertThat(shop.get("theme").get("primaryColor").asString()).isEqualTo("#0f766e");
+        assertThat(shop.get("country").asString()).isEqualTo("CI");
+        assertThat(shop.get("currency").asString()).isEqualTo("XOF");
+        assertThat(shop.get("locale").asString()).isEqualTo("fr");
         verify(owners).claim(shopId);
 
         // Après /auth/refresh, le jeton porte la boutique : elle se relit.
@@ -111,6 +114,26 @@ class ShopCreationTest {
     }
 
     @Test
+    void refusesAnUnknownOrClosedCountry() throws Exception {
+        for (String country : new String[] {"\"XX\"", "\"SN\"", "\"ci\""}) {
+            HttpResponse<String> response = createIn(country);
+            assertThat(response.statusCode()).isEqualTo(400);
+            assertThat(response.body()).contains("\"code\":\"shop.country-unavailable\"");
+        }
+    }
+
+    @Test
+    void aMissingCountryIsRefused() throws Exception {
+        HttpResponse<String> response = send(
+                post("{\"name\":\"Chez Awa\",\"slug\":\"" + newSlug()
+                        + "\",\"category\":\"FOOD\",\"template\":\"GROCERY\"}"),
+                tokens.customer(account));
+
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(response.body()).contains("\"code\":\"shop.incomplete\"");
+    }
+
+    @Test
     void requiresSigningIn() throws Exception {
         HttpResponse<String> response = send(get("/shops/slug-available?slug=chez-awa"), null);
 
@@ -121,8 +144,15 @@ class ShopCreationTest {
 
     private HttpResponse<String> create(String slug, String name) throws Exception {
         String body = """
-                {"name":"%s","slug":"%s","category":"FASHION_BEAUTY","template":"FASHION","primaryColor":"#0F766E"}
+                {"name":"%s","slug":"%s","category":"FASHION_BEAUTY","template":"FASHION","country":"CI","primaryColor":"#0F766E"}
                 """.formatted(name, slug);
+        return send(post(body), tokens.customer(account));
+    }
+
+    private HttpResponse<String> createIn(String country) throws Exception {
+        String body = """
+                {"name":"Chez Awa","slug":"%s","category":"FOOD","template":"GROCERY","country":%s}
+                """.formatted(newSlug(), country);
         return send(post(body), tokens.customer(account));
     }
 

@@ -14,7 +14,7 @@ import { Label } from "@butiki/ui/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@butiki/ui/components/ui/radio-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@butiki/ui/components/ui/select"
 import { Switch } from "@butiki/ui/components/ui/switch"
-import { COUNTRIES, examplePhone, formatPhone, getCountry, phoneDigits } from "@butiki/ui/lib/countries"
+import { examplePhone, formatPhone, getCountry, OPEN_COUNTRIES, phoneDigits } from "@butiki/ui/lib/countries"
 import { cn, parseAmount } from "@butiki/ui/lib/utils"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
@@ -103,7 +103,7 @@ export function PhoneStep({ draft, change, error }: { draft: Draft; change: Chan
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {COUNTRIES.map((c) => (
+            {OPEN_COUNTRIES.map((c) => (
               <SelectItem key={c.code} value={c.code}>
                 {c.name}{" "}
                 <span className="text-muted-foreground tabular">

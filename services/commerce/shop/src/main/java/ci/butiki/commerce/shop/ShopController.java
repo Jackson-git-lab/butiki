@@ -43,7 +43,8 @@ class ShopController {
     @ApiResponse(responseCode = "201", description = "Boutique créée, en brouillon")
     @ApiResponse(
             responseCode = "400",
-            description = "shop.incomplete, shop.name-invalid, shop.color-invalid, slug.invalid ou slug.reserved")
+            description = "shop.incomplete, shop.name-invalid, shop.color-invalid, shop.country-unavailable,"
+                    + " slug.invalid ou slug.reserved")
     @ApiResponse(responseCode = "409", description = "slug.taken ou shop.limit-reached")
     ResponseEntity<ShopResponse> create(@RequestBody CreateShopRequest request, @AuthenticationPrincipal Jwt jwt) {
         Shop shop = creation.create(UUID.fromString(jwt.getSubject()), request);
