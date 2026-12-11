@@ -32,11 +32,11 @@
     "amount": {
       "type": "integer",
       "minimum": 0,
-      "description": "Montant en FCFA, entier (le franc CFA n'a pas de subdivision)"
+      "description": "Montant en unités mineures de la devise indiquée par currency, entier"
     },
     "currency": {
       "type": "string",
-      "const": "XOF"
+      "pattern": "^[A-Z]{3}$"
     },
     "providerReference": {
       "type": "string"
