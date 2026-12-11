@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/countries.schema.json",
+  "title": "Référentiel des pays",
+  "description": "Valeurs communes au front et au back pour chaque pays couvert (ADR 0018). `open` indique les pays proposés à l'inscription.",
+  "type": "array",
+  "uniqueItems": true,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["code", "name", "dial", "currency", "currencyExponent", "language", "timeZone", "open"],
+    "properties": {
+      "code": { "type": "string", "pattern": "^[A-Z]{2}$", "description": "ISO 3166-1 alpha-2" },
+      "name": { "type": "string", "minLength": 1 },
+      "dial": { "type": "string", "pattern": "^[0-9]{1,3}$", "description": "Indicatif téléphonique, sans le +" },
+      "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "description": "ISO 4217" },
+      "currencyExponent": { "type": "integer", "minimum": 0, "maximum": 3, "description": "Décimales de la devise (ISO 4217) : les montants sont en unités mineures" },
+      "language": { "enum": ["fr", "en"], "description": "Langue par défaut de la vitrine" },
+      "timeZone": { "type": "string", "description": "Fuseau IANA d'affichage des heures" },
+      "open": { "type": "boolean", "description": "Pays proposé à l'inscription" }
+    }
+  }
+}
