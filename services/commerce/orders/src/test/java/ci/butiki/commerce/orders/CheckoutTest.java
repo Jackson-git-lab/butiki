@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -14,6 +15,7 @@ import static org.mockito.Mockito.when;
 import ci.butiki.commerce.orders.DeliveryRejectedException.Reason;
 import ci.butiki.commerce.orders.PricedCart.LineStatus;
 import ci.butiki.commerce.orders.PricedCart.PricedLine;
+import ci.butiki.commerce.tenancy.ShopContext;
 import ci.butiki.commerce.tenancy.ShopDirectory;
 import java.time.Duration;
 import java.time.Instant;
@@ -25,6 +27,9 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.SimpleTransactionStatus;
 
 class CheckoutTest {
 
@@ -325,6 +330,32 @@ class CheckoutTest {
     }
 
     @Test
+    void theWinnerIsReadBackInANewTransactionOfTheShop() {
+        var transactions = new ShopTransactions();
+        var checkout =
+                new Checkout(directory, carts, cartStore, delivery, orders, repository, numbers, limiter, transactions);
+        Order[] committed = new Order[1];
+        doAnswer(call -> {
+                    // L'autre envoi a validé sa commande pendant que celui-ci attendait l'index unique.
+                    committed[0] = stored(call.getArgument(0));
+                    throw new DataIntegrityViolationException("uq_orders_shop_id_idempotency_key");
+                })
+                .when(orders)
+                .place(any());
+        // Comme la Row-Level Security : sans transaction ouverte pour la boutique, aucune commande n'est visible.
+        when(repository.findByIdempotencyKey(key))
+                .thenAnswer(
+                        call -> transactions.openFor(shopId) ? Optional.ofNullable(committed[0]) : Optional.empty());
+
+        var placement = checkout.place(request(11_500), key, null);
+
+        assertThat(placement.replayed()).isTrue();
+        assertThat(placement.order()).isSameAs(committed[0]);
+        assertThat(transactions.rolledBack).isEqualTo(1);
+        verify(cartStore, never()).save(any(), any(), any());
+    }
+
+    @Test
     void tooManyOrdersFromTheSamePhone() {
         when(limiter.acquire(shopId, "+2250712345678")).thenReturn(Optional.of(Duration.ofMinutes(20)));
 
@@ -411,5 +442,33 @@ class CheckoutTest {
                 PaymentMethod.CASH_ON_DELIVERY,
                 expected,
                 false);
+    }
+
+    /** Transactions factices : retient si une transaction est ouverte, et pour quelle boutique. */
+    private static final class ShopTransactions implements PlatformTransactionManager {
+
+        private UUID openShop;
+        private int rolledBack;
+
+        boolean openFor(UUID shopId) {
+            return shopId.equals(openShop);
+        }
+
+        @Override
+        public TransactionStatus getTransaction(TransactionDefinition definition) {
+            openShop = ShopContext.current().orElse(null);
+            return new SimpleTransactionStatus();
+        }
+
+        @Override
+        public void commit(TransactionStatus status) {
+            openShop = null;
+        }
+
+        @Override
+        public void rollback(TransactionStatus status) {
+            openShop = null;
+            rolledBack++;
+        }
     }
 }

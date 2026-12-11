@@ -46,6 +46,7 @@ public class Checkout {
     private final OrderNumbers numbers;
     private final OrderRateLimiter limiter;
     private final TransactionTemplate transaction;
+    private final TransactionTemplate readOnly;
 
     Checkout(
             ShopDirectory directory,
@@ -66,6 +67,8 @@ public class Checkout {
         this.numbers = numbers;
         this.limiter = limiter;
         this.transaction = new TransactionTemplate(transactionManager);
+        this.readOnly = new TransactionTemplate(transactionManager);
+        this.readOnly.setReadOnly(true);
     }
 
     /**
@@ -90,7 +93,7 @@ public class Checkout {
     private Placement placeInShop(
             UUID shopId, PlaceOrderRequest request, Input input, UUID idempotencyKey, UUID accountId) {
         String hash = input.hash();
-        Optional<Order> existing = repository.findByIdempotencyKey(idempotencyKey);
+        Optional<Order> existing = placedWith(idempotencyKey);
         if (existing.isPresent()) {
             return replay(existing.get(), hash);
         }
@@ -167,7 +170,8 @@ public class Checkout {
             });
         } catch (DataIntegrityViolationException e) {
             // Deux envois simultanés avec la même clé : la contrainte de la base a départagé, on renvoie la gagnante.
-            Optional<Order> winner = repository.findByIdempotencyKey(idempotencyKey);
+            // Relue dans une nouvelle transaction : celle qui a échoué est annulée.
+            Optional<Order> winner = placedWith(idempotencyKey);
             if (winner.isEmpty()) {
                 throw e;
             }
@@ -177,6 +181,14 @@ public class Checkout {
             clearCart(shopId, request.cartId());
         }
         return placement;
+    }
+
+    /**
+     * Commande déjà passée avec cette clé. Toujours dans une transaction : c'est elle qui transmet la boutique à
+     * PostgreSQL, et hors transaction la Row-Level Security ne laisse voir aucune commande.
+     */
+    private Optional<Order> placedWith(UUID idempotencyKey) {
+        return readOnly.execute(status -> repository.findByIdempotencyKey(idempotencyKey));
     }
 
     private static Placement replay(Order order, String hash) {
