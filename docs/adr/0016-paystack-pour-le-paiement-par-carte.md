@@ -1,6 +1,6 @@
 # ADR 0016 : Paystack pour le paiement par carte
 
-- **Statut :** acceptée
+- **Statut :** acceptée, portée précisée par l'[ADR 0018](0018-butiki-couvre-les-pays-ou-wave-fonctionne.md) (choix valable pour la Côte d'Ivoire)
 - **Date :** 2026-12-06
 
 ## Contexte

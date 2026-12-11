@@ -3,7 +3,7 @@
 [![CI back-end](https://github.com/Jackson-git-lab/butiki/actions/workflows/ci-backend.yml/badge.svg)](https://github.com/Jackson-git-lab/butiki/actions/workflows/ci-backend.yml)
 [![CI front-end](https://github.com/Jackson-git-lab/butiki/actions/workflows/ci-frontend.yml/badge.svg)](https://github.com/Jackson-git-lab/butiki/actions/workflows/ci-frontend.yml)
 
-Butiki permet à un commerçant d'ouvrir sa boutique en ligne depuis son téléphone et d'encaisser ses clients par Wave, par carte ou à la livraison. Interface en français et en anglais, prix en FCFA. Lancement prévu en Côte d'Ivoire.
+Butiki permet à un commerçant d'ouvrir sa boutique en ligne depuis son téléphone et d'encaisser ses clients par Wave, par carte ou à la livraison. Butiki s'adresse aux commerçants des pays où Wave fonctionne (Côte d'Ivoire, Sénégal, Mali, Burkina Faso, Niger, Cameroun, Guinée, Gambie, Sierra Leone, Ouganda) : le pays de la boutique fixe la devise, le format des numéros et la langue de la vitrine. Interface en français et en anglais.
 
 ## Structure
 
@@ -19,13 +19,13 @@ docs/        architecture et décisions techniques
 
 ## Stack
 
-| | |
-| --- | --- |
-| Front | React 19, Vite, TypeScript, Tailwind CSS v4, shadcn/ui ; Next.js pour la vitrine |
-| Back | Java 21, Spring Boot 4, Spring Cloud Gateway, Maven multi-modules, Flyway |
-| Données | PostgreSQL 16, Valkey, RabbitMQ, stockage S3 (Garage) |
-| Outils | pnpm, Docker Compose, Testcontainers, GitHub Actions |
-| Observabilité | Micrometer, OpenTelemetry, Prometheus, Loki, Tempo, Grafana |
+|               |                                                                                  |
+| ------------- | -------------------------------------------------------------------------------- |
+| Front         | React 19, Vite, TypeScript, Tailwind CSS v4, shadcn/ui ; Next.js pour la vitrine |
+| Back          | Java 21, Spring Boot 4, Spring Cloud Gateway, Maven multi-modules, Flyway        |
+| Données       | PostgreSQL 16, Valkey, RabbitMQ, stockage S3 (Garage)                            |
+| Outils        | pnpm, Docker Compose, Testcontainers, GitHub Actions                             |
+| Observabilité | Micrometer, OpenTelemetry, Prometheus, Loki, Tempo, Grafana                      |
 
 L'architecture est décrite dans [docs/architecture.md](docs/architecture.md), les choix techniques dans [docs/adr](docs/adr), les événements entre services dans [docs/evenements.md](docs/evenements.md), les prestataires externes dans [docs/prestataires.md](docs/prestataires.md).
 
@@ -54,15 +54,15 @@ pnpm install
 pnpm dev                             # http://localhost:5173
 ```
 
-| Service | Port |
-| --- | --- |
-| gateway | 8080 |
-| identity | 8081 |
-| commerce | 8082 |
-| payments | 8083 |
-| notifications | 8084 |
+| Service          | Port  |
+| ---------------- | ----- |
+| gateway          | 8080  |
+| identity         | 8081  |
+| commerce         | 8082  |
+| payments         | 8083  |
+| notifications    | 8084  |
 | Console RabbitMQ | 15672 |
-| Mailpit | 8025 |
+| Mailpit          | 8025  |
 
 ## Auteur
 

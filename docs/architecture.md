@@ -22,8 +22,8 @@ flowchart TB
   butiki["Butiki<br/>vitrines, back-office, commandes,<br/>paiements, abonnements"]
 
   wave["Wave Business<br/>compte du commerçant"]
-  carte["Paystack (carte)<br/>compte marchand du commerçant"]
-  sms["Orange SMS Côte d'Ivoire / WhatsApp"]
+  carte["Paystack (carte, selon le pays)<br/>compte marchand du commerçant"]
+  sms["SMS selon le pays / WhatsApp"]
   mail["Service d'e-mail"]
   google["Google<br/>OpenID Connect"]
 
@@ -40,6 +40,17 @@ flowchart TB
 ```
 
 L'argent va directement du client au compte Wave ou au compte marchand du commerçant : Butiki ne le détient jamais ([ADR 0013](adr/0013-butiki-n-encaisse-jamais-chaque-commercant-recoit.md)). Prestataires, clés de test et vérification des webhooks : [prestataires.md](prestataires.md).
+
+## Pays
+
+Butiki couvre les pays où Wave fonctionne ([ADR 0018](adr/0018-butiki-couvre-les-pays-ou-wave-fonctionne.md)). Le **pays est un attribut de la boutique**, choisi à l'inscription et fixé ensuite. Il donne :
+
+- la **devise** : montants en unités mineures ISO 4217 (XOF, XAF, GNF, UGX sans décimales ; GMD, SLE au centième), convertis seulement à l'affichage et vers les prestataires ;
+- l'**indicatif et les règles de téléphone** : libphonenumber côté serveur (mobile exigé pour un client), table légère de `countries.ts` dans le navigateur ;
+- la **langue par défaut de la vitrine** (anglais en Gambie, en Sierra Leone et en Ouganda) et le **fuseau** d'affichage des heures ;
+- les **moyens de paiement** (Wave et paiement à la livraison partout, carte là où le prestataire est ouvert) et le **fournisseur de SMS**.
+
+Le référentiel commun (code, indicatif, devise, décimales, langue, fuseau) est `contracts/countries.json` ; `packages/ui/src/lib/countries.ts` y ajoute ce qui ne sert qu'à l'écran (regroupement des chiffres, villes et zones d'exemple). Le domaine et l'hébergement sont les mêmes pour tous les pays.
 
 ## Niveau 2 : conteneurs
 
@@ -102,13 +113,13 @@ flowchart TB
   notifications --> pg
 ```
 
-| Conteneur | Rôle | Données |
-| --- | --- | --- |
-| Passerelle | Point d'entrée unique : routage, validation des JWT, limitation de débit, `X-Correlation-Id`, CORS | Valkey (compteurs) |
-| Identité | Comptes, rôles, appartenance aux boutiques, codes de connexion par SMS ou e-mail (sans mot de passe), Google, TOTP, émission des JWT, JWKS | `identity`, Valkey |
-| Commerce | Boutiques, catalogue, stock, commandes (saga), abonnements, en modules séparés | `commerce` (un schéma par module) |
-| Paiements | Sessions Wave et carte avec les identifiants du commerçant, webhooks, rapprochement | `payments` |
-| Notifications | Consomme les événements et envoie SMS, WhatsApp, e-mails, avec nouvelles tentatives | `notifications` |
+| Conteneur     | Rôle                                                                                                                                       | Données                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------- |
+| Passerelle    | Point d'entrée unique : routage, validation des JWT, limitation de débit, `X-Correlation-Id`, CORS                                         | Valkey (compteurs)                |
+| Identité      | Comptes, rôles, appartenance aux boutiques, codes de connexion par SMS ou e-mail (sans mot de passe), Google, TOTP, émission des JWT, JWKS | `identity`, Valkey                |
+| Commerce      | Boutiques, catalogue, stock, commandes (saga), abonnements, en modules séparés                                                             | `commerce` (un schéma par module) |
+| Paiements     | Sessions Wave et carte avec les identifiants du commerçant, webhooks, rapprochement                                                        | `payments`                        |
+| Notifications | Consomme les événements et envoie SMS, WhatsApp, e-mails, avec nouvelles tentatives                                                        | `notifications`                   |
 
 ## Flux critique : une commande payée par Wave
 
@@ -148,6 +159,7 @@ En cas d'échec ou d'expiration, `PaiementÉchoué` déclenche la compensation :
 - **Idempotence** : l'en-tête `Idempotency-Key` (UUID tiré par le navigateur) est obligatoire. Un renvoi avec le même contenu rend la même commande (200, `Idempotent-Replayed: true`) ; la même clé avec un autre contenu est refusée (422). Deux envois simultanés sont départagés par la contrainte d'unicité `(shop_id, idempotency_key)`.
 - **Numéro** : `orders.order_number_counters`, un compteur par boutique à partir de 1001, incrémenté dans la transaction de la commande.
 - **Paiement** : seul le paiement à la livraison est ouvert ; la boutique le propose si elle l'a activé (`paymentMethods` dans `GET /public/shops/{slug}/delivery`).
+- **Téléphone** : un numéro saisi sans indicatif prend celui du pays de la boutique ; il doit être un mobile de ce pays, ou un numéro international valable.
 - **Limite** : 5 commandes par heure et par numéro de téléphone dans une boutique (429 `order.too-many`, `Retry-After`) ; si Valkey est en panne, les commandes passent.
 
 ## Observabilité
@@ -164,7 +176,7 @@ Pour suivre une requête : le client communique son `X-Correlation-Id` ; dans Te
 
 Identité émet les jetons ([ADR 0009](adr/0009-authentification-sans-etat-jwt-rs256-et-cookie.md)) ; personne d'autre ne connaît sa clé privée.
 
-- **Connexion** : pas de mot de passe. Un code à 6 chiffres part par SMS (`/auth/otp`) ou par e-mail (`/auth/email`) ; le compte est créé à la première vérification. Avec Google (`/auth/google`, OpenID Connect avec PKCE), le compte est retrouvé par l'identifiant Google, sinon rattaché par l'adresse e-mail si Google l'a vérifiée ; ensuite seuls nos propres jetons servent. Les adresses jetables sont refusées. Après 5 codes faux, le numéro ou l'adresse est bloqué 15 min, puis deux fois plus longtemps à chaque nouveau blocage (24 h au plus). En développement, les e-mails arrivent dans Mailpit (http://localhost:8025).
+- **Connexion** : pas de mot de passe. Un code à 6 chiffres part par SMS (`/auth/otp`, seulement vers un pays qui a un fournisseur de SMS) ou par e-mail (`/auth/email`) ; le compte est créé à la première vérification. Avec Google (`/auth/google`, OpenID Connect avec PKCE), le compte est retrouvé par l'identifiant Google, sinon rattaché par l'adresse e-mail si Google l'a vérifiée ; ensuite seuls nos propres jetons servent. Les adresses jetables sont refusées. Après 5 codes faux, le numéro ou l'adresse est bloqué 15 min, puis deux fois plus longtemps à chaque nouveau blocage (24 h au plus). En développement, les e-mails arrivent dans Mailpit (http://localhost:8025).
 
 - **Passerelle** : rejette un jeton mal signé ou expiré (401 `auth.invalid-token`) et un jeton dont la session a été fermée (401 `auth.revoked`), d'après la liste `auth:revoked-session:{sid}` tenue dans Valkey par Identité. Une requête sans jeton passe : le service décide.
 - **Services** : chacun dépend du module `services/security` et revérifie la signature avec la clé publique (JWKS mis en cache), sans appeler Identité. Tout est fermé par défaut ; les chemins publics sont listés dans `butiki.security.public-paths`, ceux où le jeton est facultatif dans `butiki.security.optional-auth-paths`. Les rôles du jeton s'utilisent avec `@PreAuthorize`, l'appartenance à une boutique avec `@shopAccess.canManage(#shopId)`.
@@ -191,6 +203,7 @@ Commerce garde dans Valkey (cache-aside, `@Cacheable`) la fiche d'un produit et 
 
 - **Résolution** : `apps/vitrine/proxy.ts` lit le sous-domaine (`chez-awa.butiki.ci`, en développement `chez-awa.localhost:3000`) et réécrit la requête vers `/boutique/chez-awa/…` ; l'adresse vue par le client ne change pas.
 - **Données** : le serveur Next appelle l'API publique de Commerce (`/public/shops/{slug}`, `/public/shops/{slug}/products`), sans jeton, à travers la passerelle. Seules les boutiques en ligne exposent leurs produits en vente.
+- **Pays et langue** : la boutique chargée donne son pays ; la langue, la devise et le format des numéros en découlent, requête par requête (aucun état global côté serveur, plusieurs boutiques sont rendues en même temps).
 - **Rendu** : côté serveur, puis gardé (ISR) : régénéré au plus tard toutes les 60 s, ou tout de suite après un changement. Commerce appelle alors `POST /api/revalidate` de la vitrine (secret partagé), qui invalide le tag `shop:<slug>`.
 - **Recherche** : plein texte PostgreSQL (`tsvector` sur nom et description, sans accents) et trigrammes (`pg_trgm`) sur le nom pour les fautes de frappe ; chaque mot vaut aussi comme début de mot.
 - **Panier** : gardé dans le navigateur (`localStorage`, utilisable hors connexion) et dans Valkey (30 jours), sous un identifiant tiré au hasard par le navigateur. Commerce recalcule prix et stock à chaque changement ; `POST …/validate` revérifie tout avant la commande (409 avec la ligne à corriger).

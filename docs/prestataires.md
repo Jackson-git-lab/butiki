@@ -2,6 +2,17 @@
 
 Choix : Wave en direct ([ADR 0013](adr/0013-butiki-n-encaisse-jamais-chaque-commercant-recoit.md)), Paystack pour la carte ([ADR 0016](adr/0016-paystack-pour-le-paiement-par-carte.md)), Orange pour les SMS ([ADR 0017](adr/0017-api-sms-d-orange-cote-d-ivoire.md)).
 
+## Par pays
+
+Les prestataires dépendent du pays de la boutique ([ADR 0018](adr/0018-butiki-couvre-les-pays-ou-wave-fonctionne.md)). Un pays n'est proposé à l'inscription qu'une fois cette ligne vérifiée.
+
+| Pays          | Wave                                                                                  | Carte                                                                 | SMS                                                             |
+| ------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Côte d'Ivoire | compte Wave Business du commerçant, XOF                                               | Paystack                                                              | Orange Côte d'Ivoire                                            |
+| Autres pays   | compte Wave Business du pays, dans sa devise (à confirmer avec Wave pour chaque pays) | non proposée tant qu'aucun prestataire n'y ouvre de comptes marchands | à choisir (Orange local ou agrégateur) ; sinon e-mail et Google |
+
+Le choix se fait par configuration (pays → implémentation de `FournisseurCarte` ou de `FournisseurSms`), sans changer le code.
+
 ## Clés de test
 
 Jamais dans le dépôt. En local, dans `infra/dev/.env` (ignoré par Git, variables listées dans `.env.example`) ; sur les serveurs, chiffrées avec SOPS et age. Les clés des commerçants sont chiffrées en base et ne sont jamais réaffichées.
@@ -20,7 +31,7 @@ Règle commune : lire le corps **brut** avant tout parsing, comparer la signatur
 
 Points à confirmer à l'ouverture des comptes : le secret du webhook Wave est remis par Wave à l'enregistrement de l'URL (offre requise pour recevoir les webhooks) ; Paystack propose aussi une signature plus récente (`Paystack-Signature`, avec horodatage) qu'on préférera si elle est disponible.
 
-Documentation : [Wave Checkout](https://docs.wave.com/checkout), [Wave webhooks](https://docs.wave.com/webhook), [Paystack webhooks](https://paystack.com/docs/v2/developer-tools/integration/webhooks), [Orange SMS Côte d'Ivoire](https://developer.orange.com/apis/sms-ci).
+Documentation : [Wave Checkout](https://docs.wave.com/checkout), [Wave webhooks](https://docs.wave.com/webhook), [Paystack webhooks](https://paystack.com/docs/v2/developer-tools/integration/webhooks), [Orange SMS Côte d'Ivoire](https://developer.orange.com/apis/sms-ci), [libphonenumber](https://github.com/google/libphonenumber).
 
 ## Connexion Google
 
