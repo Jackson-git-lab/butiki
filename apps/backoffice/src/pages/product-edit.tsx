@@ -5,14 +5,14 @@ import { Button } from "@butiki/ui/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@butiki/ui/components/ui/card"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@butiki/ui/components/ui/field"
 import { Input } from "@butiki/ui/components/ui/input"
-import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@butiki/ui/components/ui/input-group"
+import { InputGroup, InputGroupAddon, InputGroupText } from "@butiki/ui/components/ui/input-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@butiki/ui/components/ui/select"
 import { Skeleton } from "@butiki/ui/components/ui/skeleton"
 import { toast } from "@butiki/ui/components/ui/sonner"
 import { Switch } from "@butiki/ui/components/ui/switch"
 import { Textarea } from "@butiki/ui/components/ui/textarea"
 import { getCountry } from "@butiki/ui/lib/countries"
-import { parseAmount } from "@butiki/ui/lib/utils"
+import { AmountInput } from "../amount-input"
 import { useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams } from "react-router"
@@ -48,7 +48,6 @@ import { NotFoundPage } from "./not-found"
 const NO_CATEGORY = "none"
 const MAX_OPTIONS = 3
 const MAX_DETAILS = 10
-const group = new Intl.NumberFormat("fr-FR")
 
 type Loaded = { kind: "loading" } | { kind: "error" } | { kind: "not-found" } | { kind: "ready"; product?: Product }
 
@@ -552,15 +551,13 @@ function MoneyInput({
 }) {
   return (
     <InputGroup className="h-11 rounded-lg bg-card md:h-9">
-      <InputGroupInput
+      <AmountInput
         id={id}
-        inputMode="numeric"
-        autoComplete="off"
         aria-label={label}
         aria-invalid={invalid || undefined}
         className="tabular-nums"
-        value={value == null ? "" : group.format(value)}
-        onChange={(e) => onChange(parseAmount(e.target.value))}
+        value={value}
+        onChange={onChange}
       />
       <InputGroupAddon align="inline-end">
         <InputGroupText>{getCountry().currencyLabel}</InputGroupText>

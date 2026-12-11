@@ -353,7 +353,16 @@ function Wizard({ accountId, hasPhone }: { accountId: string; hasPhone: boolean 
               }
             />
           )}
-          {step === 3 && <NameStep draft={draft} change={change} slug={slug} slugState={slugState} error={error} />}
+          {step === 3 && (
+            <NameStep
+              draft={draft}
+              change={change}
+              slug={slug}
+              slugState={slugState}
+              error={error}
+              showCountry={hasPhone}
+            />
+          )}
           {step === 4 && <CategoryStep draft={draft} change={change} error={error} />}
           {step === 5 && <TemplateStep draft={draft} change={change} />}
           {step === 6 && <LookStep draft={draft} change={change} logo={logo} setLogo={setLogo} />}
