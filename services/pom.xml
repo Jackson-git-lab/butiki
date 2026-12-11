@@ -35,6 +35,7 @@
         <spotless.version>3.12.0</spotless.version>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
         <springdoc.version>3.2.1</springdoc.version>
+        <libphonenumber.version>9.0.45</libphonenumber.version>
         <opentelemetry-logback-appender.version>2.34.0-alpha</opentelemetry-logback-appender.version>
         <jacoco.version>0.8.16</jacoco.version>
         <!-- Couverture minimale des lignes, par module : en dessous, le build échoue. -->
@@ -64,6 +65,11 @@
                 <version>2.60.3</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.googlecode.libphonenumber</groupId>
+                <artifactId>libphonenumber</artifactId>
+                <version>${libphonenumber.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.github.usefulness</groupId>
