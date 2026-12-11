@@ -1,5 +1,6 @@
 package ci.butiki.commerce.orders;
 
+import ci.butiki.commerce.catalog.StockBusyException;
 import java.util.List;
 import org.springframework.core.Ordered;
 import org.springframework.http.HttpHeaders;
@@ -65,6 +66,17 @@ class CheckoutErrors {
     @ExceptionHandler
     ResponseEntity<ProblemDetail> delivery(DeliveryRejectedException e) {
         return deliveryErrors.rejected(e);
+    }
+
+    /** Un article très demandé : les réservations simultanées se sont gênées, réessayer tout de suite suffit. */
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> stockBusy(StockBusyException e) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.SERVICE_UNAVAILABLE);
+        problem.setTitle("Stock très sollicité, réessayez");
+        problem.setProperty("code", "order.stock-busy");
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, "1")
+                .body(problem);
     }
 
     @ExceptionHandler

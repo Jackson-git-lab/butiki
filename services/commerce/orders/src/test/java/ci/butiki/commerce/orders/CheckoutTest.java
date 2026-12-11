@@ -12,6 +12,9 @@ import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ci.butiki.commerce.catalog.StockBusyException;
+import ci.butiki.commerce.catalog.StockReservations;
+import ci.butiki.commerce.catalog.StockUnavailableException;
 import ci.butiki.commerce.orders.DeliveryRejectedException.Reason;
 import ci.butiki.commerce.orders.PricedCart.LineStatus;
 import ci.butiki.commerce.orders.PricedCart.PricedLine;
@@ -46,6 +49,7 @@ class CheckoutTest {
     private final CartStore cartStore = mock(CartStore.class);
     private final Delivery delivery = mock(Delivery.class);
     private final Orders orders = mock(Orders.class);
+    private final StockReservations stock = mock(StockReservations.class);
     private final OrderRepository repository = mock(OrderRepository.class);
     private final OrderNumbers numbers = mock(OrderNumbers.class);
     private final OrderRateLimiter limiter = mock(OrderRateLimiter.class);
@@ -55,6 +59,7 @@ class CheckoutTest {
             cartStore,
             delivery,
             orders,
+            stock,
             repository,
             numbers,
             limiter,
@@ -171,6 +176,41 @@ class CheckoutTest {
         assertThat(saved.delivery().getDistrict()).isEqualTo("Riviera 2");
         assertThat(saved.delivery().getLandmark()).isNull();
         assertThat(saved.smsMarketingConsent()).isTrue();
+    }
+
+    @Test
+    void reservesTheStockOfEveryLineWithTheOrderAndWithoutExpiryForCashOnDelivery() {
+        var placement = checkout.place(request(11_500), key, null);
+
+        verify(stock).reserve(placement.order().getId(), List.of(new StockReservations.Line(productId, null, 2)), null);
+    }
+
+    @Test
+    void whenAnotherOrderTookTheStockTheCustomerGetsTheCartAsItIsNow() {
+        doThrow(new StockUnavailableException(List.of(new StockReservations.Line(productId, null, 2))))
+                .when(stock)
+                .reserve(any(), any(), any());
+        var left = List.of(new PricedLine(
+                productId, null, "Pagne wax", null, null, 5_000, 2, 10_000, LineStatus.INSUFFICIENT_STOCK, 1, null));
+        when(carts.price(eq(shopId), eq(cartId), any()))
+                .thenReturn(readyCart(5_000, 2))
+                .thenReturn(new PricedCart(cartId, left, 10_000, "XOF", 2, false));
+
+        assertThatThrownBy(() -> checkout.place(request(11_500), key, null))
+                .isInstanceOfSatisfying(OrderRejectedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(OrderRejectedException.Reason.CART_CHANGED);
+                    assertThat(e.cart().lines().get(0).status()).isEqualTo(LineStatus.INSUFFICIENT_STOCK);
+                    assertThat(e.cart().delivery().feeAmount()).isEqualTo(1_500);
+                });
+        verify(cartStore, never()).save(any(), any(), any());
+    }
+
+    @Test
+    void aBusyProductIsNotTurnedIntoARejectionOfTheCart() {
+        doThrow(new StockBusyException()).when(stock).reserve(any(), any(), any());
+
+        assertThatThrownBy(() -> checkout.place(request(11_500), key, null)).isInstanceOf(StockBusyException.class);
+        verify(cartStore, never()).save(any(), any(), any());
     }
 
     @Test
@@ -349,8 +389,8 @@ class CheckoutTest {
     @Test
     void theWinnerIsReadBackInANewTransactionOfTheShop() {
         var transactions = new ShopTransactions();
-        var checkout =
-                new Checkout(directory, carts, cartStore, delivery, orders, repository, numbers, limiter, transactions);
+        var checkout = new Checkout(
+                directory, carts, cartStore, delivery, orders, stock, repository, numbers, limiter, transactions);
         Order[] committed = new Order[1];
         doAnswer(call -> {
                     // L'autre envoi a validé sa commande pendant que celui-ci attendait l'index unique.

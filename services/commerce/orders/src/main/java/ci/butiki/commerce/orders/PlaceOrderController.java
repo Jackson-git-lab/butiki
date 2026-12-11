@@ -54,10 +54,13 @@ class PlaceOrderController {
     @ApiResponse(responseCode = "404", description = "shop.not-found : boutique inconnue ou pas encore en ligne")
     @ApiResponse(
             responseCode = "409",
-            description = "order.cart-changed (panier recalculé dans cart) ou order.total-changed"
-                    + " (total actuel dans payableAmount)")
+            description = "order.cart-changed (panier recalculé dans cart, y compris quand une autre commande a pris le"
+                    + " stock entre-temps) ou order.total-changed (total actuel dans payableAmount)")
     @ApiResponse(responseCode = "422", description = "order.payment-method-unavailable ou order.idempotency-key-reused")
     @ApiResponse(responseCode = "429", description = "order.too-many : réessayer après Retry-After")
+    @ApiResponse(
+            responseCode = "503",
+            description = "order.stock-busy : article très demandé, réessayer après Retry-After (1 s)")
     ResponseEntity<PlacedOrderResponse> placeOrder(
             @Parameter(description = "UUID tiré par le navigateur pour cette commande", required = true)
                     @RequestHeader(name = IDEMPOTENCY_KEY, required = false)

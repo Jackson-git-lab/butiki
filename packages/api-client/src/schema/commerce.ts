@@ -2148,7 +2148,7 @@ export interface operations {
                     "*/*": components["schemas"]["PlacedOrderResponse"];
                 };
             };
-            /** @description order.cart-changed (panier recalculé dans cart) ou order.total-changed (total actuel dans payableAmount) */
+            /** @description order.cart-changed (panier recalculé dans cart, y compris quand une autre commande a pris le stock entre-temps) ou order.total-changed (total actuel dans payableAmount) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2168,6 +2168,15 @@ export interface operations {
             };
             /** @description order.too-many : réessayer après Retry-After */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlacedOrderResponse"];
+                };
+            };
+            /** @description order.stock-busy : article très demandé, réessayer après Retry-After (1 s) */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

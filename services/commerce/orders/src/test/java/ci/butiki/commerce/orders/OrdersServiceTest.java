@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ci.butiki.commerce.catalog.StockReservations;
 import ci.butiki.commerce.tenancy.ShopContext;
 import java.time.Clock;
 import java.time.Instant;
@@ -26,8 +27,9 @@ class OrdersServiceTest {
 
     private final OrderRepository repository = mock(OrderRepository.class);
     private final OrderEventRepository outbox = mock(OrderEventRepository.class);
+    private final StockReservations stock = mock(StockReservations.class);
     private final Orders orders =
-            new Orders(repository, outbox, Clock.fixed(Instant.parse("2026-12-10T10:00:00Z"), ZoneOffset.UTC));
+            new Orders(repository, outbox, stock, Clock.fixed(Instant.parse("2026-12-10T10:00:00Z"), ZoneOffset.UTC));
     private final UUID shopId = UUID.randomUUID();
     private final UUID accountId = UUID.randomUUID();
     private final UUID variantId = UUID.randomUUID();
@@ -129,6 +131,27 @@ class OrdersServiceTest {
         OrderEvent event = savedEvent();
         assertThat(event.getType()).isEqualTo(Orders.ORDER_CANCELLED);
         assertThat(event.getPayload()).containsEntry("reason", "PAYMENT_EXPIRED");
+    }
+
+    @Test
+    void cancellingGivesTheReservedStockBack() {
+        Order order = stored(PaymentMethod.CASH_ON_DELIVERY);
+
+        ShopContext.run(shopId, () -> orders.cancel(order.getId(), CancellationReason.CUSTOMER, Actor.CUSTOMER));
+
+        verify(stock).release(order.getId());
+    }
+
+    @Test
+    void deliveringConsumesTheReservationAndOtherStepsDoNot() {
+        Order order = stored(PaymentMethod.CASH_ON_DELIVERY);
+
+        ShopContext.run(shopId, () -> orders.changeStatus(order.getId(), OrderStatus.PREPARING, Actor.MERCHANT));
+        ShopContext.run(shopId, () -> orders.changeStatus(order.getId(), OrderStatus.SHIPPED, Actor.MERCHANT));
+        verify(stock, never()).consume(any());
+
+        ShopContext.run(shopId, () -> orders.changeStatus(order.getId(), OrderStatus.DELIVERED, Actor.MERCHANT));
+        verify(stock).consume(order.getId());
     }
 
     @Test

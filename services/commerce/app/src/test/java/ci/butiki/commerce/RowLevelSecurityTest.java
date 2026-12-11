@@ -17,9 +17,12 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @Import(TestcontainersConfiguration.class)
 class RowLevelSecurityTest {
 
-    /** Tables sans boutique, assumées comme telles. */
+    /**
+     * Tables sans Row-Level Security, assumées comme telles : lues pour toutes les boutiques par le relais outbox
+     * ou par l'expiration des réservations.
+     */
     private static final List<String> SHARED_TABLES =
-            List.of("shop.shop_slugs", "catalog.outbox_events", "orders.outbox_events");
+            List.of("shop.shop_slugs", "catalog.outbox_events", "orders.outbox_events", "catalog.stock_reservations");
 
     @Autowired
     JdbcTemplate jdbc;

@@ -1,5 +1,6 @@
 package ci.butiki.commerce.orders;
 
+import ci.butiki.commerce.catalog.StockReservations;
 import ci.butiki.commerce.tenancy.ShopContext;
 import java.time.Clock;
 import java.util.LinkedHashMap;
@@ -16,6 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>Chaque changement écrit son événement dans {@code orders.outbox_events} dans la même transaction (patron
  * outbox) : une commande ne peut pas changer sans que l'événement existe, ni l'inverse. Le relais de l'application
  * le publie ensuite sur RabbitMQ.
+ *
+ * <p>Le stock est réservé à la création par {@link Checkout}, rendu à l'annulation, et définitivement sorti à la
+ * remise au client.
  */
 @Service
 public class Orders {
@@ -26,11 +30,13 @@ public class Orders {
 
     private final OrderRepository orders;
     private final OrderEventRepository outbox;
+    private final StockReservations stock;
     private final Clock clock;
 
-    Orders(OrderRepository orders, OrderEventRepository outbox, Clock clock) {
+    Orders(OrderRepository orders, OrderEventRepository outbox, StockReservations stock, Clock clock) {
         this.orders = orders;
         this.outbox = outbox;
+        this.stock = stock;
         this.clock = clock;
     }
 
@@ -73,6 +79,10 @@ public class Orders {
         if (target == OrderStatus.PAID) {
             publish(order, ORDER_PAID, paid(order));
         }
+        if (target == OrderStatus.DELIVERED) {
+            // Remise au client : le stock réservé est définitivement sorti et ne peut plus être rendu.
+            stock.consume(orderId);
+        }
         return order;
     }
 
@@ -80,6 +90,8 @@ public class Orders {
     public Order cancel(UUID orderId, CancellationReason reason, Actor actor) {
         Order order = get(orderId);
         order.changeStatus(OrderStatus.CANCELLED, actor, reason.name(), clock.instant());
+        // Dans la même transaction : la commande n'est pas annulée sans que son stock soit rendu.
+        stock.release(orderId);
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("orderId", order.getId().toString());
         data.put("reason", reason.name());

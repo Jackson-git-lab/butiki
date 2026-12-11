@@ -1,5 +1,7 @@
 package ci.butiki.commerce.orders;
 
+import ci.butiki.commerce.catalog.StockReservations;
+import ci.butiki.commerce.catalog.StockUnavailableException;
 import ci.butiki.commerce.orders.OrderRejectedException.Reason;
 import ci.butiki.commerce.tenancy.ShopContext;
 import ci.butiki.commerce.tenancy.ShopDirectory;
@@ -30,7 +32,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  *
  * <p>Les lectures (prix, livraison) se font avant la transaction, qui ne contient que ce qui doit être
  * indivisible : retrouver une commande déjà passée avec la même clé, prendre le numéro, écrire la commande et
- * son événement. Le stock n'est pas réservé ici : il est seulement revérifié, la réservation suit par événement.
+ * son événement, et la réservation du stock. Un stock pris par une autre commande entre-temps annule tout (numéro
+ * compris) et le client reçoit son panier à jour.
  */
 @Service
 public class Checkout {
@@ -43,6 +46,7 @@ public class Checkout {
     private final CartStore cartStore;
     private final Delivery delivery;
     private final Orders orders;
+    private final StockReservations stock;
     private final OrderRepository repository;
     private final OrderNumbers numbers;
     private final OrderRateLimiter limiter;
@@ -55,6 +59,7 @@ public class Checkout {
             CartStore cartStore,
             Delivery delivery,
             Orders orders,
+            StockReservations stock,
             OrderRepository repository,
             OrderNumbers numbers,
             OrderRateLimiter limiter,
@@ -64,6 +69,7 @@ public class Checkout {
         this.cartStore = cartStore;
         this.delivery = delivery;
         this.orders = orders;
+        this.stock = stock;
         this.repository = repository;
         this.numbers = numbers;
         this.limiter = limiter;
@@ -168,6 +174,15 @@ public class Checkout {
                         idempotencyKey,
                         hash,
                         shopName));
+                // Seul le paiement en ligne garde le stock un temps limité : le paiement à la livraison, non.
+                Duration hold = request.paymentMethod().isOnline() ? stock.onlinePaymentHold() : null;
+                stock.reserve(
+                        order.getId(),
+                        lines.stream()
+                                .map(l ->
+                                        new StockReservations.Line(l.getProductId(), l.getVariantId(), l.getQuantity()))
+                                .toList(),
+                        hold);
                 return new Placement(order, false);
             });
         } catch (DataIntegrityViolationException e) {
@@ -178,6 +193,11 @@ public class Checkout {
                 throw e;
             }
             return replay(winner.get(), hash);
+        } catch (StockUnavailableException e) {
+            // La commande, son numéro et les réservations ont été annulés avec la transaction. Le panier est
+            // recalculé hors transaction : il montre ce qui reste.
+            PricedCart current = carts.price(shopId, request.cartId(), input.lines());
+            throw OrderRejectedException.cartChanged(current.withDelivery(fee));
         }
         if (!placement.replayed()) {
             clearCart(shopId, request.cartId());
