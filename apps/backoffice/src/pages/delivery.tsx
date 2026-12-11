@@ -11,11 +11,12 @@ import {
 } from "@butiki/ui/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@butiki/ui/components/ui/field"
 import { Input } from "@butiki/ui/components/ui/input"
-import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@butiki/ui/components/ui/input-group"
+import { InputGroup, InputGroupAddon, InputGroupText } from "@butiki/ui/components/ui/input-group"
 import { toast } from "@butiki/ui/components/ui/sonner"
 import { Switch } from "@butiki/ui/components/ui/switch"
 import { getCountry } from "@butiki/ui/lib/countries"
-import { formatFCFA, parseAmount } from "@butiki/ui/lib/utils"
+import { formatMoney } from "@butiki/ui/lib/utils"
+import { AmountInput } from "../amount-input"
 import { Delete02Icon, Location01Icon, PencilEdit02Icon, PlusSignIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useEffect, useState, type FormEvent } from "react"
@@ -36,8 +37,6 @@ import {
 import { useCurrentShop } from "../products/use-shop"
 import { legalInfo } from "../settings/settings-api"
 import { SHOP_WIZARD } from "./sign-up"
-
-const group = new Intl.NumberFormat("fr-FR")
 
 type Loaded = { kind: "loading" } | { kind: "error" } | { kind: "ready"; delivery: Delivery }
 
@@ -120,7 +119,7 @@ function DeliverySettings({ shopId }: { shopId: string }) {
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex flex-wrap items-baseline justify-between gap-x-3">
                     <span className="font-medium">{zone.name}</span>
-                    <span className="font-medium tabular">{formatFCFA(zone.feeAmount)}</span>
+                    <span className="font-medium tabular">{formatMoney(zone.feeAmount, getCountry().currency)}</span>
                   </span>
                   <span className="text-sm text-muted-foreground">{zone.areas.join(", ")}</span>
                   <span className="text-xs text-muted-foreground">{t("zones.delay", { delay: zone.delay })}</span>
@@ -198,13 +197,7 @@ function OptionsForm({ shopId, delivery, address }: { shopId: string; delivery: 
             <Field>
               <FieldLabel htmlFor="free-from">{t("free.from")}</FieldLabel>
               <InputGroup className="h-11 rounded-lg bg-card md:h-9">
-                <InputGroupInput
-                  id="free-from"
-                  inputMode="numeric"
-                  className="tabular"
-                  value={freeFrom == null ? "" : group.format(freeFrom)}
-                  onChange={(e) => setFreeFrom(parseAmount(e.target.value))}
-                />
+                <AmountInput id="free-from" className="tabular" value={freeFrom} onChange={setFreeFrom} />
                 <InputGroupAddon align="inline-end">
                   <InputGroupText>{getCountry().currencyLabel}</InputGroupText>
                 </InputGroupAddon>
@@ -366,12 +359,11 @@ function ZoneDialog({ shopId, zone, zones, onClose, onSaved, onDeleted }: Dialog
               <Field data-invalid={invalid("fee")}>
                 <FieldLabel htmlFor="z-fee">{t("fee")}</FieldLabel>
                 <InputGroup className="h-11 rounded-lg bg-card md:h-9">
-                  <InputGroupInput
+                  <AmountInput
                     id="z-fee"
-                    inputMode="numeric"
                     className="tabular"
-                    value={fee == null ? "" : group.format(fee)}
-                    onChange={(e) => setFee(parseAmount(e.target.value))}
+                    value={fee}
+                    onChange={setFee}
                     aria-invalid={invalid("fee")}
                   />
                   <InputGroupAddon align="inline-end">

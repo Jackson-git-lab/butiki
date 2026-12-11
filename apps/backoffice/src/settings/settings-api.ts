@@ -1,4 +1,5 @@
 import type { CommerceComponents as components } from "@butiki/api-client"
+import { setCountryCode } from "@butiki/ui/lib/countries"
 import { api } from "../api"
 import { call } from "../auth/auth-api"
 import { withRefresh } from "../onboarding/shop-api"
@@ -12,7 +13,10 @@ const forShop = (shopId: string) => ({ params: { path: { shopId } } })
 export async function currentShop(): Promise<Shop | null> {
   const me = await call(() => withRefresh(() => api.identity.GET("/me")))
   if (!me.shopId) return null
-  return call(() => withRefresh(() => api.commerce.GET("/shops/{shopId}", forShop(me.shopId!))))
+  const shop = await call(() => withRefresh(() => api.commerce.GET("/shops/{shopId}", forShop(me.shopId!))))
+  // Indicatif, devise et décimales de tout le back-office dérivent du pays de la boutique.
+  if (shop.country) setCountryCode(shop.country)
+  return shop
 }
 
 /** Informations légales enregistrées, ou `null` tant qu'elles n'ont pas été saisies (204). */

@@ -106,6 +106,19 @@ describe("assistant de création de boutique", () => {
     })
   })
 
+  it("laisse choisir le pays quand le compte a déjà un numéro", async () => {
+    const api = fakeApi({
+      "GET /me": me({ phone: "+2250712345678" }),
+      "GET /shops/slug-available": available,
+    })
+    renderAt("/bienvenue/boutique")
+
+    await screen.findByRole("heading", { name: "Le nom de votre boutique" })
+    // Le sélecteur est présent à l'étape du nom ; seul pays ouvert pour l'instant : Côte d'Ivoire.
+    expect(screen.getByLabelText("Pays de la boutique")).toHaveTextContent("Côte d’Ivoire")
+    expect(api.find("POST /shops")).toBeUndefined()
+  })
+
   it("vérifie le numéro d'un compte ouvert par e-mail", async () => {
     const api = fakeApi({
       "GET /me": me(),

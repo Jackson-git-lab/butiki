@@ -15,7 +15,8 @@ import { RadioGroup, RadioGroupItem } from "@butiki/ui/components/ui/radio-group
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@butiki/ui/components/ui/select"
 import { Switch } from "@butiki/ui/components/ui/switch"
 import { examplePhone, formatPhone, getCountry, OPEN_COUNTRIES, phoneDigits } from "@butiki/ui/lib/countries"
-import { cn, parseAmount } from "@butiki/ui/lib/utils"
+import { cn } from "@butiki/ui/lib/utils"
+import { AmountInput } from "../amount-input"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { COLORS, type Draft } from "./draft"
@@ -25,7 +26,6 @@ type Change = (patch: Partial<Draft>) => void
 
 const CATEGORIES: ShopCategory[] = ["FASHION_BEAUTY", "FOOD", "CRAFTS", "ELECTRONICS", "HOME", "OTHER"]
 const TEMPLATES: ShopTemplate[] = ["FASHION", "GROCERY", "GENERAL"]
-const amount = new Intl.NumberFormat("fr-FR")
 
 function useWizardT() {
   return useTranslation(undefined, { keyPrefix: "backoffice.wizard" }).t
@@ -90,31 +90,41 @@ export function TemplatePreview({ template, color }: { template: ShopTemplate; c
   )
 }
 
-export function PhoneStep({ draft, change, error }: { draft: Draft; change: Change; error: string | null }) {
+/** Choix du pays de la boutique, limité aux pays ouverts à l'inscription ; il fixe l'indicatif et la devise. */
+export function CountryField({ draft, change, resetPhone }: { draft: Draft; change: Change; resetPhone?: boolean }) {
   const t = useWizardT()
+  return (
+    <Field>
+      <FieldLabel htmlFor="ob-country">{t("phone.country")}</FieldLabel>
+      <Select
+        value={draft.countryCode}
+        onValueChange={(code: string) => change(resetPhone ? { countryCode: code, phone: "" } : { countryCode: code })}
+      >
+        <SelectTrigger id="ob-country" className="h-12 w-full text-base">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {OPEN_COUNTRIES.map((c) => (
+            <SelectItem key={c.code} value={c.code}>
+              {c.name}{" "}
+              <span className="text-muted-foreground tabular">
+                +{c.dial}, {c.currencyLabel}
+              </span>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <FieldDescription>{t("phone.countryHint")}</FieldDescription>
+    </Field>
+  )
+}
+
+export function PhoneStep({ draft, change, error }: { draft: Draft; change: Change; error: string | null }) {
   const { t: tAll } = useTranslation()
   const country = getCountry()
   return (
     <>
-      <Field>
-        <FieldLabel htmlFor="ob-country">{t("phone.country")}</FieldLabel>
-        <Select value={draft.countryCode} onValueChange={(code: string) => change({ countryCode: code, phone: "" })}>
-          <SelectTrigger id="ob-country" className="h-12 w-full text-base">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {OPEN_COUNTRIES.map((c) => (
-              <SelectItem key={c.code} value={c.code}>
-                {c.name}{" "}
-                <span className="text-muted-foreground tabular">
-                  +{c.dial}, {c.currencyLabel}
-                </span>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <FieldDescription>{t("phone.countryHint")}</FieldDescription>
-      </Field>
+      <CountryField draft={draft} change={change} resetPhone />
       <Field data-invalid={!!error || undefined}>
         <FieldLabel htmlFor="ob-phone">{tAll("backoffice.auth.phoneLabel")}</FieldLabel>
         <div className="flex gap-2">
@@ -187,17 +197,21 @@ export function NameStep({
   slug,
   slugState,
   error,
+  showCountry,
 }: {
   draft: Draft
   change: Change
   slug: string
   slugState: SlugState
   error: string | null
+  /** Le compte a déjà un numéro : l'étape du téléphone est sautée, le pays se choisit ici. */
+  showCountry?: boolean
 }) {
   const t = useWizardT()
   const nameInvalid = !!error && draft.name.trim().length < 2
   return (
     <>
+      {showCountry && <CountryField draft={draft} change={change} />}
       <Field data-invalid={nameInvalid || undefined}>
         <FieldLabel htmlFor="ob-name">{t("name.label")}</FieldLabel>
         <Input
@@ -432,13 +446,11 @@ export function ProductStep({
       <Field data-invalid={priceInvalid || undefined}>
         <FieldLabel htmlFor="ob-price">{t("product.price")}</FieldLabel>
         <InputGroup className="h-12 rounded-lg bg-card">
-          <InputGroupInput
+          <AmountInput
             id="ob-price"
-            inputMode="numeric"
-            autoComplete="off"
             className="text-base tabular"
-            value={draft.productPrice == null ? "" : amount.format(draft.productPrice)}
-            onChange={(e) => change({ productPrice: parseAmount(e.target.value) })}
+            value={draft.productPrice}
+            onChange={(productPrice) => change({ productPrice })}
             aria-invalid={priceInvalid || undefined}
           />
           <InputGroupAddon align="inline-end">
