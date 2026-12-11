@@ -2,6 +2,7 @@ package ci.butiki.commerce;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 
 import ci.butiki.commerce.shop.Shop;
 import ci.butiki.commerce.shop.ShopCategory;
@@ -12,6 +13,7 @@ import ci.butiki.commerce.tenancy.Ids;
 import ci.butiki.commerce.tenancy.ShopContext;
 import ci.butiki.commerce.tenancy.ShopCountries;
 import ci.butiki.commerce.tenancy.UnknownShopException;
+import java.time.Duration;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,7 +46,9 @@ class ShopCountriesTest {
 
         assertThat(countries.of(shopId)).isEqualTo(Country.GN);
 
-        assertThat(cached(shopId)).isEqualTo(Country.GN);
+        // Le cache s'écrit en arrière-plan : la valeur arrive juste après l'appel.
+        await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(() -> assertThat(cached(shopId)).isEqualTo(Country.GN));
         assertThat(countries.of(shopId)).isEqualTo(Country.GN);
         assertThat(ShopContext.current()).isEmpty();
     }
