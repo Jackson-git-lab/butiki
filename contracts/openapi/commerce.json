@@ -1923,7 +1923,8 @@
           },
           "currency": {
             "type": "string",
-            "example": "XOF"
+            "description": "Ignoré : la devise vient du pays de la boutique.",
+            "deprecated": true
           },
           "status": {
             "type": "string",

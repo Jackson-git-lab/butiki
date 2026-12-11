@@ -17,6 +17,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Currency;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -91,17 +92,17 @@ public class Product {
 
     protected Product() {}
 
-    /** Nouveau produit de la boutique ; refusé si le contenu est invalide. */
-    static Product create(UUID shopId, ProductRequest content) {
+    /** Nouveau produit de la boutique, dans la devise de son pays ; refusé si le contenu est invalide. */
+    static Product create(UUID shopId, ProductRequest content, Currency currency) {
         Product product = new Product();
         product.shopId = Objects.requireNonNull(shopId, "shopId");
         product.id = Ids.next();
-        product.apply(content);
+        product.apply(content, currency);
         return product;
     }
 
     /** Remplace tout le contenu. Une variante qui garde son {@code id} reste la même variante. */
-    void apply(ProductRequest content) {
+    void apply(ProductRequest content, Currency shopCurrency) {
         List<String> invalid = content.invalidFields();
         if (!invalid.isEmpty()) {
             throw new CatalogRejectedException(CatalogRejectedException.Reason.INVALID_PRODUCT, invalid);
@@ -112,7 +113,7 @@ public class Product {
                 : content.description().strip();
         priceAmount = content.priceAmount();
         compareAtAmount = content.compareAtAmount();
-        currency = content.currency() == null ? "XOF" : content.currency();
+        currency = shopCurrency.getCurrencyCode();
         status = content.status() == null ? ProductStatus.DRAFT : content.status();
         categoryId = content.categoryId();
         attributes = content.attributes() == null ? new HashMap<>() : new HashMap<>(content.attributes());

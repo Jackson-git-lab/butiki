@@ -8,6 +8,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Currency;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
@@ -102,7 +103,7 @@ public class Checkout {
             throw OrderRejectedException.of(Reason.PAYMENT_METHOD_UNAVAILABLE);
         }
 
-        PricedCart cart = carts.price(request.cartId(), input.lines());
+        PricedCart cart = carts.price(shopId, request.cartId(), input.lines());
         DeliveryQuote quote = null;
         DeliveryRejectedException refusedDelivery = null;
         try {
@@ -161,6 +162,7 @@ public class Checkout {
                         customer,
                         lines,
                         fee.feeAmount(),
+                        Currency.getInstance(cart.currency()),
                         address,
                         request.smsMarketingConsent(),
                         idempotencyKey,

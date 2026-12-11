@@ -4,12 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ci.butiki.commerce.catalog.ProductRequest.VariantRequest;
+import java.util.Currency;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class ProductTest {
+
+    static final Currency XOF = Currency.getInstance("XOF");
 
     private final UUID shopId = UUID.randomUUID();
 
@@ -19,7 +24,7 @@ class ProductTest {
 
     @Test
     void newProductIsADraftInFcfa() {
-        Product product = Product.create(shopId, request("  Robe en wax ", 15_000L));
+        Product product = Product.create(shopId, request("  Robe en wax ", 15_000L), XOF);
 
         assertThat(product.getShopId()).isEqualTo(shopId);
         assertThat(product.getId()).isNotNull();
@@ -28,6 +33,18 @@ class ProductTest {
         assertThat(product.getCurrency()).isEqualTo("XOF");
         assertThat(product.getStockQuantity()).isEqualTo(3);
         assertThat(product.isLowStock()).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"GNF", "GMD"})
+    void takesTheCurrencyOfTheShopAndIgnoresTheOneSent(String code) {
+        var content = new ProductRequest(
+                "Robe en wax", null, 15_000L, null, "XOF", null, null, null, null, null, null, null, null);
+
+        Product product = Product.create(shopId, content, Currency.getInstance(code));
+
+        assertThat(product.getCurrency()).isEqualTo(code);
+        assertThat(product.getPriceAmount()).isEqualTo(15_000L);
     }
 
     @Test
@@ -50,7 +67,7 @@ class ProductTest {
                 null,
                 null);
 
-        Product product = Product.create(shopId, content);
+        Product product = Product.create(shopId, content, XOF);
 
         assertThat(product.getStockQuantity())
                 .as("99 ignoré : somme des variantes")
@@ -86,7 +103,7 @@ class ProductTest {
                 null,
                 null);
 
-        assertThatThrownBy(() -> Product.create(shopId, content))
+        assertThatThrownBy(() -> Product.create(shopId, content, XOF))
                 .isInstanceOfSatisfying(CatalogRejectedException.class, e -> {
                     assertThat(e.reason()).isEqualTo(CatalogRejectedException.Reason.INVALID_PRODUCT);
                     assertThat(e.fields())
@@ -95,7 +112,6 @@ class ProductTest {
                                     "description",
                                     "priceAmount",
                                     "compareAtAmount",
-                                    "currency",
                                     "attributes",
                                     "stockQuantity",
                                     "lowStockThreshold",
@@ -120,7 +136,7 @@ class ProductTest {
                 new ProductImage(first, "https://img.butiki.ci/a/1600.webp", "https://img.butiki.ci/a/320.webp 320w"),
                 new ProductImage(second, "https://img.butiki.ci/b/1600.webp", null));
 
-        Product product = Product.create(UUID.randomUUID(), withImages(images));
+        Product product = Product.create(UUID.randomUUID(), withImages(images), XOF);
 
         assertThat(product.getImages()).extracting(ProductImage::mediaId).containsExactly(first, second);
         assertThat(withImages(List.of(new ProductImage(first, "javascript:alert(1)", null)))

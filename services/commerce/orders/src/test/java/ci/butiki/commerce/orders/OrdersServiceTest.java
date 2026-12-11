@@ -13,6 +13,7 @@ import ci.butiki.commerce.tenancy.ShopContext;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Currency;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -73,6 +74,7 @@ class OrdersServiceTest {
                 new Customer(null, "+2250700000001", "Awa"),
                 List.of(new OrderLine(UUID.randomUUID(), null, "Pagne wax", null, 1, 5_000)),
                 1_500,
+                Currency.getInstance("XOF"),
                 address,
                 false,
                 UUID.randomUUID(),
@@ -159,6 +161,7 @@ class OrdersServiceTest {
                 List.of(
                         new OrderLine(UUID.randomUUID(), null, "Pagne wax", null, 2, 5_000),
                         new OrderLine(UUID.randomUUID(), variantId, "Foulard", "Rouge", 1, 2_000)),
-                1_500);
+                1_500,
+                Currency.getInstance("XOF"));
     }
 }

@@ -600,7 +600,10 @@ export interface components {
              * @example 18000
              */
             compareAtAmount?: number;
-            /** @example XOF */
+            /**
+             * @deprecated
+             * @description Ignoré : la devise vient du pays de la boutique.
+             */
             currency?: string;
             /** @enum {string} */
             status?: "DRAFT" | "ACTIVE" | "ARCHIVED";

@@ -2,11 +2,14 @@ package ci.butiki.commerce;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ci.butiki.commerce.shop.ShopRepository;
+import ci.butiki.commerce.tenancy.Country;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -34,6 +37,14 @@ class CatalogCacheTest {
     private final HttpClient http = HttpClient.newHttpClient();
     private final JsonMapper json = JsonMapper.builder().build();
     private final UUID shopId = UUID.randomUUID();
+
+    @Autowired
+    ShopRepository shops;
+
+    @BeforeEach
+    void createShop() {
+        TestShops.create(shops, shopId, Country.CI);
+    }
 
     @Test
     void secondReadIsAHitAndAChangeInvalidatesIt() throws Exception {

@@ -43,6 +43,7 @@ public class Orders {
                 request.customer(),
                 request.lines(),
                 request.deliveryAmount(),
+                request.currency(),
                 request.delivery(),
                 request.smsMarketingConsent(),
                 request.idempotencyKey(),

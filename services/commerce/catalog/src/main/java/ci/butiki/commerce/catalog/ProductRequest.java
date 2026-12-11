@@ -5,14 +5,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 /**
  * Contenu d'un produit, à la création comme à la modification (remplacement complet).
  *
- * @param priceAmount prix en unités entières de la devise (FCFA : pas de centimes)
+ * @param priceAmount prix en unités mineures de la devise de la boutique (ISO 4217 : FCFA sans centimes, GMD en
+ *     bututs)
  * @param compareAtAmount prix barré, supérieur au prix ; facultatif
- * @param currency code ISO 4217, {@code XOF} si absent
+ * @param currency ignoré : la devise vient du pays de la boutique ; gardé le temps que les clients cessent de
+ *     l'envoyer
  * @param attributes caractéristiques libres : « Matière » → « Wax »
  * @param stockQuantity stock d'un produit sans variantes ; ignoré s'il en a
  * @param images photos dans l'ordre d'affichage, la première est la principale ; 8 au plus
@@ -28,7 +29,10 @@ public record ProductRequest(
         Long priceAmount,
 
         @Schema(example = "18000") Long compareAtAmount,
-        @Schema(example = "XOF") String currency,
+
+        @Schema(deprecated = true, description = "Ignoré : la devise vient du pays de la boutique.")
+        String currency,
+
         ProductStatus status,
         UUID categoryId,
         Map<String, String> attributes,
@@ -52,7 +56,6 @@ public record ProductRequest(
     static final long MAX_AMOUNT = 1_000_000_000_000L;
     static final int MAX_VARIANTS = 100;
     static final int MAX_ATTRIBUTES = 30;
-    private static final Pattern CURRENCY = Pattern.compile("^[A-Z]{3}$");
 
     String trimmedName() {
         return name == null ? "" : name.strip();
@@ -74,9 +77,6 @@ public record ProductRequest(
         if (compareAtAmount != null
                 && (priceAmount == null || compareAtAmount <= priceAmount || compareAtAmount > MAX_AMOUNT)) {
             invalid.add("compareAtAmount");
-        }
-        if (currency != null && !CURRENCY.matcher(currency).matches()) {
-            invalid.add("currency");
         }
         if (attributes != null && (attributes.size() > MAX_ATTRIBUTES || !validMap(attributes, 60, 500))) {
             invalid.add("attributes");

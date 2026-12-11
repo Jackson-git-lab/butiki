@@ -14,6 +14,8 @@ import ci.butiki.commerce.catalog.ProductOffers;
 import ci.butiki.commerce.catalog.ProductOffers.Offer;
 import ci.butiki.commerce.catalog.ProductOffers.VariantOffer;
 import ci.butiki.commerce.orders.PricedCart.LineStatus;
+import ci.butiki.commerce.tenancy.Country;
+import ci.butiki.commerce.tenancy.ShopCountries;
 import ci.butiki.commerce.tenancy.ShopDirectory;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +24,8 @@ import java.util.UUID;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.http.HttpStatus;
 
 class CartsTest {
@@ -34,10 +38,12 @@ class CartsTest {
     private final UUID attieke = UUID.randomUUID();
     private final CartStore store = mock(CartStore.class);
     private final ProductOffers offers = mock(ProductOffers.class);
-    private final Carts carts = new Carts(store, offers);
+    private final ShopCountries countries = mock(ShopCountries.class);
+    private final Carts carts = new Carts(store, offers, countries);
 
     @BeforeEach
     void catalog() {
+        when(countries.of(shopId)).thenReturn(Country.CI);
         when(offers.offers(anyCollection()))
                 .thenReturn(Map.of(
                         robe,
@@ -99,6 +105,18 @@ class CartsTest {
         assertThat(cart.lines().get(1).available()).isZero();
         assertThat(cart.lines().get(2).previousPriceAmount()).isEqualTo(900L);
         assertThat(cart.ready()).isFalse();
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = Country.class,
+            names = {"CI", "GN", "GM"})
+    void theCartIsInTheCurrencyOfTheShopEvenWhenEmpty(Country country) {
+        when(countries.of(shopId)).thenReturn(country);
+        when(store.load(shopId, cartId)).thenReturn(List.of());
+
+        assertThat(carts.get(shopId, cartId).currency())
+                .isEqualTo(country.currency().getCurrencyCode());
     }
 
     @Test

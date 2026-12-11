@@ -4,6 +4,7 @@ import ci.butiki.commerce.catalog.CatalogRejectedException.Reason;
 import ci.butiki.commerce.tenancy.ShopContext;
 import java.time.Clock;
 import java.util.Arrays;
+import java.util.Currency;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -115,7 +116,7 @@ class ProductCatalog {
 
     /** Refusé au-delà du plafond de l'offre ; les produits archivés ne comptent pas. */
     @Transactional
-    Product create(ProductRequest content) {
+    Product create(ProductRequest content, Currency currency) {
         List<String> invalid = content.invalidFields();
         if (!invalid.isEmpty()) {
             throw new CatalogRejectedException(Reason.INVALID_PRODUCT, invalid);
@@ -125,13 +126,13 @@ class ProductCatalog {
             throw new CatalogRejectedException(Reason.QUOTA_REACHED);
         }
         requireCategory(content.categoryId());
-        Product product = products.saveAndFlush(Product.create(ShopContext.require(), content));
+        Product product = products.saveAndFlush(Product.create(ShopContext.require(), content, currency));
         publish(product, "CREATED");
         return product;
     }
 
     @Transactional
-    Product update(UUID productId, ProductRequest content) {
+    Product update(UUID productId, ProductRequest content, Currency currency) {
         Product product = find(productId);
         if (content.version() != null && !content.version().equals(product.getVersion())) {
             throw new CatalogRejectedException(Reason.CONFLICT);
@@ -144,7 +145,7 @@ class ProductCatalog {
             throw new CatalogRejectedException(Reason.QUOTA_REACHED);
         }
         requireCategory(content.categoryId());
-        product.apply(content);
+        product.apply(content, currency);
         product = products.saveAndFlush(product);
         publish(product, "UPDATED");
         return product;

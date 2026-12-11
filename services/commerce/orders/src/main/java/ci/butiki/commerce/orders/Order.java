@@ -19,6 +19,7 @@ import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Currency;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -111,8 +112,9 @@ public class Order {
             Customer customer,
             List<OrderLine> lines,
             long deliveryAmount,
+            Currency currency,
             Instant now) {
-        this(shopId, number, paymentMethod, customer, lines, deliveryAmount, null, false, null, null, now);
+        this(shopId, number, paymentMethod, customer, lines, deliveryAmount, currency, null, false, null, null, now);
     }
 
     public Order(
@@ -122,6 +124,7 @@ public class Order {
             Customer customer,
             List<OrderLine> lines,
             long deliveryAmount,
+            Currency currency,
             DeliveryAddress delivery,
             boolean smsMarketingConsent,
             UUID idempotencyKey,
@@ -148,7 +151,7 @@ public class Order {
         this.subtotalAmount = lines.stream().mapToLong(OrderLine::amount).sum();
         this.deliveryAmount = deliveryAmount;
         this.totalAmount = subtotalAmount + deliveryAmount;
-        this.currency = "XOF";
+        this.currency = currency.getCurrencyCode();
         this.status = OrderStatus.PENDING_PAYMENT;
         this.history.add(new StatusChange(null, status, null, Actor.CUSTOMER, now));
     }

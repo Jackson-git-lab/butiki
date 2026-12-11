@@ -1,5 +1,6 @@
 package ci.butiki.commerce.catalog;
 
+import ci.butiki.commerce.tenancy.UnknownShopException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -32,6 +33,15 @@ class CatalogErrors {
         return problem(
                 new Spec(HttpStatus.CONFLICT, "product.conflict", "Produit modifié entre-temps"),
                 new CatalogRejectedException(CatalogRejectedException.Reason.CONFLICT));
+    }
+
+    /** La boutique du jeton n'existe pas : sans pays, aucune devise n'est inventée. */
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> unknownShop(UnknownShopException e) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
+        problem.setTitle("Boutique introuvable");
+        problem.setProperty("code", "shop.not-found");
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem);
     }
 
     private static ResponseEntity<ProblemDetail> problem(Spec spec, CatalogRejectedException e) {

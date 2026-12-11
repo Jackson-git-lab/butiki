@@ -19,6 +19,7 @@ import ci.butiki.commerce.tenancy.ShopContext;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Currency;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -178,6 +179,7 @@ class OrdersTest {
                 method,
                 new Customer(null, "+2250700000001", "Awa"),
                 List.of(new OrderLine(UUID.randomUUID(), null, "Pagne wax", null, 2, 5_000)),
-                1_500);
+                1_500,
+                Currency.getInstance("XOF"));
     }
 }
