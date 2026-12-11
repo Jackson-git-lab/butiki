@@ -4,12 +4,12 @@ Ces règles s'appliquent à toutes les bases de Butiki. Elles découlent des ADR
 
 ## Une base par service, un schéma par module
 
-| Service | Base | Schémas | Historique Flyway |
-| --- | --- | --- | --- |
-| Identité | `identity` | `identity` | `identity.flyway_schema_history` |
-| Commerce | `commerce` | `shop`, `catalog`, `orders`, `subscriptions` | un par schéma |
-| Paiements | `payments` | `payments` | `payments.flyway_schema_history` |
-| Notifications | `notifications` | `notifications` | `notifications.flyway_schema_history` |
+| Service       | Base            | Schémas                                      | Historique Flyway                     |
+| ------------- | --------------- | -------------------------------------------- | ------------------------------------- |
+| Identité      | `identity`      | `identity`                                   | `identity.flyway_schema_history`      |
+| Commerce      | `commerce`      | `shop`, `catalog`, `orders`, `subscriptions` | un par schéma                         |
+| Paiements     | `payments`      | `payments`                                   | `payments.flyway_schema_history`      |
+| Notifications | `notifications` | `notifications`                              | `notifications.flyway_schema_history` |
 
 - Un service ne se connecte qu'à sa base, avec son propre utilisateur (`infra/dev/postgres/init-databases.sh`).
 - Dans Commerce, chaque module a son schéma **et son historique Flyway** (`ModuleMigrations`). Un module ne lit jamais les tables d'un autre : il passe par son API ou par des événements. Il peut ainsi devenir un service en emportant ses migrations.
@@ -25,17 +25,17 @@ Ces règles s'appliquent à toutes les bases de Butiki. Elles découlent des ADR
 
 ## Nommage
 
-| Objet | Règle | Exemple |
-| --- | --- | --- |
-| Table | `snake_case`, au pluriel, en anglais | `products`, `order_lines` |
-| Colonne | `snake_case`, au singulier | `unit_price`, `shop_id` |
-| Clé primaire | `pk_<table>` | `pk_products` |
-| Clé étrangère | `fk_<table>_<table_référencée>` | `fk_order_lines_orders` |
-| Unicité | `uq_<table>_<colonnes>` | `uq_accounts_phone` |
-| Index | `ix_<table>_<colonnes>` | `ix_orders_shop_id_created_at` |
-| Contrôle | `ck_<table>_<règle>` | `ck_products_price_positive` |
-| Déclencheur | `trg_<table>_<rôle>` | `trg_products_updated_at` |
-| Politique RLS | `pol_<table>_<rôle>` | `pol_products_isolation` |
+| Objet         | Règle                                | Exemple                        |
+| ------------- | ------------------------------------ | ------------------------------ |
+| Table         | `snake_case`, au pluriel, en anglais | `products`, `order_lines`      |
+| Colonne       | `snake_case`, au singulier           | `unit_price`, `shop_id`        |
+| Clé primaire  | `pk_<table>`                         | `pk_products`                  |
+| Clé étrangère | `fk_<table>_<table_référencée>`      | `fk_order_lines_orders`        |
+| Unicité       | `uq_<table>_<colonnes>`              | `uq_accounts_phone`            |
+| Index         | `ix_<table>_<colonnes>`              | `ix_orders_shop_id_created_at` |
+| Contrôle      | `ck_<table>_<règle>`                 | `ck_products_price_positive`   |
+| Déclencheur   | `trg_<table>_<rôle>`                 | `trg_products_updated_at`      |
+| Politique RLS | `pol_<table>_<rôle>`                 | `pol_products_isolation`       |
 
 Le code (entités, API) est en anglais ; les commentaires SQL (`COMMENT ON`) et la documentation sont en français.
 
@@ -53,17 +53,22 @@ Le code (entités, API) est en anglais ; les commentaires SQL (`COMMENT ON`) et 
 
 ## Types
 
-| Donnée | Type | Règle |
-| --- | --- | --- |
-| Identifiant | `uuid` | UUID v7 généré par l'application (ordonné dans le temps, ne révèle pas le volume) |
-| **Montant** | `bigint` | **En FCFA, nombre entier** : le franc CFA n'a pas de subdivision. Jamais de `float`, `double` ni `numeric` pour un montant. Colonne suffixée `_amount` |
-| Devise | `char(3)` | Code ISO 4217 (`XOF`), à côté de tout montant |
-| Date et heure | `timestamptz` | Toujours avec fuseau ; stockée en UTC |
-| Création, modification | `created_at`, `updated_at` | `timestamptz NOT NULL DEFAULT now()` ; `updated_at` mis à jour par `set_updated_at()` |
-| Statut | `text` + `CHECK` | Valeurs en majuscules (`PENDING_PAYMENT`) ; pas de type `ENUM` PostgreSQL, difficile à faire évoluer |
-| Téléphone | `text` | Format E.164 (`+2250700000000`) |
-| Attributs libres | `jsonb` | Seulement pour ce qui n'est pas interrogé (attributs de produit, B.5) |
-| Version | `bigint` | Colonne `version` pour le verrouillage optimiste (stock, B.7) |
+| Donnée                 | Type                       | Règle                                                                                                                                                                                                                    |
+| ---------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Identifiant            | `uuid`                     | UUID v7 généré par l'application (ordonné dans le temps, ne révèle pas le volume)                                                                                                                                        |
+| **Montant**            | `bigint`                   | **En unités mineures de la devise** (exposant ISO 4217) : l'unité elle-même pour XOF, XAF, GNF et UGX, le centième pour GMD et SLE. Jamais de `float`, `double` ni `numeric` pour un montant. Colonne suffixée `_amount` |
+| Devise                 | `char(3)`                  | Code ISO 4217, celle de la boutique, à côté de tout montant. Recopiée par le serveur, jamais prise du navigateur                                                                                                         |
+| Pays                   | `char(2)`                  | Code ISO 3166-1 alpha-2 (`CI`, `SN`…), dans le référentiel `contracts/countries.json`                                                                                                                                    |
+| Date et heure          | `timestamptz`              | Toujours avec fuseau ; stockée en UTC                                                                                                                                                                                    |
+| Création, modification | `created_at`, `updated_at` | `timestamptz NOT NULL DEFAULT now()` ; `updated_at` mis à jour par `set_updated_at()`                                                                                                                                    |
+| Statut                 | `text` + `CHECK`           | Valeurs en majuscules (`PENDING_PAYMENT`) ; pas de type `ENUM` PostgreSQL, difficile à faire évoluer                                                                                                                     |
+| Téléphone              | `text`                     | Format E.164 (`+2250700000000`, `+221771234567`), validé avec les règles du pays                                                                                                                                         |
+| Attributs libres       | `jsonb`                    | Seulement pour ce qui n'est pas interrogé (attributs de produit, B.5)                                                                                                                                                    |
+| Version                | `bigint`                   | Colonne `version` pour le verrouillage optimiste (stock, B.7)                                                                                                                                                            |
+
+## Pays de la boutique
+
+Le pays est choisi à l'inscription et ne change plus ([ADR 0018](adr/0018-butiki-couvre-les-pays-ou-wave-fonctionne.md)) : il est stocké dans `shop.shops.country`. Les autres modules ne lisent pas cette table : ils obtiennent le pays et la devise par l'API du module boutique, et recopient la devise sur chaque ligne qui porte un montant.
 
 ## Modèle de table métier
 
@@ -73,7 +78,7 @@ CREATE TABLE catalog.products (
     id               uuid        NOT NULL,
     name             text        NOT NULL,
     unit_price_amount bigint     NOT NULL,
-    currency         char(3)     NOT NULL DEFAULT 'XOF',
+    currency         char(3)     NOT NULL,
     version          bigint      NOT NULL DEFAULT 0,
     created_at       timestamptz NOT NULL DEFAULT now(),
     updated_at       timestamptz NOT NULL DEFAULT now(),

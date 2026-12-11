@@ -21,16 +21,16 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 }
 ```
 
-| Type | Producteur | Consommateurs |
-| --- | --- | --- |
-| `commerce.product.changed` | commerce (catalogue) | cache de la vitrine, recherche |
-| `commerce.order.created` | commerce (commandes) | commerce (catalogue), notifications (`notifications.order-created`, à venir) |
-| `commerce.stock.reserved` | commerce (catalogue) | payments |
-| `commerce.stock.insufficient` | commerce (catalogue) | commerce (commandes) |
-| `payments.payment.confirmed` | payments | commerce (commandes) |
-| `payments.payment.failed` | payments | commerce (commandes, catalogue) |
-| `commerce.order.paid` | commerce (commandes) | notifications |
-| `commerce.order.cancelled` | commerce (commandes) | commerce (catalogue), notifications |
+| Type                          | Producteur           | Consommateurs                                                                |
+| ----------------------------- | -------------------- | ---------------------------------------------------------------------------- |
+| `commerce.product.changed`    | commerce (catalogue) | cache de la vitrine, recherche                                               |
+| `commerce.order.created`      | commerce (commandes) | commerce (catalogue), notifications (`notifications.order-created`, à venir) |
+| `commerce.stock.reserved`     | commerce (catalogue) | payments                                                                     |
+| `commerce.stock.insufficient` | commerce (catalogue) | commerce (commandes)                                                         |
+| `payments.payment.confirmed`  | payments             | commerce (commandes)                                                         |
+| `payments.payment.failed`     | payments             | commerce (commandes, catalogue)                                              |
+| `commerce.order.paid`         | commerce (commandes) | notifications                                                                |
+| `commerce.order.cancelled`    | commerce (commandes) | commerce (catalogue), notifications                                          |
 
 `commerce.order.created` porte, en plus des lignes et du client, le nom de la boutique (`shopName`), le mode de réception (`delivery` : mode, commune, quartier, frais) et `createdAt`, tous facultatifs. Le repère donné au livreur reste dans la commande : il n'est pas publié.
 
@@ -39,7 +39,7 @@ Règles :
 - Nom `<service>.<agrégat>.<fait au passé>` : un événement décrit un fait, pas un ordre.
 - Ajouter un champ facultatif reste compatible. Retirer, renommer ou rendre obligatoire un champ crée une `v2`, publiée en parallèle le temps que les consommateurs migrent.
 - Publication via une table outbox, dans la même transaction que le changement d'état. Livraison « au moins une fois » : le consommateur ignore un `id` déjà traité.
-- Montants en entiers FCFA avec `currency`. Le minimum de données personnelles.
+- Montants en entiers, en unités mineures de la devise, toujours avec `currency` (ISO 4217, celle de la boutique). Le minimum de données personnelles.
 
 ## Relais outbox
 
@@ -53,11 +53,11 @@ RabbitMQ indisponible : rien n'est marqué, le relais réessaie après 1 s, 2 s,
 
 ## RabbitMQ
 
-| Élément | Règle | Exemple |
-| --- | --- | --- |
-| Exchange | `topic` durable, un par service producteur : `butiki.<service>` | `butiki.commerce` |
-| Clé de routage | le `type` de l'événement | `commerce.stock.reserved` |
-| File | durable, une par consommateur et par usage : `<consommateur>.<usage>` | `payments.stock-reserved` |
-| File morte | `x-dead-letter-exchange = butiki.dlx`, file `<file>.dlq` | `payments.stock-reserved.dlq` |
-| Nouvelles tentatives | 3 essais à délai croissant, puis DLQ ; alerte si une DLQ n'est pas vide | |
-| Messages | persistants, `application/json`, en-têtes `message_id` et `correlation_id` | |
+| Élément              | Règle                                                                      | Exemple                       |
+| -------------------- | -------------------------------------------------------------------------- | ----------------------------- |
+| Exchange             | `topic` durable, un par service producteur : `butiki.<service>`            | `butiki.commerce`             |
+| Clé de routage       | le `type` de l'événement                                                   | `commerce.stock.reserved`     |
+| File                 | durable, une par consommateur et par usage : `<consommateur>.<usage>`      | `payments.stock-reserved`     |
+| File morte           | `x-dead-letter-exchange = butiki.dlx`, file `<file>.dlq`                   | `payments.stock-reserved.dlq` |
+| Nouvelles tentatives | 3 essais à délai croissant, puis DLQ ; alerte si une DLQ n'est pas vide    |                               |
+| Messages             | persistants, `application/json`, en-têtes `message_id` et `correlation_id` |                               |
