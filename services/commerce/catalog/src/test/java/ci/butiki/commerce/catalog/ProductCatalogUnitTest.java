@@ -11,8 +11,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import ci.butiki.commerce.catalog.CatalogRejectedException.Reason;
+import ci.butiki.commerce.tenancy.Country;
 import ci.butiki.commerce.tenancy.ShopContext;
+import ci.butiki.commerce.tenancy.ShopCountries;
 import ci.butiki.commerce.tenancy.ShopDirectory;
+import ci.butiki.commerce.tenancy.UnknownShopException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -45,11 +48,13 @@ class ProductCatalogUnitTest {
             new CatalogProperties(2),
             Clock.fixed(Instant.parse("2026-12-09T10:00:00Z"), ZoneOffset.UTC),
             events::add);
-    private final ProductController controller = new ProductController(catalog, new ProductReads(catalog));
+    private final ShopCountries countries = mock(ShopCountries.class);
+    private final ProductController controller = new ProductController(catalog, new ProductReads(catalog), countries);
     private final CatalogErrors errors = new CatalogErrors();
 
     @BeforeEach
     void saves() {
+        when(countries.of(shopId)).thenReturn(Country.CI);
         when(products.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
         when(categories.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
     }
@@ -74,7 +79,7 @@ class ProductCatalogUnitTest {
     void quotaCountsDraftsAndActiveProducts() {
         when(products.countByStatusIn(anyCollection())).thenReturn(2L);
 
-        assertThatThrownBy(() -> inShop(() -> catalog.create(ProductTest.request("Robe", 1L))))
+        assertThatThrownBy(() -> inShop(() -> catalog.create(ProductTest.request("Robe", 1L), ProductTest.XOF)))
                 .isInstanceOfSatisfying(
                         CatalogRejectedException.class,
                         e -> assertThat(e.reason()).isEqualTo(Reason.QUOTA_REACHED));
@@ -83,17 +88,17 @@ class ProductCatalogUnitTest {
 
     @Test
     void updateRefusesAStaleVersionAndUnknownCategory() {
-        Product product = Product.create(shopId, ProductTest.request("Robe", 1L));
+        Product product = Product.create(shopId, ProductTest.request("Robe", 1L), ProductTest.XOF);
         when(products.findById(any())).thenReturn(Optional.of(product));
         var stale = new ProductRequest("Robe", null, 2L, null, null, null, null, null, null, null, null, null, 7L);
         var unknownCategory = new ProductRequest(
                 "Robe", null, 2L, null, null, null, UUID.randomUUID(), null, null, null, null, null, null);
 
-        assertThatThrownBy(() -> inShop(() -> catalog.update(product.getId(), stale)))
+        assertThatThrownBy(() -> inShop(() -> catalog.update(product.getId(), stale, ProductTest.XOF)))
                 .isInstanceOfSatisfying(
                         CatalogRejectedException.class,
                         e -> assertThat(e.reason()).isEqualTo(Reason.CONFLICT));
-        assertThatThrownBy(() -> inShop(() -> catalog.update(product.getId(), unknownCategory)))
+        assertThatThrownBy(() -> inShop(() -> catalog.update(product.getId(), unknownCategory, ProductTest.XOF)))
                 .isInstanceOfSatisfying(
                         CatalogRejectedException.class,
                         e -> assertThat(e.fields()).containsExactly("categoryId"));
@@ -107,7 +112,7 @@ class ProductCatalogUnitTest {
 
     @Test
     void archiveIsIdempotentAndUnarchivingRespectsTheQuota() {
-        Product product = Product.create(shopId, ProductTest.request("Robe", 1L));
+        Product product = Product.create(shopId, ProductTest.request("Robe", 1L), ProductTest.XOF);
         when(products.findById(any())).thenReturn(Optional.of(product));
 
         assertThat(inShop(() -> controller.archiveProduct(shopId, product.getId()))
@@ -120,7 +125,7 @@ class ProductCatalogUnitTest {
         when(products.countByStatusIn(anyCollection())).thenReturn(2L);
         var active = new ProductRequest(
                 "Robe", null, 1L, null, null, ProductStatus.ACTIVE, null, null, null, null, null, null, null);
-        assertThatThrownBy(() -> inShop(() -> catalog.update(product.getId(), active)))
+        assertThatThrownBy(() -> inShop(() -> catalog.update(product.getId(), active, ProductTest.XOF)))
                 .isInstanceOf(CatalogRejectedException.class);
     }
 
@@ -190,21 +195,24 @@ class ProductCatalogUnitTest {
             }
         };
         var publicController = new PublicProductController(directory, catalog);
-        var robe = inShop(() -> catalog.create(new ProductRequest(
-                "Robe en wax",
-                null,
-                15_000L,
-                null,
-                null,
-                ProductStatus.ACTIVE,
-                null,
-                java.util.Map.of("Matière", "Wax"),
-                null,
-                null,
-                List.of(new ProductRequest.VariantRequest(null, java.util.Map.of("Taille", "M"), null, null, 2)),
-                null,
-                null)));
-        var draft = inShop(() -> catalog.create(ProductTest.request("Brouillon", 1_000L)));
+        var robe = inShop(() -> catalog.create(
+                new ProductRequest(
+                        "Robe en wax",
+                        null,
+                        15_000L,
+                        null,
+                        null,
+                        ProductStatus.ACTIVE,
+                        null,
+                        java.util.Map.of("Matière", "Wax"),
+                        null,
+                        null,
+                        List.of(new ProductRequest.VariantRequest(
+                                null, java.util.Map.of("Taille", "M"), null, null, 2)),
+                        null,
+                        null),
+                ProductTest.XOF));
+        var draft = inShop(() -> catalog.create(ProductTest.request("Brouillon", 1_000L), ProductTest.XOF));
         when(products.findById(new ShopScopedId(shopId, robe.getId()))).thenReturn(java.util.Optional.of(robe));
         when(products.findById(new ShopScopedId(shopId, draft.getId()))).thenReturn(java.util.Optional.of(draft));
         when(products.searchOnSale(any(), any(), any(), any(Pageable.class)))
@@ -236,21 +244,24 @@ class ProductCatalogUnitTest {
 
     @Test
     void offersOnlyProductsOnSaleWithTheirVariantsCurrentPrices() {
-        var robe = inShop(() -> catalog.create(new ProductRequest(
-                "Robe en wax",
-                null,
-                15_000L,
-                null,
-                null,
-                ProductStatus.ACTIVE,
-                null,
-                null,
-                null,
-                null,
-                List.of(new ProductRequest.VariantRequest(null, java.util.Map.of("Taille", "L"), null, 17_000L, 2)),
-                null,
-                null)));
-        var draft = inShop(() -> catalog.create(ProductTest.request("Brouillon", 1_000L)));
+        var robe = inShop(() -> catalog.create(
+                new ProductRequest(
+                        "Robe en wax",
+                        null,
+                        15_000L,
+                        null,
+                        null,
+                        ProductStatus.ACTIVE,
+                        null,
+                        null,
+                        null,
+                        null,
+                        List.of(new ProductRequest.VariantRequest(
+                                null, java.util.Map.of("Taille", "L"), null, 17_000L, 2)),
+                        null,
+                        null),
+                ProductTest.XOF));
+        var draft = inShop(() -> catalog.create(ProductTest.request("Brouillon", 1_000L), ProductTest.XOF));
         when(products.findAllById(any())).thenReturn(List.of(robe, draft));
         var offers = new CatalogOffers(products);
 
@@ -263,5 +274,13 @@ class ProductCatalogUnitTest {
         assertThat(variant.label()).isEqualTo("L");
         assertThat(variant.priceAmount()).isEqualTo(17_000L);
         assertThat(inShop(() -> offers.offers(List.of()))).isEmpty();
+    }
+
+    @Test
+    void anUnknownShopIsNotFound() {
+        var response = errors.unknownShop(new UnknownShopException(shopId));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getBody().getProperties()).containsEntry("code", "shop.not-found");
     }
 }

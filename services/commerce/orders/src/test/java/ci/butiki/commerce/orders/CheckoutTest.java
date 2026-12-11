@@ -19,11 +19,14 @@ import ci.butiki.commerce.tenancy.ShopContext;
 import ci.butiki.commerce.tenancy.ShopDirectory;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Currency;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -66,7 +69,7 @@ class CheckoutTest {
         settings = DeliverySettings.defaults(shopId);
         settings.apply(new DeliveryOptionsRequest(true, true, null));
         when(delivery.currentSettings()).thenReturn(settings);
-        when(carts.price(eq(cartId), any())).thenReturn(readyCart(5_000, 2));
+        when(carts.price(eq(shopId), eq(cartId), any())).thenReturn(readyCart(5_000, 2));
         when(delivery.quote(10_000, "Cocody"))
                 .thenReturn(
                         new DeliveryQuote(DeliveryQuote.Method.HOME, "Cocody", "Abidjan Nord", 1_500, false, "2 h"));
@@ -98,6 +101,18 @@ class CheckoutTest {
         assertThat(saved.idempotencyKey()).isEqualTo(key);
         assertThat(saved.shopName()).isEqualTo("Chez Awa");
         assertThat(placement.order().getTotalAmount()).isEqualTo(11_500);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"GNF", "GMD"})
+    void theOrderIsInTheCurrencyOfTheCart(String code) {
+        var cart = readyCart(5_000, 2);
+        when(carts.price(eq(shopId), eq(cartId), any()))
+                .thenReturn(new PricedCart(cartId, cart.lines(), 10_000, code, 2, true));
+
+        checkout.place(request(11_500), key, null);
+
+        assertThat(savedOrder().currency()).isEqualTo(Currency.getInstance(code));
     }
 
     @Test
@@ -162,7 +177,8 @@ class CheckoutTest {
     void refusesWhenPriceOrStockChanged() {
         var lines = List.of(new PricedLine(
                 productId, null, "Pagne wax", null, null, 5_000, 2, 10_000, LineStatus.INSUFFICIENT_STOCK, 1, null));
-        when(carts.price(eq(cartId), any())).thenReturn(new PricedCart(cartId, lines, 10_000, "XOF", 2, false));
+        when(carts.price(eq(shopId), eq(cartId), any()))
+                .thenReturn(new PricedCart(cartId, lines, 10_000, "XOF", 2, false));
 
         assertThatThrownBy(() -> checkout.place(request(11_500), key, null))
                 .isInstanceOfSatisfying(OrderRejectedException.class, e -> {
@@ -312,6 +328,7 @@ class CheckoutTest {
                 new Customer(null, "+2250712345678", "Awa K."),
                 List.of(new OrderLine(productId, null, "Pagne wax", null, 2, 5_000)),
                 1_500,
+                Currency.getInstance("XOF"),
                 null,
                 false,
                 key,
@@ -396,6 +413,7 @@ class CheckoutTest {
                 request.customer(),
                 request.lines(),
                 request.deliveryAmount(),
+                request.currency(),
                 request.delivery(),
                 request.smsMarketingConsent(),
                 request.idempotencyKey(),

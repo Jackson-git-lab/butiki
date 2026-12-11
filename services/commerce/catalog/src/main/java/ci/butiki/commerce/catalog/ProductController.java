@@ -1,5 +1,6 @@
 package ci.butiki.commerce.catalog;
 
+import ci.butiki.commerce.tenancy.ShopCountries;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -30,9 +31,12 @@ class ProductController {
 
     private final ProductReads reads;
 
-    ProductController(ProductCatalog catalog, ProductReads reads) {
+    private final ShopCountries countries;
+
+    ProductController(ProductCatalog catalog, ProductReads reads, ShopCountries countries) {
         this.catalog = catalog;
         this.reads = reads;
+        this.countries = countries;
     }
 
     @GetMapping("/products")
@@ -56,7 +60,8 @@ class ProductController {
     @ApiResponse(responseCode = "400", description = "product.invalid (champs dans fields) ou category.unknown")
     @ApiResponse(responseCode = "409", description = "catalog.quota-reached : plafond de produits de l'offre atteint")
     ResponseEntity<ProductResponse> createProduct(@PathVariable UUID shopId, @RequestBody ProductRequest body) {
-        Product product = catalog.create(body);
+        // La devise vient du pays de la boutique, lu avant la transaction du catalogue.
+        Product product = catalog.create(body, countries.of(shopId).currency());
         return ResponseEntity.created(URI.create("/shops/" + shopId + "/products/" + product.getId()))
                 .body(ProductResponse.of(product));
     }
@@ -76,7 +81,8 @@ class ProductController {
     @ApiResponse(responseCode = "409", description = "product.conflict ou catalog.quota-reached")
     ProductResponse updateProduct(
             @PathVariable UUID shopId, @PathVariable UUID productId, @RequestBody ProductRequest body) {
-        return ProductResponse.of(catalog.update(productId, body));
+        return ProductResponse.of(
+                catalog.update(productId, body, countries.of(shopId).currency()));
     }
 
     @DeleteMapping("/products/{productId}")

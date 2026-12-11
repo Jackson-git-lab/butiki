@@ -5,13 +5,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import java.time.Instant;
+import java.util.Currency;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class OrderTest {
 
     private static final Instant NOW = Instant.parse("2026-12-10T10:00:00Z");
+    private static final Currency XOF = Currency.getInstance("XOF");
     private static final Customer CUSTOMER = new Customer(null, "+2250700000001", "Awa");
 
     @Test
@@ -28,6 +32,25 @@ class OrderTest {
             assertThat(change.getToStatus()).isEqualTo(OrderStatus.PENDING_PAYMENT);
             assertThat(change.getChangedAt()).isEqualTo(NOW);
         });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"GNF", "GMD"})
+    void takesTheCurrencyOfTheShop(String code) {
+        var lines = List.of(new OrderLine(UUID.randomUUID(), null, "Pagne wax", null, 2, 5_000));
+
+        Order order = new Order(
+                UUID.randomUUID(),
+                "1001",
+                PaymentMethod.CASH_ON_DELIVERY,
+                CUSTOMER,
+                lines,
+                1_500,
+                Currency.getInstance(code),
+                NOW);
+
+        assertThat(order.getCurrency()).isEqualTo(code);
+        assertThat(order.getTotalAmount()).isEqualTo(11_500);
     }
 
     @Test
@@ -80,6 +103,7 @@ class OrderTest {
                 CUSTOMER,
                 List.of(new OrderLine(UUID.randomUUID(), null, "Pagne wax", null, 2, 5_000)),
                 1_500,
+                XOF,
                 address,
                 true,
                 UUID.randomUUID(),
@@ -105,7 +129,8 @@ class OrderTest {
 
     @Test
     void rejectsAnEmptyOrderAndAnInvalidPhone() {
-        assertThatThrownBy(() -> new Order(UUID.randomUUID(), "1001", PaymentMethod.WAVE, CUSTOMER, List.of(), 0, NOW))
+        assertThatThrownBy(() ->
+                        new Order(UUID.randomUUID(), "1001", PaymentMethod.WAVE, CUSTOMER, List.of(), 0, XOF, NOW))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new Customer(null, "0700000001", null)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new OrderLine(UUID.randomUUID(), null, "Pagne", null, 0, 1_000))
@@ -116,6 +141,6 @@ class OrderTest {
         List<OrderLine> lines = List.of(
                 new OrderLine(UUID.randomUUID(), null, "Pagne wax", null, 2, 5_000),
                 new OrderLine(UUID.randomUUID(), UUID.randomUUID(), "Sac en raphia", "Grand", 1, 12_000));
-        return new Order(UUID.randomUUID(), "1001", method, CUSTOMER, lines, 1_500, NOW);
+        return new Order(UUID.randomUUID(), "1001", method, CUSTOMER, lines, 1_500, XOF, NOW);
     }
 }

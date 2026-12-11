@@ -1,11 +1,13 @@
 package ci.butiki.commerce.orders;
 
+import java.util.Currency;
 import java.util.List;
 import java.util.UUID;
 
 /**
  * Commande à créer, déjà vérifiée (prix et stock relus dans le catalogue, numéro attribué).
  *
+ * @param currency devise de la boutique ; les montants sont en unités mineures de cette devise
  * @param delivery remise de la commande ; null pour une commande créée sans adresse
  * @param idempotencyKey clé envoyée par le client, pour ne créer qu'une commande par envoi ; null sans clé
  * @param requestHash empreinte de la demande, rangée avec la clé
@@ -17,6 +19,7 @@ public record NewOrder(
         Customer customer,
         List<OrderLine> lines,
         long deliveryAmount,
+        Currency currency,
         DeliveryAddress delivery,
         boolean smsMarketingConsent,
         UUID idempotencyKey,
@@ -24,7 +27,12 @@ public record NewOrder(
         String shopName) {
 
     public NewOrder(
-            String number, PaymentMethod paymentMethod, Customer customer, List<OrderLine> lines, long deliveryAmount) {
-        this(number, paymentMethod, customer, lines, deliveryAmount, null, false, null, null, null);
+            String number,
+            PaymentMethod paymentMethod,
+            Customer customer,
+            List<OrderLine> lines,
+            long deliveryAmount,
+            Currency currency) {
+        this(number, paymentMethod, customer, lines, deliveryAmount, currency, null, false, null, null, null);
     }
 }

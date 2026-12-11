@@ -4,6 +4,7 @@ import ci.butiki.commerce.catalog.ProductOffers;
 import ci.butiki.commerce.catalog.ProductOffers.Offer;
 import ci.butiki.commerce.orders.PricedCart.LineStatus;
 import ci.butiki.commerce.orders.PricedCart.PricedLine;
+import ci.butiki.commerce.tenancy.ShopCountries;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -25,21 +26,24 @@ public class Carts {
     private final CartStore store;
     private final ProductOffers offers;
 
-    Carts(CartStore store, ProductOffers offers) {
+    private final ShopCountries countries;
+
+    Carts(CartStore store, ProductOffers offers, ShopCountries countries) {
         this.store = store;
         this.offers = offers;
+        this.countries = countries;
     }
 
     /** À appeler dans le contexte de la boutique ({@code ShopContext}). */
     public PricedCart get(UUID shopId, UUID cartId) {
-        return price(cartId, store.load(shopId, cartId));
+        return price(shopId, cartId, store.load(shopId, cartId));
     }
 
     /** Remplace le panier ; les lignes en double sont regroupées, les quantités nulles retirées. */
     public PricedCart replace(UUID shopId, UUID cartId, CartRequest request) {
         List<CartLine> lines = normalize(request == null ? null : request.lines());
         store.save(shopId, cartId, lines);
-        return price(cartId, lines);
+        return price(shopId, cartId, lines);
     }
 
     static List<CartLine> normalize(List<CartLine> lines) {
@@ -64,13 +68,14 @@ public class Carts {
                 .toList();
     }
 
-    PricedCart price(UUID cartId, List<CartLine> lines) {
+    PricedCart price(UUID shopId, UUID cartId, List<CartLine> lines) {
         Map<UUID, Offer> current =
                 offers.offers(lines.stream().map(CartLine::productId).toList());
         var priced = new ArrayList<PricedLine>();
         long total = 0;
         int items = 0;
-        String currency = "XOF";
+        // Devise de la boutique, y compris pour un panier vide.
+        String currency = countries.of(shopId).currency().getCurrencyCode();
         for (CartLine line : lines) {
             Offer offer = current.get(line.productId());
             var variant = offer == null || line.variantId() == null ? null : offer.variant(line.variantId());
@@ -91,7 +96,6 @@ public class Carts {
                         null));
                 continue;
             }
-            currency = offer.currency();
             long unit = variant == null ? offer.priceAmount() : variant.get().priceAmount();
             int stock = variant == null ? offer.stockQuantity() : variant.get().stockQuantity();
             LineStatus status = LineStatus.OK;
