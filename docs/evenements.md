@@ -24,7 +24,7 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 | Type                          | Producteur           | Consommateurs                                                                |
 | ----------------------------- | -------------------- | ---------------------------------------------------------------------------- |
 | `commerce.product.changed`    | commerce (catalogue) | cache de la vitrine, recherche                                               |
-| `commerce.order.created`      | commerce (commandes) | notifications (`notifications.order-created`, à venir)                       |
+| `commerce.order.created`      | commerce (commandes) | notifications (file `notifications.order-created`)                           |
 | `commerce.stock.reserved`     | commerce (catalogue) | payments                                                                     |
 | `commerce.stock.insufficient` | commerce (catalogue) | commerce (commandes) ; pas émis tant que la réservation est synchrone        |
 | `payments.payment.confirmed`  | payments             | commerce (commandes)                                                         |
@@ -68,3 +68,17 @@ RabbitMQ indisponible : rien n'est marqué, le relais réessaie après 1 s, 2 s,
 | File morte           | `x-dead-letter-exchange = butiki.dlx`, file `<file>.dlq`                   | `payments.stock-reserved.dlq` |
 | Nouvelles tentatives | 3 essais à délai croissant, puis DLQ ; alerte si une DLQ n'est pas vide    |                               |
 | Messages             | persistants, `application/json`, en-têtes `message_id` et `correlation_id` |                               |
+
+### File du worker de notifications
+
+`notifications.order-created` (liée à `commerce.order.created`) est une file `quorum` : `x-dead-letter-exchange = butiki.dlx`, `x-dead-letter-routing-key = <file>`, `x-delivery-limit = 5` (reprises après un plantage). Sa file morte `notifications.order-created.dlq` est liée à `butiki.dlx` avec le nom de la file pour clé.
+
+Le consommateur écrit seulement en base, puis accuse réception après la validation de la transaction (marque de dédoublonnage dans `processed_events` et effets ensemble ; un doublon est accusé sans rien faire). Prefetch 10, de 1 à 4 consommateurs.
+
+| Cas                                                          | Résultat                                          |
+| ------------------------------------------------------------ | ------------------------------------------------- |
+| JSON invalide, enveloppe non conforme, version inconnue      | file morte tout de suite                          |
+| Autre type d'événement                                       | accusé, compteur `outcome=ignored`                |
+| Erreur passagère (base indisponible…)                        | 3 essais (1 s, 2 s), puis file morte              |
+
+Rejeu : dans la console RabbitMQ (http://localhost:15672), file `….dlq`, « Move messages » vers l'exchange `butiki.commerce` avec la clé d'origine, une fois la cause corrigée. À faire avant 30 jours : au-delà, la marque de dédoublonnage est purgée et l'événement serait traité de nouveau. La jauge `butiki_notifications_dlq` doit rester à 0.

@@ -1,0 +1,50 @@
+package ci.butiki.notifications;
+
+import java.time.Duration;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
+
+/**
+ * Réglages du worker ({@code butiki.notifications.*}).
+ *
+ * @param consumers consommateurs RabbitMQ
+ * @param dispatcher répartiteur qui envoie les messages en attente
+ * @param recipientHashKey clé de l'empreinte des destinataires (HMAC) ; à remplacer hors développement
+ * @param retention durée de conservation des données
+ */
+@ConfigurationProperties("butiki.notifications")
+public record NotificationsProperties(
+        @DefaultValue Consumers consumers,
+        @DefaultValue Dispatcher dispatcher,
+        @DefaultValue("dev-seulement-a-remplacer") String recipientHashKey,
+        @DefaultValue Retention retention) {
+
+    /** @param enabled faux : aucun événement n'est consommé (service lancé sans RabbitMQ) */
+    public record Consumers(@DefaultValue("true") boolean enabled) {}
+
+    /**
+     * @param enabled faux : aucun message n'est envoyé
+     * @param interval délai entre deux passages
+     * @param batchSize messages réservés par passage
+     * @param lease durée du bail pris sur un message ; passé ce délai un autre répartiteur peut le reprendre
+     * @param maxAttempts essais par canal avant le repli ou l'échec
+     * @param expireAfter âge au-delà duquel un message n'est plus envoyé
+     */
+    public record Dispatcher(
+            @DefaultValue("true") boolean enabled,
+            @DefaultValue("2s") Duration interval,
+            @DefaultValue("20") int batchSize,
+            @DefaultValue("2m") Duration lease,
+            @DefaultValue("5") int maxAttempts,
+            @DefaultValue("24h") Duration expireAfter) {}
+
+    /**
+     * @param messages messages à l'état final
+     * @param processedEvents marques de dédoublonnage
+     * @param contacts contacts des commandes
+     */
+    public record Retention(
+            @DefaultValue("90d") Duration messages,
+            @DefaultValue("30d") Duration processedEvents,
+            @DefaultValue("90d") Duration contacts) {}
+}
