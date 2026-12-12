@@ -26,6 +26,9 @@ class SimState {
     final Map<String, PaymentRequest> paymentRequests = new LinkedHashMap<>();
     final Map<String, Transfer> transfers = new LinkedHashMap<>();
     final Map<String, Compliance> compliances = new LinkedHashMap<>();
+    /** Abonnements aux webhooks : identifiant du marchand vers abonnement. */
+    final Map<String, Subscription> subscriptions = new LinkedHashMap<>();
+
     final List<Transaction> transactions = new ArrayList<>();
 
     /** Change à chaque remise à zéro : les tâches différées d'avant sont abandonnées. */
@@ -43,6 +46,7 @@ class SimState {
         paymentRequests.clear();
         transfers.clear();
         compliances.clear();
+        subscriptions.clear();
         transactions.clear();
     }
 
@@ -80,6 +84,28 @@ class SimState {
     }
 
     record ApiKey(String id, String key, String businessId) {}
+
+    record Subscription(
+            String id,
+            String businessId,
+            String url,
+            String name,
+            List<String> events,
+            String secret,
+            String createdAt) {
+
+        /** Sans le secret. */
+        Map<String, Object> view() {
+            return map(
+                    "id", id,
+                    "url", url,
+                    "name", name,
+                    "businessId", businessId,
+                    "events", events,
+                    "createdAt", createdAt,
+                    "updatedAt", createdAt);
+        }
+    }
 
     record Contact(String businessId, String id, String name, String paymentMethod, Map<String, String> identifier) {
 

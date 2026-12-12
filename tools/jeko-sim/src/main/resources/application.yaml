@@ -15,8 +15,8 @@ jeko-sim:
     key-id: ${JEKO_SIM_PARTNER_KEY_ID:sim-partenaire}
     key: ${JEKO_SIM_PARTNER_KEY:dev-seulement-a-remplacer}
   webhook:
-    url: ${JEKO_SIM_WEBHOOK_URL:http://localhost:8083/webhooks/jeko}
-    secret: ${JEKO_SIM_WEBHOOK_SECRET:dev-seulement-a-remplacer}
+    # Hôte où livrer à la place de celui de l'abonnement (HTTPS obligatoire à l'abonnement) ; vide : tel quel.
+    url: ${JEKO_SIM_WEBHOOK_URL:http://localhost:8083}
     retry-delays: 1s,2s
     timeout: 30s
   # Catalogue de frais « créé dans le tableau de bord », à assigner aux marchands

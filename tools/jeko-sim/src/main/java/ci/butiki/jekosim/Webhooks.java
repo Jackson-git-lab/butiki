@@ -27,6 +27,7 @@ class Webhooks {
 
     private static final Logger LOG = LoggerFactory.getLogger(Webhooks.class);
 
+    private final SimState state;
     private final SimProperties properties;
     private final Faults faults;
     private final JsonMapper mapper;
@@ -34,7 +35,8 @@ class Webhooks {
     private final List<Delivery> deliveries = new CopyOnWriteArrayList<>();
     private Message held;
 
-    Webhooks(SimProperties properties, Faults faults, JsonMapper mapper) {
+    Webhooks(SimState state, SimProperties properties, Faults faults, JsonMapper mapper) {
+        this.state = state;
         this.properties = properties;
         this.faults = faults;
         this.mapper = mapper;
@@ -47,16 +49,25 @@ class Webhooks {
     /** Une livraison terminée ou en cours ; {@code statuses} : réponse de chaque essai, 0 si aucune. */
     record Delivery(String event, String body, String signature, List<Integer> statuses) {}
 
-    private record Message(String event, byte[] body, String signature) {}
+    private record Message(URI url, String event, byte[] body, String signature) {}
 
-    synchronized void publish(String event, Object payload) {
+    /** Sans abonnement, le marchand ne reçoit rien ; sinon le corps est signé avec son secret. */
+    synchronized void publish(String businessId, String event, Object payload) {
+        SimState.Subscription subscription;
+        synchronized (state) {
+            subscription = state.subscriptions.get(businessId);
+        }
+        if (subscription == null) {
+            return;
+        }
+        URI url = target(subscription.url());
         byte[] body = mapper.writeValueAsBytes(payload);
-        var message = new Message(event, body, sign(body, properties.webhook().secret()));
+        var message = new Message(url, event, body, sign(body, subscription.secret()));
         if (faults.take(Faults.Type.WEBHOOK_LOST).isPresent()) {
             return;
         }
         if (faults.take(Faults.Type.WEBHOOK_BAD_SIGNATURE).isPresent()) {
-            message = new Message(event, body, sign(body, properties.webhook().secret() + "-faux"));
+            message = new Message(url, event, body, sign(body, subscription.secret() + "-faux"));
         }
         // Désordre : ce message attend le suivant et part après lui.
         if (faults.take(Faults.Type.WEBHOOK_OUT_OF_ORDER).isPresent() && held == null) {
@@ -73,6 +84,18 @@ class Webhooks {
             held = null;
         }
         send(queue, 0);
+    }
+
+    /**
+     * L'abonnement exige HTTPS, comme chez Jèko. En développement, {@code jeko-sim.webhook.url} remplace son hôte
+     * (et son protocole) par celui d'un service local ; le chemin est gardé.
+     */
+    private URI target(String subscribed) {
+        String override = properties.webhook().url();
+        if (override == null || override.isBlank()) {
+            return URI.create(subscribed);
+        }
+        return URI.create(override).resolve(URI.create(subscribed).getRawPath());
     }
 
     List<Delivery> deliveries() {
@@ -111,7 +134,7 @@ class Webhooks {
 
     private void attempt(Message message, Delivery delivery, int number, Runnable next) {
         Duration timeout = properties.webhook().timeout();
-        var request = HttpRequest.newBuilder(URI.create(properties.webhook().url()))
+        var request = HttpRequest.newBuilder(message.url())
                 .timeout(timeout)
                 .header("Content-Type", "application/json")
                 .header("Jeko-Signature", message.signature())

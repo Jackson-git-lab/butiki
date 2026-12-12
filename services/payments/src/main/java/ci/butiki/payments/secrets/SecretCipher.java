@@ -45,6 +45,11 @@ public class SecretCipher {
         this.activeVersion = activeVersion;
     }
 
+    /** Version de la clé qui chiffre les nouvelles valeurs. */
+    public int activeVersion() {
+        return activeVersion;
+    }
+
     public EncryptedSecret encrypt(String secret, UUID shopId, String column) {
         byte[] nonce = new byte[NONCE_BYTES];
         random.nextBytes(nonce);

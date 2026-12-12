@@ -1,0 +1,17 @@
+package ci.butiki.payments.account;
+
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.annotation.EnableScheduling;
+
+@Configuration(proxyBeanMethods = false)
+@EnableScheduling
+@EnableConfigurationProperties(AccountProperties.class)
+class AccountConfiguration {
+
+    @Bean
+    ShopLookup shopLookup(AccountProperties properties) {
+        return new CommerceShopLookup(properties.commerceUrl());
+    }
+}

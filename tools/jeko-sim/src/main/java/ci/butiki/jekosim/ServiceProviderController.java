@@ -8,12 +8,14 @@ import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Routes appelées avec la clé entreprise du Service Provider. */
@@ -66,6 +68,80 @@ class ServiceProviderController {
     record FeeAssignment(String feeCatalogId) {}
 
     record ComplianceRequest(String type, String merchantBusinessId, String callbackUrl) {}
+
+    record SubscriptionRequest(String merchantBusinessId, String url, String name, List<String> events) {}
+
+    private static final List<String> EVENTS = List.of(
+            "TRANSACTION_COMPLETED",
+            "SERVICE_PROVIDER_LINK_REQUEST",
+            "ESCROW_HELD",
+            "ESCROW_RELEASED",
+            "ESCROW_REFUNDED",
+            "COMPLIANCE_VERIFICATION_COMPLETED");
+
+    /** Un seul abonnement actif par marchand ; son secret n'est donné qu'à la création. */
+    @PostMapping("/business_webhook_subscriptions")
+    ResponseEntity<Map<String, Object>> subscribe(HttpServletRequest request, @RequestBody SubscriptionRequest body) {
+        auth.partner(request);
+        Check.present(body.merchantBusinessId(), "merchantBusinessId");
+        Check.present(body.url(), "url");
+        Check.httpsUrl(body.url(), "url");
+        if (body.name() != null) {
+            Check.length(body.name(), 0, 255, "name");
+        }
+        if (body.events() != null && !EVENTS.containsAll(body.events())) {
+            throw ApiException.invalid("events", "Événement inconnu");
+        }
+        synchronized (state) {
+            linked(body.merchantBusinessId());
+            if (state.subscriptions.containsKey(body.merchantBusinessId())) {
+                throw new ApiException(409, "max_webhook_subscriptions_reached", "Subscription already active");
+            }
+            var subscription = new SimState.Subscription(
+                    SimState.id(),
+                    body.merchantBusinessId(),
+                    body.url(),
+                    body.name(),
+                    body.events(),
+                    "whsec_" + UUID.randomUUID().toString().replace("-", ""),
+                    SimState.now());
+            state.subscriptions.put(subscription.businessId(), subscription);
+            Map<String, Object> view = subscription.view();
+            view.put("secret", subscription.secret());
+            return ResponseEntity.status(HttpStatus.CREATED).body(view);
+        }
+    }
+
+    @GetMapping("/business_webhook_subscriptions")
+    List<Map<String, Object>> subscriptions(HttpServletRequest request, @RequestParam String merchantBusinessId) {
+        auth.partner(request);
+        synchronized (state) {
+            linked(merchantBusinessId);
+            var subscription = state.subscriptions.get(merchantBusinessId);
+            return subscription == null ? List.of() : List.of(subscription.view());
+        }
+    }
+
+    @DeleteMapping("/business_webhook_subscriptions/{id}")
+    Map<String, Object> unsubscribe(
+            HttpServletRequest request, @PathVariable String id, @RequestParam String merchantBusinessId) {
+        auth.partner(request);
+        synchronized (state) {
+            linked(merchantBusinessId);
+            var subscription = state.subscriptions.get(merchantBusinessId);
+            if (subscription == null || !subscription.id().equals(id)) {
+                throw new ApiException(404, "not_found", "Subscription not found");
+            }
+            state.subscriptions.remove(merchantBusinessId);
+            return subscription.view();
+        }
+    }
+
+    private void linked(String merchantBusinessId) {
+        if (state.business(merchantBusinessId) == null) {
+            throw ApiException.unauthorized();
+        }
+    }
 
     @GetMapping("/locations")
     List<Map<String, Object>> locations(HttpServletRequest request) {

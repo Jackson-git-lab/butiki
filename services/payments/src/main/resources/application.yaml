@@ -55,11 +55,23 @@ butiki:
     tables: payments.outbox_events
     exchange: butiki.payments
   payments:
+    # Pays où le paiement en ligne est ouvert ; un pays absent n'a que le paiement à la livraison.
+    online:
+      CI:
+        # Catalogue de frais créé dans le tableau de bord Jèko ; vide : inscription indisponible.
+        fee-catalog-id: ${JEKO_FEE_CATALOG_ID:}
+    commerce-url: ${COMMERCE_URL:http://localhost:8082}
+    account:
+      # Adresses données à Jèko, toujours en HTTPS.
+      return-url: ${PAYMENTS_RETURN_URL:https://pro.butiki.ci/#/paiements}
+      webhook-url: ${JEKO_WEBHOOK_URL:https://api.butiki.ci/webhooks/jeko}
     secrets:
       active-version: 1
       keys:
         # 32 octets en base64 (openssl rand -base64 32). Obligatoire : sans elle, le service ne démarre pas.
         1: ${PAYMENTS_SECRETS_KEY:}
+      # Clé de l'empreinte des numéros (HMAC-SHA256). Obligatoire.
+      hash-key: ${PAYMENTS_HASH_KEY:}
     jeko:
       # Développement et CI : JEKO_SIMULATOR=true et JEKO_BASE_URL vers le faux Jèko (docs/prestataires.md).
       simulator: ${JEKO_SIMULATOR:false}

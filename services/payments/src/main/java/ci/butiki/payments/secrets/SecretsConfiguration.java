@@ -32,6 +32,16 @@ class SecretsConfiguration {
         return new SecretCipher(keys, properties.activeVersion());
     }
 
+    @Bean
+    NumberFingerprint numberFingerprint(
+            SecretsProperties properties, @Value("${butiki.payments.jeko.simulator:false}") boolean simulator) {
+        String key = properties.hashKey().strip();
+        if (key.isEmpty() || (!simulator && key.equals("dev-seulement-a-remplacer"))) {
+            throw new IllegalStateException("butiki.payments.secrets.hash-key manquante (PAYMENTS_HASH_KEY)");
+        }
+        return new NumberFingerprint(key);
+    }
+
     private static byte[] decode(int version, String encoded) {
         try {
             return Base64.getDecoder().decode(encoded);

@@ -28,7 +28,7 @@ class ContractTest extends SimTest {
         var webhook = nextWebhook();
         assertThat(webhook.event()).isEqualTo("TRANSACTION_COMPLETED");
         assertThat(webhook.version()).isEqualTo("1");
-        assertThat(webhook.signature()).isEqualTo(hmac(webhook.body()));
+        assertThat(webhook.signature()).isEqualTo(hmac(webhook.body(), merchant.secret()));
         assertThat(json(webhook.body()).at("/transactionDetails/id").asString()).isEqualTo(paymentId);
         assertThat(json(webhook.body()).at("/transactionDetails/reference").asString())
                 .isEqualTo("P-reference-1");
@@ -180,9 +180,49 @@ class ContractTest extends SimTest {
         assertThat(json(webhook.body()).get("status").asString()).isEqualTo("succeeded");
     }
 
-    private static String hmac(byte[] body) throws Exception {
+    @Test
+    void eachMerchantSubscribesAndSignsWithItsOwnSecret() throws Exception {
+        var first = merchant("+2250700000007");
+        var second = merchant("+2250700000008");
+        assertThat(first.secret()).isNotEqualTo(second.secret());
+
+        paid(second, 10_000, "P-reference-7");
+        var webhook = nextWebhook();
+        assertThat(webhook.signature()).isEqualTo(hmac(webhook.body(), second.secret()));
+
+        var request = Map.of("merchantBusinessId", first.businessId(), "url", WEBHOOK_URL);
+        var again = post(SUBSCRIPTIONS, PARTNER, request);
+        assertThat(again.status()).isEqualTo(409);
+        assertThat(again.body().get("id").asString()).isEqualTo("max_webhook_subscriptions_reached");
+        assertThat(post(SUBSCRIPTIONS, first.key(), request).status()).isEqualTo(403);
+        assertThat(post(
+                                SUBSCRIPTIONS,
+                                PARTNER,
+                                Map.of("merchantBusinessId", first.businessId(), "url", "http://boutique.example"))
+                        .status())
+                .isEqualTo(422);
+        assertThat(post(SUBSCRIPTIONS, PARTNER, Map.of("merchantBusinessId", "inconnu", "url", WEBHOOK_URL))
+                        .status())
+                .isEqualTo(401);
+
+        var listed = get(SUBSCRIPTIONS + "?merchantBusinessId=" + first.businessId(), PARTNER);
+        assertThat(listed.body().at("/0/secret").isMissingNode()).isTrue();
+        String id = listed.body().at("/0/id").asString();
+        assertThat(delete(SUBSCRIPTIONS + "/" + id + "?merchantBusinessId=" + first.businessId(), PARTNER)
+                        .status())
+                .isEqualTo(200);
+        assertThat(delete(SUBSCRIPTIONS + "/" + id + "?merchantBusinessId=" + first.businessId(), PARTNER)
+                        .status())
+                .isEqualTo(404);
+
+        // Sans abonnement, plus aucun webhook.
+        paid(first, 10_000, "P-reference-8");
+        assertNoWebhook();
+    }
+
+    private static String hmac(byte[] body, String secret) throws Exception {
         Mac mac = Mac.getInstance("HmacSHA256");
-        mac.init(new SecretKeySpec(SECRET.getBytes(UTF_8), "HmacSHA256"));
+        mac.init(new SecretKeySpec(secret.getBytes(UTF_8), "HmacSHA256"));
         return HexFormat.of().formatHex(mac.doFinal(body));
     }
 }

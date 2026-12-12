@@ -30,6 +30,17 @@ spring:
     password: ${RABBITMQ_PASSWORD:rabbitmq-dev}
     # Le relais outbox attend l'accusé de réception de RabbitMQ avant de marquer un événement publié.
     publisher-confirm-type: simple
+    listener:
+      simple:
+        # Rejet = file morte (butiki.dlx), jamais une remise en file.
+        default-requeue-rejected: false
+        retry:
+          # Erreur passagère (base indisponible…) : 3 essais à 1 s puis 2 s, puis file morte.
+          enabled: true
+          max-retries: 2
+          initial-interval: 1s
+          multiplier: 2
+          max-interval: 10s
   jpa:
     # Pas de session ouverte pendant toute la requête : les accès à la base restent dans les transactions,
     # là où la boutique courante est transmise à PostgreSQL.

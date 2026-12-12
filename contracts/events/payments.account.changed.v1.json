@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/payments.account.changed.v1.json",
+  "title": "CompteDePaiementChangé (payments.account.changed, v1)",
+  "description": "Le compte de paiement de la boutique (enveloppe, shopId) a changé de statut ; la vitrine ne propose le paiement en ligne que s'il est READY.",
+  "x-producer": "Paiements",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status"],
+  "properties": {
+    "status": {
+      "enum": ["NONE", "PENDING", "READY", "SUSPENDED"]
+    }
+  }
+}

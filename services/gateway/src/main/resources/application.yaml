@@ -28,14 +28,15 @@ spring:
               uri: ${IDENTITY_URL:http://localhost:8081}
               predicates:
                 - Path=/auth/**,/.well-known/jwks.json,/me
+            # Avant Commerce, qui sert le reste de /shops/**.
+            - id: payments
+              uri: ${PAYMENTS_URL:http://localhost:8083}
+              predicates:
+                - Path=/payments/**,/webhooks/**,/shops/*/payment-account/**
             - id: commerce
               uri: ${COMMERCE_URL:http://localhost:8082}
               predicates:
                 - Path=/shops/**,/orders/**,/public/**
-            - id: payments
-              uri: ${PAYMENTS_URL:http://localhost:8083}
-              predicates:
-                - Path=/payments/**,/webhooks/**
           globalcors:
             cors-configurations:
               "[/**]":

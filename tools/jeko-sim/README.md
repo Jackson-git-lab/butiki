@@ -8,16 +8,16 @@ services/mvnw -f tools/jeko-sim/pom.xml spring-boot:run       # ou sans Docker
 services/mvnw -f tools/jeko-sim/pom.xml verify                # tests et format
 ```
 
-Clés, secret des webhooks et catalogue de frais factices : voir `src/main/resources/application.yaml` et `infra/dev/.env.example`.
+Clés et catalogue de frais factices : voir `src/main/resources/application.yaml` et `infra/dev/.env.example`.
 
 ## Repères
 
 - Montants en centimes (1 XOF = 100) ; frais arrondis au franc supérieur.
 - Pages du client : `/sim/pay/{id}` et `/sim/compliance/{id}`.
-- Webhooks envoyés à une seule adresse, `JEKO_SIM_WEBHOOK_URL`.
+- Webhooks envoyés aux seuls marchands abonnés (`business_webhook_subscriptions`), signés avec leur propre secret. L'adresse abonnée doit être en HTTPS ; en local, `JEKO_SIM_WEBHOOK_URL` en remplace l'hôte.
 - Les numéros qui finissent par `0409` ont déjà un compte (409).
 - `successUrl`, `errorUrl` et `callbackUrl` doivent être en HTTPS.
-- Non simulés : rattachement d'un compte existant, abonnements webhook par API, escrow, liens de paiement.
+- Non simulés : rattachement d'un compte existant, escrow, liens de paiement.
 
 ## Commandes du simulateur
 

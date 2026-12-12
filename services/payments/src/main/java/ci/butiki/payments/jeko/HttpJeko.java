@@ -91,6 +91,57 @@ class HttpJeko implements JekoPartner, JekoMerchant {
     }
 
     @Override
+    public List<String> webhookSubscriptionIds(String businessId) {
+        ApiCredentials credentials = partner();
+        SubscriptionResponse[] found = required(calls.read(
+                "webhook-list",
+                () -> get(
+                        credentials,
+                        SubscriptionResponse[].class,
+                        SERVICE_PROVIDERS + "/business_webhook_subscriptions?merchantBusinessId={business}",
+                        businessId)));
+        return Arrays.stream(found).map(s -> required(s.id())).toList();
+    }
+
+    @Override
+    public void deleteWebhookSubscription(String businessId, String subscriptionId) {
+        ApiCredentials credentials = partner();
+        try {
+            calls.read(
+                    "webhook-delete",
+                    () -> client.delete()
+                            .uri(
+                                    SERVICE_PROVIDERS
+                                            + "/business_webhook_subscriptions/{id}?merchantBusinessId={business}",
+                                    subscriptionId,
+                                    businessId)
+                            .headers(headers -> authenticate(headers, credentials))
+                            .retrieve()
+                            .toBodilessEntity());
+        } catch (JekoException e) {
+            if (e.status() != 404) {
+                throw e;
+            }
+        }
+    }
+
+    @Override
+    public List<City> cities() {
+        ApiCredentials credentials = partner();
+        City[] cities = required(
+                calls.read("locations", () -> get(credentials, City[].class, SERVICE_PROVIDERS + "/locations")));
+        return Arrays.asList(cities);
+    }
+
+    @Override
+    public List<ActivityCategory> activityCategories() {
+        ApiCredentials credentials = partner();
+        ActivityCategory[] categories = required(calls.read(
+                "activities", () -> get(credentials, ActivityCategory[].class, SERVICE_PROVIDERS + "/activities")));
+        return Arrays.asList(categories);
+    }
+
+    @Override
     public Compliance startCompliance(String businessId, ComplianceType type, URI callback) {
         var request = Map.of(
                 "type",

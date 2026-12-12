@@ -4,3 +4,4 @@ butiki:
     secrets:
       keys:
         1: AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
+      hash-key: empreinte-factice-pour-les-tests

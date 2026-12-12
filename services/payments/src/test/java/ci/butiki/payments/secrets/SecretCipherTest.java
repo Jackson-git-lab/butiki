@@ -65,16 +65,32 @@ class SecretCipherTest {
         var configuration = new SecretsConfiguration();
         String zero = Base64.getEncoder().encodeToString(new byte[32]);
 
-        assertThatThrownBy(() -> configuration.secretCipher(new SecretsProperties(1, Map.of(1, "")), false))
+        assertThatThrownBy(() -> configuration.secretCipher(new SecretsProperties(1, Map.of(1, ""), ""), false))
                 .hasMessageContaining("PAYMENTS_SECRETS_KEY");
-        assertThatThrownBy(() -> configuration.secretCipher(new SecretsProperties(1, Map.of(1, "AQEB")), false))
+        assertThatThrownBy(() -> configuration.secretCipher(new SecretsProperties(1, Map.of(1, "AQEB"), ""), false))
                 .hasMessageContaining("32 octets");
-        assertThatThrownBy(() -> configuration.secretCipher(new SecretsProperties(1, Map.of(1, "%%%")), false))
+        assertThatThrownBy(() -> configuration.secretCipher(new SecretsProperties(1, Map.of(1, "%%%"), ""), false))
                 .hasMessageContaining("base64");
-        assertThatThrownBy(() -> configuration.secretCipher(new SecretsProperties(1, Map.of(1, zero)), false))
+        assertThatThrownBy(() -> configuration.secretCipher(new SecretsProperties(1, Map.of(1, zero), ""), false))
                 .hasMessageContaining("simulateur");
-        assertThat(configuration.secretCipher(new SecretsProperties(1, Map.of(1, zero)), true))
+        assertThat(configuration.secretCipher(new SecretsProperties(1, Map.of(1, zero), ""), true))
                 .isNotNull();
-        assertThat(new SecretsProperties(1, Map.of(1, zero)).toString()).doesNotContain(zero);
+        assertThat(new SecretsProperties(1, Map.of(1, zero), "").toString()).doesNotContain(zero);
+    }
+
+    @Test
+    void theFingerprintKeyIsRequiredAndTheExampleOneOnlyWorksWithTheSimulator() {
+        var configuration = new SecretsConfiguration();
+        String example = "dev-seulement-a-remplacer";
+
+        assertThatThrownBy(() -> configuration.numberFingerprint(new SecretsProperties(1, Map.of(), ""), true))
+                .hasMessageContaining("PAYMENTS_HASH_KEY");
+        assertThatThrownBy(() -> configuration.numberFingerprint(new SecretsProperties(1, Map.of(), example), false))
+                .hasMessageContaining("PAYMENTS_HASH_KEY");
+        var fingerprint = configuration.numberFingerprint(new SecretsProperties(1, Map.of(), example), true);
+        assertThat(fingerprint.of("+2250700000000"))
+                .hasSize(64)
+                .isEqualTo(fingerprint.of("+2250700000000"))
+                .isNotEqualTo(fingerprint.of("+2250700000001"));
     }
 }

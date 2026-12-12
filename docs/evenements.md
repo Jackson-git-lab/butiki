@@ -34,8 +34,9 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 | `commerce.order.shipped`      | commerce (commandes) | notifications                                                         |
 | `commerce.order.delivered`    | commerce (commandes) | notifications                                                         |
 | `commerce.order.cancelled`    | commerce (commandes) | notifications                                                         |
+| `payments.account.changed`    | payments             | commerce (commandes, file `commerce.account-status`)                  |
 
-Les événements `payments.*` ne sont pas encore émis : le paiement en ligne est en cours de mise en place ([ADR 0021](adr/0021-paiement-wave-par-jeko-butiki-fournisseur-de-services.md)).
+Les événements de paiement et de reversement ne sont pas encore émis : le paiement en ligne est en cours de mise en place ([ADR 0021](adr/0021-paiement-wave-par-jeko-butiki-fournisseur-de-services.md)).
 
 `commerce.order.created` porte, en plus des lignes et du client, la boutique (`shopName`, `shopSlug`, `shopCountry`), le téléphone du commerçant (`merchant.phone`), le mode de réception (`delivery` : mode, commune, quartier, frais) et `createdAt`, tous facultatifs. Le repère donné au livreur reste dans la commande : il n'est pas publié.
 
