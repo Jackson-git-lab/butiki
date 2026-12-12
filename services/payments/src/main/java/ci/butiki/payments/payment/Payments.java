@@ -36,6 +36,7 @@ class Payments {
     private static final int MAX_REASON = 100;
 
     private final PaymentStore store;
+    private final CancelledOrders cancelled;
     private final JekoMerchant jeko;
     private final MerchantKeys merchants;
     private final PaymentTokens tokens;
@@ -46,6 +47,7 @@ class Payments {
 
     Payments(
             PaymentStore store,
+            CancelledOrders cancelled,
             JekoMerchant jeko,
             MerchantKeys merchants,
             PaymentTokens tokens,
@@ -54,6 +56,7 @@ class Payments {
             PaymentProperties properties,
             Clock clock) {
         this.store = store;
+        this.cancelled = cancelled;
         this.jeko = jeko;
         this.merchants = merchants;
         this.tokens = tokens;
@@ -125,9 +128,9 @@ class Payments {
         return store.latestOfOrder(payment.orderId);
     }
 
-    /** Le délai de paiement court encore. */
+    /** Le délai de paiement court encore et la commande n'est pas annulée. */
     boolean open(Payment payment) {
-        return clock.instant().isBefore(payment.deadlineAt);
+        return clock.instant().isBefore(payment.deadlineAt) && !cancelled.contains(payment.shopId, payment.orderId);
     }
 
     boolean retryable(Payment payment) {
@@ -176,8 +179,8 @@ class Payments {
     }
 
     private void request(Payment payment) {
-        if (!clock.instant().isBefore(payment.deadlineAt)) {
-            refuse(payment, "deadline");
+        if (!open(payment)) {
+            refuse(payment, "closed");
             return;
         }
         var merchant = merchants.find(payment.shopId).filter(MerchantKeys.Merchant::ready);

@@ -21,23 +21,26 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 }
 ```
 
-| Type                          | Producteur           | Consommateurs                                                         |
-| ----------------------------- | -------------------- | --------------------------------------------------------------------- |
-| `commerce.product.changed`    | commerce (catalogue) | cache de la vitrine, recherche                                        |
-| `commerce.order.created`      | commerce (commandes) | notifications (file `notifications.order-created`)                    |
-| `commerce.order.awaiting-payment` | commerce (commandes) | payments (file `payments.order-awaiting-payment`)                    |
-| `commerce.stock.reserved`     | commerce (catalogue) | aucun ; remplacé pour Paiements par `commerce.order.awaiting-payment` |
-| `commerce.stock.insufficient` | commerce (catalogue) | commerce (commandes) ; pas émis tant que la réservation est synchrone |
-| `payments.payment.confirmed`  | payments             | commerce (commandes)                                                  |
-| `payments.payment.failed`     | payments             | commerce (commandes, catalogue)                                       |
-| `commerce.order.paid`         | commerce (commandes) | notifications                                                         |
-| `commerce.order.preparing`    | commerce (commandes) | notifications                                                         |
-| `commerce.order.shipped`      | commerce (commandes) | notifications                                                         |
-| `commerce.order.delivered`    | commerce (commandes) | notifications                                                         |
-| `commerce.order.cancelled`    | commerce (commandes) | notifications                                                         |
-| `payments.account.changed`    | payments             | commerce (commandes, file `commerce.account-status`)                  |
+| Type                              | Producteur           | Consommateurs                                                         |
+| --------------------------------- | -------------------- | --------------------------------------------------------------------- |
+| `commerce.product.changed`        | commerce (catalogue) | cache de la vitrine, recherche                                        |
+| `commerce.order.created`          | commerce (commandes) | notifications (file `notifications.order-created`)                    |
+| `commerce.order.awaiting-payment` | commerce (commandes) | payments (file `payments.order-awaiting-payment`)                     |
+| `commerce.stock.reserved`         | commerce (catalogue) | aucun ; remplacé pour Paiements par `commerce.order.awaiting-payment` |
+| `commerce.stock.insufficient`     | commerce (catalogue) | commerce (commandes) ; pas émis tant que la réservation est synchrone |
+| `payments.payment.confirmed`      | payments             | commerce (commandes, file `commerce.payment-results`)                 |
+| `payments.payment.failed`         | payments             | commerce (commandes, file `commerce.payment-results`)                 |
+| `commerce.order.paid`             | commerce (commandes) | notifications                                                         |
+| `commerce.order.preparing`        | commerce (commandes) | notifications                                                         |
+| `commerce.order.shipped`          | commerce (commandes) | notifications                                                         |
+| `commerce.order.delivered`        | commerce (commandes) | notifications                                                         |
+| `commerce.order.cancelled`        | commerce (commandes) | notifications, payments (file `payments.order-cancelled`)             |
+| `commerce.order.payment-declined` | commerce (commandes) | aucun pour l'instant ; payments pour le remboursement                 |
+| `payments.account.changed`        | payments             | commerce (commandes, file `commerce.account-status`)                  |
 
-`payments.payment.confirmed` porte le prix (`amount`), le montant payé (`grossAmount`) et `late` quand le paiement est constaté après la réservation. `payments.payment.failed` informe d'un essai échoué ou expiré, avec `retryable` : la commande n'est pas annulée pour autant. Les consommateurs de Commerce et les événements de reversement restent à faire : le paiement en ligne est en cours de mise en place ([ADR 0021](adr/0021-paiement-wave-par-jeko-butiki-fournisseur-de-services.md)).
+`payments.payment.confirmed` porte le prix (`amount`), le montant payé (`grossAmount`) et `late` quand le paiement est constaté après la réservation. `payments.payment.failed` informe d'un essai échoué ou expiré, avec `retryable` : la commande n'est pas annulée pour autant. Les événements de reversement et le remboursement restent à faire ([ADR 0021](adr/0021-paiement-wave-par-jeko-butiki-fournisseur-de-services.md)).
+
+À la confirmation, Commerce passe la commande `PAID`, sort le stock réservé et publie `commerce.order.paid`. Commande déjà annulée à l'expiration de sa réservation : il reprend le stock et la paie ; stock manquant, commande annulée pour une autre raison ou déjà payée par un autre paiement : il publie `commerce.order.payment-declined` (`paymentId`, prix, motif). Un échec ne change rien à la commande. Paiements retient les commandes annulées : plus de lien de paiement ni de nouvel essai.
 
 `commerce.order.created` porte, en plus des lignes et du client, la boutique (`shopName`, `shopSlug`, `shopCountry`), le téléphone du commerçant (`merchant.phone`), le mode de réception (`delivery` : mode, commune, quartier, frais) et `createdAt`, tous facultatifs. Le repère donné au livreur reste dans la commande : il n'est pas publié.
 

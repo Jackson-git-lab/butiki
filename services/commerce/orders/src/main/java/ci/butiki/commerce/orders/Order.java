@@ -70,12 +70,16 @@ public class Order {
     private long deliveryAmount;
     private long totalAmount;
     private long paymentFeeAmount;
-    /** Null pour une commande écrite par une version sans frais de paiement : le client paie alors le total. */
-    private Long payableAmount;
+    private long payableAmount;
 
     private Integer collectionRateBps;
     private Integer payoutRateBps;
     private String currency;
+
+    /** Paiement en ligne traité : celui qui a payé la commande ou, sinon, le premier refusé. */
+    private UUID paymentId;
+
+    private boolean paidLate;
 
     @ElementCollection(fetch = FetchType.EAGER)
     @BatchSize(size = 100)
@@ -176,6 +180,29 @@ public class Order {
         status = target;
     }
 
+    /** Annulée parce que sa réservation a expiré sans paiement : la seule annulation qu'un paiement peut reprendre. */
+    boolean isCancelledForLackOfPayment() {
+        return status == OrderStatus.CANCELLED
+                && CancellationReason.PAYMENT_EXPIRED
+                        .name()
+                        .equals(history.getLast().getReason());
+    }
+
+    /** Paiement arrivé après l'annulation, stock repris : la commande est payée. */
+    void resume(Instant now) {
+        if (!isCancelledForLackOfPayment()) {
+            throw new IllegalTransitionException(id, status, OrderStatus.PAID);
+        }
+        history.add(new StatusChange(status, OrderStatus.PAID, null, Actor.SYSTEM, now));
+        status = OrderStatus.PAID;
+    }
+
+    /** Retient le paiement traité. */
+    void recordPayment(UUID paymentId, boolean late) {
+        this.paymentId = paymentId;
+        this.paidLate = late;
+    }
+
     /** Ajoute les frais du paiement en ligne ; {@code totalAmount} reste ce que reçoit le commerçant. */
     void charge(OnlineCharge charge) {
         if (!paymentMethod.isOnline() || charge.payableAmount() != totalAmount + charge.feeAmount()) {
@@ -254,7 +281,16 @@ public class Order {
 
     /** Ce que paie le client : le total et les frais de paiement. */
     public long getPayableAmount() {
-        return payableAmount == null ? totalAmount : payableAmount;
+        return payableAmount;
+    }
+
+    /** Null sans paiement en ligne traité. */
+    public UUID getPaymentId() {
+        return paymentId;
+    }
+
+    public boolean isPaidLate() {
+        return paidLate;
     }
 
     /** Null sans paiement en ligne. */
