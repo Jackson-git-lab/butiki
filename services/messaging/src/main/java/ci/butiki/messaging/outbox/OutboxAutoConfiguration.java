@@ -1,29 +1,32 @@
-package ci.butiki.commerce.outbox;
+package ci.butiki.messaging.outbox;
 
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Relais outbox → RabbitMQ ; {@code butiki.outbox.enabled=false} le coupe (service lancé sans RabbitMQ). */
-@Configuration(proxyBeanMethods = false)
+/**
+ * Relais outbox → RabbitMQ, commun aux services qui publient des événements : chacun donne ses tables et son exchange
+ * ({@code butiki.outbox.*}). {@code butiki.outbox.enabled=false} le coupe (service lancé sans RabbitMQ).
+ */
+@AutoConfiguration
 @EnableScheduling
 @EnableConfigurationProperties(OutboxProperties.class)
 @ConditionalOnBooleanProperty(name = "butiki.outbox.enabled", matchIfMissing = true)
-class OutboxConfiguration {
+public class OutboxAutoConfiguration {
 
     /** Exchange durable, déclaré par RabbitAdmin à la première connexion. */
     @Bean
-    TopicExchange commerceExchange(OutboxProperties properties) {
+    TopicExchange outboxExchange(OutboxProperties properties) {
         return new TopicExchange(properties.exchange(), true, false);
     }
 

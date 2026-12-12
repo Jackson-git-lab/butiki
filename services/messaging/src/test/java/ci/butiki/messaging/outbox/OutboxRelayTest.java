@@ -1,4 +1,4 @@
-package ci.butiki.commerce.outbox;
+package ci.butiki.messaging.outbox;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;

@@ -226,7 +226,7 @@ Commerce garde dans Valkey (cache-aside, `@Cacheable`) la fiche d'un produit et 
 apps/        backoffice, vitrine, admin
 packages/ui  design system partagé (@butiki/ui)
 packages/i18n  textes fr/en (@butiki/i18n)
-services/    gateway, identity, commerce, payments, notifications, observability et security (communs)
+services/    gateway, identity, commerce, payments, notifications ; observability, security et messaging (communs)
 infra/       compose de développement (dont Prometheus, Loki, Tempo, Grafana), déploiement
 contracts/   OpenAPI et schémas d'événements
 docs/        ce document, ADR, design system, marque

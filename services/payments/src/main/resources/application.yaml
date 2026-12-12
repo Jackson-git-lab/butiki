@@ -18,6 +18,13 @@ spring:
     schemas: payments
     default-schema: payments
     create-schemas: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:butiki}
+    password: ${RABBITMQ_PASSWORD:rabbitmq-dev}
+    # Le relais outbox attend l'accusé de réception de RabbitMQ avant de marquer un événement publié.
+    publisher-confirm-type: simple
 
 springdoc:
   swagger-ui:
@@ -44,3 +51,20 @@ butiki:
     # Appelés par Wave et Paystack, pas par un navigateur : la signature du prestataire remplace le jeton CSRF.
     csrf:
       ignored-paths: /webhooks/**
+  outbox:
+    tables: payments.outbox_events
+    exchange: butiki.payments
+  payments:
+    secrets:
+      active-version: 1
+      keys:
+        # 32 octets en base64 (openssl rand -base64 32). Obligatoire : sans elle, le service ne démarre pas.
+        1: ${PAYMENTS_SECRETS_KEY:}
+    jeko:
+      # Développement et CI : JEKO_SIMULATOR=true et JEKO_BASE_URL vers le faux Jèko (docs/prestataires.md).
+      simulator: ${JEKO_SIMULATOR:false}
+      base-url: ${JEKO_BASE_URL:https://api.jeko.africa}
+      api-key-id: ${JEKO_API_KEY_ID:}
+      api-key: ${JEKO_API_KEY:}
+      # Instances de Paiements qui se partagent la limite d'appels de Jèko.
+      instances: ${PAYMENTS_INSTANCES:1}

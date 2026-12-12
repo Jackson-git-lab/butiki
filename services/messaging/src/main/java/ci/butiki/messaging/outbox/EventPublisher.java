@@ -1,4 +1,4 @@
-package ci.butiki.commerce.outbox;
+package ci.butiki.messaging.outbox;
 
 import java.util.List;
 

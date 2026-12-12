@@ -1,0 +1,6 @@
+# Complète le réglage principal pendant les tests. Clé maître factice : 32 octets égaux.
+butiki:
+  payments:
+    secrets:
+      keys:
+        1: AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=

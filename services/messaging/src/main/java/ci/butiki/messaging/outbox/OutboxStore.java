@@ -1,4 +1,4 @@
-package ci.butiki.commerce.outbox;
+package ci.butiki.messaging.outbox;
 
 import java.util.List;
 import java.util.UUID;
@@ -6,9 +6,9 @@ import java.util.regex.Pattern;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Accès SQL aux tables outbox des modules (même colonnes partout).
+ * Accès SQL aux tables outbox (mêmes colonnes partout).
  *
- * <p>{@code FOR UPDATE SKIP LOCKED} : deux instances de Commerce peuvent relayer en même temps, chacune prend
+ * <p>{@code FOR UPDATE SKIP LOCKED} : deux instances d'un service peuvent relayer en même temps, chacune prend
  * des lignes différentes au lieu de s'attendre ou de publier deux fois le même lot.
  */
 class OutboxStore {

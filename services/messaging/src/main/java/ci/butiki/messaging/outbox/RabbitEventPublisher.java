@@ -1,4 +1,4 @@
-package ci.butiki.commerce.outbox;
+package ci.butiki.messaging.outbox;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -10,7 +10,7 @@ import org.springframework.amqp.core.MessageProperties;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 
 /**
- * Publie sur l'exchange {@code butiki.commerce}, clé de routage = type de l'événement (docs/evenements.md).
+ * Publie sur l'exchange du service, clé de routage = type de l'événement (docs/evenements.md).
  *
  * <p>Confirmations de publication : RabbitMQ accuse réception de chaque message une fois écrit. Tant qu'il ne
  * l'a pas fait, l'événement n'est pas marqué publié et repartira au prochain passage.

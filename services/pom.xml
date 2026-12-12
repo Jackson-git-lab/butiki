@@ -21,6 +21,7 @@
     <modules>
         <module>observability</module>
         <module>security</module>
+        <module>messaging</module>
         <module>gateway</module>
         <module>identity</module>
         <module>commerce</module>
@@ -34,6 +35,7 @@
         <spring-cloud.version>2026.0.0</spring-cloud.version>
         <spotless.version>3.12.0</spotless.version>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
+        <wiremock.version>3.13.2</wiremock.version>
         <springdoc.version>3.2.1</springdoc.version>
         <libphonenumber.version>9.0.45</libphonenumber.version>
         <opentelemetry-logback-appender.version>2.34.0-alpha</opentelemetry-logback-appender.version>
@@ -53,6 +55,16 @@
                 <groupId>ci.butiki</groupId>
                 <artifactId>security</artifactId>
                 <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ci.butiki</groupId>
+                <artifactId>messaging</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.wiremock</groupId>
+                <artifactId>wiremock-standalone</artifactId>
+                <version>${wiremock.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.springdoc</groupId>
