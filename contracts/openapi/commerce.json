@@ -2035,6 +2035,39 @@
           }
         }
       }
+    },
+    "/shops/{shopId}/dashboard": {
+      "get": {
+        "tags": [
+          "Accueil"
+        ],
+        "summary": "Lire l'accueil",
+        "description": "Ventes du jour et de la semaine (fuseau du pays de la boutique, commandes annulées ou remboursées exclues), commandes à traiter et produits en stock bas.",
+        "operationId": "getDashboard",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3784,6 +3817,136 @@
         "required": [
           "name",
           "quantity"
+        ]
+      },
+      "DashboardResponse": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "today": {
+            "$ref": "#/components/schemas/Sales"
+          },
+          "week": {
+            "$ref": "#/components/schemas/Sales"
+          },
+          "toHandle": {
+            "$ref": "#/components/schemas/ToHandle"
+          },
+          "lowStock": {
+            "$ref": "#/components/schemas/LowStock"
+          }
+        },
+        "required": [
+          "currency",
+          "generatedAt",
+          "lowStock",
+          "timeZone",
+          "toHandle",
+          "today",
+          "week"
+        ]
+      },
+      "LowStock": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LowStockProduct"
+            }
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ]
+      },
+      "LowStockProduct": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "stockQuantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "threshold": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "stockQuantity",
+          "threshold"
+        ]
+      },
+      "Sales": {
+        "type": "object",
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "orderCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "revenue": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "orderCount",
+          "revenue",
+          "since"
+        ]
+      },
+      "ToHandle": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "awaitingCashOnDelivery": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "paid": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "preparing": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "awaitingCashOnDelivery",
+          "paid",
+          "preparing",
+          "total"
         ]
       }
     }

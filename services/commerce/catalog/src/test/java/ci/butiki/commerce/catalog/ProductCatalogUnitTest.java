@@ -45,7 +45,7 @@ class ProductCatalogUnitTest {
             products,
             categories,
             outbox,
-            new CatalogProperties(2),
+            new CatalogProperties(2, 5),
             Clock.fixed(Instant.parse("2026-12-09T10:00:00Z"), ZoneOffset.UTC),
             events::add);
     private final ShopCountries countries = mock(ShopCountries.class);

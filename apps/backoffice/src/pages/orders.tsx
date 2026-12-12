@@ -9,7 +9,7 @@ import { ArrowRight01Icon, Search01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Link } from "react-router"
+import { Link, useSearchParams } from "react-router"
 import { failureKey, formatDate, type ErrorKey } from "../orders/order-errors"
 import { StatusBadge } from "../orders/order-ui"
 import { listOrders, matchesSearch, TABS, type OrderPage, type Tab } from "../orders/orders-api"
@@ -45,7 +45,9 @@ export function OrdersPage() {
 
 function OrderList({ shopId }: { shopId: string }) {
   const { t, i18n } = useTranslation(undefined, { keyPrefix: "backoffice.orders" })
-  const [tab, setTab] = useState<Tab>("ALL")
+  // « ?vue=TO_HANDLE » ouvre directement un onglet (lien de l'accueil).
+  const [params] = useSearchParams()
+  const [tab, setTab] = useState<Tab>(() => TABS.find((id) => id === params.get("vue")) ?? "ALL")
   const [page, setPage] = useState(0)
   const [search, setSearch] = useState("")
   const [result, setResult] = useState<ListState>()

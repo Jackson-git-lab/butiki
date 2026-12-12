@@ -78,9 +78,42 @@
       }
     },
     "dashboard": {
-      "title": "Overview",
-      "shopTitle": "Your shop",
-      "shopDescription": "Orders, products and sales will appear here."
+      "hello": {
+        "day": "Hello",
+        "evening": "Good evening"
+      },
+      "summary": "{date}. {orders}, {amount} in sales today.",
+      "createShop": "Create my shop",
+      "loading": "Loading your overview…",
+      "unavailable": "Data unavailable",
+      "retry": "Try again",
+      "shortcuts": {
+        "label": "Shortcuts",
+        "addProduct": "Add a product",
+        "orders": "View orders",
+        "delivery": "Set up delivery",
+        "appearance": "Customise the shop"
+      },
+      "metrics": {
+        "label": "Sales",
+        "salesToday": "Sales today",
+        "ordersToday": "Orders today",
+        "salesWeek": "Sales this week",
+        "ordersWeek": "Orders this week",
+        "sinceMonday": "Since Monday"
+      },
+      "recent": {
+        "title": "Latest orders",
+        "all": "View all"
+      },
+      "todo": {
+        "title": "To handle",
+        "noOrder": "No order to handle",
+        "orders": "{count, plural, one {# order to handle} other {# orders to handle}}",
+        "lowStock": "{count, plural, one {# product low on stock} other {# products low on stock}}",
+        "soldOut": "{name}: sold out",
+        "left": "{name}: {count, plural, one {# left} other {# left}}"
+      }
     },
     "notFound": {
       "description": "This address doesn’t match any page of your space.",
