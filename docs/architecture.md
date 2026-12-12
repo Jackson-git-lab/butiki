@@ -172,6 +172,12 @@ La vitrine sert le lien sur le domaine de la boutique (`/suivi/{jeton}`, hors in
 
 `/shops/{shopId}/orders` (propriétaire ou employé de la boutique, vérifié comme les autres routes `/shops/{shopId}/…`) : liste paginée, filtrable par `status`, détail avec historique, et `POST /{orderId}/status` pour passer à `PREPARING`, `SHIPPED`, `DELIVERED` ou `CANCELLED`. Paiement à la livraison : en attente → préparation → expédition → remise, annulable jusqu'à la remise ; payée en ligne, la commande se rembourse au lieu de s'annuler. Une transition interdite donne 409 `order.transition-forbidden` ; redemander le statut déjà atteint rend la commande sans second événement. Chaque statut écrit son événement `commerce.order.*` dans la transaction du changement ; la remise sort le stock, l'annulation le rend.
 
+## Images de production
+
+Les Dockerfiles sont dans `infra/docker` : `service` (les cinq services, jar découpé en couches), `static` (site public, back-office et administration, servis par Caddy sur le port 8080) et `vitrine` (Next.js autonome, port 3000). Les conteneurs tournent sans compte root et aucun secret n'est dans les images : tout se règle par variables d'environnement au démarrage, sauf les adresses publiques (`VITE_SITE_URL`, `NEXT_PUBLIC_*`), inscrites à la construction.
+
+En local : `./infra/docker/build.sh identity`. La CI construit et analyse les images sur chaque pull request, et les publie sur `ghcr.io` (`butiki-<nom>`) depuis `main` et les tags `v*`.
+
 ## Observabilité
 
 Chaque service dépend du module `services/observability`, qui fixe les mêmes règles partout :

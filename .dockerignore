@@ -1,0 +1,24 @@
+# Contexte des images (infra/docker) : seul ce qui est listé ici est envoyé à Docker.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!apps
+!packages
+!contracts
+!services
+!infra
+infra/*
+!infra/docker
+
+**/node_modules
+**/target
+**/dist
+**/dist-playground
+**/.next
+**/coverage
+**/.env*
+**/*.pem
+**/*.key
+**/*.log

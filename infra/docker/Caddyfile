@@ -1,0 +1,64 @@
+# Fichiers statiques d'une application. Le TLS et le routage de /api sont faits par le proxy placé devant.
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+(entetes) {
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+}
+
+# Back-office et administration : les routes sont gérées dans le navigateur.
+(spa) {
+	# Noms de fichiers avec empreinte : un fichier ne change jamais. Un fichier absent reste un 404.
+	handle /assets/* {
+		@present file
+		header @present Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# Tout le reste revient à index.html.
+	handle {
+		header Cache-Control no-cache
+		try_files {path} /index.html
+		file_server
+	}
+
+	handle_errors {
+		import entetes
+		respond {err.status_code}
+	}
+}
+
+# Site public : une page HTML par adresse, et 404.html pour les adresses inconnues.
+(pages) {
+	handle /_next/static/* {
+		@present file
+		header @present Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	handle {
+		header Cache-Control no-cache
+		file_server
+	}
+
+	handle_errors 404 {
+		import entetes
+		rewrite * /404.html
+		file_server
+	}
+}
+
+:8080 {
+	root * /srv
+	encode zstd gzip
+	import entetes
+	import {$CADDY_ROUTES:spa}
+}
