@@ -614,6 +614,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shops/{shopId}/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire l'accueil
+         * @description Ventes du jour et de la semaine (fuseau du pays de la boutique, commandes annulées ou remboursées exclues), commandes à traiter et produits en stock bas.
+         */
+        get: operations["getDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1238,6 +1258,48 @@ export interface components {
             variantLabel?: string;
             /** Format: int32 */
             quantity: number;
+        };
+        DashboardResponse: {
+            currency: string;
+            timeZone: string;
+            /** Format: date-time */
+            generatedAt: string;
+            today: components["schemas"]["Sales"];
+            week: components["schemas"]["Sales"];
+            toHandle: components["schemas"]["ToHandle"];
+            lowStock: components["schemas"]["LowStock"];
+        };
+        LowStock: {
+            /** Format: int64 */
+            total: number;
+            items: components["schemas"]["LowStockProduct"][];
+        };
+        LowStockProduct: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int32 */
+            stockQuantity: number;
+            /** Format: int32 */
+            threshold: number;
+        };
+        Sales: {
+            /** Format: date-time */
+            since: string;
+            /** Format: int64 */
+            orderCount: number;
+            /** Format: int64 */
+            revenue: number;
+        };
+        ToHandle: {
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            awaitingCashOnDelivery: number;
+            /** Format: int64 */
+            paid: number;
+            /** Format: int64 */
+            preparing: number;
         };
     };
     responses: never;
@@ -2533,6 +2595,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+        };
+    };
+    getDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DashboardResponse"];
                 };
             };
         };

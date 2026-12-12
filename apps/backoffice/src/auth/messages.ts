@@ -1,7 +1,7 @@
 import type { useTranslation } from "react-i18next"
 import type { AuthFailure } from "./auth-api"
 
-type TFunction = ReturnType<typeof useTranslation>["t"]
+type TFunction = ReturnType<typeof useTranslation<"translation">>["t"]
 
 /** Texte à afficher pour un échec, dans la langue de l'interface. */
 export function failureMessage(failure: AuthFailure, t: TFunction): string {

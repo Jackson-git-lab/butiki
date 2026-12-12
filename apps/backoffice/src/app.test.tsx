@@ -9,9 +9,9 @@ function renderAt(path: string) {
 }
 
 describe("back-office", () => {
-  it("affiche le tableau de bord à l'accueil", () => {
+  it("salue le commerçant à l'accueil", () => {
     renderAt("/")
-    expect(screen.getByRole("heading", { name: "Tableau de bord" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: /^(Bonjour|Bonsoir)$/ })).toBeInTheDocument()
   })
 
   it("affiche une page introuvable pour une adresse inconnue", () => {
@@ -23,7 +23,7 @@ describe("back-office", () => {
     renderAt("/")
     await userEvent.click(screen.getByRole("radio", { name: "English" }))
 
-    expect(screen.getByRole("heading", { name: "Overview" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: /^(Hello|Good evening)$/ })).toBeInTheDocument()
     expect(document.documentElement.lang).toBe("en")
     expect(localStorage.getItem("butiki.langue")).toBe("en")
   })

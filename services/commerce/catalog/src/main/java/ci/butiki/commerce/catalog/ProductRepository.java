@@ -1,6 +1,7 @@
 package ci.butiki.commerce.catalog;
 
 import java.util.Collection;
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -12,6 +13,25 @@ import org.springframework.data.repository.query.Param;
 interface ProductRepository extends JpaRepository<Product, ShopScopedId>, JpaSpecificationExecutor<Product> {
 
     long countByStatusIn(Collection<ProductStatus> statuses);
+
+    /** Produits en vente au niveau d'alerte ou en dessous ({@code fallback} quand le commerçant n'en a pas fixé). */
+    @Query("""
+            select count(p) from Product p
+            where p.status = ci.butiki.commerce.catalog.ProductStatus.ACTIVE
+              and p.stockQuantity <= case when p.lowStockThreshold > 0 then p.lowStockThreshold else :fallback end
+            """)
+    long countLowStock(@Param("fallback") int fallback);
+
+    /** Les mêmes produits, les moins fournis d'abord, sans charger les produits (ni photos ni déclinaisons). */
+    @Query("""
+            select new ci.butiki.commerce.catalog.LowStockAlerts$Item(p.id, p.name, p.stockQuantity,
+                case when p.lowStockThreshold > 0 then p.lowStockThreshold else :fallback end)
+            from Product p
+            where p.status = ci.butiki.commerce.catalog.ProductStatus.ACTIVE
+              and p.stockQuantity <= case when p.lowStockThreshold > 0 then p.lowStockThreshold else :fallback end
+            order by p.stockQuantity asc, p.name asc, p.id asc
+            """)
+    List<LowStockAlerts.Item> findLowStock(@Param("fallback") int fallback, Pageable pageable);
 
     /**
      * Recherche de la vitrine, produits en vente seulement : plein texte ({@code prefixes} : « robe:* & wax:* »),

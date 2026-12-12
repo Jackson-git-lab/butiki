@@ -78,9 +78,42 @@
       }
     },
     "dashboard": {
-      "title": "Tableau de bord",
-      "shopTitle": "Votre boutique",
-      "shopDescription": "Les commandes, les produits et les ventes apparaîtront ici."
+      "hello": {
+        "day": "Bonjour",
+        "evening": "Bonsoir"
+      },
+      "summary": "{date}. {orders}, {amount} de ventes aujourd’hui.",
+      "createShop": "Créer ma boutique",
+      "loading": "Chargement de l’accueil…",
+      "unavailable": "Données indisponibles",
+      "retry": "Réessayer",
+      "shortcuts": {
+        "label": "Raccourcis",
+        "addProduct": "Ajouter un produit",
+        "orders": "Voir les commandes",
+        "delivery": "Régler la livraison",
+        "appearance": "Personnaliser la boutique"
+      },
+      "metrics": {
+        "label": "Ventes",
+        "salesToday": "Ventes aujourd’hui",
+        "ordersToday": "Commandes aujourd’hui",
+        "salesWeek": "Ventes cette semaine",
+        "ordersWeek": "Commandes cette semaine",
+        "sinceMonday": "Depuis lundi"
+      },
+      "recent": {
+        "title": "Dernières commandes",
+        "all": "Tout voir"
+      },
+      "todo": {
+        "title": "À traiter",
+        "noOrder": "Aucune commande à traiter",
+        "orders": "{count, plural, one {# commande à traiter} other {# commandes à traiter}}",
+        "lowStock": "{count, plural, one {# produit en stock bas} other {# produits en stock bas}}",
+        "soldOut": "{name} : épuisé",
+        "left": "{name} : {count, plural, one {# restant} other {# restants}}"
+      }
     },
     "notFound": {
       "description": "Cette adresse ne correspond à aucune page de votre espace.",

@@ -142,7 +142,7 @@ describe("se connecter", () => {
 
     await enterCode("123456")
 
-    expect(await screen.findByRole("heading", { name: "Tableau de bord" })).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: /^(Bonjour|Bonsoir)$/ })).toBeInTheDocument()
   })
 
   it("se connecte par e-mail et explique le refus d'une adresse temporaire", async () => {
@@ -182,7 +182,7 @@ describe("se connecter", () => {
     fakeApi({ "GET /me": () => Response.json({ accountId: "a", roles: ["CUSTOMER"] }) })
     renderAt("/connexion")
 
-    expect(await screen.findByRole("heading", { name: "Tableau de bord" })).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: /^(Bonjour|Bonsoir)$/ })).toBeInTheDocument()
   })
 })
 
