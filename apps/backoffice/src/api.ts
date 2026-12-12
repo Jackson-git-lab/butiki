@@ -4,7 +4,7 @@ import { createApiClient } from "@butiki/api-client"
 export const API_URL: string = import.meta.env.VITE_API_URL ?? "/api"
 
 /** Site public (conditions d'utilisation, confidentialité). */
-export const SITE_URL: string = import.meta.env.VITE_SITE_URL ?? "http://localhost:3000"
+export const SITE_URL: string = import.meta.env.VITE_SITE_URL ?? "http://localhost:3002"
 
 // fetch est relu à chaque appel : les tests peuvent le remplacer.
 export const api = createApiClient(API_URL, { fetch: (request) => globalThis.fetch(request) })

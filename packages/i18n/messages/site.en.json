@@ -1,0 +1,960 @@
+{
+  "meta": {
+    "siteName": "Butiki",
+    "home": {
+      "title": "Butiki, your online shop",
+      "description": "Create your online shop from your phone: products, orders, delivery and payment on delivery. For merchants in the countries where Wave works."
+    },
+    "pricing": {
+      "title": "Pricing · Butiki",
+      "description": "Butiki plans, a fixed monthly price, and what each one includes."
+    },
+    "examples": {
+      "title": "Example shops · Butiki",
+      "description": "The three Butiki shop templates: Elegance, Market and Gallery."
+    },
+    "help": {
+      "title": "Help centre · Butiki",
+      "description": "Create your shop, add products, handle orders and set up delivery."
+    },
+    "terms": {
+      "title": "Terms of use · Butiki",
+      "description": "Draft terms of use of Butiki."
+    },
+    "privacy": {
+      "title": "Privacy policy · Butiki",
+      "description": "Draft privacy policy of Butiki."
+    },
+    "notice": {
+      "title": "Legal notice · Butiki",
+      "description": "Publisher, hosting and credits of the Butiki website."
+    }
+  },
+  "common": {
+    "skip": "Skip to content",
+    "homeAria": "Butiki, home",
+    "mainMenu": "Main menu",
+    "menu": "Menu",
+    "openMenu": "Open the menu",
+    "closeMenu": "Close the menu",
+    "menuDescription": "Sections and pages of the site",
+    "signIn": "Sign in",
+    "createShop": "Create my shop",
+    "soon": "Coming soon",
+    "otherLanguage": "Français",
+    "theme": {
+      "title": "Appearance",
+      "button": "Appearance: light or dark",
+      "system": "Automatic",
+      "light": "Light",
+      "dark": "Dark"
+    }
+  },
+  "nav": {
+    "how": "How it works",
+    "templates": "Templates",
+    "payments": "Payments",
+    "security": "Security",
+    "examples": "Examples",
+    "pricing": "Pricing",
+    "help": "Help"
+  },
+  "footer": {
+    "tagline": "The online shop for merchants in the countries where Wave works.",
+    "product": "Product",
+    "helpTitle": "Help",
+    "legalTitle": "Legal",
+    "how": "How it works",
+    "pricing": "Pricing",
+    "examples": "Example shops",
+    "faq": "Frequently asked questions",
+    "helpCentre": "Help centre",
+    "terms": "Terms of use",
+    "privacy": "Privacy",
+    "notice": "Legal notice",
+    "madeBy": "© 2026 Butiki. Designed and developed in Abidjan by",
+    "trademarks": "Wave and Visa are trademarks of their owners. Butiki is neither a partner of nor affiliated with these companies."
+  },
+  "home": {
+    "hero": {
+      "title": "Your online shop, ready tonight.",
+      "subtitle": "An elegant shop, payment on delivery from the start, Wave and cards coming soon, all managed from your phone.",
+      "examples": "See example shops",
+      "note": "{days} days to prepare your shop, then from {price} a month (planned price). No commission on what you receive."
+    },
+    "scene": {
+      "caption": "Illustration: example shops, Elegance and Market templates",
+      "toastTitle": "New order no. 1049",
+      "toastText": "{amount}, to be paid on delivery"
+    },
+    "screens": {
+      "shopName": "Example shop",
+      "discover": "Discover",
+      "headlines": {
+        "fashion": "Harmattan collection",
+        "grocery": "The market, delivered to you",
+        "general": "Handmade, for the home"
+      },
+      "products": {
+        "bag": "Floral tote bag",
+        "dress": "Flared wax-print dress",
+        "shea": "Pure shea butter",
+        "necklace": "Bead necklace",
+        "candle": "Vetiver scented candle",
+        "coffee": "Touba coffee",
+        "bissap": "Dried hibiscus",
+        "soap": "Handmade black soap",
+        "basket": "Woven basket",
+        "cushion": "Mud-cloth cushion",
+        "honey": "Shea honey",
+        "bracelet": "Bead bracelet"
+      }
+    },
+    "countries": {
+      "title": "Designed for the {count} countries where Wave works",
+      "note": "Opening in Côte d’Ivoire first, other countries afterwards."
+    },
+    "steps": {
+      "title": "Three steps, nothing to install",
+      "label": "Step {number}",
+      "items": [
+        {
+          "title": "Create your account",
+          "text": "With Google, an email or your phone number. Choose a name and a template: your web address is reserved right away."
+        },
+        {
+          "title": "Add your products",
+          "text": "Take photos with your phone, set the price, sizes and colours. Stock follows your sales."
+        },
+        {
+          "title": "Share your link",
+          "text": "On WhatsApp, Facebook or TikTok. Your customers order in a few screens, and every order shows up in your dashboard."
+        }
+      ]
+    },
+    "templates": {
+      "title": "A shop with style, from day one",
+      "text": "Three templates, each with its own layout. Switch whenever you like, without losing anything.",
+      "tabsLabel": "Shop templates",
+      "items": {
+        "fashion": {
+          "name": "Elegance",
+          "for": "Fashion, beauty, jewellery",
+          "text": "Portrait photos, sharp corners, large images. Your pieces stand out."
+        },
+        "grocery": {
+          "name": "Market",
+          "for": "Food, grocery",
+          "text": "Rounded shapes and a dense grid, to browse many products at a glance."
+        },
+        "general": {
+          "name": "Gallery",
+          "for": "Home, crafts, any product",
+          "text": "Bright and understated, to show your new arrivals."
+        }
+      },
+      "points": [
+        "Your logo, your colour and your banner",
+        "Search, categories and cart",
+        "Ordering and tracking from a phone"
+      ],
+      "link": "See the example shops"
+    },
+    "payments": {
+      "title": "The price of your sales is yours",
+      "text": "Today your customers pay on delivery, with no fees. Wave payment, through the provider Jèko, is not open yet: once it is, the price will be transferred to your Wave account and the customer will pay the fees. Butiki does not keep the money from your sales.",
+      "methods": {
+        "cod": {
+          "name": "On delivery",
+          "text": "In cash or by Wave, straight to you, on receipt.",
+          "note": "No fees"
+        },
+        "wave": {
+          "name": "Wave",
+          "text": "The customer pays online, fees are added to the price. Côte d’Ivoire first.",
+          "note": "Through Jèko, with identity check"
+        },
+        "card": {
+          "name": "Visa card",
+          "text": "Secure payment page, in countries where the provider is available.",
+          "note": "Card merchant account"
+        }
+      },
+      "checkout": {
+        "title": "Payment method",
+        "cod": "In cash or by Wave, on receipt",
+        "wave": "Online payment, fees added",
+        "card": "Online payment, depending on the country",
+        "total": "Total",
+        "button": "Place the order",
+        "footnote": "You pay the shop on receipt."
+      }
+    },
+    "features": {
+      "title": "Everything you need to sell, in one place",
+      "orders": {
+        "title": "Orders at a glance",
+        "text": "Each order with its payment and delivery. Move from “Preparing” to “Shipped” in one tap.",
+        "number": "no. {number}",
+        "customer": "Example customer {number}",
+        "preparing": "Preparing",
+        "shipped": "Shipped",
+        "onDelivery": "On delivery"
+      },
+      "stock": {
+        "title": "Stock follows your sales",
+        "text": "Warned before you run out.",
+        "left": "Only {count} left in stock"
+      },
+      "ads": {
+        "title": "Your own promotions",
+        "text": "Your shop banner is available. Promo slots and flash sales with a countdown will follow.",
+        "banner": "Mud cloth is back",
+        "bannerNote": "Banner, until 31 December",
+        "flash": "Flash sale",
+        "countdown": ["02 d", "13 h", "59 min"]
+      },
+      "share": {
+        "title": "One link to share anywhere",
+        "text": "Your shop or a specific product, with its photo.",
+        "message": "New wax-print bags!",
+        "shared": "Shared on WhatsApp"
+      },
+      "stats": {
+        "title": "Your figures, simply",
+        "text": "Sales and orders for today and this week.",
+        "period": "Sales this week",
+        "example": "Example",
+        "days": ["M", "T", "W", "T", "F", "S", "S"]
+      },
+      "risk": {
+        "title": "Fake orders spotted",
+        "text": "A risk check on orders paid on delivery.",
+        "order": "Order no. 1047",
+        "level": "High risk",
+        "note": "First purchase paid on delivery. Call to confirm before shipping."
+      },
+      "team": {
+        "title": "Your team, with its own access",
+        "text": "Your staff will manage products and orders with their own account. You will keep control of settings and payments.",
+        "members": [
+          {
+            "initials": "EM",
+            "name": "Example merchant",
+            "role": "Owner"
+          },
+          {
+            "initials": "S1",
+            "name": "Example staff 1",
+            "role": "Products and orders"
+          },
+          {
+            "initials": "S2",
+            "name": "Example staff 2",
+            "role": "Orders"
+          }
+        ]
+      }
+    },
+    "trust": {
+      "title": "Trust at the heart of every sale",
+      "text": "Customers buy more easily when they know who they are dealing with. Butiki protects your account and your customers, and will add to these protections along with online payment.",
+      "google": {
+        "title": "Sign-in without a password",
+        "text": "With Google or a one-time code: no password to remember or to have stolen."
+      },
+      "verified": {
+        "title": "Verified sellers",
+        "text": "To take online payments, each seller will have their identity checked. Your customers will see “Seller verified by Butiki”."
+      },
+      "fake": {
+        "title": "Fake orders spotted",
+        "text": "Each order will get a risk check. You will call before shipping, or block a number."
+      },
+      "reports": {
+        "title": "Reports handled",
+        "text": "A misled customer will be able to report a shop. The Butiki team will review and suspend dishonest sellers."
+      },
+      "badge": "Seller verified by Butiki",
+      "badgeNote": "The badge your customers will see, only after a real check."
+    },
+    "local": {
+      "title": "Designed for local merchants",
+      "fast": {
+        "title": "Fast on 3G",
+        "text": "Lightweight shops that open quickly even on a slow connection."
+      },
+      "phone": {
+        "title": "Everything from your phone",
+        "text": "Create, add a product, follow an order: it all works on mobile."
+      },
+      "currency": {
+        "title": "In your currency",
+        "text": "CFA franc, Guinean franc, dalasi, leone or shilling: as each country opens, your prices stay in its currency."
+      },
+      "language": {
+        "title": "In French and English",
+        "text": "The shop and the merchant area are available in both languages."
+      }
+    },
+    "pricing": {
+      "title": "A fixed price every month",
+      "text": "{days} days to prepare your shop without paying. Subscription payment is not open yet.",
+      "note": "No commission on the price you receive. Online payment fees will be paid by the customer."
+    },
+    "faq": {
+      "title": "Frequently asked questions",
+      "more": "Another question?",
+      "items": [
+        {
+          "q": "How do my customers pay me?",
+          "a": "Today on delivery, in cash or by Wave, straight to you. Online Wave payment, through the provider Jèko, is not open yet."
+        },
+        {
+          "q": "Are there fees on my sales?",
+          "a": "Payment on delivery has no fees. When online payment opens, the customer will pay the fees on top of the price (the provider’s, including 1% for Butiki on Wave) and you will receive the listed price."
+        },
+        {
+          "q": "Do I need a Wave Business account?",
+          "a": "No. For online Wave payment, once it opens, you will give your Wave number and pass an identity check with Jèko."
+        },
+        {
+          "q": "What happens at the end of the trial?",
+          "a": "For {days} days you prepare your shop without paying. Subscription payment is not open yet; its terms will be shown to you before any payment."
+        },
+        {
+          "q": "Do my customers need an account?",
+          "a": "No. They order with their name and phone number, then follow their order with the link shown after ordering."
+        },
+        {
+          "q": "Does it work on a slow connection?",
+          "a": "Yes. Shops are lightweight and open quickly on 3G. The merchant area works on phones and computers."
+        }
+      ]
+    },
+    "cta": {
+      "title": "Open your shop today.",
+      "text": "{days} days to get everything ready, without paying anything."
+    }
+  },
+  "plans": {
+    "perMonth": "a month",
+    "cta": "Start the trial",
+    "compareLink": "Compare plans",
+    "planned": "Planned price, confirmed when subscriptions open.",
+    "essential": {
+      "name": "Essential",
+      "summary": "To get started and sell online.",
+      "features": [
+        "1 shop, up to 200 products",
+        "Butiki shop address included",
+        "Payment on delivery",
+        "Basic statistics"
+      ],
+      "soon": ["Online Wave and card payment", "Promo codes"]
+    },
+    "pro": {
+      "name": "Pro",
+      "summary": "To grow with a team.",
+      "features": ["Unlimited products"],
+      "soon": [
+        "Your own domain name",
+        "3 staff members",
+        "Product import from a file",
+        "WhatsApp notifications",
+        "Detailed statistics"
+      ]
+    },
+    "business": {
+      "name": "Business",
+      "summary": "For several points of sale.",
+      "features": ["Everything in Pro"],
+      "soon": ["10 staff members", "Several pickup points", "Priority support", "Accounting export"]
+    }
+  },
+  "pricingPage": {
+    "title": "A fixed price, no commission on what you receive",
+    "text": "{days} days to prepare your shop without paying. Subscription payment is not open yet: the prices below are the planned ones, in CFA francs.",
+    "compare": "Compare plans",
+    "shown": "Plan shown",
+    "caption": "What each plan includes",
+    "feature": "Feature",
+    "included": "Included",
+    "excluded": "Not included",
+    "groups": {
+      "shop": "Shop",
+      "sales": "Sales",
+      "management": "Management"
+    },
+    "rows": {
+      "shops": "Shops",
+      "products": "Products",
+      "address": "exemple.butiki.ci address",
+      "domain": "Your own domain name",
+      "look": "3 templates, colour and logo",
+      "cod": "Payment on delivery",
+      "online": "Online Wave and card payment",
+      "commission": "Butiki commission on the price you receive",
+      "promo": "Promo codes",
+      "pickup": "Several pickup points",
+      "stats": "Statistics",
+      "import": "Product import from a file",
+      "whatsapp": "WhatsApp notifications",
+      "staff": "Staff members",
+      "accounting": "Accounting export",
+      "support": "Support"
+    },
+    "values": {
+      "unlimited": "Unlimited",
+      "none": "None",
+      "basic": "Basic",
+      "detailed": "Detailed",
+      "email": "By email",
+      "priority": "Priority"
+    },
+    "billingTitle": "Billing",
+    "billing": [
+      {
+        "q": "How do I pay my subscription?",
+        "a": "Subscription payment is not open yet. It is planned through Wave, via the provider Jèko, with a link sent before the due date and a 7-day grace period after it."
+      },
+      {
+        "q": "Is the trial really free?",
+        "a": "Yes. For {days} days you prepare your shop without paying and without giving a payment method."
+      },
+      {
+        "q": "Are there extra fees?",
+        "a": "Payment on delivery has no fees. For online payment, once open, the customer will pay the fees. For the subscription, payment fees will be added to the price."
+      },
+      {
+        "q": "Can I stop whenever I want?",
+        "a": "Yes, with no commitment. You can unpublish your shop at any time; nothing is deleted."
+      }
+    ]
+  },
+  "examplesPage": {
+    "title": "Three shop templates, by example",
+    "text": "Each template with example products. These are illustrations: nothing is sold here.",
+    "badge": "Example",
+    "points": {
+      "fashion": [
+        "Portrait product cards",
+        "Sharp corners and large images",
+        "Sizes and colours chosen by the customer"
+      ],
+      "grocery": ["Dense grid on large screens", "Rounded shapes", "Low and out of stock shown"],
+      "general": ["Balanced grid", "New arrivals up front", "Reduced prices highlighted"]
+    }
+  },
+  "help": {
+    "title": "Help centre",
+    "searchPlaceholder": "Delivery, photos, payment…",
+    "searchLabel": "Search the help",
+    "countOne": "{count} article",
+    "countOther": "{count} articles",
+    "noResults": "No article for “{query}”. Write to us.",
+    "contactTitle": "Can’t find the answer?",
+    "contactText": "Write to support, in French or English.",
+    "contactButton": "Write to support",
+    "breadcrumb": "Breadcrumb",
+    "related": "In the same section",
+    "categories": {
+      "start": "Getting started",
+      "products": "Products",
+      "orders": "Orders and delivery",
+      "payments": "Payments",
+      "subscription": "Subscription and invoices",
+      "security": "Account and security"
+    },
+    "articles": {
+      "creer-sa-boutique": {
+        "title": "Create your shop",
+        "summary": "The steps, from your account to your first product.",
+        "blocks": [
+          {
+            "p": "All you need is your phone and a photo of your first product."
+          },
+          {
+            "steps": [
+              "Create your account with Google, an email or your phone number.",
+              "Verify your number with the code you receive.",
+              "Choose the shop name: its web address is suggested and checked right away.",
+              "Choose a category and a template. You can change it later in “Appearance”.",
+              "Add your logo and a colour (optional).",
+              "Add your first product: a photo, a name, a price."
+            ]
+          },
+          {
+            "note": "Customers cannot see the shop until you publish it. The trial lasts {days} days."
+          }
+        ]
+      },
+      "publier-sa-boutique": {
+        "title": "Publish your shop",
+        "summary": "Open the shop to your customers.",
+        "blocks": [
+          {
+            "steps": [
+              "Open “Settings” and fill in the seller’s legal information.",
+              "Under “Publication”, choose “Publish the shop”.",
+              "Share your shop address with your customers."
+            ]
+          },
+          {
+            "p": "To take it down later, choose “Unpublish” in the same place. Nothing is deleted."
+          }
+        ]
+      },
+      "bonnes-photos": {
+        "title": "Take good photos with your phone",
+        "summary": "Light, background, angles: what sells.",
+        "blocks": [
+          {
+            "steps": [
+              "Shoot near a window, during the day, without flash.",
+              "Put the product on a plain, light background.",
+              "Take at least three photos: front, close-up of the material, and worn or in use.",
+              "Put the best one first: it is the main photo."
+            ]
+          },
+          {
+            "p": "Butiki shrinks photo files so the shop opens quickly, even on 3G. Up to 8 photos per product."
+          }
+        ]
+      },
+      "tailles-et-coloris": {
+        "title": "Add sizes and colours",
+        "summary": "Options and variants, with stock for each.",
+        "blocks": [
+          {
+            "steps": [
+              "On the product page, turn on “This product has options”.",
+              "Name the option (Size, Colour…) and enter its values.",
+              "For each variant, set the stock, and a price if it costs more."
+            ]
+          }
+        ]
+      },
+      "traiter-une-commande": {
+        "title": "Handle an order",
+        "summary": "From received to delivered.",
+        "blocks": [
+          {
+            "p": "Each new order appears under “Orders” and on your dashboard. Text messages are not switched on yet: call the customer if needed."
+          },
+          {
+            "steps": [
+              "“Preparing”: you are packing the order.",
+              "“Shipped”: the parcel has left.",
+              "“Delivered”: the customer received and paid."
+            ]
+          },
+          {
+            "p": "The customer follows the order with the link shown after ordering. You can print the order slip to put in the parcel."
+          }
+        ]
+      },
+      "zones-de-livraison": {
+        "title": "Set delivery zones and fees",
+        "summary": "A price per group of districts, free delivery and pickup.",
+        "blocks": [
+          {
+            "steps": [
+              "Open “Delivery”.",
+              "Add a zone: a name, the districts, a price and a delivery time.",
+              "Set the amount from which delivery is free (optional).",
+              "Turn on pickup if your customers can come by."
+            ]
+          },
+          {
+            "note": "Pickup lets customers outside your zones still order."
+          }
+        ]
+      },
+      "paiement-a-la-livraison": {
+        "title": "Get paid on delivery",
+        "summary": "The payment method available today, with no fees.",
+        "blocks": [
+          {
+            "steps": [
+              "Open “Delivery”, then “Other options”.",
+              "Turn on “Payment on delivery” and save.",
+              "Collect on handover, in cash or by Wave on your own number."
+            ]
+          },
+          {
+            "note": "Only hand over the parcel once you have seen the money."
+          }
+        ]
+      },
+      "paiement-wave": {
+        "title": "Online Wave payment",
+        "summary": "Not open yet: here is what is planned.",
+        "blocks": [
+          {
+            "p": "Wave payment will go through the provider Jèko. You will not have to open an account with them yourself: you will give your details and Wave number, then pass an identity check on their page."
+          },
+          {
+            "p": "The customer will pay the fees on top of the price, and the price will be transferred to your Wave number. Côte d’Ivoire will open first."
+          },
+          {
+            "note": "Until online payment is open, nobody should ask you for a key or a code to switch it on."
+          }
+        ]
+      },
+      "offres-et-abonnement": {
+        "title": "Plans and subscription",
+        "summary": "The planned plans and what is already open.",
+        "blocks": [
+          {
+            "p": "Three plans are planned: Essential, Pro and Business, paid monthly, with no commitment. Their content is listed on the [pricing page](/tarifs)."
+          },
+          {
+            "p": "Subscription payment is not open yet: today there is nothing to pay and no invoice to download."
+          }
+        ]
+      },
+      "securite-compte": {
+        "title": "Keep your account safe",
+        "summary": "Codes, sign-in, and what Butiki will never ask.",
+        "blocks": [
+          {
+            "p": "You sign in with Google or with a one-time code received by email or text message. Never share this code."
+          },
+          {
+            "note": "Butiki will never ask for your sign-in code or your Wave secret code, by phone or by WhatsApp."
+          }
+        ]
+      }
+    }
+  },
+  "legal": {
+    "draftStrong": "Draft text, not yet valid.",
+    "draftText": "It must be reviewed and approved by a lawyer before it binds anyone. Highlighted passages remain to be completed. It is written for Côte d’Ivoire first: each country where Butiki opens has its own data and e-commerce laws to adapt to. This is a translation of the French draft.",
+    "other": "Other legal texts",
+    "toComplete": "to be completed: {what}",
+    "version": "Draft version of 12 December 2026.",
+    "terms": {
+      "title": "Terms of use",
+      "sections": [
+        {
+          "title": "1. Purpose",
+          "blocks": [
+            {
+              "p": "These terms govern the use of Butiki, an online service that lets a merchant (the “Merchant”) create and manage an online shop, and lets customers order from it. They apply from the creation of an account."
+            }
+          ]
+        },
+        {
+          "title": "2. The service",
+          "blocks": [
+            {
+              "p": "Butiki provides the tool: the shop, the catalogue, order management and the connection to payment methods. Butiki is not the seller of the products offered in shops. Each Merchant sells in their own name and is solely responsible for their products, prices, deliveries and customer relations."
+            },
+            {
+              "p": "Online payment, paid subscriptions and identity checks are not open yet: the clauses about them will apply once they open."
+            }
+          ]
+        },
+        {
+          "title": "3. Account and electronic signature",
+          "blocks": [
+            {
+              "list": [
+                "The account is created with Google, an email address or a phone number. The Merchant’s number is verified by code when the shop is created. A number can open only one free trial.",
+                "The Merchant keeps their codes confidential and is responsible for actions taken from their account.",
+                "By accepting these terms from their verified account, the Merchant signs them electronically (Ivorian law no. 2013-546 of 30 July 2013, article 36). [[keeping proof of acceptance: date and version]]",
+                "Nobody is obliged to sign electronically (article 39): the Merchant may ask for a paper version to sign by writing to [{email}](mailto:{email})."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "4. Trial, plans and subscription",
+          "blocks": [
+            {
+              "list": [
+                "The free trial lasts {days} days.",
+                "Subscription payment is not open yet. Once it is, publishing will require a paid plan (Essential, Pro or Business) at the prices shown on the [pricing page](/tarifs).",
+                "The subscription will be monthly with no commitment, paid through Wave via the provider Jèko, with a 7-day grace period after the due date. Payment fees will be added to the price. Without payment, the shop will be paused and no data deleted.",
+                "Butiki takes no commission on the price the Merchant receives."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "5. Customer payments",
+          "blocks": [
+            {
+              "p": "Payment on delivery: the customer pays the Merchant directly, with no Butiki fees."
+            },
+            {
+              "p": "Online Wave payment, once open:"
+            },
+            {
+              "list": [
+                "it goes through the provider Jèko. Butiki opens a Jèko account for the Merchant, after the identity check run by Jèko and under Jèko’s terms;",
+                "the customer pays into the Merchant’s Jèko store, then the exact price is transferred to the Merchant’s Wave number. Butiki does not hold the funds;",
+                "collection fees (Jèko’s plus 1% for Butiki) and transfer fees are added to the price, paid by the customer and shown before payment. They are not returned in case of a refund;",
+                "after the transfer, a customer refund is made by the Merchant, who reports it to Butiki;",
+                "changing the Wave number suspends transfers for 24 hours and is possible only once a week."
+              ]
+            },
+            {
+              "p": "Card payment, where offered, will go through the Merchant’s own account with the card provider."
+            }
+          ]
+        },
+        {
+          "title": "6. Merchant obligations",
+          "blocks": [
+            {
+              "p": "The Merchant sells in their own name. They comply with the law of their country (in Côte d’Ivoire, law no. 2013-546 of 30 July 2013 on electronic transactions) and with their tax and trade obligations:"
+            },
+            {
+              "list": [
+                "**Identity (article 5)**: name or company name, address, email and phone, and where applicable trade register number, share capital and taxpayer number. The shop cannot be published without this information.",
+                "**Clear prices (article 6)**: in the currency of their country, stating whether taxes are included. Delivery fees are shown before confirmation.",
+                "**Proper performance of orders (article 7)**: the Merchant is responsible towards the customer, including when delivery is entrusted to a third party.",
+                "**Identifiable advertising (articles 10 and 11)**: in the shop’s name, with promotion conditions clearly shown.",
+                "**Consented messages (articles 14 and 15)**: no offers by text, WhatsApp or email without the customer’s prior consent, and always a free way to stop.",
+                "**Ordering in steps (articles 21 and 22)**: the customer sees the summary and total, and can correct before confirming.",
+                "Do not offer products banned by law (unlicensed medicines, counterfeits, weapons, etc.)."
+              ]
+            },
+            {
+              "small": "For information, Ivorian law punishes breaches of its articles 5 to 11 and 14 with one to five years’ imprisonment and a fine of 1,000,000 to 10,000,000 CFA francs, or either (articles 13 and 14)."
+            }
+          ]
+        },
+        {
+          "title": "7. Checks and fraud prevention",
+          "blocks": [
+            {
+              "p": "To take online payments, the Merchant will have their identity checked by Jèko. Butiki may ask for supporting documents and suspend online payment or the shop if fraud is suspected."
+            }
+          ]
+        },
+        {
+          "title": "8. Moderation and suspension",
+          "blocks": [
+            {
+              "p": "Butiki may remove a banned product or suspend a shop for a serious or repeated breach. The Merchant is informed, with the reason. Suspension does not delete data."
+            }
+          ]
+        },
+        {
+          "title": "9. Availability and liability",
+          "blocks": [
+            {
+              "p": "Butiki makes its best efforts to keep the service available but cannot guarantee it at all times, in particular if a provider (payment, text messages, hosting) is unavailable. [[limits of liability, to be drafted with a lawyer]]"
+            }
+          ]
+        },
+        {
+          "title": "10. Personal data",
+          "blocks": [
+            {
+              "p": "The processing of personal data is described in the [privacy policy](/confidentialite)."
+            }
+          ]
+        },
+        {
+          "title": "11. Keeping order records",
+          "blocks": [
+            {
+              "p": "Orders, their acknowledgements and subscription invoices are kept for ten years in a form that cannot be altered, with their date and origin, and remain accessible (law no. 2013-546, article 40)."
+            }
+          ]
+        },
+        {
+          "title": "12. Termination",
+          "blocks": [
+            {
+              "p": "The Merchant may stop using the service at any time. Documents covered by article 40 are kept for their legal duration. [[data retrieval and retention period after termination]]"
+            }
+          ]
+        },
+        {
+          "title": "13. Applicable law",
+          "blocks": [
+            {
+              "p": "These terms are governed by Ivorian law. Sales made in shops fall under Ivorian law when the seller or the buyer is established or resides in Côte d’Ivoire (law no. 2013-546, articles 8 and 9). In other countries, local law applies: [[country-by-country adaptation]]. [[competent court and amicable settlement procedure]]"
+            }
+          ]
+        },
+        {
+          "title": "Reference texts",
+          "blocks": [
+            {
+              "list": [
+                "Law no. 2013-546 of 30 July 2013 on electronic transactions.",
+                "Decree no. 2014-106 of 12 March 2014 on electronic writing and signature.",
+                "Law no. 2013-450 of 19 June 2013 on the protection of personal data."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Privacy policy",
+      "sections": [
+        {
+          "title": "1. Who is responsible",
+          "blocks": [
+            {
+              "p": "The data controller is Koffi Koffi Jacques-son, publisher of Butiki, in Abidjan (Côte d’Ivoire), reachable at [{email}](mailto:{email}). [[company name, if Butiki is run by a company]] For data about a shop’s customers, the Merchant is responsible for how they use it for their sales; Butiki processes it on their behalf."
+            },
+            {
+              "p": "This processing falls under Ivorian law no. 2013-450 of 19 June 2013 on the protection of personal data. The authority is the ARTCI. [[ARTCI declaration or authorisation number]] [[laws and authorities of the other countries]]"
+            }
+          ]
+        },
+        {
+          "title": "2. Data collected",
+          "blocks": [
+            {
+              "list": [
+                "Merchants: name, phone number, email address, sign-in information, shop name and address, seller’s legal information. With “Continue with Google”, Google sends us your name, email address and profile picture; we never receive your Google password.",
+                "Online payment, once open: the details and Wave number needed for your Jèko account. The identity check takes place on Jèko’s page. [[documents kept by Jèko, to be confirmed]]",
+                "Security: sessions, devices and IP addresses used to sign in, rejected attempts, to detect suspicious access.",
+                "Shop customers: name, phone number, delivery address (district, neighbourhood, landmark), order contents. The cart is kept in the browser and for up to 30 days on our servers.",
+                "Online payments: transaction status and reference sent by the provider. Butiki neither sees nor keeps card numbers or Wave codes.",
+                "This public website: no advertising or analytics trackers; only your appearance choice is kept in your browser."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "3. Why",
+          "blocks": [
+            {
+              "list": [
+                "Provide the service: create the shop, take and track orders, send confirmation and tracking messages.",
+                "Bill the subscription and meet accounting and tax obligations.",
+                "Keep the service secure and fight fraud.",
+                "Send offers only with your prior consent, with a free way to stop."
+              ]
+            },
+            {
+              "p": "Data is neither sold nor rented."
+            }
+          ]
+        },
+        {
+          "title": "4. Recipients",
+          "blocks": [
+            {
+              "p": "The Merchant for their shop’s orders, strictly necessary technical providers (hosting, email and text messages, Google sign-in, payment through Jèko or the card provider), and authorities where the law requires. [[list of processors and hosting country; safeguards for transfers abroad]]"
+            }
+          ]
+        },
+        {
+          "title": "5. Retention",
+          "blocks": [
+            {
+              "list": [
+                "Orders, acknowledgements and invoices: ten years, unaltered (law no. 2013-546, article 40).",
+                "Merchant account: while open, then [[period after closure]].",
+                "Identity check documents: [[period, to be set with a lawyer and Jèko]].",
+                "Sign-in and security logs: [[period]]."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "6. Your rights",
+          "blocks": [
+            {
+              "p": "You may ask to access, correct or delete your data, and object to its processing on legitimate grounds. Write to [{email}](mailto:{email}) with “Personal data” in the subject. You may also contact the ARTCI."
+            }
+          ]
+        },
+        {
+          "title": "7. Security",
+          "blocks": [
+            {
+              "p": "Exchanges are encrypted (HTTPS). Payment keys are stored encrypted and never shown again. The Butiki team’s access to data is limited to what is necessary."
+            }
+          ]
+        }
+      ]
+    },
+    "notice": {
+      "title": "Legal notice",
+      "sections": [
+        {
+          "title": "Publisher",
+          "blocks": [
+            {
+              "list": [
+                "Publisher and creator of Butiki: Koffi Koffi Jacques-son",
+                "Publication director: Koffi Koffi Jacques-son",
+                "Address: Abidjan, Côte d’Ivoire [[full postal address]]",
+                "Contact: [{email}](mailto:{email}), [{phone}](tel:{tel})",
+                "Company name, legal form and share capital: [[upon registration of the company that will run Butiki]]",
+                "Trade register number: [[registration number]]",
+                "Taxpayer account: [[number]]"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Design and development",
+          "blocks": [
+            {
+              "p": "Butiki is designed and developed by Koffi Koffi Jacques-son, web developer in Abidjan: interface in React and TypeScript, server in Java with Spring Boot. His other projects are on [GitHub (Jackson-git-lab)](https://github.com/Jackson-git-lab)."
+            }
+          ]
+        },
+        {
+          "title": "Hosting",
+          "blocks": [
+            {
+              "p": "[[name, address and country of the host]]"
+            }
+          ]
+        },
+        {
+          "title": "Trademarks",
+          "blocks": [
+            {
+              "p": "The Butiki name and logo belong to Koffi Koffi Jacques-son. [[OAPI filing number, once the trademark is filed]] Wave, Visa and Jèko are trademarks of their respective owners. Butiki is neither a partner of nor affiliated with Wave or Visa."
+            }
+          ]
+        },
+        {
+          "title": "Shops",
+          "blocks": [
+            {
+              "p": "Each shop is published by its Merchant, who is responsible for it and provides their legal information before publishing it."
+            }
+          ]
+        },
+        {
+          "title": "Photo credits",
+          "blocks": [
+            {
+              "p": "Illustration photos do not show real products. Images were cropped and resized. Under the [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) licence, via Wikimedia Commons:"
+            },
+            {
+              "list": [
+                "[Black soap](https://commons.wikimedia.org/wiki/File:Alata_samina.jpg), Darkemperror",
+                "[Shea butter](https://commons.wikimedia.org/wiki/File:M%C3%A9lange_du_Beurre_de_karit%C3%A9_et_huiles_essentielles_dans_une_boite_pour_massage_02.jpg), Adoscam",
+                "[Mud-cloth cushions](https://commons.wikimedia.org/wiki/File:Black-cross-white-arrow-mudcloth-cushions-nomad-design-banner.jpg), Georginaolley"
+              ]
+            },
+            {
+              "p": "The other photos come from Pixabay, under the [Pixabay content licence](https://pixabay.com/service/license-summary/)."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "back": "Back to the home page"
+  }
+}

@@ -1,0 +1,113 @@
+@import "@butiki/ui/globals.css";
+/* Polices des modèles, pour les aperçus de boutique : servies avec le site, chargées seulement si affichées. */
+@import "@fontsource-variable/bodoni-moda/index.css";
+@import "@fontsource-variable/bricolage-grotesque/index.css";
+@import "@fontsource-variable/manrope/index.css";
+@source "../";
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Aperçus des trois modèles. */
+.sf {
+  font-family: var(--sf-body, inherit);
+  --sf-radius: 1.5rem;
+  --sf-card-radius: 1rem;
+  --sf-btn-radius: 999px;
+}
+.sf-display {
+  font-family: var(--sf-display, inherit);
+}
+.sf[data-template="fashion"] {
+  --sf-display: "Bodoni Moda Variable", "Didot", Georgia, serif;
+  --sf-radius: 0px;
+  --sf-card-radius: 2px;
+  --sf-btn-radius: 0px;
+}
+.sf[data-template="fashion"] .sf-display {
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.sf[data-template="grocery"] {
+  --sf-display: "Bricolage Grotesque Variable", var(--font-sans);
+  --sf-radius: 1.75rem;
+  --sf-card-radius: 1.25rem;
+}
+.sf[data-template="grocery"] .sf-display {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variation-settings: "wdth" 90;
+}
+.sf[data-template="general"] {
+  --sf-display: "Manrope Variable", var(--font-sans);
+  --sf-body: "Manrope Variable", var(--font-sans);
+  --sf-btn-radius: 0.875rem;
+}
+.sf[data-template="general"] .sf-display {
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.sf-r {
+  border-radius: var(--sf-radius);
+}
+.sf-card-r {
+  border-radius: var(--sf-card-radius);
+}
+.sf-btn-r {
+  border-radius: var(--sf-btn-radius);
+}
+
+/* Un seul moment orchestré au chargement, coupé si l'on réduit les animations. */
+@keyframes site-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hero-title {
+  animation: site-rise 0.9s var(--ease-apple) both;
+}
+.hero-sub {
+  animation: site-rise 0.9s var(--ease-apple) 0.12s both;
+}
+.hero-rise {
+  animation: site-rise 1.1s var(--ease-apple) 0.25s both;
+}
+.hero-rise-late {
+  animation: site-rise 1.1s var(--ease-apple) 0.5s both;
+}
+.hero-toast {
+  animation: site-rise 0.7s var(--ease-apple) 1.1s both;
+}
+
+/* Fond de l'accueil : très lent zoom avant. */
+@keyframes site-drift {
+  from {
+    transform: scale(1.02);
+  }
+  to {
+    transform: scale(1.1);
+  }
+}
+.hero-bg {
+  animation: site-drift 24s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .hero-title,
+  .hero-sub,
+  .hero-rise,
+  .hero-rise-late,
+  .hero-toast,
+  .hero-bg {
+    animation: none;
+  }
+}
