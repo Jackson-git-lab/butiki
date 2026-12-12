@@ -112,7 +112,7 @@ class PaymentAccounts {
                 onboarding.business().name(),
                 cipher.encrypt(number, shopId, "payout_number_enc"),
                 fingerprint.of(number),
-                mask(number));
+                NumberFingerprint.mask(number));
 
         return claimed(shopId, account -> {
             if (account.status == AccountStatus.READY || account.status == AccountStatus.SUSPENDED) {
@@ -186,7 +186,7 @@ class PaymentAccounts {
         }
         account.payoutNumber = cipher.encrypt(number, account.shopId, "payout_number_enc");
         account.payoutNumberHash = hash;
-        account.payoutNumberMasked = mask(number);
+        account.payoutNumberMasked = NumberFingerprint.mask(number);
         store.save(account, actor);
     }
 
@@ -322,10 +322,6 @@ class PaymentAccounts {
             throw new AccountRejectedException(Reason.UNAVAILABLE);
         }
         return settings;
-    }
-
-    private static String mask(String number) {
-        return number.substring(0, 4) + "*".repeat(number.length() - 6) + number.substring(number.length() - 2);
     }
 
     private record CachedOptions(PaymentAccountOptions value, Instant until) {}

@@ -183,6 +183,68 @@
         }
       }
     },
+    "/payments/public/{paymentToken}/attempts": {
+      "post": {
+        "tags": [
+          "Paiement"
+        ],
+        "summary": "Réessayer de payer",
+        "description": "Après un échec, avant la fin du délai. Un essai déjà ouvert est renvoyé tel quel.",
+        "operationId": "attempt",
+        "parameters": [
+          {
+            "name": "paymentToken",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "L'état du nouvel essai",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentStatusResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Jeton faux ou commande inconnue",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentStatusResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "payment.not-retryable",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentStatusResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "payment.too-many : réessayer après Retry-After",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentStatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/shops/{shopId}/payment-account/options": {
       "get": {
         "tags": [
@@ -229,6 +291,58 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/PaymentAccountOptions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/public/{paymentToken}": {
+      "get": {
+        "tags": [
+          "Paiement"
+        ],
+        "summary": "Suivre le paiement d'une commande",
+        "description": "État du dernier essai. Juste après la commande, la réponse peut être 404 le temps que la demande soit enregistrée. Un jeton faux et une commande inconnue reçoivent la même réponse.",
+        "operationId": "status",
+        "parameters": [
+          {
+            "name": "paymentToken",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "L'état du paiement",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentStatusResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Jeton faux ou commande inconnue",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentStatusResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "payment.too-many : réessayer après Retry-After",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentStatusResponse"
                 }
               }
             }
@@ -347,6 +461,54 @@
           }
         },
         "required": [
+          "status"
+        ]
+      },
+      "PaymentStatusResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "CREATED",
+              "REQUESTED",
+              "SUCCEEDED",
+              "FAILED",
+              "EXPIRED",
+              "REQUEST_FAILED",
+              "AMOUNT_MISMATCH",
+              "ABANDONED"
+            ]
+          },
+          "redirectUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "grossAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "feeAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "retryable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "currency",
+          "expiresAt",
+          "feeAmount",
+          "grossAmount",
+          "retryable",
           "status"
         ]
       },

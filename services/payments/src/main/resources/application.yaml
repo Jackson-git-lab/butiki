@@ -25,6 +25,22 @@ spring:
     password: ${RABBITMQ_PASSWORD:rabbitmq-dev}
     # Le relais outbox attend l'accusé de réception de RabbitMQ avant de marquer un événement publié.
     publisher-confirm-type: simple
+    listener:
+      simple:
+        # Rejet = file morte (butiki.dlx), jamais une remise en file.
+        default-requeue-rejected: false
+        retry:
+          # Erreur passagère (base indisponible…) : 3 essais à 1 s puis 2 s, puis file morte.
+          enabled: true
+          max-retries: 2
+          initial-interval: 1s
+          multiplier: 2
+          max-interval: 10s
+  data:
+    redis:
+      host: ${VALKEY_HOST:localhost}
+      port: ${VALKEY_PORT:6379}
+      password: ${VALKEY_PASSWORD:valkey-dev}
 
 springdoc:
   swagger-ui:
@@ -47,10 +63,12 @@ management:
 butiki:
   security:
     # Appels des prestataires de paiement : authentifiés par leur signature, pas par un jeton.
-    public-paths: /webhooks/**
-    # Appelés par Wave et Paystack, pas par un navigateur : la signature du prestataire remplace le jeton CSRF.
+    # Le paiement d'une commande, lui, s'ouvre par son lien signé.
+    public-paths: /webhooks/**, /payments/public/**
+    # Webhooks : la signature du prestataire remplace le jeton CSRF. Paiement public : pas de session par cookie, rien
+    # qu'un autre site pourrait utiliser à la place du client.
     csrf:
-      ignored-paths: /webhooks/**
+      ignored-paths: /webhooks/**, /payments/public/**
   outbox:
     tables: payments.outbox_events
     exchange: butiki.payments
@@ -61,6 +79,11 @@ butiki:
         # Catalogue de frais créé dans le tableau de bord Jèko ; vide : inscription indisponible.
         fee-catalog-id: ${JEKO_FEE_CATALOG_ID:}
         currency: XOF
+        # Une commande qui annonce des taux plus élevés est refusée.
+        max-collection-rate-bps: 250
+        max-payout-rate-bps: 150
+    # Clé des jetons de paiement : la même que dans Commerce.
+    link-key: ${PAYMENT_LINK_KEY:dev-seulement-a-remplacer}
     commerce-url: ${COMMERCE_URL:http://localhost:8082}
     account:
       # Adresses données à Jèko, toujours en HTTPS.

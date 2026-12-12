@@ -32,8 +32,9 @@ class MigrationsTest {
 
     @Test
     void messagingTablesAreCreated() {
-        assertThat(jdbc.queryForObject("select count(*) from payments.outbox_events", Integer.class))
-                .isZero();
+        // La base est partagée entre les tests : on vérifie la table, pas son contenu.
+        assertThat(jdbc.queryForObject("select to_regclass('payments.outbox_events') is not null", Boolean.class))
+                .isTrue();
         var id = java.util.UUID.randomUUID();
         assertThat(processed.markProcessed("test", id)).isTrue();
         assertThat(processed.markProcessed("test", id)).isFalse();

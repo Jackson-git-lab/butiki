@@ -62,7 +62,7 @@ butiki:
       audience: butiki
       # Ici le jeton n'est pas examiné : un vieux cookie ne doit pas empêcher de se connecter
       # ni de renouveler ses jetons ; les webhooks n'en portent pas.
-      unchecked-paths: /auth/**, /.well-known/**, /webhooks/**, /public/**
+      unchecked-paths: /auth/**, /.well-known/**, /webhooks/**, /public/**, /payments/public/**
 
 server:
   port: ${PORT:8080}

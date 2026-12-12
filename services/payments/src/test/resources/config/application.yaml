@@ -5,3 +5,8 @@ butiki:
       keys:
         1: AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
       hash-key: empreinte-factice-pour-les-tests
+    # Les contextes de test partagent base et RabbitMQ : seul le test des paiements les fait travailler, à la main.
+    consumers:
+      enabled: false
+    request:
+      poll-delay: 1h

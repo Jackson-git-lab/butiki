@@ -17,6 +17,14 @@ public class NumberFingerprint {
         this.key = new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), ALGORITHM);
     }
 
+    /** Repère affichable : le début et les deux derniers chiffres ; tout est caché si le numéro est trop court. */
+    public static String mask(String number) {
+        if (number.length() <= 6) {
+            return "*".repeat(number.length());
+        }
+        return number.substring(0, 4) + "*".repeat(number.length() - 6) + number.substring(number.length() - 2);
+    }
+
     public String of(String number) {
         try {
             Mac mac = Mac.getInstance(ALGORITHM);
