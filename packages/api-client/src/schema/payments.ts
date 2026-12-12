@@ -45,6 +45,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/payments/public/{paymentToken}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Réessayer de payer
+         * @description Après un échec, avant la fin du délai. Un essai déjà ouvert est renvoyé tel quel.
+         */
+        post: operations["attempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shops/{shopId}/payment-account/options": {
         parameters: {
             query?: never;
@@ -57,6 +77,26 @@ export interface paths {
          * @description Villes, communes et activités.
          */
         get: operations["options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payments/public/{paymentToken}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suivre le paiement d'une commande
+         * @description État du dernier essai. Juste après la commande, la réponse peut être 404 le temps que la demande soit enregistrée. Un jeton faux et une commande inconnue reçoivent la même réponse.
+         */
+        get: operations["status"];
         put?: never;
         post?: never;
         delete?: never;
@@ -105,6 +145,20 @@ export interface components {
             payoutNumberMasked?: string;
             /** Format: uri */
             complianceUrl?: string;
+        };
+        PaymentStatusResponse: {
+            /** @enum {string} */
+            status: "CREATED" | "REQUESTED" | "SUCCEEDED" | "FAILED" | "EXPIRED" | "REQUEST_FAILED" | "AMOUNT_MISMATCH" | "ABANDONED";
+            /** Format: uri */
+            redirectUrl?: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: int64 */
+            grossAmount: number;
+            /** Format: int64 */
+            feeAmount: number;
+            currency: string;
+            retryable: boolean;
         };
         ActivityCategory: {
             id?: string;
@@ -266,6 +320,55 @@ export interface operations {
             };
         };
     };
+    attempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paymentToken: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description L'état du nouvel essai */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentStatusResponse"];
+                };
+            };
+            /** @description Jeton faux ou commande inconnue */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentStatusResponse"];
+                };
+            };
+            /** @description payment.not-retryable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentStatusResponse"];
+                };
+            };
+            /** @description payment.too-many : réessayer après Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentStatusResponse"];
+                };
+            };
+        };
+    };
     options: {
         parameters: {
             query?: never;
@@ -302,6 +405,46 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PaymentAccountOptions"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paymentToken: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description L'état du paiement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentStatusResponse"];
+                };
+            };
+            /** @description Jeton faux ou commande inconnue */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentStatusResponse"];
+                };
+            };
+            /** @description payment.too-many : réessayer après Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentStatusResponse"];
                 };
             };
         };

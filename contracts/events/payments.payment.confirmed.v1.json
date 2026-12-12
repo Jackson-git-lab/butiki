@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/payments.payment.confirmed.v1.json",
   "title": "PaiementConfirmé (payments.payment.confirmed, v1)",
-  "description": "Le prestataire a confirmé le paiement (webhook vérifié auprès de son API) ; la commande passe PAID.",
+  "description": "Le statut lu chez le prestataire confirme le paiement du montant attendu ; la commande passe PAID.",
   "x-producer": "Paiements",
   "type": "object",
   "additionalProperties": false,
@@ -32,7 +32,7 @@
     "amount": {
       "type": "integer",
       "minimum": 0,
-      "description": "Montant en unités mineures de la devise indiquée par currency, entier"
+      "description": "Prix de la commande (ce que reçoit le commerçant), en unités mineures de la devise indiquée par currency, entier"
     },
     "currency": {
       "type": "string",
@@ -40,6 +40,21 @@
     },
     "providerReference": {
       "type": "string"
+    },
+    "purpose": {
+      "enum": [
+        "ORDER",
+        "SUBSCRIPTION"
+      ]
+    },
+    "grossAmount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Montant payé par le client, frais compris"
+    },
+    "late": {
+      "type": "boolean",
+      "description": "Paiement constaté après la fin de la réservation du stock"
     }
   }
 }

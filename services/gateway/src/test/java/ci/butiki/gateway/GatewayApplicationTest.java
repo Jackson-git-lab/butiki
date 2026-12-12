@@ -56,6 +56,7 @@ class GatewayApplicationTest {
                 "/shops/42",
                 "/orders/7",
                 "/payments/3",
+                "/payments/public/jeton/attempts",
                 "/shops/42/payment-account",
                 "/webhooks/wave"
             })

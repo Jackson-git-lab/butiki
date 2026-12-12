@@ -135,8 +135,8 @@ sequenceDiagram
 
   A->>C: Valider la commande
   C->>K: Réserver le stock 15 min (même transaction)
-  C->>C: Commande EN_ATTENTE_PAIEMENT + outbox CommandeCréée (même transaction)
-  K-->>P: StockRéservé
+  C->>C: Commande EN_ATTENTE_PAIEMENT + outbox CommandeCréée et CommandeÀPayer (même transaction)
+  C-->>P: CommandeÀPayer
   P->>W: Créer la demande de paiement (référence unique)
   W-->>A: Page ou QR code de paiement
   A->>W: Payer
@@ -148,7 +148,7 @@ sequenceDiagram
   N-->>A: SMS de confirmation
 ```
 
-En cas d'échec, `PaiementÉchoué` déclenche la compensation : le stock est libéré et la commande annulée ([ADR 0008](adr/0008-saga-outbox-et-idempotence-pour-le-paiement.md)). À l'expiration des 15 minutes, une tâche du catalogue rend le stock et la commande est annulée dans la même transaction.
+Un paiement échoué n'annule pas la commande : le client peut réessayer tant que le stock est réservé ([ADR 0021](adr/0021-paiement-wave-par-jeko-butiki-fournisseur-de-services.md)). À l'expiration des 15 minutes, une tâche du catalogue rend le stock et la commande est annulée dans la même transaction.
 
 ## Commande
 

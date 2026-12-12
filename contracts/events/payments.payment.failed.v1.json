@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/payments.payment.failed.v1.json",
   "title": "PaiementÉchoué (payments.payment.failed, v1)",
-  "description": "Le paiement a échoué ou expiré ; la compensation libère le stock et annule la commande.",
+  "description": "Un essai de paiement a échoué ou expiré. Pour information : le client peut réessayer, la commande n'est annulée qu'à l'expiration de sa réservation.",
   "x-producer": "Paiements",
   "type": "object",
   "additionalProperties": false,
@@ -34,6 +34,10 @@
         "CANCELLED",
         "PROVIDER_ERROR"
       ]
+    },
+    "retryable": {
+      "type": "boolean",
+      "description": "Le client peut tenter un nouvel essai"
     }
   }
 }
