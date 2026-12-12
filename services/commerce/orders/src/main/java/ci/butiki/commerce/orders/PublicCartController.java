@@ -6,6 +6,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
 import org.springframework.http.CacheControl;
@@ -37,17 +39,20 @@ class PublicCartController {
     private final ShopDirectory directory;
     private final Carts carts;
     private final Delivery delivery;
+    private final OnlinePayments onlinePayments;
 
-    PublicCartController(ShopDirectory directory, Carts carts, Delivery delivery) {
+    PublicCartController(ShopDirectory directory, Carts carts, Delivery delivery, OnlinePayments onlinePayments) {
         this.directory = directory;
         this.carts = carts;
         this.delivery = delivery;
+        this.onlinePayments = onlinePayments;
     }
 
     @GetMapping("/public/shops/{slug}/delivery")
     @Operation(
             summary = "Livraison de la boutique",
-            description = "Zones (communes, prix, délai), retrait, paiement à la livraison, livraison offerte.")
+            description = "Zones (communes, prix, délai), retrait, livraison offerte, moyens de paiement et, pour"
+                    + " le paiement en ligne, les taux de ses frais.")
     @ApiResponse(responseCode = "200", description = "Les réglages de livraison")
     @ApiResponse(responseCode = "404", description = "Boutique inconnue ou pas encore en ligne")
     ResponseEntity<DeliveryResponse> getShopDelivery(@PathVariable String slug) {
@@ -92,7 +97,8 @@ class PublicCartController {
     @Operation(
             summary = "Valider le panier",
             description = "Revérifie prix et stock avant la commande. 409 si une ligne pose problème : le corps dit"
-                    + " laquelle (prix changé, stock insuffisant, retiré de la vente).")
+                    + " laquelle (prix changé, stock insuffisant, retiré de la vente). Avec la livraison choisie,"
+                    + " paymentOptions donne les frais et le montant à payer par moyen de paiement.")
     @ApiResponse(responseCode = "200", description = "Panier prêt pour la commande")
     @ApiResponse(responseCode = "409", description = "Panier vide ou à corriger")
     @ApiResponse(responseCode = "404", description = "Boutique inconnue ou pas encore en ligne")
@@ -101,7 +107,8 @@ class PublicCartController {
             @PathVariable UUID cartId,
             @Parameter(description = DELIVERY_AREA) @RequestParam(required = false) String area,
             @Parameter(description = PICKUP) @RequestParam(defaultValue = "false") boolean pickup) {
-        var response = inShop(slug, shopId -> withDelivery(carts.get(shopId, cartId), area, pickup));
+        var response = inShop(
+                slug, shopId -> withPaymentOptions(shopId, withDelivery(carts.get(shopId, cartId), area, pickup)));
         if (response.getBody() == null || response.getBody().ready()) {
             return response;
         }
@@ -127,6 +134,24 @@ class PublicCartController {
             return cart.withDelivery(delivery.quote(cart.totalAmount(), area));
         }
         return cart;
+    }
+
+    private PricedCart withPaymentOptions(UUID shopId, PricedCart cart) {
+        if (!cart.ready() || cart.delivery() == null) {
+            return cart;
+        }
+        long price = cart.payableAmount();
+        List<PaymentQuote> options = new ArrayList<>();
+        if (delivery.currentSettings().isCashOnDeliveryEnabled()) {
+            options.add(new PaymentQuote(PaymentMethod.CASH_ON_DELIVERY, 0, price));
+        }
+        onlinePayments
+                .terms(shopId)
+                .ifPresent(terms -> terms.charge(price)
+                        .ifPresent(charge -> terms.methods()
+                                .forEach(method -> options.add(
+                                        new PaymentQuote(method, charge.feeAmount(), charge.payableAmount())))));
+        return cart.withPaymentOptions(options);
     }
 
     private ResponseEntity<PricedCart> inShop(String slug, Function<UUID, PricedCart> work) {

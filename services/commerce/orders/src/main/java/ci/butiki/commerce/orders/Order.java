@@ -69,6 +69,12 @@ public class Order {
     private long subtotalAmount;
     private long deliveryAmount;
     private long totalAmount;
+    private long paymentFeeAmount;
+    /** Null pour une commande écrite par une version sans frais de paiement : le client paie alors le total. */
+    private Long payableAmount;
+
+    private Integer collectionRateBps;
+    private Integer payoutRateBps;
     private String currency;
 
     @ElementCollection(fetch = FetchType.EAGER)
@@ -151,6 +157,7 @@ public class Order {
         this.subtotalAmount = lines.stream().mapToLong(OrderLine::amount).sum();
         this.deliveryAmount = deliveryAmount;
         this.totalAmount = subtotalAmount + deliveryAmount;
+        this.payableAmount = totalAmount;
         this.currency = currency.getCurrencyCode();
         this.status = OrderStatus.PENDING_PAYMENT;
         this.history.add(new StatusChange(null, status, null, Actor.CUSTOMER, now));
@@ -167,6 +174,17 @@ public class Order {
         }
         history.add(new StatusChange(status, target, reason, actor, now));
         status = target;
+    }
+
+    /** Ajoute les frais du paiement en ligne ; {@code totalAmount} reste ce que reçoit le commerçant. */
+    void charge(OnlineCharge charge) {
+        if (!paymentMethod.isOnline() || charge.payableAmount() != totalAmount + charge.feeAmount()) {
+            throw new IllegalArgumentException("Frais incohérents avec la commande");
+        }
+        this.paymentFeeAmount = charge.feeAmount();
+        this.payableAmount = charge.payableAmount();
+        this.collectionRateBps = charge.collectionRateBps();
+        this.payoutRateBps = charge.payoutRateBps();
     }
 
     public UUID getShopId() {
@@ -228,6 +246,25 @@ public class Order {
 
     public long getTotalAmount() {
         return totalAmount;
+    }
+
+    public long getPaymentFeeAmount() {
+        return paymentFeeAmount;
+    }
+
+    /** Ce que paie le client : le total et les frais de paiement. */
+    public long getPayableAmount() {
+        return payableAmount == null ? totalAmount : payableAmount;
+    }
+
+    /** Null sans paiement en ligne. */
+    public Integer getCollectionRateBps() {
+        return collectionRateBps;
+    }
+
+    /** Null sans paiement en ligne. */
+    public Integer getPayoutRateBps() {
+        return payoutRateBps;
     }
 
     public String getCurrency() {

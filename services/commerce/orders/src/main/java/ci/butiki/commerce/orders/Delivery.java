@@ -24,15 +24,20 @@ public class Delivery {
 
     private final DeliverySettingsRepository settings;
     private final DeliveryZoneRepository zones;
+    private final OnlinePayments onlinePayments;
 
-    Delivery(DeliverySettingsRepository settings, DeliveryZoneRepository zones) {
+    Delivery(DeliverySettingsRepository settings, DeliveryZoneRepository zones, OnlinePayments onlinePayments) {
         this.settings = settings;
         this.zones = zones;
+        this.onlinePayments = onlinePayments;
     }
 
     @Transactional(readOnly = true)
     public DeliveryResponse get() {
-        return DeliveryResponse.of(currentSettings(), zones.findAllByOrderByCreatedAtAsc());
+        return DeliveryResponse.of(
+                currentSettings(),
+                zones.findAllByOrderByCreatedAtAsc(),
+                onlinePayments.terms(ShopContext.require()).orElse(null));
     }
 
     /** Les options de la boutique, ou celles par défaut si elle n'en a jamais enregistré. */

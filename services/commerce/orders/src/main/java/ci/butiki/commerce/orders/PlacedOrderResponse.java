@@ -13,6 +13,9 @@ import java.util.UUID;
  * @param trackingToken jeton du lien de suivi ({@code /suivi/{jeton}} sur le domaine de la boutique). Donné une seule
  *     fois, à la création : la base n'en garde que l'empreinte, un renvoi de la même clé d'idempotence ne le redonne
  *     pas (null)
+ * @param totalAmount articles et livraison, ce que reçoit le commerçant
+ * @param payableAmount ce que paie le client : total et frais de paiement
+ * @param paymentToken jeton de la page de paiement, seulement pour un paiement en ligne
  */
 public record PlacedOrderResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
@@ -26,12 +29,17 @@ public record PlacedOrderResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long subtotalAmount,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long deliveryAmount,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long totalAmount,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long paymentFeeAmount,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long payableAmount,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String currency,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) NextAction nextAction,
-        @JsonInclude(JsonInclude.Include.NON_NULL) String trackingToken) {
+        @JsonInclude(JsonInclude.Include.NON_NULL) String trackingToken,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String paymentToken) {
 
     public enum NextAction {
-        NONE
+        NONE,
+        /** Payer en ligne avec {@code paymentToken}. */
+        PAY
     }
 
     public record PlacedOrderBuyer(
@@ -78,11 +86,7 @@ public record PlacedOrderResponse(
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
             long totalAmount) {}
 
-    static PlacedOrderResponse of(Order order) {
-        return of(order, null);
-    }
-
-    static PlacedOrderResponse of(Order order, String trackingToken) {
+    static PlacedOrderResponse of(Order order, String trackingToken, String paymentToken) {
         Customer customer = order.getCustomer();
         DeliveryAddress address = order.getDelivery();
         boolean home = address != null && address.getMethod() == DeliveryQuote.Method.HOME;
@@ -116,8 +120,13 @@ public record PlacedOrderResponse(
                 order.getSubtotalAmount(),
                 order.getDeliveryAmount(),
                 order.getTotalAmount(),
+                order.getPaymentFeeAmount(),
+                order.getPayableAmount(),
                 order.getCurrency(),
-                NextAction.NONE,
-                trackingToken);
+                order.getPaymentMethod().isOnline() && order.getStatus() == OrderStatus.PENDING_PAYMENT
+                        ? NextAction.PAY
+                        : NextAction.NONE,
+                trackingToken,
+                paymentToken);
     }
 }

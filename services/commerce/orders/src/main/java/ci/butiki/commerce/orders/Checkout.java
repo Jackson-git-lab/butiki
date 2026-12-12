@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Currency;
 import java.util.HexFormat;
@@ -28,8 +29,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Création d'une commande à partir de ce que le client envoie. Le navigateur ne décide d'aucun montant : prix et
- * frais de livraison sont recalculés ici, et la commande est refusée si le client n'a pas vu les mêmes.
+ * Création d'une commande à partir de ce que le client envoie. Le navigateur ne décide d'aucun montant : prix,
+ * frais de livraison et frais de paiement sont recalculés ici, et la commande est refusée si le client n'a pas vu les mêmes.
  *
  * <p>Les lectures (prix, livraison) se font avant la transaction, qui ne contient que ce qui doit être
  * indivisible : retrouver une commande déjà passée avec la même clé, prendre le numéro, écrire la commande et
@@ -46,6 +47,7 @@ public class Checkout {
     private final Carts carts;
     private final CartStore cartStore;
     private final Delivery delivery;
+    private final OnlinePayments onlinePayments;
     private final Orders orders;
     private final StockReservations stock;
     private final OrderRepository repository;
@@ -60,6 +62,7 @@ public class Checkout {
             Carts carts,
             CartStore cartStore,
             Delivery delivery,
+            OnlinePayments onlinePayments,
             Orders orders,
             StockReservations stock,
             OrderRepository repository,
@@ -71,6 +74,7 @@ public class Checkout {
         this.carts = carts;
         this.cartStore = cartStore;
         this.delivery = delivery;
+        this.onlinePayments = onlinePayments;
         this.orders = orders;
         this.stock = stock;
         this.repository = repository;
@@ -115,8 +119,11 @@ public class Checkout {
         if (existing.isPresent()) {
             return replay(existing.get(), hash);
         }
-        if (request.paymentMethod() != PaymentMethod.CASH_ON_DELIVERY
-                || !delivery.currentSettings().isCashOnDeliveryEnabled()) {
+        boolean online = request.paymentMethod().isOnline();
+        Optional<OnlinePaymentProperties.Terms> terms = online
+                ? onlinePayments.terms(shopId).filter(t -> t.methods().contains(request.paymentMethod()))
+                : Optional.empty();
+        if (online ? terms.isEmpty() : !delivery.currentSettings().isCashOnDeliveryEnabled()) {
             throw OrderRejectedException.of(Reason.PAYMENT_METHOD_UNAVAILABLE);
         }
 
@@ -135,7 +142,12 @@ public class Checkout {
             throw refusedDelivery;
         }
         DeliveryQuote fee = quote;
-        long payable = cart.totalAmount() + fee.feeAmount();
+        long price = cart.totalAmount() + fee.feeAmount();
+        // Hors des montants acceptés par le prestataire, le moyen de paiement n'est pas proposé.
+        OnlineCharge charge = terms.map(t ->
+                        t.charge(price).orElseThrow(() -> OrderRejectedException.of(Reason.PAYMENT_METHOD_UNAVAILABLE)))
+                .orElse(null);
+        long payable = charge == null ? price : charge.payableAmount();
         if (request.expectedPayableAmount() != payable) {
             throw OrderRejectedException.totalChanged(payable);
         }
@@ -184,16 +196,20 @@ public class Checkout {
                         request.smsMarketingConsent(),
                         idempotencyKey,
                         hash,
-                        profile));
+                        profile,
+                        charge));
                 // Seul le paiement en ligne garde le stock un temps limité : le paiement à la livraison, non.
-                Duration hold = request.paymentMethod().isOnline() ? stock.onlinePaymentHold() : null;
-                stock.reserve(
+                Duration hold = online ? stock.onlinePaymentHold() : null;
+                Instant expiresAt = stock.reserve(
                         order.getId(),
                         lines.stream()
                                 .map(l ->
                                         new StockReservations.Line(l.getProductId(), l.getVariantId(), l.getQuantity()))
                                 .toList(),
                         hold);
+                if (online) {
+                    orders.awaitPayment(order, expiresAt, profile);
+                }
                 return new Placement(order, false, tracking.issue(shopId, order.getId()));
             });
         } catch (DataIntegrityViolationException e) {

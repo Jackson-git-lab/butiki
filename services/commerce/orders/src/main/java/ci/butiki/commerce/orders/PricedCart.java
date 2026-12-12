@@ -1,5 +1,6 @@
 package ci.butiki.commerce.orders;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 import java.util.UUID;
 
@@ -10,7 +11,8 @@ import java.util.UUID;
  * @param totalAmount montant des articles
  * @param ready toutes les lignes sont {@link LineStatus#OK} : on peut passer commande
  * @param delivery frais de livraison, si le client a choisi sa commune ou le retrait
- * @param payableAmount articles et livraison
+ * @param payableAmount articles et livraison, sans les frais de paiement
+ * @param paymentOptions frais et total par moyen de paiement, à la validation du panier une fois la livraison choisie
  */
 public record PricedCart(
         UUID cartId,
@@ -20,15 +22,20 @@ public record PricedCart(
         int itemCount,
         boolean ready,
         DeliveryQuote delivery,
-        long payableAmount) {
+        long payableAmount,
+        @JsonInclude(JsonInclude.Include.NON_NULL) List<PaymentQuote> paymentOptions) {
 
     PricedCart(UUID cartId, List<PricedLine> lines, long totalAmount, String currency, int itemCount, boolean ready) {
-        this(cartId, lines, totalAmount, currency, itemCount, ready, null, totalAmount);
+        this(cartId, lines, totalAmount, currency, itemCount, ready, null, totalAmount, null);
     }
 
     PricedCart withDelivery(DeliveryQuote quote) {
         return new PricedCart(
-                cartId, lines, totalAmount, currency, itemCount, ready, quote, totalAmount + quote.feeAmount());
+                cartId, lines, totalAmount, currency, itemCount, ready, quote, totalAmount + quote.feeAmount(), null);
+    }
+
+    PricedCart withPaymentOptions(List<PaymentQuote> options) {
+        return new PricedCart(cartId, lines, totalAmount, currency, itemCount, ready, delivery, payableAmount, options);
     }
 
     /**

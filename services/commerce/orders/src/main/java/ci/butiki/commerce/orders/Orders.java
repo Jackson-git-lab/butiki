@@ -4,6 +4,7 @@ import ci.butiki.commerce.catalog.StockReservations;
 import ci.butiki.commerce.tenancy.ShopContext;
 import ci.butiki.commerce.tenancy.ShopProfile;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class Orders {
 
     static final String ORDER_CREATED = "commerce.order.created";
+    static final String ORDER_AWAITING_PAYMENT = "commerce.order.awaiting-payment";
     static final String ORDER_PAID = "commerce.order.paid";
     static final String ORDER_PREPARING = "commerce.order.preparing";
     static final String ORDER_SHIPPED = "commerce.order.shipped";
@@ -36,12 +38,19 @@ public class Orders {
     private final OrderEventRepository outbox;
     private final StockReservations stock;
     private final Clock clock;
+    private final OnlinePaymentProperties payments;
 
-    Orders(OrderRepository orders, OrderEventRepository outbox, StockReservations stock, Clock clock) {
+    Orders(
+            OrderRepository orders,
+            OrderEventRepository outbox,
+            StockReservations stock,
+            Clock clock,
+            OnlinePaymentProperties payments) {
         this.orders = orders;
         this.outbox = outbox;
         this.stock = stock;
         this.clock = clock;
+        this.payments = payments;
     }
 
     @Transactional
@@ -59,11 +68,38 @@ public class Orders {
                 request.idempotencyKey(),
                 request.requestHash(),
                 clock.instant());
+        if (request.charge() != null) {
+            order.charge(request.charge());
+        }
         orders.save(order);
         // Les contraintes de la base (clé d'idempotence, numéro) refusent la commande ici, avant l'événement.
         orders.flush();
         publish(order, ORDER_CREATED, created(order, request.shop()));
         return order;
+    }
+
+    /**
+     * Demande le paiement en ligne de la commande à Paiements. À appeler dans la transaction qui l'a créée, une fois
+     * le stock réservé.
+     *
+     * @param expiresAt fin de la réservation du stock
+     */
+    @Transactional
+    public void awaitPayment(Order order, Instant expiresAt, ShopProfile shop) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("orderId", order.getId().toString());
+        data.put("orderNumber", order.getNumber());
+        data.put("method", order.getPaymentMethod().name());
+        data.put("merchantAmount", order.getTotalAmount());
+        data.put("feeAmount", order.getPaymentFeeAmount());
+        data.put("grossAmount", order.getPayableAmount());
+        data.put("currency", order.getCurrency());
+        data.put("collectionRateBps", order.getCollectionRateBps());
+        data.put("payoutRateBps", order.getPayoutRateBps());
+        data.put("expiresAt", expiresAt.toString());
+        data.put("shopSlug", shop.slug());
+        data.put("shopHost", shop.slug() + "." + payments.rootDomain());
+        publish(order, ORDER_AWAITING_PAYMENT, data);
     }
 
     @Transactional(readOnly = true)

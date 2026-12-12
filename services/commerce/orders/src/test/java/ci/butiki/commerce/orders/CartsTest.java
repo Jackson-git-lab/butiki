@@ -147,7 +147,14 @@ class CartsTest {
         Delivery delivery = mock(Delivery.class);
         when(delivery.quote(anyLong(), eq("Koumassi")))
                 .thenReturn(new DeliveryQuote(DeliveryQuote.Method.HOME, "Koumassi", "Sud", 1_500, false, "24 h"));
-        var controller = new PublicCartController(directory, carts, delivery);
+        OnlinePayments onlinePayments = mock(OnlinePayments.class);
+        var controller = new PublicCartController(directory, carts, delivery, onlinePayments);
+        var settings = DeliverySettings.defaults(shopId);
+        settings.apply(new DeliveryOptionsRequest(true, true, null));
+        when(delivery.currentSettings()).thenReturn(settings);
+        when(onlinePayments.terms(shopId))
+                .thenReturn(Optional.of(new OnlinePaymentProperties.Terms(
+                        List.of(PaymentMethod.WAVE), "XOF", 250, 150, 100, 2_000_000)));
         when(store.load(shopId, cartId)).thenReturn(List.of());
 
         assertThat(controller.getCart("chez-awa", cartId, null, false).getBody().lines())
@@ -173,6 +180,16 @@ class CartsTest {
                 controller.getCart("chez-awa", cartId, "Koumassi", false).getBody();
         assertThat(delivered.delivery().feeAmount()).isEqualTo(1_500);
         assertThat(delivered.payableAmount()).isEqualTo(delivered.totalAmount() + 1_500);
+        assertThat(delivered.paymentOptions()).isNull();
+        long price = delivered.payableAmount();
+        long gross = PaymentFees.gross(price, 250, 150);
+        assertThat(controller
+                        .validateCart("chez-awa", cartId, "Koumassi", false)
+                        .getBody()
+                        .paymentOptions())
+                .containsExactly(
+                        new PaymentQuote(PaymentMethod.CASH_ON_DELIVERY, 0, price),
+                        new PaymentQuote(PaymentMethod.WAVE, gross - price, gross));
         assertThat(controller.getCart("chez-awa", cartId, " ", false).getBody().delivery())
                 .isNull();
         assertThat(controller

@@ -58,7 +58,7 @@ class CatalogStockReservations implements StockReservations {
 
     @Override
     @Transactional
-    public void reserve(UUID orderId, List<Line> lines, Duration hold) {
+    public Instant reserve(UUID orderId, List<Line> lines, Duration hold) {
         UUID shopId = ShopContext.require();
         Instant now = clock.instant();
         Instant expiresAt = hold == null ? null : now.plus(hold);
@@ -68,7 +68,7 @@ class CatalogStockReservations implements StockReservations {
                 on conflict do nothing
                 """, shopId, orderId, expiresAt == null ? null : Timestamp.from(expiresAt));
         if (created == 0) {
-            return;
+            return null;
         }
 
         Map<UUID, Demand> demand = group(lines);
@@ -100,6 +100,7 @@ class CatalogStockReservations implements StockReservations {
             data.put("expiresAt", expiresAt.toString());
             outbox.save(new OutboxEvent(shopId, STOCK_RESERVED, 1, data, now));
         }
+        return expiresAt;
     }
 
     @Override

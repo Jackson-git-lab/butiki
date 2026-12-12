@@ -305,7 +305,7 @@ export interface paths {
         put?: never;
         /**
          * Valider le panier
-         * @description Revérifie prix et stock avant la commande. 409 si une ligne pose problème : le corps dit laquelle (prix changé, stock insuffisant, retiré de la vente).
+         * @description Revérifie prix et stock avant la commande. 409 si une ligne pose problème : le corps dit laquelle (prix changé, stock insuffisant, retiré de la vente). Avec la livraison choisie, paymentOptions donne les frais et le montant à payer par moyen de paiement.
          */
         post: operations["validateCart"];
         delete?: never;
@@ -463,7 +463,7 @@ export interface paths {
         };
         /**
          * Livraison de la boutique
-         * @description Zones (communes, prix, délai), retrait, paiement à la livraison, livraison offerte.
+         * @description Zones (communes, prix, délai), retrait, livraison offerte, moyens de paiement et, pour le paiement en ligne, les taux de ses frais.
          */
         get: operations["getShopDelivery"];
         put?: never;
@@ -545,7 +545,7 @@ export interface paths {
         put?: never;
         /**
          * Passer commande
-         * @description Prix et frais de livraison sont recalculés par le serveur. Le client envoie le total qu'il a vu : s'il diffère, la commande est refusée. Avec la même clé d'idempotence et le même contenu, un nouvel envoi renvoie la commande déjà créée, sans le jeton de suivi (donné une seule fois, à la création : la base n'en garde que l'empreinte).
+         * @description Prix, frais de livraison et frais de paiement sont recalculés par le serveur. Le client envoie le montant qu'il a vu : s'il diffère, la commande est refusée. Avec la même clé d'idempotence et le même contenu, un nouvel envoi renvoie la commande déjà créée, sans le jeton de suivi (donné une seule fois, à la création : la base n'en garde que l'empreinte).
          */
         post: operations["placeOrder"];
         delete?: never;
@@ -841,6 +841,33 @@ export interface components {
             zones: components["schemas"]["Zone"][];
             /** @description Moyens de paiement que la boutique accepte à la commande */
             paymentMethods: ("WAVE" | "CARD" | "CASH_ON_DELIVERY")[];
+            /** @description Frais des moyens de paiement en ligne ; le paiement à la livraison n'en a pas */
+            onlinePayments: components["schemas"]["OnlineMethod"][];
+        };
+        /** @description Les frais d'un panier sont donnés par sa validation : ces taux ne servent qu'à les annoncer. */
+        OnlineMethod: {
+            /** @enum {string} */
+            method: "WAVE" | "CARD" | "CASH_ON_DELIVERY";
+            /**
+             * Format: int32
+             * @description Taux d'encaissement, en points de base (1 % = 100)
+             */
+            collectionRateBps: number;
+            /**
+             * Format: int32
+             * @description Taux du reversement, en points de base
+             */
+            payoutRateBps: number;
+            /**
+             * Format: int64
+             * @description Plus petit montant payable, frais compris
+             */
+            minAmount: number;
+            /**
+             * Format: int64
+             * @description Plus grand montant payable, frais compris
+             */
+            maxAmount: number;
         };
         CartLine: {
             /** Format: uuid */
@@ -878,6 +905,7 @@ export interface components {
             delivery?: components["schemas"]["DeliveryQuote"];
             /** Format: int64 */
             payableAmount?: number;
+            paymentOptions?: components["schemas"]["PaymentQuote"][];
         };
         PricedLine: {
             /** Format: uuid */
@@ -1073,6 +1101,15 @@ export interface components {
             /** @description Repère pour le livreur */
             landmark?: string;
         };
+        /** @description Ce que le client paierait avec un moyen de paiement. */
+        PaymentQuote: {
+            /** @enum {string} */
+            method: "WAVE" | "CARD" | "CASH_ON_DELIVERY";
+            /** Format: int64 */
+            feeAmount: number;
+            /** Format: int64 */
+            payableAmount: number;
+        };
         /** @description Commande telle que la vitrine l'envoie. Aucun prix n'est lu ici : les montants du corps ne servent qu'à vérifier que le client a vu les mêmes que ceux que le serveur recalcule. */
         PlaceOrderRequest: {
             shopSlug: string;
@@ -1088,7 +1125,7 @@ export interface components {
             paymentMethod: "WAVE" | "CARD" | "CASH_ON_DELIVERY";
             /**
              * Format: int64
-             * @description Total que le client a vu (articles et livraison)
+             * @description Montant à payer que le client a vu (articles, livraison et frais de paiement)
              */
             expectedPayableAmount: number;
             smsMarketingConsent?: boolean;
@@ -1141,16 +1178,28 @@ export interface components {
             subtotalAmount: number;
             /** Format: int64 */
             deliveryAmount: number;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Articles et livraison, ce que reçoit le commerçant
+             */
             totalAmount: number;
+            /** Format: int64 */
+            paymentFeeAmount: number;
+            /**
+             * Format: int64
+             * @description Ce que paie le client : total et frais de paiement
+             */
+            payableAmount: number;
             currency: string;
             /**
              * @description Ce que le client doit faire ensuite : rien pour le paiement à la livraison
              * @enum {string}
              */
-            nextAction: "NONE";
+            nextAction: "NONE" | "PAY";
             /** @description Jeton du lien de suivi (/suivi/{jeton} sur le domaine de la boutique). Donné une seule fois, à la création : la base n'en garde que l'empreinte, un renvoi de la même clé d'idempotence ne le redonne pas (absent) */
             trackingToken?: string;
+            /** @description Jeton de la page de paiement, seulement pour un paiement en ligne */
+            paymentToken?: string;
         };
         /** @description Une commande dans la liste du commerçant. */
         OrderSummary: {
