@@ -47,6 +47,8 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: node
         update-types: ["version-update:semver-major"]
+      # L'étiquette porte aussi la version de Java : la mise à jour se fait à la main, avec le wrapper.
+      - dependency-name: maven
     commit-message:
       prefix: build
 
