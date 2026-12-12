@@ -33,6 +33,12 @@ Points à confirmer à l'ouverture des comptes : le secret du webhook Wave est r
 
 Documentation : [Wave Checkout](https://docs.wave.com/checkout), [Wave webhooks](https://docs.wave.com/webhook), [Paystack webhooks](https://paystack.com/docs/v2/developer-tools/integration/webhooks), [Orange SMS Côte d'Ivoire](https://developer.orange.com/apis/sms-ci), [libphonenumber](https://github.com/google/libphonenumber).
 
+## SMS : routes et Orange Côte d'Ivoire
+
+Le worker de notifications choisit le fournisseur d'après le pays du numéro : `butiki.sms.routes.<pays>` (ex. `CI: orange-ci`), sinon `butiki.sms.default` (`journal` en développement, `none` : pas de SMS, repli par e-mail). Une route vers un fournisseur désactivé empêche le démarrage.
+
+L'adaptateur Orange CI est désactivé par défaut. Pour l'activer : `ORANGE_SMS_ENABLED=true`, `ORANGE_SMS_CLIENT_ID`, `ORANGE_SMS_CLIENT_SECRET`, `ORANGE_SMS_SENDER_ADDRESS` (numéro de l'offre, ex. `+2250000`), `ORANGE_SMS_SENDER` (nom d'expéditeur, alphanumérique, 11 caractères au plus), puis la route `CI: orange-ci`. À confirmer sur la console avec la première clé : débit de 5 SMS/s (limité par instance) et nom d'expéditeur validé.
+
 ## Connexion Google
 
 Client OAuth « Application Web » dans la console Google Cloud (écran de consentement en mode test : seuls les utilisateurs test déclarés peuvent se connecter). URI de redirection déclarés :

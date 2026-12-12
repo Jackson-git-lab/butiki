@@ -18,6 +18,72 @@ spring:
     schemas: notifications
     default-schema: notifications
     create-schemas: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:butiki}
+    password: ${RABBITMQ_PASSWORD:rabbitmq-dev}
+    listener:
+      simple:
+        # Le conteneur accuse réception après le retour du consommateur, donc après la validation de sa transaction.
+        acknowledge-mode: auto
+        prefetch: 10
+        concurrency: 1
+        max-concurrency: 4
+        # Rejet = file morte (butiki.dlx), jamais une remise en file.
+        default-requeue-rejected: false
+        retry:
+          # Erreur passagère (base indisponible…) : 3 essais au total (2 reprises) à 1 s puis 2 s, puis rejet vers la
+          # file morte. Un message inutilisable y va tout de suite (MessagingConfiguration).
+          enabled: true
+          stateless: true
+          max-retries: 2
+          initial-interval: 1s
+          multiplier: 2
+          max-interval: 10s
+  mail:
+    # Mailpit en développement (infra/dev) : boîte de réception sur http://localhost:8025
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+
+butiki:
+  sms:
+    # Fournisseur des pays sans route : journal (écrit dans les journaux) ou none (pas de SMS).
+    default: ${SMS_DEFAULT_PROVIDER:journal}
+    # Pays → fournisseur, ex. CI: orange-ci. Une route vers un fournisseur désactivé empêche le démarrage.
+    routes: {}
+    # Nom d'expéditeur : alphanumérique, 11 caractères au plus.
+    sender-name: ${ORANGE_SMS_SENDER:Butiki}
+    orange-ci:
+      # Désactivé tant qu'il n'y a pas de clé (docs/prestataires.md).
+      enabled: ${ORANGE_SMS_ENABLED:false}
+      client-id: ${ORANGE_SMS_CLIENT_ID:}
+      client-secret: ${ORANGE_SMS_CLIENT_SECRET:}
+      sender-address: ${ORANGE_SMS_SENDER_ADDRESS:}
+      base-url: https://api.orange.com
+      rate-per-second: 5
+  mail:
+    # journal : écrit dans les journaux ; smtp : envoi par spring.mail (Mailpit en développement)
+    provider: ${MAIL_PROVIDER:journal}
+    from: ${MAIL_FROM:Butiki <no-reply@butiki.ci>}
+  notifications:
+    consumers:
+      enabled: true
+    dispatcher:
+      enabled: true
+      interval: 2s
+      batch-size: 20
+      lease: 2m
+      max-attempts: 5
+      expire-after: 24h
+    # Clé de l'empreinte des numéros conservés (HMAC-SHA256). Valeur de développement : à remplacer ailleurs.
+    recipient-hash-key: ${NOTIFICATIONS_HASH_KEY:dev-seulement-a-remplacer}
+    retention:
+      messages: 90d
+      processed-events: 30d
+      contacts: 90d
 
 springdoc:
   swagger-ui:
@@ -28,6 +94,10 @@ server:
   shutdown: graceful
 
 management:
+  health:
+    mail:
+      # Un serveur SMTP indisponible ne doit pas retirer le service du trafic : seul le repli par e-mail échoue.
+      enabled: false
   tracing:
     baggage:
       # Identifiant de corrélation posé par la passerelle : ajouté à chaque journal (MDC),

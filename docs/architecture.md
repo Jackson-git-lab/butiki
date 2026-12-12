@@ -231,3 +231,9 @@ infra/       compose de développement (dont Prometheus, Loki, Tempo, Grafana), 
 contracts/   OpenAPI et schémas d'événements
 docs/        ce document, ADR, design system, marque
 ```
+
+## Notifications
+
+Deux étages ([ADR 0020](adr/0020-envois-de-notifications-suivis-en-base.md)) : les consommateurs RabbitMQ écrivent en base (contact de la commande, messages à envoyer), puis un répartiteur planifié, toutes les 2 s, réserve un lot (`FOR UPDATE SKIP LOCKED`), envoie hors transaction et note le résultat. Échec passager : nouvel essai après 30 s, 2 min, 10 min, 30 min (5 essais). Échec définitif ou essais épuisés : e-mail de repli s'il existe, sinon `FAILED`. Rien n'est envoyé 24 h après la demande.
+
+Le fournisseur SMS se choisit par pays (`butiki.sms.routes.<pays>`, sinon `butiki.sms.default`). Orange CI est écrit mais désactivé tant qu'il n'y a pas de clé ([prestataires](prestataires.md)). Les gabarits fr et en sont dans `notifications/messages_<langue>.properties` ; la langue est celle du pays du numéro. Les OTP restent synchrones dans Identité.

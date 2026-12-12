@@ -1,0 +1,88 @@
+package ci.butiki.notifications.messaging;
+
+import ci.butiki.notifications.TestcontainersConfiguration;
+import ci.butiki.notifications.contact.OrderContacts;
+import io.micrometer.core.instrument.MeterRegistry;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.amqp.core.AmqpAdmin;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.MessageBuilder;
+import org.springframework.amqp.core.MessageProperties;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+
+/**
+ * Socle des tests de consommation : une seule configuration pour toutes les classes, donc un seul contexte Spring et
+ * un seul consommateur sur la file (sinon un contexte resté en cache en prendrait les messages).
+ */
+@SpringBootTest(properties = "butiki.notifications.dispatcher.enabled=false")
+@Import(TestcontainersConfiguration.class)
+abstract class RabbitTestSupport {
+
+    static final String QUEUE = "notifications.order-created";
+    static final String DEAD_QUEUE = "notifications.order-created.dlq";
+
+    @Autowired
+    RabbitTemplate rabbit;
+
+    @Autowired
+    AmqpAdmin admin;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    MeterRegistry meters;
+
+    /** Espion : appelle le vrai code, sauf quand un test lui fait lever une erreur. */
+    @MockitoSpyBean
+    OrderContacts contacts;
+
+    @BeforeEach
+    void cleanUp() {
+        admin.purgeQueue(QUEUE);
+        admin.purgeQueue(DEAD_QUEUE);
+        jdbc.update("delete from notifications.order_contacts");
+        jdbc.update("delete from notifications.processed_events");
+    }
+
+    double count(String outcome) {
+        return meters.counter("butiki.notifications.events", "queue", QUEUE, "outcome", outcome)
+                .count();
+    }
+
+    static String orderCreated(UUID eventId, UUID shopId, UUID orderId, String phone) {
+        return envelope(eventId, "commerce.order.created", 1, shopId)
+                .formatted("""
+                        {"orderId":"%s","orderNumber":"CMD-1","lines":[{"productId":"%s","quantity":1,"unitPriceAmount":1000}],\
+                        "totalAmount":1000,"currency":"XOF","paymentMethod":"CASH_ON_DELIVERY","customer":{"phone":"%s"}}""".formatted(orderId, UUID.randomUUID(), phone));
+    }
+
+    /** Enveloppe avec un emplacement %s pour data. */
+    static String envelope(UUID eventId, String type, int version, UUID shopId) {
+        return """
+                {"id":"%s","type":"%s","version":%d,"occurredAt":"%s","shopId":"%s","correlationId":"corr-1","data":%%s}""".formatted(eventId, type, version, Instant.now(), shopId);
+    }
+
+    void publish(String body) {
+        rabbit.send("butiki.commerce", "commerce.order.created", json(body));
+    }
+
+    /** Directement dans la file, quelle que soit la clé de routage. */
+    void publishToQueue(String body) {
+        rabbit.send(QUEUE, json(body));
+    }
+
+    private static Message json(String body) {
+        return MessageBuilder.withBody(body.getBytes(StandardCharsets.UTF_8))
+                .setContentType(MessageProperties.CONTENT_TYPE_JSON)
+                .build();
+    }
+}
