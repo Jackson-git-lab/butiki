@@ -1,4 +1,4 @@
-package ci.butiki.commerce.outbox;
+package ci.butiki.messaging.outbox;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -14,8 +14,8 @@ import org.springframework.transaction.support.TransactionOperations;
  *
  * <p>Livraison « au moins une fois » : si l'application s'arrête entre l'envoi et le marquage, le lot repart au
  * prochain passage ; le consommateur ignore un {@code id} déjà traité. Si RabbitMQ est indisponible, rien n'est
- * marqué, et le relais réessaie après une attente qui double à chaque échec (plafonnée) : les commandes, elles,
- * continuent d'être enregistrées.
+ * marqué, et le relais réessaie après une attente qui double à chaque échec (plafonnée) : les changements métier,
+ * eux, continuent d'être enregistrés.
  */
 class OutboxRelay {
 

@@ -42,8 +42,10 @@ make ps
 # Back-end
 cd services
 ./mvnw verify                        # build + tests (Testcontainers)
-./mvnw install -DskipTests           # une fois : installe les modules partagés (observability, security)
+./mvnw install -DskipTests           # une fois : installe les modules partagés (observability, security, messaging)
 ./mvnw -pl identity spring-boot:run  # http://localhost:8081/actuator/health
+# Paiements exige une clé maître : la générer une fois (openssl rand -base64 32) et la garder
+PAYMENTS_SECRETS_KEY=<clé> ./mvnw -pl payments spring-boot:run
 
 # Faux Jèko (paiements sans compte réel) : http://localhost:8090, voir tools/jeko-sim
 make -C ../infra/dev jeko
