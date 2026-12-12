@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { statusLabelKey, trackingSteps } from "./tracking"
+import { TRACKING_TOKEN } from "./storefront"
 
 const at = (hour: number) => `2026-12-10T${String(hour).padStart(2, "0")}:00:00Z`
 
@@ -59,5 +60,14 @@ describe("statusLabelKey", () => {
     expect(statusLabelKey("DELIVERED", "PICKUP")).toBe("DELIVERED_PICKUP")
     expect(statusLabelKey("SHIPPED", "HOME")).toBe("SHIPPED")
     expect(statusLabelKey("PREPARING", "PICKUP")).toBe("PREPARING")
+  })
+})
+
+describe("adresse de suivi", () => {
+  it("accepte le jeton de la commande et le code court reçu par message", () => {
+    expect(TRACKING_TOKEN.test("A".repeat(43))).toBe(true)
+    expect(TRACKING_TOKEN.test("2y2UrlunwBAe")).toBe(true)
+    expect(TRACKING_TOKEN.test("2y2UrlunwBA")).toBe(false)
+    expect(TRACKING_TOKEN.test("2y2Urlun/BAe")).toBe(false)
   })
 })

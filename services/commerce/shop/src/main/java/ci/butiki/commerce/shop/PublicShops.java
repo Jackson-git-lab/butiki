@@ -2,6 +2,7 @@ package ci.butiki.commerce.shop;
 
 import ci.butiki.commerce.tenancy.ShopContext;
 import ci.butiki.commerce.tenancy.ShopDirectory;
+import ci.butiki.commerce.tenancy.ShopProfile;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
@@ -51,6 +52,18 @@ class PublicShops implements ShopDirectory {
     public Optional<String> nameOf(UUID shopId) {
         return Optional.ofNullable(ShopContext.run(shopId, () -> reads.get(shopId)))
                 .map(ShopResponse::name);
+    }
+
+    @Override
+    public Optional<ShopProfile> profileOf(UUID shopId) {
+        return ShopContext.run(
+                shopId,
+                () -> shops.findById(shopId)
+                        .map(shop -> new ShopProfile(
+                                shop.getName(),
+                                shop.getSlug(),
+                                shop.getCountry(),
+                                shop.getLegal().map(SellerLegalInfo::phone).orElse(null))));
     }
 
     private Optional<UUID> idOf(String slug) {

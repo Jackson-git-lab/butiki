@@ -95,6 +95,29 @@
       "type": "string",
       "description": "Nom de la boutique, pour les messages au client"
     },
+    "shopSlug": {
+      "type": "string",
+      "description": "Adresse de la boutique, pour le lien de suivi"
+    },
+    "shopCountry": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "Pays de la boutique (ISO 3166-1 alpha-2), qui fixe la langue des messages"
+    },
+    "merchant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phone"
+      ],
+      "description": "Contact du commerçant, pour l'avertir de la commande",
+      "properties": {
+        "phone": {
+          "type": "string",
+          "pattern": "^\\+[1-9][0-9]{7,14}$"
+        }
+      }
+    },
     "delivery": {
       "type": "object",
       "additionalProperties": false,

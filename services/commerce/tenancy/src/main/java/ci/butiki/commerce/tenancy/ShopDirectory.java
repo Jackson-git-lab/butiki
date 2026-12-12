@@ -19,4 +19,9 @@ public interface ShopDirectory {
     default Optional<String> nameOf(UUID shopId) {
         return Optional.empty();
     }
+
+    /** Profil de la boutique, si elle existe. */
+    default Optional<ShopProfile> profileOf(UUID shopId) {
+        return Optional.empty();
+    }
 }

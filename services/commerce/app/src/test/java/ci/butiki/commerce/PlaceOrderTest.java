@@ -143,6 +143,9 @@ class PlaceOrderTest {
         JsonNode data = json.readTree(events.getFirst());
         assertThat(data.get("orderId").asString()).isEqualTo(orderId.toString());
         assertThat(data.get("shopName").asString()).isEqualTo("Chez Awa");
+        assertThat(data.get("shopSlug").asString()).isEqualTo(shop.slug());
+        assertThat(data.get("shopCountry").asString()).isEqualTo("CI");
+        assertThat(data.get("merchant").get("phone").asString()).isEqualTo("+2250712345678");
         assertThat(data.get("delivery").get("district").asString()).isEqualTo("Riviera 2");
         assertThat(events.getFirst()).doesNotContain("portail bleu");
         assertMatchesEventSchema(data);
@@ -430,6 +433,16 @@ class PlaceOrderTest {
                 .doesNotContain("Riviera")
                 .doesNotContain("portail bleu")
                 .doesNotContain(order.get("id").asString());
+
+        // Le code court envoyé par message ouvre le même suivi.
+        assertThat(jdbc.update(
+                        "update orders.order_tracking set code_hash = ? where shop_id = ? and code_hash is not null",
+                        sha256("AbCd1234EfGh"),
+                        shop.id()))
+                .isEqualTo(1);
+        var byCode = send("GET", "/public/tracking/AbCd1234EfGh", null, null, null);
+        assertThat(byCode.statusCode()).as(byCode.body()).isEqualTo(200);
+        assertThat(json.readTree(byCode.body()).get("number").asString()).isEqualTo("1001");
 
         // Un renvoi de la même clé rend la commande sans redonner le jeton, et n'en crée pas un second.
         var again = send("POST", "/orders", payload, null, key);

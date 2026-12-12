@@ -49,7 +49,11 @@ class PublicTrackingController {
             description =
                     "tracking.too-many : trop de jetons inconnus depuis cette adresse, réessayer après Retry-After")
     ResponseEntity<TrackingView> track(
-            @Parameter(description = "Jeton du lien de suivi (43 caractères, base64url)") @PathVariable String token,
+            @Parameter(
+                            description =
+                                    "Jeton du lien de suivi (43 caractères, base64url) ou code court reçu par message (12)")
+                    @PathVariable
+                    String token,
             HttpServletRequest request) {
         String ip = clientIp(request);
         Optional<Duration> blocked = limiter.blocked(ip);

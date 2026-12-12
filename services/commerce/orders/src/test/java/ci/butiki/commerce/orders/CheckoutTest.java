@@ -18,8 +18,10 @@ import ci.butiki.commerce.catalog.StockUnavailableException;
 import ci.butiki.commerce.orders.DeliveryRejectedException.Reason;
 import ci.butiki.commerce.orders.PricedCart.LineStatus;
 import ci.butiki.commerce.orders.PricedCart.PricedLine;
+import ci.butiki.commerce.tenancy.Country;
 import ci.butiki.commerce.tenancy.ShopContext;
 import ci.butiki.commerce.tenancy.ShopDirectory;
+import ci.butiki.commerce.tenancy.ShopProfile;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Currency;
@@ -72,7 +74,8 @@ class CheckoutTest {
     @BeforeEach
     void shopWithCashOnDelivery() {
         when(directory.publishedShopId("chez-awa")).thenReturn(Optional.of(shopId));
-        when(directory.nameOf(shopId)).thenReturn(Optional.of("Chez Awa"));
+        when(directory.profileOf(shopId))
+                .thenReturn(Optional.of(new ShopProfile("Chez Awa", "chez-awa", Country.CI, "+2250700000001")));
         settings = DeliverySettings.defaults(shopId);
         settings.apply(new DeliveryOptionsRequest(true, true, null));
         when(delivery.currentSettings()).thenReturn(settings);
@@ -106,7 +109,7 @@ class CheckoutTest {
         assertThat(saved.delivery().getZoneName()).isEqualTo("Abidjan Nord");
         assertThat(saved.delivery().getDistrict()).isEqualTo("Riviera 2");
         assertThat(saved.idempotencyKey()).isEqualTo(key);
-        assertThat(saved.shopName()).isEqualTo("Chez Awa");
+        assertThat(saved.shop().name()).isEqualTo("Chez Awa");
         assertThat(placement.order().getTotalAmount()).isEqualTo(11_500);
     }
 

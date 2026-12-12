@@ -166,7 +166,7 @@ En cas d'échec, `PaiementÉchoué` déclenche la compensation : le stock est li
 
 À la création, Commerce tire un jeton aléatoire (256 bits, `SecureRandom`, base64url) et ne garde que son empreinte SHA-256, dans `orders.order_tracking` (sans Row-Level Security : la commande est retrouvée par l'empreinte, puis lue sous sa boutique). Le jeton en clair n'est renvoyé que par `POST /orders` (`trackingToken`), jamais par un renvoi de la même clé d'idempotence. `GET /public/tracking/{token}` ne montre que le numéro, le statut et ses dates, la boutique, les articles, le total et le mode de livraison : aucune donnée du client. Jeton inconnu ou malformé : 404 identique ; 20 jetons inconnus en une minute depuis une même adresse (`X-Client-Ip`) : 429 `tracking.too-many`, en plus de la limite de la passerelle.
 
-La vitrine sert le lien sur le domaine de la boutique (`/suivi/{jeton}`, hors index) et le refuse si la commande est d'une autre boutique. Pour l'instant le lien est affiché à la confirmation de commande ; il sera envoyé par SMS quand les notifications seront en place.
+La vitrine sert le lien sur le domaine de la boutique (`/suivi/{jeton}`, hors index) et le refuse si la commande est d'une autre boutique. Le lien est affiché à la confirmation de commande. Les SMS en portent un plus court, `/s/{code}` (12 caractères, redirigé vers `/suivi/{code}`) : un HMAC de la commande dont Commerce ne garde aussi que l'empreinte, accepté par le même `GET /public/tracking/{token}`.
 
 ### Côté commerçant
 
@@ -236,4 +236,4 @@ docs/        ce document, ADR, design system, marque
 
 Deux étages ([ADR 0020](adr/0020-envois-de-notifications-suivis-en-base.md)) : les consommateurs RabbitMQ écrivent en base (contact de la commande, messages à envoyer), puis un répartiteur planifié, toutes les 2 s, réserve un lot (`FOR UPDATE SKIP LOCKED`), envoie hors transaction et note le résultat. Échec passager : nouvel essai après 30 s, 2 min, 10 min, 30 min (5 essais). Échec définitif ou essais épuisés : e-mail de repli s'il existe, sinon `FAILED`. Rien n'est envoyé 24 h après la demande.
 
-Le fournisseur SMS se choisit par pays (`butiki.sms.routes.<pays>`, sinon `butiki.sms.default`). Orange CI est écrit mais désactivé tant qu'il n'y a pas de clé ([prestataires](prestataires.md)). Les gabarits fr et en sont dans `notifications/messages_<langue>.properties` ; la langue est celle du pays du numéro. Les OTP restent synchrones dans Identité.
+Le fournisseur SMS se choisit par pays (`butiki.sms.routes.<pays>`, sinon `butiki.sms.default`). Orange CI est écrit mais désactivé tant qu'il n'y a pas de clé ([prestataires](prestataires.md)). Les gabarits fr et en sont dans `notifications/messages_<langue>.properties` ; la langue et la devise sont celles de la boutique. Le client reçoit un accusé de réception puis un message à chaque changement de statut, le commerçant une alerte à chaque commande. Les OTP restent synchrones dans Identité.

@@ -29,6 +29,9 @@ abstract class RabbitTestSupport {
     static final String QUEUE = "notifications.order-created";
     static final String DEAD_QUEUE = "notifications.order-created.dlq";
 
+    static final String STATUS_QUEUE = "notifications.order-status";
+    static final String STATUS_DEAD_QUEUE = "notifications.order-status.dlq";
+
     @Autowired
     RabbitTemplate rabbit;
 
@@ -49,6 +52,9 @@ abstract class RabbitTestSupport {
     void cleanUp() {
         admin.purgeQueue(QUEUE);
         admin.purgeQueue(DEAD_QUEUE);
+        admin.purgeQueue(STATUS_QUEUE);
+        admin.purgeQueue(STATUS_DEAD_QUEUE);
+        jdbc.update("delete from notifications.outgoing_messages");
         jdbc.update("delete from notifications.order_contacts");
         jdbc.update("delete from notifications.processed_events");
     }
@@ -63,6 +69,17 @@ abstract class RabbitTestSupport {
                 .formatted("""
                         {"orderId":"%s","orderNumber":"CMD-1","lines":[{"productId":"%s","quantity":1,"unitPriceAmount":1000}],\
                         "totalAmount":1000,"currency":"XOF","paymentMethod":"CASH_ON_DELIVERY","customer":{"phone":"%s"}}""".formatted(orderId, UUID.randomUUID(), phone));
+    }
+
+    /** Commande d'une boutique, avec ce que Commerce publie sur elle et sur le commerçant. */
+    static String shopOrderCreated(
+            UUID eventId, UUID shopId, UUID orderId, String country, String currency, String deliveryMethod) {
+        return envelope(eventId, "commerce.order.created", 1, shopId)
+                .formatted("""
+                        {"orderId":"%s","orderNumber":"1049","totalAmount":17000,"currency":"%s",\
+                        "paymentMethod":"CASH_ON_DELIVERY","customer":{"phone":"+2250712345678"},\
+                        "shopName":"Chez Awa","shopSlug":"chez-awa","shopCountry":"%s",\
+                        "merchant":{"phone":"+2250700000001"},"delivery":{"method":"%s","feeAmount":0}}""".formatted(orderId, currency, country, deliveryMethod));
     }
 
     /** Enveloppe avec un emplacement %s pour data. */

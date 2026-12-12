@@ -80,6 +80,12 @@ butiki:
       expire-after: 24h
     # Clé de l'empreinte des numéros conservés (HMAC-SHA256). Valeur de développement : à remplacer ailleurs.
     recipient-hash-key: ${NOTIFICATIONS_HASH_KEY:dev-seulement-a-remplacer}
+    links:
+      # Lien de suivi court : {slug} est l'adresse de la boutique, {code} le code de la commande.
+      tracking: "{slug}.butiki.ci/s/{code}"
+      merchant-orders: ${MERCHANT_ORDERS_URL:pro.butiki.ci/commandes}
+      # Clé du code de suivi : la même que butiki.tracking.code-key de Commerce.
+      code-key: ${TRACKING_CODE_KEY:dev-seulement-a-remplacer}
     retention:
       messages: 90d
       processed-events: 30d

@@ -2260,7 +2260,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Jeton du lien de suivi (43 caractères, base64url) */
+                /** @description Jeton du lien de suivi (43 caractères, base64url) ou code court reçu par message (12) */
                 token: string;
             };
             cookie?: never;

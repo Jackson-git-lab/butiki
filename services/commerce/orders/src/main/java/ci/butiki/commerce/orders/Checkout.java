@@ -5,6 +5,7 @@ import ci.butiki.commerce.catalog.StockUnavailableException;
 import ci.butiki.commerce.orders.OrderRejectedException.Reason;
 import ci.butiki.commerce.tenancy.ShopContext;
 import ci.butiki.commerce.tenancy.ShopDirectory;
+import ci.butiki.commerce.tenancy.ShopProfile;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -161,7 +162,7 @@ public class Checkout {
                         input.delivery().landmark(),
                         fee.zoneName(),
                         fee.delay());
-        String shopName = directory.nameOf(shopId).orElse(null);
+        ShopProfile profile = directory.profileOf(shopId).orElse(null);
         var customer = new Customer(accountId, input.phone(), input.name());
 
         Placement placement;
@@ -183,7 +184,7 @@ public class Checkout {
                         request.smsMarketingConsent(),
                         idempotencyKey,
                         hash,
-                        shopName));
+                        profile));
                 // Seul le paiement en ligne garde le stock un temps limité : le paiement à la livraison, non.
                 Duration hold = request.paymentMethod().isOnline() ? stock.onlinePaymentHold() : null;
                 stock.reserve(

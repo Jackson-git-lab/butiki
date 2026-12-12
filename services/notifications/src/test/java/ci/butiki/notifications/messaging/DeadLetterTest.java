@@ -33,7 +33,7 @@ class DeadLetterTest extends RabbitTestSupport {
         assertThat(new String(dead.getBody())).isEqualTo("ceci n'est pas du JSON");
         // Un seul passage : un message inutilisable n'est pas réessayé.
         assertThat(count("rejected")).isEqualTo(rejected + 1);
-        verify(contacts, never()).save(any(), any(), any(), any());
+        verify(contacts, never()).save(any(), any(), any());
     }
 
     @Test
@@ -72,7 +72,7 @@ class DeadLetterTest extends RabbitTestSupport {
     void repeatedTransientErrorIsTriedThreeTimesThenDeadLettered() {
         doThrow(new TransientDataAccessResourceException("base indisponible"))
                 .when(contacts)
-                .save(any(), any(), any(), any());
+                .save(any(), any(), any());
         UUID eventId = UUID.randomUUID();
 
         publish(orderCreated(eventId, shopId, UUID.randomUUID(), "+2250712345678"));
@@ -80,7 +80,7 @@ class DeadLetterTest extends RabbitTestSupport {
         Message dead = deadLetter();
         assertThat(dead).isNotNull();
         assertThat(dead.getMessageProperties().getHeaders()).containsKey("x-death");
-        verify(contacts, times(3)).save(any(), any(), any(), any());
+        verify(contacts, times(3)).save(any(), any(), any());
         // Chaque essai a été annulé avec sa marque de dédoublonnage : un rejeu repartira de zéro.
         await().atMost(Duration.ofSeconds(5))
                 .untilAsserted(() -> assertThat(jdbc.queryForObject(

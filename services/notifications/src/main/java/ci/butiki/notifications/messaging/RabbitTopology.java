@@ -20,6 +20,15 @@ class RabbitTopology {
     static final String ORDER_CREATED_QUEUE = "notifications.order-created";
     static final String ORDER_CREATED_KEY = "commerce.order.created";
 
+    static final String ORDER_STATUS_QUEUE = "notifications.order-status";
+    static final String[] ORDER_STATUS_KEYS = {
+        "commerce.order.paid",
+        "commerce.order.preparing",
+        "commerce.order.shipped",
+        "commerce.order.delivered",
+        "commerce.order.cancelled"
+    };
+
     @Bean
     TopicExchange commerceExchange() {
         return new TopicExchange(COMMERCE_EXCHANGE, true, false);
@@ -35,5 +44,10 @@ class RabbitTopology {
     @Bean
     Declarables orderCreatedQueues(TopicExchange commerceExchange, DirectExchange deadLetterExchange) {
         return ConsumerQueues.declare(ORDER_CREATED_QUEUE, commerceExchange, deadLetterExchange, ORDER_CREATED_KEY);
+    }
+
+    @Bean
+    Declarables orderStatusQueues(TopicExchange commerceExchange, DirectExchange deadLetterExchange) {
+        return ConsumerQueues.declare(ORDER_STATUS_QUEUE, commerceExchange, deadLetterExchange, ORDER_STATUS_KEYS);
     }
 }
