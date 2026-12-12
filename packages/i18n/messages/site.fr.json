@@ -1,0 +1,960 @@
+{
+  "meta": {
+    "siteName": "Butiki",
+    "home": {
+      "title": "Butiki, votre boutique en ligne",
+      "description": "Créez votre boutique en ligne depuis votre téléphone : produits, commandes, livraison et paiement à la livraison. Pour les commerçants des pays où Wave fonctionne."
+    },
+    "pricing": {
+      "title": "Tarifs · Butiki",
+      "description": "Les offres Butiki, à prix fixe chaque mois, et ce que chacune contient."
+    },
+    "examples": {
+      "title": "Boutiques d’exemple · Butiki",
+      "description": "Les trois modèles de boutique Butiki : Élégance, Marché et Galerie."
+    },
+    "help": {
+      "title": "Centre d’aide · Butiki",
+      "description": "Créer sa boutique, ajouter des produits, traiter les commandes et régler la livraison."
+    },
+    "terms": {
+      "title": "Conditions d’utilisation · Butiki",
+      "description": "Projet de conditions d’utilisation de Butiki."
+    },
+    "privacy": {
+      "title": "Politique de confidentialité · Butiki",
+      "description": "Projet de politique de confidentialité de Butiki."
+    },
+    "notice": {
+      "title": "Mentions légales · Butiki",
+      "description": "Éditeur, hébergement et crédits du site Butiki."
+    }
+  },
+  "common": {
+    "skip": "Aller au contenu",
+    "homeAria": "Butiki, accueil",
+    "mainMenu": "Menu principal",
+    "menu": "Menu",
+    "openMenu": "Ouvrir le menu",
+    "closeMenu": "Fermer le menu",
+    "menuDescription": "Sections et pages du site",
+    "signIn": "Se connecter",
+    "createShop": "Créer ma boutique",
+    "soon": "Bientôt",
+    "otherLanguage": "English",
+    "theme": {
+      "title": "Apparence",
+      "button": "Apparence : clair ou sombre",
+      "system": "Automatique",
+      "light": "Clair",
+      "dark": "Sombre"
+    }
+  },
+  "nav": {
+    "how": "Comment ça marche",
+    "templates": "Modèles",
+    "payments": "Paiements",
+    "security": "Sécurité",
+    "examples": "Exemples",
+    "pricing": "Tarifs",
+    "help": "Aide"
+  },
+  "footer": {
+    "tagline": "La boutique en ligne des commerçants des pays où Wave fonctionne.",
+    "product": "Produit",
+    "helpTitle": "Aide",
+    "legalTitle": "Légal",
+    "how": "Comment ça marche",
+    "pricing": "Tarifs",
+    "examples": "Boutiques d’exemple",
+    "faq": "Questions fréquentes",
+    "helpCentre": "Centre d’aide",
+    "terms": "Conditions d’utilisation",
+    "privacy": "Confidentialité",
+    "notice": "Mentions légales",
+    "madeBy": "© 2026 Butiki. Conçu et développé à Abidjan par",
+    "trademarks": "Wave et Visa sont des marques de leurs propriétaires. Butiki n’est ni partenaire ni affilié à ces sociétés."
+  },
+  "home": {
+    "hero": {
+      "title": "Votre boutique en ligne, prête ce soir.",
+      "subtitle": "Une boutique élégante, le paiement à la livraison dès le départ, Wave et la carte bientôt, et tout se gère depuis votre téléphone.",
+      "examples": "Voir des boutiques d’exemple",
+      "note": "{days} jours pour préparer votre boutique, puis à partir de {price} par mois (prix prévu). Aucune commission sur ce que vous recevez."
+    },
+    "scene": {
+      "caption": "Illustration : boutiques d’exemple, modèles Élégance et Marché",
+      "toastTitle": "Nouvelle commande n° 1049",
+      "toastText": "{amount}, à payer à la livraison"
+    },
+    "screens": {
+      "shopName": "Boutique exemple",
+      "discover": "Découvrir",
+      "headlines": {
+        "fashion": "Collection Harmattan",
+        "grocery": "Le marché, livré chez vous",
+        "general": "Fait main, pour la maison"
+      },
+      "products": {
+        "bag": "Sac cabas à fleurs",
+        "dress": "Robe évasée en pagne",
+        "shea": "Beurre de karité pur",
+        "necklace": "Collier en perles",
+        "candle": "Bougie parfumée vétiver",
+        "coffee": "Café Touba",
+        "bissap": "Bissap séché",
+        "soap": "Savon noir artisanal",
+        "basket": "Panier tressé",
+        "cushion": "Coussin en bogolan",
+        "honey": "Miel de karité",
+        "bracelet": "Bracelet en perles"
+      }
+    },
+    "countries": {
+      "title": "Pensé pour les {count} pays où Wave fonctionne",
+      "note": "Ouverture en Côte d’Ivoire d’abord, les autres pays ensuite."
+    },
+    "steps": {
+      "title": "Trois étapes, sans rien installer",
+      "label": "Étape {number}",
+      "items": [
+        {
+          "title": "Créez votre compte",
+          "text": "Avec Google, un e-mail ou votre numéro. Choisissez un nom et un modèle : votre adresse en ligne est réservée tout de suite."
+        },
+        {
+          "title": "Ajoutez vos produits",
+          "text": "Prenez vos photos avec le téléphone, indiquez le prix, les tailles et les coloris. Le stock suit vos ventes."
+        },
+        {
+          "title": "Partagez votre lien",
+          "text": "Sur WhatsApp, Facebook ou TikTok. Vos clients commandent en quelques écrans, et chaque commande arrive dans votre espace."
+        }
+      ]
+    },
+    "templates": {
+      "title": "Une boutique qui a de l’allure, dès le premier jour",
+      "text": "Trois modèles, chacun avec sa mise en page. Vous en changez quand vous voulez, sans rien perdre.",
+      "tabsLabel": "Modèles de boutique",
+      "items": {
+        "fashion": {
+          "name": "Élégance",
+          "for": "Mode, beauté, bijoux",
+          "text": "Photos en portrait, angles nets, grandes images. Vos pièces sont mises en valeur."
+        },
+        "grocery": {
+          "name": "Marché",
+          "for": "Alimentation, épicerie",
+          "text": "Des formes rondes et une grille dense, pour parcourir beaucoup de produits d’un coup d’œil."
+        },
+        "general": {
+          "name": "Galerie",
+          "for": "Maison, artisanat, tout produit",
+          "text": "Lumineux et sobre, pour présenter vos nouveautés."
+        }
+      },
+      "points": [
+        "Votre logo, votre couleur et votre bannière",
+        "Recherche, catégories et panier",
+        "Commande et suivi depuis le téléphone"
+      ],
+      "link": "Voir les boutiques d’exemple"
+    },
+    "payments": {
+      "title": "Le prix de vos ventes vous revient",
+      "text": "Aujourd’hui, vos clients paient à la livraison, sans frais. Le paiement Wave, par le prestataire Jèko, n’est pas encore ouvert : à son ouverture, le prix sera reversé sur votre compte Wave et le client paiera les frais. Butiki ne garde pas l’argent de vos ventes.",
+      "methods": {
+        "cod": {
+          "name": "À la livraison",
+          "text": "En espèces ou par Wave, directement à vous, à la réception.",
+          "note": "Sans frais"
+        },
+        "wave": {
+          "name": "Wave",
+          "text": "Le client paie en ligne, les frais s’ajoutent au prix. Côte d’Ivoire d’abord.",
+          "note": "Par Jèko, avec vérification d’identité"
+        },
+        "card": {
+          "name": "Carte Visa",
+          "text": "Page de paiement sécurisée, dans les pays où le prestataire est disponible.",
+          "note": "Compte marchand carte"
+        }
+      },
+      "checkout": {
+        "title": "Moyen de paiement",
+        "cod": "En espèces ou par Wave, à la réception",
+        "wave": "Paiement en ligne, frais en plus",
+        "card": "Paiement en ligne, selon le pays",
+        "total": "Total",
+        "button": "Confirmer la commande",
+        "footnote": "Vous payez la boutique à la réception."
+      }
+    },
+    "features": {
+      "title": "Tout pour vendre, au même endroit",
+      "orders": {
+        "title": "Les commandes en un coup d’œil",
+        "text": "Chaque commande avec son paiement et sa livraison. Vous passez de « En préparation » à « Expédiée » en un geste.",
+        "number": "n° {number}",
+        "customer": "Client exemple {number}",
+        "preparing": "En préparation",
+        "shipped": "Expédiée",
+        "onDelivery": "À la livraison"
+      },
+      "stock": {
+        "title": "Le stock suit vos ventes",
+        "text": "Prévenu avant la rupture.",
+        "left": "Plus que {count} en stock"
+      },
+      "ads": {
+        "title": "Vos propres publicités",
+        "text": "La bannière de votre boutique est disponible. Emplacements promo et vente flash avec compte à rebours viendront ensuite.",
+        "banner": "Le bogolan revient",
+        "bannerNote": "Bannière, jusqu’au 31 décembre",
+        "flash": "Vente flash",
+        "countdown": ["02 j", "13 h", "59 min"]
+      },
+      "share": {
+        "title": "Un lien à partager partout",
+        "text": "Votre boutique ou un produit précis, avec sa photo.",
+        "message": "Nouveaux sacs en pagne !",
+        "shared": "Partagé sur WhatsApp"
+      },
+      "stats": {
+        "title": "Vos chiffres, simplement",
+        "text": "Ventes et commandes du jour et de la semaine.",
+        "period": "Ventes de la semaine",
+        "example": "Exemple",
+        "days": ["L", "M", "M", "J", "V", "S", "D"]
+      },
+      "risk": {
+        "title": "Les fausses commandes repérées",
+        "text": "Une analyse du risque sur les commandes payées à la livraison.",
+        "order": "Commande n° 1047",
+        "level": "Risque élevé",
+        "note": "Premier achat payé à la livraison. Appelez pour confirmer avant d’expédier."
+      },
+      "team": {
+        "title": "Votre équipe, avec ses accès",
+        "text": "Vos employés gèreront les produits et les commandes avec leur propre compte. Vous garderez la main sur les réglages et les paiements.",
+        "members": [
+          {
+            "initials": "CE",
+            "name": "Commerçant exemple",
+            "role": "Propriétaire"
+          },
+          {
+            "initials": "E1",
+            "name": "Employé exemple 1",
+            "role": "Produits et commandes"
+          },
+          {
+            "initials": "E2",
+            "name": "Employé exemple 2",
+            "role": "Commandes"
+          }
+        ]
+      }
+    },
+    "trust": {
+      "title": "La confiance, au cœur de chaque vente",
+      "text": "Vos clients achètent plus facilement quand ils savent à qui ils ont affaire. Butiki protège votre compte et vos clients, et complète ces protections avec le paiement en ligne.",
+      "google": {
+        "title": "Connexion sans mot de passe",
+        "text": "Avec Google ou avec un code à usage unique : aucun mot de passe à retenir ni à se faire voler."
+      },
+      "verified": {
+        "title": "Vendeurs vérifiés",
+        "text": "Pour encaisser en ligne, chaque vendeur fera vérifier son identité. Vos clients verront « Vendeur vérifié par Butiki »."
+      },
+      "fake": {
+        "title": "Fausses commandes repérées",
+        "text": "Chaque commande recevra une analyse du risque. Vous appellerez avant d’expédier, ou bloquerez un numéro."
+      },
+      "reports": {
+        "title": "Signalements traités",
+        "text": "Un client trompé pourra signaler une boutique. L’équipe Butiki examinera et suspendra les vendeurs malhonnêtes."
+      },
+      "badge": "Vendeur vérifié par Butiki",
+      "badgeNote": "Le badge que vos clients verront, seulement après une vraie vérification."
+    },
+    "local": {
+      "title": "Pensé pour les commerçants d’ici",
+      "fast": {
+        "title": "Rapide en 3G",
+        "text": "Des boutiques légères, qui s’ouvrent vite même avec une petite connexion."
+      },
+      "phone": {
+        "title": "Tout depuis le téléphone",
+        "text": "Créer, ajouter un produit, suivre une commande : tout se fait sur mobile."
+      },
+      "currency": {
+        "title": "Dans votre monnaie",
+        "text": "FCFA, franc guinéen, dalasi, leone ou shilling : à l’ouverture de chaque pays, vos prix restent dans sa monnaie."
+      },
+      "language": {
+        "title": "En français et en anglais",
+        "text": "La boutique et l’espace commerçant existent dans les deux langues."
+      }
+    },
+    "pricing": {
+      "title": "Un prix fixe chaque mois",
+      "text": "{days} jours pour préparer votre boutique sans payer. Le paiement de l’abonnement n’est pas encore ouvert.",
+      "note": "Aucune commission sur le prix que vous recevez. Les frais du paiement en ligne seront payés par le client."
+    },
+    "faq": {
+      "title": "Questions fréquentes",
+      "more": "Une autre question ?",
+      "items": [
+        {
+          "q": "Comment mes clients me paient-ils ?",
+          "a": "Aujourd’hui à la livraison, en espèces ou par Wave, directement à vous. Le paiement Wave en ligne, par le prestataire Jèko, n’est pas encore ouvert."
+        },
+        {
+          "q": "Y a-t-il des frais sur mes ventes ?",
+          "a": "Le paiement à la livraison est sans frais. Quand le paiement en ligne ouvrira, le client paiera les frais en plus du prix (ceux du prestataire, dont 1 % pour Butiki sur Wave) et vous recevrez le prix affiché."
+        },
+        {
+          "q": "Faut-il un compte Wave Business ?",
+          "a": "Non. Pour le paiement Wave en ligne, à son ouverture, vous donnerez votre numéro Wave et passerez une vérification d’identité chez Jèko."
+        },
+        {
+          "q": "Que se passe-t-il à la fin de l’essai ?",
+          "a": "Pendant {days} jours, vous préparez votre boutique sans payer. Le paiement de l’abonnement n’est pas encore ouvert ; ses modalités vous seront présentées avant tout paiement."
+        },
+        {
+          "q": "Mes clients doivent-ils créer un compte ?",
+          "a": "Non. Ils commandent avec leur nom et leur numéro de téléphone, puis suivent leur commande avec le lien affiché après la commande."
+        },
+        {
+          "q": "Est-ce que ça marche avec une petite connexion ?",
+          "a": "Oui. Les boutiques sont légères et s’ouvrent vite en 3G. L’espace commerçant fonctionne sur téléphone comme sur ordinateur."
+        }
+      ]
+    },
+    "cta": {
+      "title": "Ouvrez votre boutique aujourd’hui.",
+      "text": "{days} jours pour tout préparer, sans rien payer."
+    }
+  },
+  "plans": {
+    "perMonth": "par mois",
+    "cta": "Commencer l’essai",
+    "compareLink": "Comparer les offres",
+    "planned": "Prix prévu, confirmé à l’ouverture de l’abonnement.",
+    "essential": {
+      "name": "Essentiel",
+      "summary": "Pour démarrer et vendre en ligne.",
+      "features": [
+        "1 boutique, jusqu’à 200 produits",
+        "Adresse de boutique Butiki incluse",
+        "Paiement à la livraison",
+        "Statistiques de base"
+      ],
+      "soon": ["Paiement Wave et carte en ligne", "Codes promo"]
+    },
+    "pro": {
+      "name": "Pro",
+      "summary": "Pour grandir avec une équipe.",
+      "features": ["Produits illimités"],
+      "soon": [
+        "Votre propre nom de domaine",
+        "3 employés",
+        "Import de produits par fichier",
+        "Notifications WhatsApp",
+        "Statistiques détaillées"
+      ]
+    },
+    "business": {
+      "name": "Business",
+      "summary": "Pour plusieurs points de vente.",
+      "features": ["Tout ce que contient Pro"],
+      "soon": ["10 employés", "Plusieurs points de retrait", "Assistance prioritaire", "Export comptable"]
+    }
+  },
+  "pricingPage": {
+    "title": "Un prix fixe, sans commission sur ce que vous recevez",
+    "text": "{days} jours pour préparer votre boutique sans payer. Le paiement de l’abonnement n’est pas encore ouvert : les prix ci-dessous sont ceux prévus, en FCFA.",
+    "compare": "Comparer les offres",
+    "shown": "Offre affichée",
+    "caption": "Contenu de chaque offre",
+    "feature": "Fonction",
+    "included": "Inclus",
+    "excluded": "Non inclus",
+    "groups": {
+      "shop": "Boutique",
+      "sales": "Ventes",
+      "management": "Gestion"
+    },
+    "rows": {
+      "shops": "Boutiques",
+      "products": "Produits",
+      "address": "Adresse exemple.butiki.ci",
+      "domain": "Votre propre nom de domaine",
+      "look": "3 modèles, couleur et logo",
+      "cod": "Paiement à la livraison",
+      "online": "Paiement Wave et carte en ligne",
+      "commission": "Commission de Butiki sur le prix que vous recevez",
+      "promo": "Codes promo",
+      "pickup": "Plusieurs points de retrait",
+      "stats": "Statistiques",
+      "import": "Import de produits par fichier",
+      "whatsapp": "Notifications WhatsApp",
+      "staff": "Employés",
+      "accounting": "Export comptable",
+      "support": "Assistance"
+    },
+    "values": {
+      "unlimited": "Illimités",
+      "none": "Aucune",
+      "basic": "De base",
+      "detailed": "Détaillées",
+      "email": "Par e-mail",
+      "priority": "Prioritaire"
+    },
+    "billingTitle": "Facturation",
+    "billing": [
+      {
+        "q": "Comment payer mon abonnement ?",
+        "a": "Le paiement de l’abonnement n’est pas encore ouvert. Il est prévu par Wave, par le prestataire Jèko, avec un lien envoyé avant l’échéance et 7 jours de délai après elle."
+      },
+      {
+        "q": "L’essai est-il vraiment gratuit ?",
+        "a": "Oui. Pendant {days} jours, vous préparez votre boutique sans payer et sans donner de moyen de paiement."
+      },
+      {
+        "q": "Y a-t-il des frais en plus ?",
+        "a": "Le paiement à la livraison est sans frais. Pour le paiement en ligne, à son ouverture, le client paiera les frais. Pour l’abonnement, les frais de paiement s’ajouteront au prix."
+      },
+      {
+        "q": "Puis-je arrêter quand je veux ?",
+        "a": "Oui, sans engagement. Vous pouvez dépublier votre boutique à tout moment, rien n’est supprimé."
+      }
+    ]
+  },
+  "examplesPage": {
+    "title": "Trois modèles de boutique, en exemple",
+    "text": "Chaque modèle avec des produits d’exemple. Ce sont des illustrations : rien n’y est vendu.",
+    "badge": "Exemple",
+    "points": {
+      "fashion": [
+        "Cartes produit en portrait",
+        "Angles nets et grandes images",
+        "Tailles et coloris au choix du client"
+      ],
+      "grocery": ["Grille dense sur grand écran", "Formes rondes", "Stock bas et épuisé signalés"],
+      "general": ["Grille équilibrée", "Nouveautés en avant", "Prix réduits mis en évidence"]
+    }
+  },
+  "help": {
+    "title": "Centre d’aide",
+    "searchPlaceholder": "Livraison, photos, paiement…",
+    "searchLabel": "Rechercher dans l’aide",
+    "countOne": "{count} article",
+    "countOther": "{count} articles",
+    "noResults": "Aucun article pour « {query} ». Écrivez-nous.",
+    "contactTitle": "Vous ne trouvez pas la réponse ?",
+    "contactText": "Écrivez à l’assistance, en français ou en anglais.",
+    "contactButton": "Écrire à l’assistance",
+    "breadcrumb": "Fil d’Ariane",
+    "related": "Dans la même rubrique",
+    "categories": {
+      "start": "Démarrer",
+      "products": "Produits",
+      "orders": "Commandes et livraison",
+      "payments": "Paiements",
+      "subscription": "Abonnement et factures",
+      "security": "Compte et sécurité"
+    },
+    "articles": {
+      "creer-sa-boutique": {
+        "title": "Créer sa boutique",
+        "summary": "Les étapes, de votre compte à votre premier produit.",
+        "blocks": [
+          {
+            "p": "Il vous faut seulement votre téléphone et une photo de votre premier produit."
+          },
+          {
+            "steps": [
+              "Créez votre compte avec Google, un e-mail ou votre numéro de téléphone.",
+              "Vérifiez votre numéro avec le code reçu.",
+              "Choisissez le nom de la boutique : son adresse en ligne est proposée et vérifiée tout de suite.",
+              "Choisissez une catégorie et un modèle. Vous pourrez en changer plus tard dans « Apparence ».",
+              "Ajoutez votre logo et une couleur (facultatif).",
+              "Ajoutez votre premier produit : une photo, un nom, un prix."
+            ]
+          },
+          {
+            "note": "Vos clients ne voient pas la boutique tant que vous ne l’avez pas publiée. L’essai dure {days} jours."
+          }
+        ]
+      },
+      "publier-sa-boutique": {
+        "title": "Publier sa boutique",
+        "summary": "Ouvrir la boutique à vos clients.",
+        "blocks": [
+          {
+            "steps": [
+              "Ouvrez « Paramètres » et complétez les informations légales du vendeur.",
+              "Dans « Publication », choisissez « Publier la boutique ».",
+              "Partagez l’adresse de votre boutique avec vos clients."
+            ]
+          },
+          {
+            "p": "Pour la retirer plus tard, choisissez « Dépublier » au même endroit. Rien n’est supprimé."
+          }
+        ]
+      },
+      "bonnes-photos": {
+        "title": "Prendre de bonnes photos avec son téléphone",
+        "summary": "Lumière, fond, angles : ce qui fait vendre.",
+        "blocks": [
+          {
+            "steps": [
+              "Photographiez près d’une fenêtre, en journée, sans flash.",
+              "Posez le produit sur un fond uni et clair.",
+              "Prenez au moins trois photos : de face, de près sur la matière, et porté ou en situation.",
+              "Mettez la plus belle en premier : c’est la photo principale."
+            ]
+          },
+          {
+            "p": "Butiki réduit le poids des photos pour que la boutique s’ouvre vite, même en 3G. Jusqu’à 8 photos par produit."
+          }
+        ]
+      },
+      "tailles-et-coloris": {
+        "title": "Ajouter des tailles et des coloris",
+        "summary": "Les options et les variantes, avec un stock pour chacune.",
+        "blocks": [
+          {
+            "steps": [
+              "Dans la fiche du produit, activez « Ce produit a des options ».",
+              "Nommez l’option (Taille, Coloris…) et saisissez ses valeurs.",
+              "Pour chaque variante, indiquez le stock, et un prix si elle coûte plus cher."
+            ]
+          }
+        ]
+      },
+      "traiter-une-commande": {
+        "title": "Traiter une commande",
+        "summary": "De la commande reçue à la commande livrée.",
+        "blocks": [
+          {
+            "p": "Chaque nouvelle commande apparaît dans « Commandes » et sur votre tableau de bord. L’envoi de SMS n’est pas encore activé : contactez le client par téléphone si besoin."
+          },
+          {
+            "steps": [
+              "« En préparation » : vous préparez le colis.",
+              "« Expédiée » : le colis est parti.",
+              "« Livrée » : le client a reçu et payé."
+            ]
+          },
+          {
+            "p": "Le client suit sa commande avec le lien affiché après la commande. Vous pouvez imprimer le bon de commande à joindre au colis."
+          }
+        ]
+      },
+      "zones-de-livraison": {
+        "title": "Définir ses zones et frais de livraison",
+        "summary": "Un prix par groupe de communes, la livraison offerte et le retrait.",
+        "blocks": [
+          {
+            "steps": [
+              "Ouvrez « Livraison ».",
+              "Ajoutez une zone : un nom, les communes ou quartiers, un prix et un délai.",
+              "Indiquez à partir de quel montant la livraison est offerte (facultatif).",
+              "Activez le retrait à la boutique si vos clients peuvent passer."
+            ]
+          },
+          {
+            "note": "Le retrait permet de commander aux clients dont la commune n’est dans aucune zone."
+          }
+        ]
+      },
+      "paiement-a-la-livraison": {
+        "title": "Se faire payer à la livraison",
+        "summary": "Le moyen de paiement disponible aujourd’hui, sans frais.",
+        "blocks": [
+          {
+            "steps": [
+              "Ouvrez « Livraison », puis « Autres options ».",
+              "Activez « Paiement à la livraison » et enregistrez.",
+              "Encaissez à la remise du colis, en espèces ou par Wave sur votre propre numéro."
+            ]
+          },
+          {
+            "note": "Ne remettez le colis qu’après avoir vu l’argent."
+          }
+        ]
+      },
+      "paiement-wave": {
+        "title": "Le paiement Wave en ligne",
+        "summary": "Pas encore ouvert : voici ce qui est prévu.",
+        "blocks": [
+          {
+            "p": "Le paiement Wave passera par le prestataire Jèko. Vous n’aurez pas de compte à ouvrir vous-même chez lui : vous donnerez vos informations et votre numéro Wave, puis passerez une vérification d’identité sur sa page."
+          },
+          {
+            "p": "Le client paiera les frais en plus du prix, et le prix sera reversé sur votre numéro Wave. La Côte d’Ivoire ouvrira en premier."
+          },
+          {
+            "note": "Tant que le paiement en ligne n’est pas ouvert, personne ne doit vous demander de clé ou de code pour l’activer."
+          }
+        ]
+      },
+      "offres-et-abonnement": {
+        "title": "Offres et abonnement",
+        "summary": "Les offres prévues et ce qui est déjà ouvert.",
+        "blocks": [
+          {
+            "p": "Trois offres sont prévues : Essentiel, Pro et Business, payées chaque mois, sans engagement. Leur contenu est détaillé sur la [page Tarifs](/tarifs)."
+          },
+          {
+            "p": "Le paiement de l’abonnement n’est pas encore ouvert : il n’y a aujourd’hui rien à payer ni de facture à télécharger."
+          }
+        ]
+      },
+      "securite-compte": {
+        "title": "Sécuriser son compte",
+        "summary": "Codes, connexion, et ce que Butiki ne vous demandera jamais.",
+        "blocks": [
+          {
+            "p": "Vous vous connectez avec Google ou avec un code à usage unique reçu par e-mail ou par SMS. Ne communiquez ce code à personne."
+          },
+          {
+            "note": "Butiki ne vous demandera jamais votre code de connexion, ni votre code secret Wave, ni par téléphone, ni par WhatsApp."
+          }
+        ]
+      }
+    }
+  },
+  "legal": {
+    "draftStrong": "Projet de texte, pas encore valable.",
+    "draftText": "Il doit être relu et validé par un juriste avant d’engager qui que ce soit. Les passages surlignés restent à compléter. Il vise d’abord la Côte d’Ivoire : chaque pays où Butiki ouvre a sa propre loi sur les données et le commerce en ligne, à adapter.",
+    "other": "Autres textes légaux",
+    "toComplete": "à compléter : {what}",
+    "version": "Version projet du 12 décembre 2026.",
+    "terms": {
+      "title": "Conditions d’utilisation",
+      "sections": [
+        {
+          "title": "1. Objet",
+          "blocks": [
+            {
+              "p": "Ces conditions régissent l’utilisation de Butiki, service en ligne qui permet à un commerçant (le « Commerçant ») de créer et de gérer une boutique en ligne, et à ses clients d’y commander. Elles s’appliquent dès la création d’un compte."
+            }
+          ]
+        },
+        {
+          "title": "2. Le service",
+          "blocks": [
+            {
+              "p": "Butiki fournit l’outil : la boutique, le catalogue, la gestion des commandes et la connexion aux moyens de paiement. Butiki n’est pas le vendeur des produits proposés dans les boutiques. Chaque Commerçant vend en son nom et reste seul responsable de ses produits, de ses prix, de ses livraisons et de ses relations avec ses clients."
+            },
+            {
+              "p": "Le paiement en ligne, l’abonnement payant et la vérification d’identité ne sont pas encore ouverts : les clauses qui les concernent s’appliqueront à leur ouverture."
+            }
+          ]
+        },
+        {
+          "title": "3. Compte et signature électronique",
+          "blocks": [
+            {
+              "list": [
+                "Le compte se crée avec Google, avec une adresse e-mail ou avec un numéro de téléphone. Le numéro du Commerçant est vérifié par code à la création de sa boutique. Un numéro ne peut ouvrir qu’un seul essai gratuit.",
+                "Le Commerçant garde ses codes confidentiels et reste responsable des actions faites depuis son compte.",
+                "En acceptant ces conditions depuis son compte vérifié, le Commerçant les signe électroniquement (loi n° 2013-546 du 30 juillet 2013, article 36). [[conservation de la preuve d’acceptation : date et version]]",
+                "Personne n’est obligé de signer électroniquement (article 39) : le Commerçant peut demander une version papier à signer en écrivant à [{email}](mailto:{email})."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "4. Essai, offres et abonnement",
+          "blocks": [
+            {
+              "list": [
+                "L’essai gratuit dure {days} jours.",
+                "Le paiement de l’abonnement n’est pas encore ouvert. À son ouverture, la mise en ligne nécessitera une offre payante (Essentiel, Pro ou Business) aux prix affichés sur la [page Tarifs](/tarifs).",
+                "L’abonnement sera mensuel et sans engagement, payé par Wave par le prestataire Jèko, avec 7 jours de délai après l’échéance. Les frais de paiement s’ajouteront au prix. À défaut de paiement, la boutique sera mise en pause sans suppression des données.",
+                "Butiki ne prélève aucune commission sur le prix que reçoit le Commerçant."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "5. Paiements des clients",
+          "blocks": [
+            {
+              "p": "Paiement à la livraison : le client paie directement le Commerçant, sans frais de Butiki."
+            },
+            {
+              "p": "Paiement Wave en ligne, à son ouverture :"
+            },
+            {
+              "list": [
+                "il passe par le prestataire Jèko. Butiki ouvre pour le Commerçant un compte chez Jèko, après la vérification d’identité faite par Jèko et selon les conditions de Jèko ;",
+                "le client paie dans le magasin Jèko du Commerçant, puis le prix exact est reversé sur le numéro Wave du Commerçant. Butiki ne détient pas les fonds ;",
+                "les frais d’encaissement (ceux de Jèko et 1 % pour Butiki) et de reversement sont ajoutés au prix, payés par le client et affichés avant le paiement. Ils ne sont pas remboursés en cas de remboursement ;",
+                "après le reversement, le remboursement d’un client est fait par le Commerçant lui-même, qui le déclare à Butiki ;",
+                "un changement de numéro Wave suspend les reversements pendant 24 heures et n’est possible qu’une fois par semaine."
+              ]
+            },
+            {
+              "p": "Le paiement par carte, là où il sera proposé, passera par le compte marchand du Commerçant chez le prestataire de carte."
+            }
+          ]
+        },
+        {
+          "title": "6. Obligations du Commerçant",
+          "blocks": [
+            {
+              "p": "Le Commerçant vend en son nom. Il respecte la loi applicable dans son pays (en Côte d’Ivoire, la loi n° 2013-546 du 30 juillet 2013 relative aux transactions électroniques), ainsi que ses obligations fiscales et commerciales :"
+            },
+            {
+              "list": [
+                "**Son identité (article 5)** : nom ou raison sociale, adresse, e-mail et téléphone, et s’il y a lieu RCCM, capital et compte contribuable. La boutique ne peut pas être publiée sans ces informations.",
+                "**Des prix clairs (article 6)** : dans la monnaie de son pays, en indiquant si les taxes sont comprises. Les frais de livraison s’affichent avant la confirmation.",
+                "**La bonne exécution des commandes (article 7)** : le Commerçant en est responsable envers son client, y compris lorsqu’il confie la livraison à un tiers.",
+                "**Des publicités identifiables (articles 10 et 11)** : au nom de la boutique, avec les conditions des promotions affichées clairement.",
+                "**Des messages consentis (articles 14 et 15)** : pas d’offre par SMS, WhatsApp ou e-mail sans l’accord préalable du client, et toujours un moyen gratuit d’arrêter.",
+                "**Une commande en étapes (articles 21 et 22)** : le client voit le récapitulatif et le total, et peut corriger avant de confirmer.",
+                "Ne pas proposer de produits interdits par la loi (médicaments sans autorisation, contrefaçons, armes, etc.)."
+              ]
+            },
+            {
+              "small": "Pour information, la loi ivoirienne punit le non-respect de ses articles 5 à 11 et 14 d’un emprisonnement d’un à cinq ans et d’une amende de 1 000 000 à 10 000 000 FCFA, ou de l’une de ces peines (articles 13 et 14)."
+            }
+          ]
+        },
+        {
+          "title": "7. Vérification et lutte contre la fraude",
+          "blocks": [
+            {
+              "p": "Pour encaisser en ligne, le Commerçant fera vérifier son identité auprès de Jèko. Butiki pourra demander des justificatifs et suspendre le paiement en ligne ou la boutique en cas de soupçon de fraude."
+            }
+          ]
+        },
+        {
+          "title": "8. Modération et suspension",
+          "blocks": [
+            {
+              "p": "Butiki peut retirer un produit interdit ou suspendre une boutique en cas de manquement grave ou répété. Le Commerçant est prévenu, avec le motif. Les données ne sont pas supprimées du fait d’une suspension."
+            }
+          ]
+        },
+        {
+          "title": "9. Disponibilité et responsabilité",
+          "blocks": [
+            {
+              "p": "Butiki fait ses meilleurs efforts pour assurer la disponibilité du service, sans pouvoir la garantir en permanence, notamment en cas d’indisponibilité d’un prestataire (paiement, SMS, hébergeur). [[limites de responsabilité, à rédiger avec le juriste]]"
+            }
+          ]
+        },
+        {
+          "title": "10. Données personnelles",
+          "blocks": [
+            {
+              "p": "Le traitement des données personnelles est décrit dans la [politique de confidentialité](/confidentialite)."
+            }
+          ]
+        },
+        {
+          "title": "11. Conservation des commandes",
+          "blocks": [
+            {
+              "p": "Les commandes, leurs accusés de réception et les factures d’abonnement sont conservés dix ans sous une forme qui ne peut pas être modifiée, avec leur date et leur origine, et restent consultables (loi n° 2013-546, article 40)."
+            }
+          ]
+        },
+        {
+          "title": "12. Résiliation",
+          "blocks": [
+            {
+              "p": "Le Commerçant peut arrêter d’utiliser le service à tout moment. Les documents soumis à l’article 40 restent conservés pendant leur durée légale. [[récupération des données et durée de conservation après résiliation]]"
+            }
+          ]
+        },
+        {
+          "title": "13. Droit applicable",
+          "blocks": [
+            {
+              "p": "Ces conditions sont soumises au droit ivoirien. Les ventes faites dans les boutiques relèvent du droit ivoirien dès que le vendeur ou l’acheteur est établi ou réside en Côte d’Ivoire (loi n° 2013-546, articles 8 et 9). Dans les autres pays, la loi locale s’applique : [[adaptation pays par pays]]. [[juridiction compétente et procédure de règlement amiable]]"
+            }
+          ]
+        },
+        {
+          "title": "Textes de référence",
+          "blocks": [
+            {
+              "list": [
+                "Loi n° 2013-546 du 30 juillet 2013 relative aux transactions électroniques.",
+                "Décret n° 2014-106 du 12 mars 2014 sur l’écrit et la signature sous forme électronique.",
+                "Loi n° 2013-450 du 19 juin 2013 relative à la protection des données à caractère personnel."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Politique de confidentialité",
+      "sections": [
+        {
+          "title": "1. Qui est responsable",
+          "blocks": [
+            {
+              "p": "Le responsable du traitement est Koffi Koffi Jacques-son, éditeur de Butiki, à Abidjan (Côte d’Ivoire), joignable à [{email}](mailto:{email}). [[raison sociale, si Butiki est exploité par une société]] Pour les données des clients d’une boutique, le Commerçant est responsable de l’usage qu’il en fait pour ses ventes ; Butiki les traite pour son compte."
+            },
+            {
+              "p": "Ce traitement relève de la loi n° 2013-450 du 19 juin 2013 relative à la protection des données à caractère personnel. L’autorité de protection est l’ARTCI. [[numéro de déclaration ou d’autorisation auprès de l’ARTCI]] [[textes et autorités des autres pays]]"
+            }
+          ]
+        },
+        {
+          "title": "2. Données collectées",
+          "blocks": [
+            {
+              "list": [
+                "Commerçants : nom, numéro de téléphone, adresse e-mail, informations de connexion, nom et adresse de la boutique, informations légales du vendeur. Avec « Continuer avec Google », Google nous transmet votre nom, votre adresse e-mail et votre photo de profil ; nous ne recevons jamais votre mot de passe Google.",
+                "Paiement en ligne, à son ouverture : les informations et le numéro Wave nécessaires à votre compte chez Jèko. La vérification d’identité se fait sur la page de Jèko. [[documents conservés par Jèko, à confirmer]]",
+                "Sécurité : sessions, appareils et adresses IP de connexion, tentatives refusées, pour détecter les accès suspects.",
+                "Clients des boutiques : nom, numéro de téléphone, adresse de livraison (commune, quartier, repère), contenu des commandes. Le panier est gardé dans le navigateur et jusqu’à 30 jours sur nos serveurs.",
+                "Paiements en ligne : statut et référence de la transaction transmis par le prestataire. Butiki ne voit ni ne conserve les numéros de carte ni les codes Wave.",
+                "Ce site public : aucun traceur publicitaire ni de mesure d’audience ; seul votre choix d’apparence est gardé dans votre navigateur."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "3. Pourquoi",
+          "blocks": [
+            {
+              "list": [
+                "Fournir le service : créer la boutique, prendre et suivre les commandes, envoyer les messages de confirmation et de suivi.",
+                "Facturer l’abonnement et respecter les obligations comptables et fiscales.",
+                "Assurer la sécurité du service et lutter contre la fraude.",
+                "Envoyer des offres seulement avec votre accord préalable, avec un moyen gratuit d’arrêter."
+              ]
+            },
+            {
+              "p": "Les données ne sont ni vendues ni louées."
+            }
+          ]
+        },
+        {
+          "title": "4. Destinataires",
+          "blocks": [
+            {
+              "p": "Le Commerçant pour les commandes de sa boutique, les prestataires techniques strictement nécessaires (hébergement, envoi d’e-mails et de SMS, connexion Google, paiement par Jèko ou par le prestataire de carte), et les autorités lorsque la loi l’exige. [[liste des sous-traitants et pays d’hébergement ; encadrement des transferts hors du pays]]"
+            }
+          ]
+        },
+        {
+          "title": "5. Durée de conservation",
+          "blocks": [
+            {
+              "list": [
+                "Commandes, accusés de réception et factures : dix ans, sans modification possible (loi n° 2013-546, article 40).",
+                "Compte du Commerçant : tant qu’il est ouvert, puis [[durée après fermeture]].",
+                "Documents de vérification d’identité : [[durée, à fixer avec le juriste et Jèko]].",
+                "Journaux de connexion et de sécurité : [[durée]]."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "6. Vos droits",
+          "blocks": [
+            {
+              "p": "Vous pouvez demander l’accès à vos données, leur rectification, leur suppression, et vous opposer à leur traitement pour un motif légitime. Écrivez à [{email}](mailto:{email}), en précisant « Données personnelles » dans l’objet. Vous pouvez aussi saisir l’ARTCI."
+            }
+          ]
+        },
+        {
+          "title": "7. Sécurité",
+          "blocks": [
+            {
+              "p": "Les échanges sont chiffrés (HTTPS). Les clés de paiement sont enregistrées chiffrées et ne sont jamais réaffichées. L’accès de l’équipe Butiki aux données est limité à ce qui est nécessaire."
+            }
+          ]
+        }
+      ]
+    },
+    "notice": {
+      "title": "Mentions légales",
+      "sections": [
+        {
+          "title": "Éditeur",
+          "blocks": [
+            {
+              "list": [
+                "Éditeur et créateur de Butiki : Koffi Koffi Jacques-son",
+                "Directeur de la publication : Koffi Koffi Jacques-son",
+                "Adresse : Abidjan, Côte d’Ivoire [[adresse postale complète]]",
+                "Contact : [{email}](mailto:{email}), [{phone}](tel:{tel})",
+                "Raison sociale, forme et capital : [[à l’immatriculation de la société qui exploitera Butiki]]",
+                "Numéro RCCM : [[numéro d’immatriculation]]",
+                "Compte contribuable : [[numéro]]"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Conception et développement",
+          "blocks": [
+            {
+              "p": "Butiki est conçu et développé par Koffi Koffi Jacques-son, développeur web à Abidjan : interface en React et TypeScript, serveur en Java avec Spring Boot. Ses autres projets sont sur [GitHub (Jackson-git-lab)](https://github.com/Jackson-git-lab)."
+            }
+          ]
+        },
+        {
+          "title": "Hébergement",
+          "blocks": [
+            {
+              "p": "[[nom, adresse et pays de l’hébergeur]]"
+            }
+          ]
+        },
+        {
+          "title": "Marques",
+          "blocks": [
+            {
+              "p": "Le nom Butiki et son logo appartiennent à Koffi Koffi Jacques-son. [[numéro de dépôt OAPI, une fois la marque déposée]] Wave, Visa et Jèko sont des marques de leurs propriétaires respectifs. Butiki n’est ni partenaire ni affilié à Wave ni à Visa."
+            }
+          ]
+        },
+        {
+          "title": "Boutiques",
+          "blocks": [
+            {
+              "p": "Chaque boutique est éditée par son Commerçant, qui en est responsable et renseigne ses informations légales avant de la publier."
+            }
+          ]
+        },
+        {
+          "title": "Crédits photos",
+          "blocks": [
+            {
+              "p": "Les photos d’illustration ne représentent pas de vrais produits. Images recadrées et redimensionnées. Sous licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), via Wikimedia Commons :"
+            },
+            {
+              "list": [
+                "[Savon noir](https://commons.wikimedia.org/wiki/File:Alata_samina.jpg), Darkemperror",
+                "[Beurre de karité](https://commons.wikimedia.org/wiki/File:M%C3%A9lange_du_Beurre_de_karit%C3%A9_et_huiles_essentielles_dans_une_boite_pour_massage_02.jpg), Adoscam",
+                "[Coussins en bogolan](https://commons.wikimedia.org/wiki/File:Black-cross-white-arrow-mudcloth-cushions-nomad-design-banner.jpg), Georginaolley"
+              ]
+            },
+            {
+              "p": "Les autres photos viennent de Pixabay, sous la [licence de contenu Pixabay](https://pixabay.com/fr/service/license-summary/)."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "back": "Retour à l’accueil"
+  }
+}

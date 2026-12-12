@@ -8,7 +8,7 @@ Butiki permet à un commerçant d'ouvrir sa boutique en ligne depuis son télép
 ## Structure
 
 ```
-apps/        applications front (back-office, vitrine, administration)
+apps/        applications front (site public, back-office, vitrine, administration)
 packages/ui  design system partagé (React, Tailwind CSS, shadcn/ui) et prototype
 packages/i18n  textes de l'interface en français et en anglais
 contracts/   schémas des événements échangés entre services
@@ -21,7 +21,7 @@ docs/        architecture et décisions techniques
 
 |               |                                                                                  |
 | ------------- | -------------------------------------------------------------------------------- |
-| Front         | React 19, Vite, TypeScript, Tailwind CSS v4, shadcn/ui ; Next.js pour la vitrine |
+| Front         | React 19, Vite, TypeScript, Tailwind CSS v4, shadcn/ui ; Next.js pour la vitrine et le site public |
 | Back          | Java 21, Spring Boot 4, Spring Cloud Gateway, Maven multi-modules, Flyway        |
 | Données       | PostgreSQL 16, Valkey, RabbitMQ, stockage S3 (Garage)                            |
 | Outils        | pnpm, Docker Compose, Testcontainers, GitHub Actions                             |
@@ -57,6 +57,7 @@ OTLP_EXPORT=true ./mvnw -pl identity spring-boot:run   # envoie aussi traces et 
 # Front (prototype)
 pnpm install
 pnpm dev                             # http://localhost:5173
+pnpm dev:landing                     # site public, http://localhost:3002
 ```
 
 | Service          | Port  |

@@ -12,6 +12,7 @@
     "dev": "pnpm --filter @butiki/ui dev",
     "dev:backoffice": "pnpm --filter @butiki/backoffice dev",
     "dev:vitrine": "pnpm --filter @butiki/vitrine dev",
+    "dev:landing": "pnpm --filter @butiki/landing dev",
     "dev:admin": "pnpm --filter @butiki/admin dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",

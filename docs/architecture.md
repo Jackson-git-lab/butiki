@@ -209,6 +209,10 @@ Commerce garde dans Valkey (cache-aside, `@Cacheable`) la fiche d'un produit et 
 - Invalidation par événement **après le commit** (`ProductChanged`, `ShopChanged`) ; TTL de 10 min en filet de sécurité.
 - Taux de hit : métrique `cache.gets{result=hit|miss}`.
 
+## Site public
+
+`apps/landing` (présentation, tarifs, exemples, aide, textes légaux) est exporté en pages statiques (`next build`, dossier `out/`), à servir sur le domaine principal. Français à la racine, anglais sous `/en/`. Les adresses du site et du back-office sont fixées au build (`apps/landing/.env.example`).
+
 ## Vitrine
 
 - **Résolution** : `apps/vitrine/proxy.ts` lit le sous-domaine (`chez-awa.butiki.ci`, en développement `chez-awa.localhost:3000`) et réécrit la requête vers `/boutique/chez-awa/…` ; l'adresse vue par le client ne change pas.
@@ -223,7 +227,7 @@ Commerce garde dans Valkey (cache-aside, `@Cacheable`) la fiche d'un produit et 
 ## Organisation du dépôt
 
 ```
-apps/        backoffice, vitrine, admin
+apps/        landing, backoffice, vitrine, admin
 packages/ui  design system partagé (@butiki/ui)
 packages/i18n  textes fr/en (@butiki/i18n)
 services/    gateway, identity, commerce, payments, notifications ; observability, security et messaging (communs)

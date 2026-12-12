@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest"
 import { messages, resolveLocale } from "./index"
+import { siteMessages } from "./site"
 
 type Tree = { [key: string]: string | Tree }
+// Textes des applications et du site public : les mêmes règles.
+const all = { fr: { ...messages.fr, site: siteMessages.fr }, en: { ...messages.en, site: siteMessages.en } }
 
 /** Toutes les entrées « clé.sous.clé » → texte d'un dictionnaire. */
 function flatten(tree: Tree, prefix = ""): Record<string, string> {
@@ -11,8 +14,8 @@ function flatten(tree: Tree, prefix = ""): Record<string, string> {
   }, {})
 }
 
-const fr = flatten(messages.fr)
-const en = flatten(messages.en)
+const fr = flatten(all.fr as unknown as Tree)
+const en = flatten(all.en as unknown as Tree)
 const variables = (text: string) => [...text.matchAll(/\{(\w+)/g)].map((m) => m[1]).sort()
 
 describe("dictionnaires", () => {

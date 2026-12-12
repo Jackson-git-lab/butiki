@@ -68,30 +68,38 @@ export function useTheme() {
   return { choice, setChoice, dark }
 }
 
-/** Bouton de la barre du haut : Automatique, Clair ou Sombre. */
-export function ThemeToggle() {
+const LABELS = {
+  button: "Apparence : clair ou sombre",
+  title: "Apparence",
+  system: "Automatique",
+  light: "Clair",
+  dark: "Sombre",
+}
+
+/** Bouton de la barre du haut : Automatique, Clair ou Sombre. Français par défaut. */
+export function ThemeToggle({ labels = LABELS }: { labels?: typeof LABELS }) {
   const { choice, setChoice, dark } = useTheme()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Apparence : clair ou sombre" className="size-10 rounded-full">
+        <Button variant="ghost" size="icon" aria-label={labels.button} className="size-10 rounded-full">
           <HugeiconsIcon icon={dark ? Moon02Icon : Sun03Icon} strokeWidth={1.8} className="size-5" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
-        <DropdownMenuLabel className="text-xs text-muted-foreground">Apparence</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-xs text-muted-foreground">{labels.title}</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={choice} onValueChange={(v) => setChoice(v as ThemeChoice)}>
           <DropdownMenuRadioItem value="system">
             <HugeiconsIcon icon={ComputerIcon} strokeWidth={1.8} />
-            Automatique
+            {labels.system}
           </DropdownMenuRadioItem>
           <DropdownMenuRadioItem value="light">
             <HugeiconsIcon icon={Sun03Icon} strokeWidth={1.8} />
-            Clair
+            {labels.light}
           </DropdownMenuRadioItem>
           <DropdownMenuRadioItem value="dark">
             <HugeiconsIcon icon={Moon02Icon} strokeWidth={1.8} />
-            Sombre
+            {labels.dark}
           </DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>

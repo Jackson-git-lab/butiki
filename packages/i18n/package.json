@@ -6,7 +6,8 @@
   "description": "Textes de l'interface en français et en anglais, et choix de la langue selon le pays de la boutique.",
   "exports": {
     ".": "./src/index.ts",
-    "./react": "./src/react.ts"
+    "./react": "./src/react.ts",
+    "./site": "./src/site.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
