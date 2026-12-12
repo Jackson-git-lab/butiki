@@ -21,7 +21,7 @@ flowchart TB
 
   butiki["Butiki<br/>vitrines, back-office, commandes,<br/>paiements, abonnements"]
 
-  wave["Wave Business<br/>compte du commerçant"]
+  wave["Wave via Jèko<br/>compte Wave du commerçant"]
   carte["Paystack (carte, selon le pays)<br/>compte marchand du commerçant"]
   sms["SMS selon le pays / WhatsApp"]
   mail["Service d'e-mail"]
@@ -30,7 +30,7 @@ flowchart TB
   acheteur -- "consulte une boutique, commande, paie" --> butiki
   commercant -- "gère sa boutique, ses produits, ses commandes" --> butiki
   equipe -- "modère, assiste (VPN)" --> butiki
-  butiki -- "sessions de paiement, vérification" --> wave
+  butiki -- "demandes de paiement, reversements, vérification" --> wave
   butiki -- "page de paiement hébergée" --> carte
   wave -- "webhooks" --> butiki
   carte -- "webhooks" --> butiki
@@ -39,7 +39,7 @@ flowchart TB
   butiki -- "connexion" --> google
 ```
 
-L'argent va directement du client au compte Wave ou au compte marchand du commerçant : Butiki ne le détient jamais ([ADR 0013](adr/0013-butiki-n-encaisse-jamais-chaque-commercant-recoit.md)). Prestataires, clés de test et vérification des webhooks : [prestataires.md](prestataires.md).
+Butiki ne détient jamais l'argent ([ADR 0013](adr/0013-butiki-n-encaisse-jamais-chaque-commercant-recoit.md)). Pour Wave, le client paie dans le magasin Jèko du commerçant, et Paiements reverse le prix sur son compte Wave ([ADR 0021](adr/0021-paiement-wave-par-jeko-butiki-fournisseur-de-services.md)) ; pour la carte, l'argent va au compte marchand du commerçant. Prestataires, clés de test et vérification des webhooks : [prestataires.md](prestataires.md).
 
 ## Pays
 
@@ -118,7 +118,7 @@ flowchart TB
 | Passerelle    | Point d'entrée unique : routage, validation des JWT, limitation de débit, `X-Correlation-Id`, CORS                                         | Valkey (compteurs)                |
 | Identité      | Comptes, rôles, appartenance aux boutiques, codes de connexion par SMS ou e-mail (sans mot de passe), Google, TOTP, émission des JWT, JWKS | `identity`, Valkey                |
 | Commerce      | Boutiques, catalogue, stock, commandes (saga), abonnements, en modules séparés                                                             | `commerce` (un schéma par module) |
-| Paiements     | Sessions Wave et carte avec les identifiants du commerçant, webhooks, rapprochement                                                        | `payments`                        |
+| Paiements     | Wave via Jèko et carte avec les identifiants du commerçant, webhooks, rapprochement, reversements                                          | `payments`                        |
 | Notifications | Consomme les événements et envoie SMS, WhatsApp, e-mails, avec nouvelles tentatives                                                        | `notifications`                   |
 
 ## Flux critique : une commande payée par Wave
@@ -130,14 +130,14 @@ sequenceDiagram
   participant C as Commerce (commandes)
   participant K as Commerce (catalogue)
   participant P as Paiements
-  participant W as Wave (compte du commerçant)
+  participant W as Jèko (magasin du commerçant)
   participant N as Notifications
 
   A->>C: Valider la commande
   C->>K: Réserver le stock 15 min (même transaction)
   C->>C: Commande EN_ATTENTE_PAIEMENT + outbox CommandeCréée (même transaction)
   K-->>P: StockRéservé
-  P->>W: Créer la session (clé d'idempotence = id de commande)
+  P->>W: Créer la demande de paiement (référence unique)
   W-->>A: Page ou QR code de paiement
   A->>W: Payer
   W->>P: Webhook signé

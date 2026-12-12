@@ -1,6 +1,6 @@
 # ADR 0013 : Butiki n'encaisse jamais : chaque commerçant reçoit l'argent sur son propre compte
 
-- **Statut :** acceptée
+- **Statut :** acceptée, remplacée pour Wave par l'[ADR 0021](0021-paiement-wave-par-jeko-butiki-fournisseur-de-services.md). Le principe « Butiki n'encaisse jamais » est conservé ; Butiki se rémunère aussi par des frais sur les paiements Wave.
 - **Date :** 2026-12-04
 
 ## Contexte

@@ -1,6 +1,6 @@
 # ADR 0008 : Saga, outbox et idempotence pour le paiement
 
-- **Statut :** acceptée
+- **Statut :** acceptée, précisée par l'[ADR 0021](0021-paiement-wave-par-jeko-butiki-fournisseur-de-services.md) pour Wave : référence unique au lieu de la clé d'idempotence, compensation à l'expiration seulement.
 - **Date :** 2026-12-04
 
 ## Contexte
