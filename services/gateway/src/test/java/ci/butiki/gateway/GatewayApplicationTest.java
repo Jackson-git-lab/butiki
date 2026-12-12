@@ -58,7 +58,7 @@ class GatewayApplicationTest {
                 "/payments/3",
                 "/payments/public/jeton/attempts",
                 "/shops/42/payment-account",
-                "/webhooks/wave"
+                "/webhooks/jeko/42"
             })
     void routesEachPrefixToItsService(String path) throws Exception {
         var response = send(get(path));

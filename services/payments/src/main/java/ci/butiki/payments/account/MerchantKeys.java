@@ -7,7 +7,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
-/** Ce que le reste du service peut lire d'un compte marchand : son pays, sa clé plateforme et s'il peut encaisser. */
+/** Ce que le reste du service peut lire d'un compte marchand : son pays, ses secrets et s'il peut encaisser. */
 @Component
 public class MerchantKeys {
 
@@ -36,5 +36,12 @@ public class MerchantKeys {
                                         cipher.decrypt(account.apiKeyId, shopId, "api_key_id_enc"),
                                         cipher.decrypt(account.apiKey, shopId, "api_key_enc")),
                                 account.storeId)));
+    }
+
+    /** Secret de signature des webhooks du marchand ; vide tant qu'il n'est pas abonné. */
+    public Optional<String> webhookSecret(UUID shopId) {
+        return store.find(shopId)
+                .filter(account -> account.webhookSecret != null)
+                .map(account -> cipher.decrypt(account.webhookSecret, shopId, "webhook_secret_enc"));
     }
 }

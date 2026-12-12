@@ -144,13 +144,26 @@ class PaymentAccounts {
 
     /** Relit la vérification en cours chez Jèko. Sans effet si un autre traitement tient le compte. */
     void refresh(UUID shopId) {
+        reread(shopId, false);
+    }
+
+    /**
+     * Relit la vérification qu'un webhook annonce terminée, même si les lectures planifiées ont cessé.
+     *
+     * @return faux s'il faudra recommencer : compte occupé, Jèko indisponible ou résultat pas encore lisible
+     */
+    boolean notified(UUID shopId) {
+        return reread(shopId, true);
+    }
+
+    private boolean reread(UUID shopId, boolean notified) {
         var account = store.claim(shopId, properties.account().lease()).orElse(null);
         if (account == null) {
-            return;
+            return store.find(shopId).isEmpty();
         }
         try {
-            if (account.nextCheckAt == null) {
-                return;
+            if (notified ? !account.awaitsVerification() : account.nextCheckAt == null) {
+                return true;
             }
             // Écrit avant les appels : une panne de Jèko ne fait pas boucler sur le même compte.
             scheduleNextCheck(account);
@@ -162,8 +175,10 @@ class PaymentAccounts {
             if (account.kycStatus == ComplianceStatus.SUCCEEDED) {
                 activate(account, null);
             }
+            return account.kycStatus == ComplianceStatus.SUCCEEDED || account.kycStatus == ComplianceStatus.FAILED;
         } catch (JekoException e) {
             LOG.warn("Vérification de la boutique {} à relire : {}", shopId, e.getMessage());
+            return false;
         } finally {
             store.release(account);
         }

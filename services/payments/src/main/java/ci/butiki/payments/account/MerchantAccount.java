@@ -37,6 +37,11 @@ class MerchantAccount {
         this.version = version;
     }
 
+    /** Une vérification est lancée et le compte n'est pas encore ouvert. */
+    boolean awaitsVerification() {
+        return complianceId != null && status != AccountStatus.READY && status != AccountStatus.SUSPENDED;
+    }
+
     @Override
     public String toString() {
         return "MerchantAccount[shopId=" + shopId + ", status=" + status + "]";

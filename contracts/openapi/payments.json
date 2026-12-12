@@ -6,6 +6,58 @@
     "version": "v1"
   },
   "paths": {
+    "/webhooks/jeko/{shopId}": {
+      "post": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Recevoir un webhook de Jèko",
+        "description": "Authentifié par l'en-tête Jeko-Signature.",
+        "operationId": "receive",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Jeko-Signature",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Jeko-Event",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": ""
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reçu, ou déjà reçu"
+          },
+          "400": {
+            "description": "Corps illisible"
+          },
+          "401": {
+            "description": "Signature refusée ou boutique inconnue"
+          },
+          "413": {
+            "description": "Corps de plus de 64 Ko"
+          }
+        }
+      }
+    },
     "/shops/{shopId}/payment-account": {
       "get": {
         "tags": [

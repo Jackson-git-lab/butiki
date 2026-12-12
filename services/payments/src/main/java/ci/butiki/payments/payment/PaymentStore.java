@@ -46,6 +46,10 @@ class PaymentStore {
             select * from payments.payments where order_id = ? order by attempt desc limit 1
             """;
 
+    static final String NOTIFIED = """
+            select * from payments.payments where shop_id = ? and (reference = ? or provider_request_id = ?)
+            """;
+
     static final String CLAIM = """
             update payments.payments set version = version + 1, locked_until = ?
             where shop_id = ? and id = ? and (locked_until is null or locked_until < ?)
@@ -150,6 +154,12 @@ class PaymentStore {
 
     Optional<Payment> latestOfOrder(UUID orderId) {
         return jdbc.query(LATEST_OF_ORDER, this::read, orderId).stream().findFirst();
+    }
+
+    /** Le paiement d'une boutique désigné par un webhook. */
+    Optional<Payment> findNotified(UUID shopId, String reference, String providerRequestId) {
+        return jdbc.query(NOTIFIED, this::read, shopId, reference, providerRequestId).stream()
+                .findFirst();
     }
 
     /** Vide si un autre traitement tient la ligne. */
