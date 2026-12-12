@@ -222,6 +222,89 @@
         "pricing": "Dès {price} par mois, sans commission sur vos ventes."
       }
     },
+    "payments": {
+      "nav": "Paiements",
+      "title": "Paiements",
+      "description": "Recevez les paiements Wave de vos clients : l’argent de chaque commande est envoyé sur votre numéro Wave.",
+      "loading": "Chargement…",
+      "createShop": "Créer ma boutique",
+      "support": "Contacter l’assistance",
+      "ownerOnly": "Seul le propriétaire de la boutique peut gérer les paiements.",
+      "countryUnavailable": "Le paiement en ligne n’est pas encore disponible dans votre pays. Le paiement à la livraison reste possible.",
+      "status": {
+        "title": "Paiement en ligne",
+        "toComplete": "À compléter",
+        "checking": "Vérification en cours",
+        "ready": "Prêt",
+        "refused": "Vérification refusée (réessayer)",
+        "suspended": "Suspendu",
+        "toCompleteHint": "Remplissez le formulaire, puis vérifiez votre identité.",
+        "onboardedHint": "Vos informations sont enregistrées. Il reste à vérifier votre identité.",
+        "pendingHint": "Vérifiez votre identité sur la page sécurisée. Vous reviendrez ensuite ici.",
+        "submittedHint": "Vos documents sont en cours d’examen. Revenez un peu plus tard.",
+        "readyHint": "Votre identité est vérifiée. L’argent des paiements Wave de vos clients sera envoyé sur votre numéro.",
+        "refusedHint": "Votre identité n’a pas pu être vérifiée. Recommencez avec une pièce d’identité valide et une photo nette.",
+        "suspendedHint": "Le paiement en ligne de votre boutique est suspendu.",
+        "number": "Numéro Wave : {number}"
+      },
+      "actions": {
+        "continue": "Continuer la vérification",
+        "open": "Ouvrir la vérification",
+        "retry": "Réessayer",
+        "refresh": "Actualiser"
+      },
+      "form": {
+        "wave": {
+          "title": "Numéro Wave",
+          "description": "Le numéro qui recevra l’argent de vos ventes. Vérifiez-le bien.",
+          "number": "Numéro Wave"
+        },
+        "owner": {
+          "title": "Propriétaire",
+          "description": "Comme sur votre pièce d’identité. Ces informations servent à la vérification, Butiki ne les garde pas.",
+          "lastName": "Nom",
+          "firstName": "Prénoms",
+          "sex": "Sexe",
+          "female": "Femme",
+          "male": "Homme",
+          "birthDate": "Date de naissance",
+          "birthPlace": "Lieu de naissance",
+          "nationality": "Nationalité",
+          "residence": "Pays de résidence",
+          "phone": "Téléphone",
+          "city": "Ville",
+          "municipality": "Commune ou quartier",
+          "address": "Adresse"
+        },
+        "business": {
+          "title": "Activité",
+          "name": "Nom de l’activité",
+          "category": "Secteur",
+          "activity": "Activité exercée",
+          "city": "Ville de l’activité",
+          "municipality": "Commune de l’activité",
+          "address": "Adresse de l’activité",
+          "revenue": "Ventes estimées par an. Une fourchette approximative suffit.",
+          "low": "Ventes par an, au moins",
+          "high": "Ventes par an, au plus"
+        },
+        "choose": "Choisir",
+        "submit": "Enregistrer et vérifier mon identité",
+        "submitting": "Envoi…"
+      },
+      "errors": {
+        "generic": "Le service ne répond pas pour le moment. Réessayez dans un instant.",
+        "busy": "Une demande est déjà en cours. Patientez un instant, puis réessayez.",
+        "accountExists": "Ce numéro de téléphone a déjà un compte de paiement. L’assistance vous aidera à le relier à votre boutique.",
+        "rejected": "Votre demande a été refusée. Vérifiez vos informations ; si le refus continue, écrivez à l’assistance.",
+        "invalid": "Certaines informations sont refusées. Vérifiez les champs signalés.",
+        "required": "Ce champ est obligatoire.",
+        "invalidValue": "Vérifiez ce champ.",
+        "phone": "Le numéro doit avoir {digits} chiffres.",
+        "birthDate": "Indiquez une date passée.",
+        "range": "Le maximum doit être au moins égal au minimum."
+      }
+    },
     "settings": {
       "nav": "Paramètres",
       "title": "Paramètres",

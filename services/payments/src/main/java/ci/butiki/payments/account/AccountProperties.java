@@ -31,7 +31,7 @@ record AccountProperties(
      * @param lease réservation d'une ligne pendant les appels à Jèko
      */
     record Account(
-            @DefaultValue("https://pro.butiki.ci/#/paiements")
+            @DefaultValue("https://pro.butiki.ci/paiements")
             URI returnUrl,
 
             @DefaultValue("https://api.butiki.ci/webhooks/jeko")

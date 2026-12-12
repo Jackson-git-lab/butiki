@@ -25,6 +25,9 @@ export function Layout() {
             <Link to="/livraison" className="text-sm text-muted-foreground hover:text-foreground">
               {t("backoffice.delivery.nav")}
             </Link>
+            <Link to="/paiements" className="text-sm text-muted-foreground hover:text-foreground">
+              {t("backoffice.payments.nav")}
+            </Link>
             <Link to="/parametres" className="text-sm text-muted-foreground hover:text-foreground">
               {t("backoffice.settings.nav")}
             </Link>

@@ -20,3 +20,7 @@ globalThis.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 }
+
+// Ni la capture du pointeur ni le défilement, dont les listes déroulantes Radix se servent à l'ouverture.
+Element.prototype.hasPointerCapture ??= () => false
+Element.prototype.scrollIntoView ??= () => {}

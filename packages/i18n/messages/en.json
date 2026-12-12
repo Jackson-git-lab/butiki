@@ -222,6 +222,89 @@
         "pricing": "From {price} a month, no commission on your sales."
       }
     },
+    "payments": {
+      "nav": "Payments",
+      "title": "Payments",
+      "description": "Get paid by Wave: the money for each order is sent to your Wave number.",
+      "loading": "Loading…",
+      "createShop": "Create my shop",
+      "support": "Contact support",
+      "ownerOnly": "Only the shop owner can manage payments.",
+      "countryUnavailable": "Online payment is not available in your country yet. Cash on delivery still works.",
+      "status": {
+        "title": "Online payment",
+        "toComplete": "To complete",
+        "checking": "Verification in progress",
+        "ready": "Ready",
+        "refused": "Verification refused (try again)",
+        "suspended": "Suspended",
+        "toCompleteHint": "Fill in the form, then verify your identity.",
+        "onboardedHint": "Your details are saved. You still need to verify your identity.",
+        "pendingHint": "Verify your identity on the secure page. You will then come back here.",
+        "submittedHint": "Your documents are being reviewed. Come back a little later.",
+        "readyHint": "Your identity is verified. The money from your customers’ Wave payments will be sent to your number.",
+        "refusedHint": "Your identity could not be verified. Try again with a valid ID and a clear photo.",
+        "suspendedHint": "Online payment is suspended for your shop.",
+        "number": "Wave number: {number}"
+      },
+      "actions": {
+        "continue": "Continue verification",
+        "open": "Open verification",
+        "retry": "Try again",
+        "refresh": "Refresh"
+      },
+      "form": {
+        "wave": {
+          "title": "Wave number",
+          "description": "The number that will receive the money from your sales. Check it carefully.",
+          "number": "Wave number"
+        },
+        "owner": {
+          "title": "Owner",
+          "description": "As written on your ID. These details are used for verification; Butiki does not keep them.",
+          "lastName": "Last name",
+          "firstName": "First names",
+          "sex": "Sex",
+          "female": "Female",
+          "male": "Male",
+          "birthDate": "Date of birth",
+          "birthPlace": "Place of birth",
+          "nationality": "Nationality",
+          "residence": "Country of residence",
+          "phone": "Phone",
+          "city": "City",
+          "municipality": "District or neighbourhood",
+          "address": "Address"
+        },
+        "business": {
+          "title": "Business",
+          "name": "Business name",
+          "category": "Sector",
+          "activity": "Type of activity",
+          "city": "Business city",
+          "municipality": "Business district",
+          "address": "Business address",
+          "revenue": "Estimated yearly sales. A rough range is enough.",
+          "low": "Yearly sales, at least",
+          "high": "Yearly sales, at most"
+        },
+        "choose": "Choose",
+        "submit": "Save and verify my identity",
+        "submitting": "Sending…"
+      },
+      "errors": {
+        "generic": "The service is not responding right now. Try again in a moment.",
+        "busy": "A request is already in progress. Wait a moment, then try again.",
+        "accountExists": "This phone number already has a payment account. Support will help you link it to your shop.",
+        "rejected": "Your request was refused. Check your details; if it is refused again, write to support.",
+        "invalid": "Some details were rejected. Check the highlighted fields.",
+        "required": "This field is required.",
+        "invalidValue": "Check this field.",
+        "phone": "The number must have {digits} digits.",
+        "birthDate": "Enter a date in the past.",
+        "range": "The maximum must be at least the minimum."
+      }
+    },
     "settings": {
       "nav": "Settings",
       "title": "Settings",
