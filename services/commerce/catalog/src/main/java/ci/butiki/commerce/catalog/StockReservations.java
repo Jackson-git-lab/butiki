@@ -1,6 +1,7 @@
 package ci.butiki.commerce.catalog;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -18,10 +19,11 @@ public interface StockReservations {
      *
      * @param hold durée de la réservation (paiement en ligne : elle expire et {@code commerce.stock.reserved} est
      *     publié) ; {@code null} pour une réservation sans expiration ni événement (paiement à la livraison)
+     * @return fin de la réservation créée ; {@code null} sans expiration ou si la commande en avait déjà une
      * @throws StockUnavailableException une ligne ne peut plus être servie ; rien n'est réservé
      * @throws StockBusyException le produit est trop sollicité en ce moment
      */
-    void reserve(UUID orderId, List<Line> lines, Duration hold);
+    Instant reserve(UUID orderId, List<Line> lines, Duration hold);
 
     /** Rend le stock d'une réservation active (annulation de la commande) ; sans effet sinon. */
     void release(UUID orderId);

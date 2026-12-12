@@ -2,6 +2,8 @@ package ci.butiki.payments.account;
 
 import java.net.URI;
 import java.time.Duration;
+import java.util.Currency;
+import java.util.Locale;
 import java.util.Map;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
@@ -19,8 +21,22 @@ record AccountProperties(
         @DefaultValue("http://localhost:8082") URI commerceUrl,
         @DefaultValue Account account) {
 
-    /** @param feeCatalogId catalogue de frais Jèko à assigner aux marchands de ce pays */
-    record Country(@DefaultValue("") String feeCatalogId) {}
+    AccountProperties {
+        online.forEach((code, country) -> {
+            String expected = Currency.getInstance(Locale.of("", code)).getCurrencyCode();
+            if (!expected.equals(country.currency())) {
+                throw new IllegalStateException("butiki.payments.online." + code + ".currency doit être " + expected);
+            }
+        });
+    }
+
+    /**
+     * @param feeCatalogId catalogue de frais Jèko à assigner aux marchands de ce pays
+     * @param currency devise du pays ; une autre bloque le démarrage
+     */
+    record Country(
+            @DefaultValue("") String feeCatalogId,
+            @DefaultValue("") String currency) {}
 
     /**
      * @param returnUrl page du back-office où Jèko renvoie le commerçant après sa vérification (HTTPS)

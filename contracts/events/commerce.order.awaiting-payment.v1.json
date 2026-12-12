@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/commerce.order.awaiting-payment.v1.json",
+  "title": "CommandeÀPayer (commerce.order.awaiting-payment, v1)",
+  "description": "Une commande à payer en ligne est créée et son stock réservé jusqu'à expiresAt ; Paiements crée la demande de paiement. Montants en unités mineures de la devise, entiers ; grossAmount = merchantAmount + feeAmount.",
+  "x-producer": "Commerce (commandes)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "orderId",
+    "orderNumber",
+    "method",
+    "merchantAmount",
+    "feeAmount",
+    "grossAmount",
+    "currency",
+    "collectionRateBps",
+    "payoutRateBps",
+    "expiresAt",
+    "shopSlug",
+    "shopHost"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "orderNumber": {
+      "type": "string"
+    },
+    "method": {
+      "enum": ["WAVE", "CARD"]
+    },
+    "merchantAmount": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Sous-total et livraison : ce que reçoit le commerçant"
+    },
+    "feeAmount": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Frais payés par le client"
+    },
+    "grossAmount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Montant à demander au client"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "collectionRateBps": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9999,
+      "description": "Taux d'encaissement appliqué, en points de base"
+    },
+    "payoutRateBps": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9999,
+      "description": "Taux de reversement appliqué, en points de base"
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Fin de la réservation du stock"
+    },
+    "shopSlug": {
+      "type": "string"
+    },
+    "shopHost": {
+      "type": "string",
+      "description": "Domaine de la vitrine de la boutique, pour les adresses de retour du paiement"
+    }
+  }
+}

@@ -31,16 +31,18 @@ class PlaceOrderController {
     static final String REPLAYED = "Idempotent-Replayed";
 
     private final Checkout checkout;
+    private final PaymentTokens paymentTokens;
 
-    PlaceOrderController(Checkout checkout) {
+    PlaceOrderController(Checkout checkout, PaymentTokens paymentTokens) {
         this.checkout = checkout;
+        this.paymentTokens = paymentTokens;
     }
 
     @PostMapping("/orders")
     @Operation(
             summary = "Passer commande",
-            description = "Prix et frais de livraison sont recalculés par le serveur. Le client envoie le total qu'il"
-                    + " a vu : s'il diffère, la commande est refusée. Avec la même clé d'idempotence et le même"
+            description = "Prix, frais de livraison et frais de paiement sont recalculés par le serveur. Le client"
+                    + " envoie le montant qu'il a vu : s'il diffère, la commande est refusée. Avec la même clé d'idempotence et le même"
                     + " contenu, un nouvel envoi renvoie la commande déjà créée, sans le jeton de suivi (donné une seule"
                     + " fois, à la création : la base n'en garde que l'empreinte).")
     @ApiResponse(responseCode = "201", description = "Commande créée")
@@ -74,7 +76,9 @@ class PlaceOrderController {
         if (placement.replayed()) {
             response.header(REPLAYED, "true");
         }
-        return response.body(PlacedOrderResponse.of(placement.order(), placement.trackingToken()));
+        Order order = placement.order();
+        String paymentToken = order.getPaymentMethod().isOnline() ? paymentTokens.issue(order.getId()) : null;
+        return response.body(PlacedOrderResponse.of(order, placement.trackingToken(), paymentToken));
     }
 
     private static UUID parseKey(String value) {

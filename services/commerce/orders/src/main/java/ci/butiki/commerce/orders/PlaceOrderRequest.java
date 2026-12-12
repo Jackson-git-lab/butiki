@@ -17,7 +17,7 @@ import java.util.UUID;
  * que le client a vu les mêmes que ceux que le serveur recalcule.
  *
  * @param cartId panier à vider une fois la commande passée
- * @param expectedPayableAmount total que le client a vu (articles et livraison)
+ * @param expectedPayableAmount montant à payer que le client a vu (articles, livraison et frais de paiement)
  */
 public record PlaceOrderRequest(
         @NotBlank @Size(max = 63) String shopSlug,

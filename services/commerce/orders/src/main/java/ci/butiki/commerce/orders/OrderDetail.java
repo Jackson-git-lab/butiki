@@ -44,7 +44,7 @@ public record OrderDetail(
 
     /** À appeler dans la transaction de lecture : l'historique est chargé à la demande. */
     static OrderDetail of(Order order, Set<OrderStatus> nextStatuses) {
-        PlacedOrderResponse base = PlacedOrderResponse.of(order);
+        PlacedOrderResponse base = PlacedOrderResponse.of(order, null, null);
         return new OrderDetail(
                 base.id(),
                 base.number(),

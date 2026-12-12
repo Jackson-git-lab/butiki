@@ -25,6 +25,7 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 | ----------------------------- | -------------------- | --------------------------------------------------------------------- |
 | `commerce.product.changed`    | commerce (catalogue) | cache de la vitrine, recherche                                        |
 | `commerce.order.created`      | commerce (commandes) | notifications (file `notifications.order-created`)                    |
+| `commerce.order.awaiting-payment` | commerce (commandes) | payments |
 | `commerce.stock.reserved`     | commerce (catalogue) | payments                                                              |
 | `commerce.stock.insufficient` | commerce (catalogue) | commerce (commandes) ; pas émis tant que la réservation est synchrone |
 | `payments.payment.confirmed`  | payments             | commerce (commandes)                                                  |
@@ -39,6 +40,8 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 Les événements de paiement et de reversement ne sont pas encore émis : le paiement en ligne est en cours de mise en place ([ADR 0021](adr/0021-paiement-wave-par-jeko-butiki-fournisseur-de-services.md)).
 
 `commerce.order.created` porte, en plus des lignes et du client, la boutique (`shopName`, `shopSlug`, `shopCountry`), le téléphone du commerçant (`merchant.phone`), le mode de réception (`delivery` : mode, commune, quartier, frais) et `createdAt`, tous facultatifs. Le repère donné au livreur reste dans la commande : il n'est pas publié.
+
+`commerce.order.awaiting-payment` accompagne une commande à payer en ligne : montants (prix, frais, total), taux appliqués, fin de la réservation du stock et domaine de la boutique. Elle porte la même transaction que la commande et sa réservation.
 
 `commerce.order.preparing`, `shipped` et `delivered` ne portent que `orderId` et `orderNumber` : le consommateur relit le reste dans `commerce.order.created`.
 

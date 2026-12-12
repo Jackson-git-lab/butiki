@@ -21,7 +21,8 @@ class DeliveryTest {
 
     private final DeliverySettingsRepository settings = mock(DeliverySettingsRepository.class);
     private final DeliveryZoneRepository zoneRepository = mock(DeliveryZoneRepository.class);
-    private final Delivery delivery = new Delivery(settings, zoneRepository);
+    private final OnlinePayments onlinePayments = mock(OnlinePayments.class);
+    private final Delivery delivery = new Delivery(settings, zoneRepository, onlinePayments);
     private final UUID shopId = UUID.randomUUID();
     private final List<DeliveryZone> zones = new ArrayList<>();
 
@@ -43,6 +44,19 @@ class DeliveryTest {
         assertThat(response.cashOnDelivery()).isFalse();
         assertThat(response.freeShippingFromAmount()).isNull();
         assertThat(response.zones()).isEmpty();
+    }
+
+    @Test
+    void theOnlineMethodsOfTheShopComeWithTheirRates() {
+        when(onlinePayments.terms(shopId))
+                .thenReturn(Optional.of(new OnlinePaymentProperties.Terms(
+                        List.of(PaymentMethod.WAVE), "XOF", 250, 150, 100, 2_000_000)));
+
+        DeliveryResponse response = inShop(delivery::get);
+
+        assertThat(response.paymentMethods()).containsExactly(PaymentMethod.WAVE);
+        assertThat(response.onlinePayments())
+                .containsExactly(new DeliveryResponse.OnlineMethod(PaymentMethod.WAVE, 250, 150, 100, 2_000_000));
     }
 
     @Test

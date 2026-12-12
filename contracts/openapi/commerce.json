@@ -1125,7 +1125,7 @@
           "Vitrine"
         ],
         "summary": "Valider le panier",
-        "description": "Revérifie prix et stock avant la commande. 409 si une ligne pose problème : le corps dit laquelle (prix changé, stock insuffisant, retiré de la vente).",
+        "description": "Revérifie prix et stock avant la commande. 409 si une ligne pose problème : le corps dit laquelle (prix changé, stock insuffisant, retiré de la vente). Avec la livraison choisie, paymentOptions donne les frais et le montant à payer par moyen de paiement.",
         "operationId": "validateCart",
         "parameters": [
           {
@@ -1527,7 +1527,7 @@
           "Vitrine"
         ],
         "summary": "Livraison de la boutique",
-        "description": "Zones (communes, prix, délai), retrait, paiement à la livraison, livraison offerte.",
+        "description": "Zones (communes, prix, délai), retrait, livraison offerte, moyens de paiement et, pour le paiement en ligne, les taux de ses frais.",
         "operationId": "getShopDelivery",
         "parameters": [
           {
@@ -1705,7 +1705,7 @@
           "Vitrine"
         ],
         "summary": "Passer commande",
-        "description": "Prix et frais de livraison sont recalculés par le serveur. Le client envoie le total qu'il a vu : s'il diffère, la commande est refusée. Avec la même clé d'idempotence et le même contenu, un nouvel envoi renvoie la commande déjà créée, sans le jeton de suivi (donné une seule fois, à la création : la base n'en garde que l'empreinte).",
+        "description": "Prix, frais de livraison et frais de paiement sont recalculés par le serveur. Le client envoie le montant qu'il a vu : s'il diffère, la commande est refusée. Avec la même clé d'idempotence et le même contenu, un nouvel envoi renvoie la commande déjà créée, sans le jeton de suivi (donné une seule fois, à la création : la base n'en garde que l'empreinte).",
         "operationId": "placeOrder",
         "parameters": [
           {
@@ -2575,14 +2575,63 @@
                 "CASH_ON_DELIVERY"
               ]
             }
+          },
+          "onlinePayments": {
+            "type": "array",
+            "description": "Frais des moyens de paiement en ligne ; le paiement à la livraison n'en a pas",
+            "items": {
+              "$ref": "#/components/schemas/OnlineMethod"
+            }
           }
         },
         "required": [
           "cashOnDelivery",
+          "onlinePayments",
           "paymentMethods",
           "pickup",
           "zones"
         ]
+      },
+      "OnlineMethod": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "WAVE",
+              "CARD",
+              "CASH_ON_DELIVERY"
+            ]
+          },
+          "collectionRateBps": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Taux d'encaissement, en points de base (1 % = 100)"
+          },
+          "payoutRateBps": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Taux du reversement, en points de base"
+          },
+          "minAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Plus petit montant payable, frais compris"
+          },
+          "maxAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Plus grand montant payable, frais compris"
+          }
+        },
+        "required": [
+          "collectionRateBps",
+          "maxAmount",
+          "method",
+          "minAmount",
+          "payoutRateBps"
+        ],
+        "description": "Les frais d'un panier sont donnés par sa validation : ces taux ne servent qu'à les annoncer."
       },
       "CartLine": {
         "type": "object",
@@ -2682,6 +2731,12 @@
           "payableAmount": {
             "type": "integer",
             "format": "int64"
+          },
+          "paymentOptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentQuote"
+            }
           }
         }
       },
@@ -3193,6 +3248,33 @@
           "method"
         ]
       },
+      "PaymentQuote": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "WAVE",
+              "CARD",
+              "CASH_ON_DELIVERY"
+            ]
+          },
+          "feeAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "payableAmount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "feeAmount",
+          "method",
+          "payableAmount"
+        ],
+        "description": "Ce que le client paierait avec un moyen de paiement."
+      },
       "PlaceOrderRequest": {
         "type": "object",
         "description": "Commande telle que la vitrine l'envoie. Aucun prix n'est lu ici : les montants du corps ne servent qu'à vérifier que le client a vu les mêmes que ceux que le serveur recalcule.",
@@ -3232,7 +3314,7 @@
           "expectedPayableAmount": {
             "type": "integer",
             "format": "int64",
-            "description": "Total que le client a vu (articles et livraison)",
+            "description": "Montant à payer que le client a vu (articles, livraison et frais de paiement)",
             "minimum": 0
           },
           "smsMarketingConsent": {
@@ -3398,7 +3480,17 @@
           },
           "totalAmount": {
             "type": "integer",
+            "format": "int64",
+            "description": "Articles et livraison, ce que reçoit le commerçant"
+          },
+          "paymentFeeAmount": {
+            "type": "integer",
             "format": "int64"
+          },
+          "payableAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Ce que paie le client : total et frais de paiement"
           },
           "currency": {
             "type": "string"
@@ -3407,12 +3499,17 @@
             "type": "string",
             "description": "Ce que le client doit faire ensuite : rien pour le paiement à la livraison",
             "enum": [
-              "NONE"
+              "NONE",
+              "PAY"
             ]
           },
           "trackingToken": {
             "type": "string",
             "description": "Jeton du lien de suivi (/suivi/{jeton} sur le domaine de la boutique). Donné une seule fois, à la création : la base n'en garde que l'empreinte, un renvoi de la même clé d'idempotence ne le redonne pas (absent)"
+          },
+          "paymentToken": {
+            "type": "string",
+            "description": "Jeton de la page de paiement, seulement pour un paiement en ligne"
           }
         },
         "required": [
@@ -3425,6 +3522,8 @@
           "lines",
           "nextAction",
           "number",
+          "payableAmount",
+          "paymentFeeAmount",
           "paymentMethod",
           "status",
           "subtotalAmount",

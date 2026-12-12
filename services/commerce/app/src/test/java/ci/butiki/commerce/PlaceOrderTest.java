@@ -31,6 +31,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -55,6 +56,9 @@ class PlaceOrderTest {
 
     @Autowired
     JdbcTemplate jdbc;
+
+    @Autowired
+    TransactionTemplate transactions;
 
     @MockitoBean
     ShopOwners owners;
@@ -318,6 +322,90 @@ class PlaceOrderTest {
         var outOfStock =
                 send("POST", "/orders", body(shop, cartId, 99, 5_000, "0712345607", 496_500), null, UUID.randomUUID());
         assertThat(outOfStock.statusCode()).as("stock de 50").isEqualTo(409);
+    }
+
+    @Test
+    void aShopWithAReadyAccountSellsWithWaveAndTheCustomerPaysTheFees() throws Exception {
+        Shop shop = publishedShop();
+        ShopContext.run(
+                shop.id(),
+                () -> transactions.executeWithoutResult(tx -> jdbc.update(
+                        "insert into orders.online_payment_status (shop_id, status, changed_at) values (?, 'READY', now())",
+                        shop.id())));
+        UUID cartId = UUID.randomUUID();
+        String cart = "/public/shops/" + shop.slug() + "/carts/" + cartId;
+        send("PUT", cart, """
+                {"lines":[{"productId":"%s","quantity":2,"seenPriceAmount":5000}]}
+                """.formatted(shop.productId()), null, null);
+
+        var delivery = json.readTree(send("GET", "/public/shops/" + shop.slug() + "/delivery", null, null, null)
+                .body());
+        assertThat(delivery.get("paymentMethods"))
+                .extracting(JsonNode::asString)
+                .containsExactly("CASH_ON_DELIVERY", "WAVE");
+        assertThat(delivery.get("onlinePayments")
+                        .get(0)
+                        .get("collectionRateBps")
+                        .asInt())
+                .isEqualTo(250);
+        var options = json.readTree(send("POST", cart + "/validate?area=Cocody", null, null, null)
+                        .body())
+                .get("paymentOptions");
+        assertThat(options.get(1).get("method").asString()).isEqualTo("WAVE");
+        assertThat(options.get(1).get("feeAmount").asLong()).isEqualTo(473);
+        assertThat(options.get(1).get("payableAmount").asLong()).isEqualTo(11_973);
+
+        String payload = body(shop, cartId, 2, 5_000, "0712345609", 11_973).replace("CASH_ON_DELIVERY", "WAVE");
+        UUID key = UUID.randomUUID();
+        var created = send("POST", "/orders", payload, null, key);
+
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+        JsonNode order = json.readTree(created.body());
+        assertThat(order.get("status").asString()).isEqualTo("PENDING_PAYMENT");
+        assertThat(order.get("nextAction").asString()).isEqualTo("PAY");
+        assertThat(order.get("totalAmount").asLong()).isEqualTo(11_500);
+        assertThat(order.get("paymentFeeAmount").asLong()).isEqualTo(473);
+        assertThat(order.get("payableAmount").asLong()).isEqualTo(11_973);
+        String paymentToken = order.get("paymentToken").asString();
+        assertThat(paymentToken).matches("[A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{22}");
+
+        UUID orderId = UUID.fromString(order.get("id").asString());
+        JsonNode data = json.readTree(jdbc.queryForObject(
+                "select payload::text from orders.outbox_events"
+                        + " where shop_id = ? and type = 'commerce.order.awaiting-payment'",
+                String.class,
+                shop.id()));
+        assertThat(data.get("orderId").asString()).isEqualTo(orderId.toString());
+        assertThat(data.get("merchantAmount").asLong()).isEqualTo(11_500);
+        assertThat(data.get("grossAmount").asLong()).isEqualTo(11_973);
+        assertThat(data.get("shopHost").asString()).isEqualTo(shop.slug() + ".butiki.ci");
+        JsonNode schema = json.readTree(Files.readString(
+                Path.of("..", "..", "..", "contracts", "events", "commerce.order.awaiting-payment.v1.json")));
+        assertThat(data.propertyNames())
+                .containsExactlyInAnyOrderElementsOf(schema.get("properties").propertyNames());
+
+        ShopContext.run(
+                shop.id(),
+                () -> transactions.executeWithoutResult(tx -> {
+                    assertThat(jdbc.queryForObject(
+                                    "select payable_amount - payment_fee_amount from orders.orders where id = ?",
+                                    Long.class,
+                                    orderId))
+                            .isEqualTo(11_500);
+                    // Stock gardé un quart d'heure, jusqu'à l'échéance annoncée à Paiements.
+                    assertThat(jdbc.queryForObject(
+                                            "select expires_at from catalog.stock_reservations where order_id = ?",
+                                            java.sql.Timestamp.class,
+                                            orderId)
+                                    .toInstant())
+                            .isCloseTo(
+                                    java.time.Instant.parse(
+                                            data.get("expiresAt").asString()),
+                                    org.assertj.core.api.Assertions.within(1, java.time.temporal.ChronoUnit.MILLIS));
+                }));
+
+        var again = json.readTree(send("POST", "/orders", payload, null, key).body());
+        assertThat(again.get("paymentToken").asString()).isEqualTo(paymentToken);
     }
 
     @Test

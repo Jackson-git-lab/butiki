@@ -60,6 +60,7 @@ butiki:
       CI:
         # Catalogue de frais créé dans le tableau de bord Jèko ; vide : inscription indisponible.
         fee-catalog-id: ${JEKO_FEE_CATALOG_ID:}
+        currency: XOF
     commerce-url: ${COMMERCE_URL:http://localhost:8082}
     account:
       # Adresses données à Jèko, toujours en HTTPS.

@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Currency;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
@@ -30,8 +31,12 @@ class MerchantOrdersTest {
     private final OrderRepository repository = mock(OrderRepository.class);
     private final OrderEventRepository outbox = mock(OrderEventRepository.class);
     private final StockReservations stock = mock(StockReservations.class);
-    private final Orders orders =
-            new Orders(repository, outbox, stock, Clock.fixed(Instant.parse("2026-12-10T10:00:00Z"), ZoneOffset.UTC));
+    private final Orders orders = new Orders(
+            repository,
+            outbox,
+            stock,
+            Clock.fixed(Instant.parse("2026-12-10T10:00:00Z"), ZoneOffset.UTC),
+            new OnlinePaymentProperties(Map.of(), "cle", "butiki.ci"));
     private final MerchantOrders merchant = new MerchantOrders(orders, repository);
     private final UUID shopId = UUID.randomUUID();
 

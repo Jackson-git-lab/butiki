@@ -51,6 +51,7 @@ class CheckoutTest {
     private final CartStore cartStore = mock(CartStore.class);
     private final Delivery delivery = mock(Delivery.class);
     private final Orders orders = mock(Orders.class);
+    private final OnlinePayments onlinePayments = mock(OnlinePayments.class);
     private final StockReservations stock = mock(StockReservations.class);
     private final OrderRepository repository = mock(OrderRepository.class);
     private final OrderNumbers numbers = mock(OrderNumbers.class);
@@ -61,6 +62,7 @@ class CheckoutTest {
             carts,
             cartStore,
             delivery,
+            onlinePayments,
             orders,
             stock,
             repository,
@@ -391,6 +393,7 @@ class CheckoutTest {
                 false,
                 key,
                 hashOf(request(11_500)),
+                null,
                 null));
         doThrow(new DataIntegrityViolationException("uq_orders_shop_id_idempotency_key"))
                 .when(orders)
@@ -412,6 +415,7 @@ class CheckoutTest {
                 carts,
                 cartStore,
                 delivery,
+                onlinePayments,
                 orders,
                 stock,
                 repository,
@@ -465,6 +469,66 @@ class CheckoutTest {
 
         assertThat(checkout.place(request(11_500), key, null).order().getNumber())
                 .isEqualTo("1001");
+    }
+
+    @Test
+    void anOnlineOrderIsChargedTheFeesReservesTheStockAndAsksForThePayment() {
+        offerWave(100, 2_000_000);
+        Instant expiresAt = Instant.parse("2026-12-11T10:15:00Z");
+        when(stock.onlinePaymentHold()).thenReturn(Duration.ofMinutes(15));
+        when(stock.reserve(any(), any(), eq(Duration.ofMinutes(15)))).thenReturn(expiresAt);
+
+        var placement = checkout.place(waveRequest(11_973), key, null);
+
+        assertThat(savedOrder().charge()).isEqualTo(new OnlineCharge(473, 11_973, 250, 150));
+        verify(orders).awaitPayment(eq(placement.order()), eq(expiresAt), any());
+    }
+
+    @Test
+    void anOnlineOrderIsRefusedWhenTheCustomerSawAnotherAmount() {
+        offerWave(100, 2_000_000);
+
+        assertThatThrownBy(() -> checkout.place(waveRequest(11_500), key, null))
+                .isInstanceOfSatisfying(OrderRejectedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(OrderRejectedException.Reason.TOTAL_CHANGED);
+                    assertThat(e.payableAmount()).isEqualTo(11_973);
+                });
+        verify(orders, never()).place(any());
+    }
+
+    @Test
+    void onlinePaymentIsRefusedWhenNotOfferedOrOutOfRange() {
+        assertThatThrownBy(() -> checkout.place(waveRequest(11_973), key, null))
+                .isInstanceOfSatisfying(
+                        OrderRejectedException.class,
+                        e -> assertThat(e.reason())
+                                .isEqualTo(OrderRejectedException.Reason.PAYMENT_METHOD_UNAVAILABLE));
+        offerWave(100, 11_000);
+        assertThatThrownBy(() -> checkout.place(waveRequest(11_973), key, null))
+                .isInstanceOfSatisfying(
+                        OrderRejectedException.class,
+                        e -> assertThat(e.reason())
+                                .isEqualTo(OrderRejectedException.Reason.PAYMENT_METHOD_UNAVAILABLE));
+        verify(orders, never()).place(any());
+    }
+
+    private void offerWave(long min, long max) {
+        when(onlinePayments.terms(shopId))
+                .thenReturn(Optional.of(
+                        new OnlinePaymentProperties.Terms(List.of(PaymentMethod.WAVE), "XOF", 250, 150, min, max)));
+    }
+
+    private PlaceOrderRequest waveRequest(long expected) {
+        var cash = request(expected);
+        return new PlaceOrderRequest(
+                cash.shopSlug(),
+                cash.cartId(),
+                cash.lines(),
+                cash.customer(),
+                cash.delivery(),
+                PaymentMethod.WAVE,
+                expected,
+                cash.smsMarketingConsent());
     }
 
     private NewOrder savedOrder() {

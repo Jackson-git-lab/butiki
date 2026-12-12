@@ -263,6 +263,8 @@ it("Confirmation : affiche le numéro, le récapitulatif et le montant à régle
     subtotalAmount: 10_000,
     deliveryAmount: 1500,
     totalAmount: 11_500,
+    paymentFeeAmount: 0,
+    payableAmount: 11_500,
     currency: "XOF",
     nextAction: "NONE",
   })
@@ -291,6 +293,8 @@ function receipt(trackingToken?: string): PlacedOrder {
     subtotalAmount: 5000,
     deliveryAmount: 0,
     totalAmount: 5000,
+    paymentFeeAmount: 0,
+    payableAmount: 5000,
     currency: "XOF",
     nextAction: "NONE",
     trackingToken,

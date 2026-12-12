@@ -13,6 +13,7 @@ import java.util.UUID;
  * @param idempotencyKey clé envoyée par le client, pour ne créer qu'une commande par envoi ; null sans clé
  * @param requestHash empreinte de la demande, rangée avec la clé
  * @param shop profil de la boutique, pour l'événement seulement (rien n'est enregistré) ; peut être null
+ * @param charge frais et total du paiement en ligne ; null sans frais
  */
 public record NewOrder(
         String number,
@@ -25,7 +26,8 @@ public record NewOrder(
         boolean smsMarketingConsent,
         UUID idempotencyKey,
         String requestHash,
-        ShopProfile shop) {
+        ShopProfile shop,
+        OnlineCharge charge) {
 
     public NewOrder(
             String number,
@@ -34,6 +36,6 @@ public record NewOrder(
             List<OrderLine> lines,
             long deliveryAmount,
             Currency currency) {
-        this(number, paymentMethod, customer, lines, deliveryAmount, currency, null, false, null, null, null);
+        this(number, paymentMethod, customer, lines, deliveryAmount, currency, null, false, null, null, null, null);
     }
 }

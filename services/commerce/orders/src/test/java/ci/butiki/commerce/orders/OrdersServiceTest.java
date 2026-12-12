@@ -30,8 +30,12 @@ class OrdersServiceTest {
     private final OrderRepository repository = mock(OrderRepository.class);
     private final OrderEventRepository outbox = mock(OrderEventRepository.class);
     private final StockReservations stock = mock(StockReservations.class);
-    private final Orders orders =
-            new Orders(repository, outbox, stock, Clock.fixed(Instant.parse("2026-12-10T10:00:00Z"), ZoneOffset.UTC));
+    private final Orders orders = new Orders(
+            repository,
+            outbox,
+            stock,
+            Clock.fixed(Instant.parse("2026-12-10T10:00:00Z"), ZoneOffset.UTC),
+            new OnlinePaymentProperties(Map.of(), "cle", "butiki.ci"));
     private final UUID shopId = UUID.randomUUID();
     private final UUID accountId = UUID.randomUUID();
     private final UUID variantId = UUID.randomUUID();
@@ -83,7 +87,8 @@ class OrdersServiceTest {
                 false,
                 UUID.randomUUID(),
                 "empreinte",
-                new ShopProfile("Chez Awa", "chez-awa", Country.SN, "+221771234567"));
+                new ShopProfile("Chez Awa", "chez-awa", Country.SN, "+221771234567"),
+                null);
 
         ShopContext.run(shopId, () -> orders.place(request));
 
@@ -181,6 +186,55 @@ class OrdersServiceTest {
         when(repository.findById(new OrderKey(shopId, order.getId()))).thenReturn(Optional.of(order));
         clearInvocations(outbox);
         return order;
+    }
+
+    @Test
+    void anOnlineOrderKeepsItsFeesAndAsksForThePayment() {
+        Order order = new Order(
+                shopId,
+                "1001",
+                PaymentMethod.WAVE,
+                new Customer(null, "+2250700000001", "Awa"),
+                List.of(new OrderLine(UUID.randomUUID(), null, "Pagne wax", null, 2, 5_000)),
+                1_500,
+                Currency.getInstance("XOF"),
+                Instant.parse("2026-12-10T10:00:00Z"));
+        assertThat(order.getPayableAmount()).isEqualTo(11_500);
+        order.charge(new OnlineCharge(473, 11_973, 250, 150));
+
+        orders.awaitPayment(
+                order,
+                Instant.parse("2026-12-10T10:15:00Z"),
+                new ShopProfile("Chez Awa", "chez-awa", Country.CI, "+2250700000001"));
+
+        OrderEvent event = savedEvent();
+        assertThat(event.getType()).isEqualTo(Orders.ORDER_AWAITING_PAYMENT);
+        assertThat(event.getPayload())
+                .containsEntry("orderId", order.getId().toString())
+                .containsEntry("method", "WAVE")
+                .containsEntry("merchantAmount", 11_500L)
+                .containsEntry("feeAmount", 473L)
+                .containsEntry("grossAmount", 11_973L)
+                .containsEntry("collectionRateBps", 250)
+                .containsEntry("payoutRateBps", 150)
+                .containsEntry("expiresAt", "2026-12-10T10:15:00Z")
+                .containsEntry("shopHost", "chez-awa.butiki.ci");
+    }
+
+    @Test
+    void feesAreRefusedOnACashOrderOrWhenTheyDoNotAddUp() {
+        var cash = new Order(
+                shopId,
+                "1001",
+                PaymentMethod.CASH_ON_DELIVERY,
+                new Customer(null, "+2250700000001", "Awa"),
+                List.of(new OrderLine(UUID.randomUUID(), null, "Pagne wax", null, 1, 5_000)),
+                0,
+                Currency.getInstance("XOF"),
+                Instant.parse("2026-12-10T10:00:00Z"));
+
+        assertThatThrownBy(() -> cash.charge(new OnlineCharge(200, 5_200, 250, 150)))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     private OrderEvent savedEvent() {
