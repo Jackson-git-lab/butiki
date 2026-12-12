@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/commerce.order.shipped.v1.json",
+  "title": "CommandeExpédiée (commerce.order.shipped, v1)",
+  "description": "La commande est partie chez le client ; Notifications le prévient.",
+  "x-producer": "Commerce (commandes)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "orderId",
+    "orderNumber"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "orderNumber": {
+      "type": "string"
+    }
+  }
+}
