@@ -347,6 +347,148 @@
         }
       }
     },
+    "orders": {
+      "nav": "Orders",
+      "title": "Orders",
+      "createShop": "Create my shop",
+      "retry": "Try again",
+      "loading": "Loading orders…",
+      "tabsLabel": "Show orders",
+      "tabs": {
+        "ALL": "All",
+        "TO_HANDLE": "To handle",
+        "PAID": "Paid",
+        "SHIPPED": "Shipped",
+        "DONE": "Completed"
+      },
+      "search": "No., customer or phone",
+      "searchLabel": "Search orders",
+      "count": "{count, plural, one {# order} other {# orders}}",
+      "items": "{count, plural, one {# item} other {# items}}",
+      "empty": {
+        "title": "No orders yet",
+        "description": "Your customers’ orders will show up here as soon as you make a first sale."
+      },
+      "noMatch": {
+        "title": "No order found",
+        "description": "Check the number, try the customer’s phone or switch tab."
+      },
+      "columns": {
+        "order": "Order",
+        "date": "Date",
+        "customer": "Customer",
+        "total": "Total",
+        "payment": "Payment",
+        "status": "Status",
+        "items": "Items"
+      },
+      "pagination": "Order pages",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {total}",
+      "order": "No. {number}",
+      "status": {
+        "PENDING_PAYMENT": "Awaiting payment",
+        "PAID": "Paid",
+        "PREPARING": "Preparing",
+        "SHIPPED": "Shipped",
+        "DELIVERED": "Delivered",
+        "CANCELLED": "Cancelled",
+        "REFUNDED": "Refunded"
+      },
+      "method": {
+        "WAVE": "Wave",
+        "CARD": "Card",
+        "CASH_ON_DELIVERY": "Cash on delivery"
+      },
+      "actor": {
+        "CUSTOMER": "Customer",
+        "MERCHANT": "You",
+        "SYSTEM": "Automatic"
+      },
+      "detail": {
+        "back": "Back to orders",
+        "notFound": "This order does not exist.",
+        "slip": "Delivery slip",
+        "more": "More actions",
+        "lines": "Items",
+        "unitTimes": "{price} × {quantity}",
+        "subtotal": "Subtotal",
+        "delivery": "Delivery",
+        "deliveryFree": "Free",
+        "total": "Total",
+        "payment": "Payment",
+        "history": "History",
+        "historyStep": "{from} to {to}",
+        "historyFirst": "Order placed: {to}",
+        "reason": "Reason: {reason}",
+        "customer": "Customer",
+        "noName": "Unnamed customer",
+        "copyPhone": "Copy the number",
+        "phoneCopied": "Number copied",
+        "copyFailed": "Could not copy",
+        "copyFailedHint": "Write down the number: {phone}",
+        "whatsapp": "Message {name} on WhatsApp",
+        "whatsappShort": "Message on WhatsApp",
+        "whatsappText": "Hello, this is {shop} about your order no. {number}.",
+        "deliveryTitle": "Delivery",
+        "home": "Home delivery",
+        "pickup": "Pick-up at the shop",
+        "landmark": "Landmark: {landmark}",
+        "zone": "Zone: {zone}",
+        "delay": "Announced delay: {delay}",
+        "nextTitle": "Next step"
+      },
+      "actions": {
+        "PAID": "Mark as paid",
+        "PREPARING": "Start preparing",
+        "SHIPPED": "Mark as shipped",
+        "DELIVERED": "Mark as delivered",
+        "CANCELLED": "Cancel the order",
+        "REFUNDED": "Refund"
+      },
+      "done": {
+        "PAID": "Order marked as paid",
+        "PREPARING": "Order is being prepared",
+        "SHIPPED": "Order shipped",
+        "DELIVERED": "Order delivered",
+        "CANCELLED": "Order cancelled",
+        "REFUNDED": "Order refunded"
+      },
+      "confirm": {
+        "CANCELLED": {
+          "title": "Cancel order no. {number}?",
+          "description": "The customer will be notified and the items go back in stock. This cannot be undone.",
+          "keep": "Keep the order",
+          "action": "Cancel the order"
+        },
+        "REFUNDED": {
+          "title": "Refund order no. {number}?",
+          "description": "The customer will be refunded the amount paid. This cannot be undone.",
+          "keep": "Do not refund",
+          "action": "Refund"
+        }
+      },
+      "errors": {
+        "generic": "Could not load the orders. Try again in a moment.",
+        "offline": "You are offline. Check your network and try again.",
+        "unavailable": "The server is not responding. Try again in a moment.",
+        "forbidden": "This status change is no longer possible: the order was updated. Here is its current state.",
+        "conflict": "The order was modified in the meantime. Here is its current state, you can try again.",
+        "change": "The status could not be changed. Try again."
+      },
+      "slipPage": {
+        "title": "Delivery slip, order no. {number}",
+        "back": "Back to the order",
+        "print": "Print",
+        "hint": "A6 format, to stick on the parcel or hand to the courier. Also works on a receipt printer.",
+        "deliverTo": "Deliver to",
+        "collect": "To collect",
+        "alreadyPaid": "Already paid",
+        "pickupNote": "Pick-up at the shop",
+        "call": "The courier calls before coming."
+      }
+    },
     "media": {
       "choose": "Choose an image",
       "replace": "Replace",

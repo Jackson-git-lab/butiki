@@ -347,6 +347,148 @@
         }
       }
     },
+    "orders": {
+      "nav": "Commandes",
+      "title": "Commandes",
+      "createShop": "Créer ma boutique",
+      "retry": "Réessayer",
+      "loading": "Chargement des commandes…",
+      "tabsLabel": "Afficher les commandes",
+      "tabs": {
+        "ALL": "Toutes",
+        "TO_HANDLE": "À traiter",
+        "PAID": "Payées",
+        "SHIPPED": "Expédiées",
+        "DONE": "Terminées"
+      },
+      "search": "N°, client ou téléphone",
+      "searchLabel": "Rechercher une commande",
+      "count": "{count, plural, one {# commande} other {# commandes}}",
+      "items": "{count, plural, one {# article} other {# articles}}",
+      "empty": {
+        "title": "Pas encore de commande",
+        "description": "Les commandes de vos clients apparaîtront ici dès la première vente."
+      },
+      "noMatch": {
+        "title": "Aucune commande trouvée",
+        "description": "Vérifiez le numéro, essayez avec le téléphone du client ou changez d’onglet."
+      },
+      "columns": {
+        "order": "Commande",
+        "date": "Date",
+        "customer": "Client",
+        "total": "Total",
+        "payment": "Paiement",
+        "status": "Statut",
+        "items": "Articles"
+      },
+      "pagination": "Pages de commandes",
+      "previous": "Précédente",
+      "next": "Suivante",
+      "pageOf": "Page {page} sur {total}",
+      "order": "n° {number}",
+      "status": {
+        "PENDING_PAYMENT": "En attente de paiement",
+        "PAID": "Payée",
+        "PREPARING": "En préparation",
+        "SHIPPED": "Expédiée",
+        "DELIVERED": "Livrée",
+        "CANCELLED": "Annulée",
+        "REFUNDED": "Remboursée"
+      },
+      "method": {
+        "WAVE": "Wave",
+        "CARD": "Carte",
+        "CASH_ON_DELIVERY": "À la livraison"
+      },
+      "actor": {
+        "CUSTOMER": "Client",
+        "MERCHANT": "Vous",
+        "SYSTEM": "Automatique"
+      },
+      "detail": {
+        "back": "Retour aux commandes",
+        "notFound": "Cette commande n’existe pas.",
+        "slip": "Bon de livraison",
+        "more": "Plus d’actions",
+        "lines": "Articles",
+        "unitTimes": "{price} × {quantity}",
+        "subtotal": "Sous-total",
+        "delivery": "Livraison",
+        "deliveryFree": "Offerte",
+        "total": "Total",
+        "payment": "Paiement",
+        "history": "Historique",
+        "historyStep": "{from} vers {to}",
+        "historyFirst": "Commande passée : {to}",
+        "reason": "Motif : {reason}",
+        "customer": "Client",
+        "noName": "Client sans nom",
+        "copyPhone": "Copier le numéro",
+        "phoneCopied": "Numéro copié",
+        "copyFailed": "Copie impossible",
+        "copyFailedHint": "Notez le numéro : {phone}",
+        "whatsapp": "Écrire sur WhatsApp à {name}",
+        "whatsappShort": "Écrire sur WhatsApp",
+        "whatsappText": "Bonjour, c’est {shop} au sujet de votre commande n° {number}.",
+        "deliveryTitle": "Livraison",
+        "home": "Livraison à domicile",
+        "pickup": "Retrait à la boutique",
+        "landmark": "Repère : {landmark}",
+        "zone": "Zone : {zone}",
+        "delay": "Délai annoncé : {delay}",
+        "nextTitle": "Étape suivante"
+      },
+      "actions": {
+        "PAID": "Marquer comme payée",
+        "PREPARING": "Commencer la préparation",
+        "SHIPPED": "Marquer comme expédiée",
+        "DELIVERED": "Marquer comme livrée",
+        "CANCELLED": "Annuler la commande",
+        "REFUNDED": "Rembourser"
+      },
+      "done": {
+        "PAID": "Commande marquée comme payée",
+        "PREPARING": "Commande en préparation",
+        "SHIPPED": "Commande expédiée",
+        "DELIVERED": "Commande livrée",
+        "CANCELLED": "Commande annulée",
+        "REFUNDED": "Commande remboursée"
+      },
+      "confirm": {
+        "CANCELLED": {
+          "title": "Annuler la commande n° {number} ?",
+          "description": "Le client sera prévenu et les articles reviennent en stock. Cette action est définitive.",
+          "keep": "Garder la commande",
+          "action": "Annuler la commande"
+        },
+        "REFUNDED": {
+          "title": "Rembourser la commande n° {number} ?",
+          "description": "Le client sera remboursé du montant payé. Cette action est définitive.",
+          "keep": "Ne pas rembourser",
+          "action": "Rembourser"
+        }
+      },
+      "errors": {
+        "generic": "Impossible de charger les commandes. Réessayez dans un instant.",
+        "offline": "Vous êtes hors connexion. Vérifiez votre réseau puis réessayez.",
+        "unavailable": "Le serveur ne répond pas. Réessayez dans un instant.",
+        "forbidden": "Ce changement de statut n’est plus possible : la commande a été mise à jour. Voici son état actuel.",
+        "conflict": "La commande a été modifiée entre-temps. Voici son état actuel, vous pouvez réessayer.",
+        "change": "Le statut n’a pas pu être changé. Réessayez."
+      },
+      "slipPage": {
+        "title": "Bon de livraison, commande n° {number}",
+        "back": "Retour à la commande",
+        "print": "Imprimer",
+        "hint": "Format A6, à coller sur le colis ou à remettre au livreur. Fonctionne aussi sur une imprimante de tickets.",
+        "deliverTo": "Livrer à",
+        "collect": "À encaisser",
+        "alreadyPaid": "Déjà payé",
+        "pickupNote": "Retrait à la boutique",
+        "call": "Le livreur appelle avant de passer."
+      }
+    },
     "media": {
       "choose": "Choisir une image",
       "replace": "Remplacer",
