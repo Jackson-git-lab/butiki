@@ -45,6 +45,9 @@ cd services
 ./mvnw install -DskipTests           # une fois : installe les modules partagés (observability, security)
 ./mvnw -pl identity spring-boot:run  # http://localhost:8081/actuator/health
 
+# Faux Jèko (paiements sans compte réel) : http://localhost:8090, voir tools/jeko-sim
+make -C ../infra/dev jeko
+
 # Observabilité : Grafana sur http://localhost:3001 (tableau de bord « Butiki : services »)
 make -C ../infra/dev observabilite
 OTLP_EXPORT=true ./mvnw -pl identity spring-boot:run   # envoie aussi traces et journaux
