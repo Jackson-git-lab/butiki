@@ -14,6 +14,7 @@ Seule la branche `main` reçoit des correctifs.
   (hook `.githooks/pre-commit`, activé par `pnpm install`) et tout l'historique en CI.
 - **Dépendances** : Dependabot propose chaque semaine les mises à jour Maven, npm, GitHub Actions et Docker.
   Trivy bloque la CI si une faille HIGH ou CRITICAL corrigeable touche une dépendance npm ou Maven.
-- **Images** : Trivy analyse les images Docker ; il bloquera la publication d'une image de production
-  qui contient une faille critique.
-- **CI** : les workflows n'ont qu'un accès en lecture au dépôt ; les actions tierces sont épinglées par commit.
+- **Images** : Trivy analyse les images Docker ; une image de production qui contient une faille critique
+  corrigeable n'est pas publiée. Les conteneurs tournent sans compte root.
+- **CI** : les workflows n'ont qu'un accès en lecture au dépôt (seule la publication des images écrit dans le
+  registre) ; les actions tierces sont épinglées par commit.

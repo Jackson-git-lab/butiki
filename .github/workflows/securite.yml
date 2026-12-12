@@ -83,7 +83,7 @@ jobs:
           cache: true
 
       # Informatif : ces images tierces ne servent qu'en développement. Les images de production
-      # seront analysées, de façon bloquante, au moment de leur construction.
+      # sont analysées, de façon bloquante, par le workflow images.yml.
       - name: Analyser les images de compose.yaml
         run: |
           {
