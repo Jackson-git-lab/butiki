@@ -134,9 +134,8 @@ sequenceDiagram
   participant N as Notifications
 
   A->>C: Valider la commande
+  C->>K: Réserver le stock 15 min (même transaction)
   C->>C: Commande EN_ATTENTE_PAIEMENT + outbox CommandeCréée (même transaction)
-  C-->>K: CommandeCréée
-  K->>K: Réserver le stock 15 min
   K-->>P: StockRéservé
   P->>W: Créer la session (clé d'idempotence = id de commande)
   W-->>A: Page ou QR code de paiement
@@ -149,13 +148,14 @@ sequenceDiagram
   N-->>A: SMS de confirmation
 ```
 
-En cas d'échec ou d'expiration, `PaiementÉchoué` déclenche la compensation : le stock est libéré et la commande annulée ([ADR 0008](adr/0008-saga-outbox-et-idempotence-pour-le-paiement.md)).
+En cas d'échec, `PaiementÉchoué` déclenche la compensation : le stock est libéré et la commande annulée ([ADR 0008](adr/0008-saga-outbox-et-idempotence-pour-le-paiement.md)). À l'expiration des 15 minutes, une tâche du catalogue rend le stock et la commande est annulée dans la même transaction.
 
 ## Commande
 
 `POST /orders` (hors de `/public`, où le jeton est ignoré) accepte un invité comme un client connecté : le chemin est déclaré dans `butiki.security.optional-auth-paths`. Un jeton présent est lu et la commande est rattachée à son compte (le `sub`, jamais le corps) ; un jeton invalide est refusé en 401, pas traité comme un invité. Le jeton CSRF n'est exigé que si le navigateur envoie le cookie `butiki_access`.
 
-- **Recalcul** : le navigateur envoie les lignes qu'il a vues et le total attendu. Commerce relit les prix et le stock, calcule les frais de livraison (commune ou retrait) et refuse la commande si quelque chose a changé (409 `order.cart-changed` avec le panier à jour, ou `order.total-changed`). Seules les valeurs calculées sont enregistrées. Le stock est revérifié, pas réservé : la réservation passe par l'événement `commerce.order.created`.
+- **Recalcul** : le navigateur envoie les lignes qu'il a vues et le total attendu. Commerce relit les prix et le stock, calcule les frais de livraison (commune ou retrait) et refuse la commande si quelque chose a changé (409 `order.cart-changed` avec le panier à jour, ou `order.total-changed`). Seules les valeurs calculées sont enregistrées.
+- **Stock** : réservé dans la transaction de la commande ([ADR 0019](adr/0019-reservation-du-stock-dans-la-transaction-de-la-commande.md)). `stockQuantity` est le stock disponible, décrémenté par une instruction conditionnelle protégée par la `version` du produit. Stock pris par une autre commande entre-temps : 409 `order.cart-changed` avec le panier à jour ; article très sollicité : 503 `order.stock-busy` (`Retry-After: 1`). L'annulation rend le stock, la remise au client le sort définitivement. Paiement en ligne : la réservation expire après `butiki.stock.reservation-ttl` (15 min) et la commande impayée est annulée.
 - **Idempotence** : l'en-tête `Idempotency-Key` (UUID tiré par le navigateur) est obligatoire. Un renvoi avec le même contenu rend la même commande (200, `Idempotent-Replayed: true`) ; la même clé avec un autre contenu est refusée (422). Deux envois simultanés sont départagés par la contrainte d'unicité `(shop_id, idempotency_key)`.
 - **Numéro** : `orders.order_number_counters`, un compteur par boutique à partir de 1001, incrémenté dans la transaction de la commande.
 - **Paiement** : seul le paiement à la livraison est ouvert ; la boutique le propose si elle l'a activé (`paymentMethods` dans `GET /public/shops/{slug}/delivery`).

@@ -1727,7 +1727,7 @@
             }
           },
           "409": {
-            "description": "order.cart-changed (panier recalculé dans cart) ou order.total-changed (total actuel dans payableAmount)",
+            "description": "order.cart-changed (panier recalculé dans cart, y compris quand une autre commande a pris le stock entre-temps) ou order.total-changed (total actuel dans payableAmount)",
             "content": {
               "*/*": {
                 "schema": {
@@ -1748,6 +1748,16 @@
           },
           "429": {
             "description": "order.too-many : réessayer après Retry-After",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacedOrderResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "order.stock-busy : article très demandé, réessayer après Retry-After (1 s)",
             "content": {
               "*/*": {
                 "schema": {

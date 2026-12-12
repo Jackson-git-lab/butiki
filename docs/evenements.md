@@ -24,15 +24,17 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 | Type                          | Producteur           | Consommateurs                                                                |
 | ----------------------------- | -------------------- | ---------------------------------------------------------------------------- |
 | `commerce.product.changed`    | commerce (catalogue) | cache de la vitrine, recherche                                               |
-| `commerce.order.created`      | commerce (commandes) | commerce (catalogue), notifications (`notifications.order-created`, à venir) |
+| `commerce.order.created`      | commerce (commandes) | notifications (`notifications.order-created`, à venir)                       |
 | `commerce.stock.reserved`     | commerce (catalogue) | payments                                                                     |
-| `commerce.stock.insufficient` | commerce (catalogue) | commerce (commandes)                                                         |
+| `commerce.stock.insufficient` | commerce (catalogue) | commerce (commandes) ; pas émis tant que la réservation est synchrone        |
 | `payments.payment.confirmed`  | payments             | commerce (commandes)                                                         |
 | `payments.payment.failed`     | payments             | commerce (commandes, catalogue)                                              |
 | `commerce.order.paid`         | commerce (commandes) | notifications                                                                |
-| `commerce.order.cancelled`    | commerce (commandes) | commerce (catalogue), notifications                                          |
+| `commerce.order.cancelled`    | commerce (commandes) | notifications                                                                |
 
 `commerce.order.created` porte, en plus des lignes et du client, le nom de la boutique (`shopName`), le mode de réception (`delivery` : mode, commune, quartier, frais) et `createdAt`, tous facultatifs. Le repère donné au livreur reste dans la commande : il n'est pas publié.
+
+Le stock est réservé dans la transaction de la commande, sans événement ([ADR 0019](adr/0019-reservation-du-stock-dans-la-transaction-de-la-commande.md)) : le catalogue ne consomme plus `commerce.order.created`, et `commerce.stock.reserved` n'est écrit que pour une commande à payer en ligne (avec `expiresAt`). Les annulations (`commerce.order.cancelled`, y compris `PAYMENT_EXPIRED` à l'expiration de la réservation) rendent le stock dans la transaction de l'annulation.
 
 Règles :
 
