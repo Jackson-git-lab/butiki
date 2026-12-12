@@ -156,7 +156,7 @@ services:
       - tempo-data:/var/tempo
 
   grafana:
-    image: grafana/grafana:13.3.2
+    image: grafana/grafana:13.4.0
     profiles: [observabilite]
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
