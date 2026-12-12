@@ -6,6 +6,7 @@ import { OrderDetailPage } from "./pages/order-detail"
 import { OrderSlipPage } from "./pages/order-slip"
 import { OrdersPage } from "./pages/orders"
 import { NotFoundPage } from "./pages/not-found"
+import { PaymentsPage } from "./pages/payments"
 import { AppearancePage } from "./pages/appearance"
 import { DeliveryPage } from "./pages/delivery"
 import { ProductEditPage } from "./pages/product-edit"
@@ -31,6 +32,7 @@ export const routes: RouteObject[] = [
       { path: "/produits/:productId", element: <ProductEditPage /> },
       { path: "/apparence", element: <AppearancePage /> },
       { path: "/livraison", element: <DeliveryPage /> },
+      { path: "/paiements", element: <PaymentsPage /> },
       { path: "/parametres", element: <SettingsPage /> },
       { path: "*", element: <NotFoundPage /> },
     ],

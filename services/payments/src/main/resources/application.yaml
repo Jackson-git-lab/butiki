@@ -63,7 +63,7 @@ butiki:
     commerce-url: ${COMMERCE_URL:http://localhost:8082}
     account:
       # Adresses données à Jèko, toujours en HTTPS.
-      return-url: ${PAYMENTS_RETURN_URL:https://pro.butiki.ci/#/paiements}
+      return-url: ${PAYMENTS_RETURN_URL:https://pro.butiki.ci/paiements}
       webhook-url: ${JEKO_WEBHOOK_URL:https://api.butiki.ci/webhooks/jeko}
     secrets:
       active-version: 1
