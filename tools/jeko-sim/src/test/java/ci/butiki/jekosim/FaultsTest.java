@@ -118,7 +118,7 @@ class FaultsTest extends SimTest {
         fault(Map.of("type", "WEBHOOK_BAD_SIGNATURE"));
         paid(merchant, 10_000, "P-forged-1");
         var forged = nextWebhook();
-        assertThat(forged.signature()).isNotEqualTo(Webhooks.sign(forged.body(), SECRET));
+        assertThat(forged.signature()).isNotEqualTo(Webhooks.sign(forged.body(), merchant.secret()));
     }
 
     @Test

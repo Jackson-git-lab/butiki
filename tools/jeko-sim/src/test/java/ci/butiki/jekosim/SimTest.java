@@ -39,10 +39,11 @@ abstract class SimTest {
 
     record Key(String id, String key) {}
 
-    record Merchant(String businessId, Key key) {}
+    record Merchant(String businessId, Key key, String secret) {}
 
     static final Key PARTNER = new Key("sim-partenaire", "dev-seulement-a-remplacer");
-    static final String SECRET = "dev-seulement-a-remplacer";
+    static final String SUBSCRIPTIONS = "/partner_api/service_providers/business_webhook_subscriptions";
+    static final String WEBHOOK_URL = "https://api.boutique.example/webhooks/jeko/boutique-1";
 
     static final BlockingQueue<Received> WEBHOOKS = new LinkedBlockingQueue<>();
     /** Statuts que le récepteur renverra, dans l'ordre ; ensuite 200. */
@@ -63,7 +64,7 @@ abstract class SimTest {
     static void webhookUrl(DynamicPropertyRegistry registry) {
         registry.add(
                 "jeko-sim.webhook.url",
-                () -> "http://localhost:" + RECEIVER.getAddress().getPort() + "/webhooks/jeko");
+                () -> "http://localhost:" + RECEIVER.getAddress().getPort());
     }
 
     @AfterEach
@@ -126,6 +127,10 @@ abstract class SimTest {
                 .PUT(HttpRequest.BodyPublishers.ofByteArray(mapper.writeValueAsBytes(body))));
     }
 
+    Reply delete(String path, Key key) throws IOException, InterruptedException {
+        return send(request(path, key).DELETE());
+    }
+
     /** Clic sur un bouton d'une page hébergée. */
     Reply submit(String path, Map<String, String> fields) throws IOException, InterruptedException {
         String form = fields.entrySet().stream()
@@ -149,9 +154,12 @@ abstract class SimTest {
                 PARTNER,
                 Map.of("merchantBusinessId", businessId, "name", "test"));
         assertThat(key.status()).isEqualTo(201);
+        var subscription = post(SUBSCRIPTIONS, PARTNER, Map.of("merchantBusinessId", businessId, "url", WEBHOOK_URL));
+        assertThat(subscription.status()).isEqualTo(201);
         return new Merchant(
                 businessId,
-                new Key(key.body().get("id").asString(), key.body().get("key").asString()));
+                new Key(key.body().get("id").asString(), key.body().get("key").asString()),
+                subscription.body().get("secret").asString());
     }
 
     static Map<String, Object> onboarding(String phone) {

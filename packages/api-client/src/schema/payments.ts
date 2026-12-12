@@ -1,9 +1,130 @@
 // Généré depuis contracts/openapi/payments.json par `pnpm api:generate`. Ne pas modifier à la main.
 
-export type paths = Record<string, never>;
+export interface paths {
+    "/shops/{shopId}/payment-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire son compte de paiement
+         * @description Réservé au propriétaire de la boutique.
+         */
+        get: operations["get"];
+        put?: never;
+        /**
+         * Activer le paiement en ligne
+         * @description Inscrit le commerçant chez Jèko et renvoie la page de vérification d'identité à ouvrir. Les données d'identité sont transmises à Jèko sans être gardées. Peut être rejoué après une panne.
+         */
+        post: operations["open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/payment-account/compliance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Obtenir un lien de vérification
+         * @description Après une vérification refusée ou abandonnée, ou une inscription interrompue.
+         */
+        post: operations["verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/payment-account/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listes du formulaire d'inscription
+         * @description Villes, communes et activités.
+         */
+        get: operations["options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+}
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: never;
+    schemas: {
+        Activity: {
+            name?: string;
+            category?: string;
+            categoryActivity?: string;
+            address?: string;
+            city?: string;
+            municipality?: string;
+            /** Format: int64 */
+            estimatedRevenueLow?: number;
+            /** Format: int64 */
+            estimatedRevenueHigh?: number;
+        };
+        Owner: {
+            phone?: string;
+            firstName?: string;
+            lastName?: string;
+            sex?: string;
+            birthDate?: string;
+            birthPlace?: string;
+            nationality?: string;
+            countryOfResidence?: string;
+            city?: string;
+            municipality?: string;
+            address?: string;
+        };
+        PaymentAccountRequest: {
+            payoutNumber?: string;
+            owner?: components["schemas"]["Owner"];
+            business?: components["schemas"]["Activity"];
+        };
+        PaymentAccountResponse: {
+            /** @enum {string} */
+            status: "NOT_STARTED" | "DRAFT" | "ONBOARDED" | "KYC_PENDING" | "KYC_SUBMITTED" | "KYC_FAILED" | "READY" | "SUSPENDED";
+            payoutNumberMasked?: string;
+            /** Format: uri */
+            complianceUrl?: string;
+        };
+        ActivityCategory: {
+            id?: string;
+            name?: string;
+            activities?: components["schemas"]["Item"][];
+        };
+        City: {
+            id?: string;
+            name?: string;
+            municipalities?: components["schemas"]["Item"][];
+        };
+        Item: {
+            id?: string;
+            name?: string;
+        };
+        PaymentAccountOptions: {
+            cities?: components["schemas"]["City"][];
+            categories?: components["schemas"]["ActivityCategory"][];
+        };
+    };
     responses: never;
     parameters: never;
     requestBodies: never;
@@ -11,4 +132,178 @@ export interface components {
     pathItems: never;
 }
 export type $defs = Record<string, never>;
-export type operations = Record<string, never>;
+export interface operations {
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Statut NOT_STARTED si rien n'a été commencé */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentAccountResponse"];
+                };
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentAccountResponse"];
+                };
+            };
+        };
+    };
+    open: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Compte, avec complianceUrl si une vérification est à faire */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentAccountResponse"];
+                };
+            };
+            /** @description payment-account.invalid, avec la liste des champs dans fields */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentAccountResponse"];
+                };
+            };
+            /** @description payment-account.country-unavailable, payment-account.jeko-account-exists, payment-account.already-active ou payment-account.busy */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentAccountResponse"];
+                };
+            };
+            /** @description payment-account.rejected : refus de Jèko, raison dans reason */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentAccountResponse"];
+                };
+            };
+            /** @description payment-account.unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentAccountResponse"];
+                };
+            };
+        };
+    };
+    verify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Compte, avec complianceUrl si une vérification est à faire */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentAccountResponse"];
+                };
+            };
+            /** @description payment-account.incomplete (formulaire à envoyer), payment-account.already-active ou payment-account.busy */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentAccountResponse"];
+                };
+            };
+            /** @description payment-account.unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentAccountResponse"];
+                };
+            };
+        };
+    };
+    options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Les listes, avec leurs identifiants */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentAccountOptions"];
+                };
+            };
+            /** @description payment-account.country-unavailable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentAccountOptions"];
+                };
+            };
+            /** @description payment-account.unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentAccountOptions"];
+                };
+            };
+        };
+    };
+}

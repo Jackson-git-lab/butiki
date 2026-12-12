@@ -35,7 +35,7 @@ Documentation : [Wave Checkout](https://docs.wave.com/checkout), [Wave webhooks]
 
 ## Jèko
 
-Le service Paiements parle à l'API Partner de Jèko ([documentation](https://developer.jeko.africa)). Clé société : `JEKO_API_KEY_ID`, `JEKO_API_KEY`. Chaque marchand a son propre secret de signature des webhooks, donné à l'abonnement et gardé chiffré. En dehors du développement, l'adresse ne peut être que `https://api.jeko.africa` ; un faux Jèko demande `JEKO_SIMULATOR=true` et `JEKO_BASE_URL`. Les clés créées chez les marchands sont chiffrées en base avec `PAYMENTS_SECRETS_KEY` (obligatoire au démarrage).
+Le service Paiements parle à l'API Partner de Jèko ([documentation](https://developer.jeko.africa)). Clé société : `JEKO_API_KEY_ID`, `JEKO_API_KEY`. Chaque marchand a son propre secret de signature des webhooks, donné à l'abonnement et gardé chiffré ; son adresse de webhook est `JEKO_WEBHOOK_URL/{boutique}`. `JEKO_FEE_CATALOG_ID` désigne le catalogue de frais de la Côte d'Ivoire : vide, l'inscription est indisponible. En dehors du développement, l'adresse ne peut être que `https://api.jeko.africa` ; un faux Jèko demande `JEKO_SIMULATOR=true` et `JEKO_BASE_URL`. Les clés créées chez les marchands sont chiffrées en base avec `PAYMENTS_SECRETS_KEY` (obligatoire au démarrage, comme `PAYMENTS_HASH_KEY` pour l'empreinte des numéros).
 
 Limite de Jèko : 500 appels par minute et 1 000 par cinq minutes, pour toute l'entreprise. Paiements reste dessous (`PAYMENTS_INSTANCES` partage la limite) et suspend ses appels 15 minutes après un 429.
 

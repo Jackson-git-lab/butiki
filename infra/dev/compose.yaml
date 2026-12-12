@@ -97,8 +97,7 @@ services:
       JEKO_SIM_PUBLIC_URL: http://localhost:${JEKO_SIM_PORT:-8090}
       JEKO_SIM_PARTNER_KEY_ID: ${JEKO_SIM_PARTNER_KEY_ID:-sim-partenaire}
       JEKO_SIM_PARTNER_KEY: ${JEKO_SIM_PARTNER_KEY:-dev-seulement-a-remplacer}
-      JEKO_SIM_WEBHOOK_URL: ${JEKO_SIM_WEBHOOK_URL:-http://host.docker.internal:8083/webhooks/jeko}
-      JEKO_SIM_WEBHOOK_SECRET: ${JEKO_SIM_WEBHOOK_SECRET:-dev-seulement-a-remplacer}
+      JEKO_SIM_WEBHOOK_URL: ${JEKO_SIM_WEBHOOK_URL:-http://host.docker.internal:8083}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:

@@ -15,7 +15,7 @@ public record SimProperties(
 
     public record Partner(String keyId, String key) {}
 
-    public record Webhook(String url, String secret, List<Duration> retryDelays, Duration timeout) {}
+    public record Webhook(String url, List<Duration> retryDelays, Duration timeout) {}
 
     public record FeeCatalog(String id, int cashInBps, int cashOutBps) {}
 }

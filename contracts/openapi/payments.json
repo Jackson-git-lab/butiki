@@ -5,6 +5,413 @@
     "description": "Sessions de paiement Wave et carte, webhooks des prestataires.",
     "version": "v1"
   },
-  "paths": {},
-  "components": {}
+  "paths": {
+    "/shops/{shopId}/payment-account": {
+      "get": {
+        "tags": [
+          "Compte de paiement"
+        ],
+        "summary": "Lire son compte de paiement",
+        "description": "Réservé au propriétaire de la boutique.",
+        "operationId": "get",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Statut NOT_STARTED si rien n'a été commencé",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Compte de paiement"
+        ],
+        "summary": "Activer le paiement en ligne",
+        "description": "Inscrit le commerçant chez Jèko et renvoie la page de vérification d'identité à ouvrir. Les données d'identité sont transmises à Jèko sans être gardées. Peut être rejoué après une panne.",
+        "operationId": "open",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Compte, avec complianceUrl si une vérification est à faire",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "payment-account.invalid, avec la liste des champs dans fields",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "payment-account.country-unavailable, payment-account.jeko-account-exists, payment-account.already-active ou payment-account.busy",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "payment-account.rejected : refus de Jèko, raison dans reason",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "payment-account.unavailable",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/payment-account/compliance": {
+      "post": {
+        "tags": [
+          "Compte de paiement"
+        ],
+        "summary": "Obtenir un lien de vérification",
+        "description": "Après une vérification refusée ou abandonnée, ou une inscription interrompue.",
+        "operationId": "verify",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Compte, avec complianceUrl si une vérification est à faire",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "payment-account.incomplete (formulaire à envoyer), payment-account.already-active ou payment-account.busy",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "payment-account.unavailable",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/payment-account/options": {
+      "get": {
+        "tags": [
+          "Compte de paiement"
+        ],
+        "summary": "Listes du formulaire d'inscription",
+        "description": "Villes, communes et activités.",
+        "operationId": "options",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Les listes, avec leurs identifiants",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountOptions"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "payment-account.country-unavailable",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountOptions"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "payment-account.unavailable",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountOptions"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Activity": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "categoryActivity": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "municipality": {
+            "type": "string"
+          },
+          "estimatedRevenueLow": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "estimatedRevenueHigh": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Owner": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "sex": {
+            "type": "string"
+          },
+          "birthDate": {
+            "type": "string"
+          },
+          "birthPlace": {
+            "type": "string"
+          },
+          "nationality": {
+            "type": "string"
+          },
+          "countryOfResidence": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "municipality": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          }
+        }
+      },
+      "PaymentAccountRequest": {
+        "type": "object",
+        "properties": {
+          "payoutNumber": {
+            "type": "string"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/Owner"
+          },
+          "business": {
+            "$ref": "#/components/schemas/Activity"
+          }
+        }
+      },
+      "PaymentAccountResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "NOT_STARTED",
+              "DRAFT",
+              "ONBOARDED",
+              "KYC_PENDING",
+              "KYC_SUBMITTED",
+              "KYC_FAILED",
+              "READY",
+              "SUSPENDED"
+            ]
+          },
+          "payoutNumberMasked": {
+            "type": "string"
+          },
+          "complianceUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "ActivityCategory": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "activities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            }
+          }
+        }
+      },
+      "City": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "municipalities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            }
+          }
+        }
+      },
+      "Item": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "PaymentAccountOptions": {
+        "type": "object",
+        "properties": {
+          "cities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/City"
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityCategory"
+            }
+          }
+        }
+      }
+    }
+  }
 }

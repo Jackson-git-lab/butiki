@@ -175,6 +175,7 @@ class Operations {
                 state.business(compliance.businessId).kycSucceeded = true;
             }
             webhooks.publish(
+                    compliance.businessId,
                     "COMPLIANCE_VERIFICATION_COMPLETED",
                     map(
                             "id", compliance.id,
@@ -192,6 +193,7 @@ class Operations {
             details.put("reference", transaction.reference);
         }
         webhooks.publish(
+                transaction.businessId,
                 "TRANSACTION_COMPLETED",
                 map(
                         "id", transaction.id,
