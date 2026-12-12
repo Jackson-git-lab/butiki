@@ -88,6 +88,27 @@ services:
       timeout: 3s
       retries: 20
 
+  # --- Faux Jèko (profil « jeko ») : voir tools/jeko-sim ----------------------------------
+
+  jeko:
+    build: ../../tools/jeko-sim
+    profiles: [jeko]
+    environment:
+      JEKO_SIM_PUBLIC_URL: http://localhost:${JEKO_SIM_PORT:-8090}
+      JEKO_SIM_PARTNER_KEY_ID: ${JEKO_SIM_PARTNER_KEY_ID:-sim-partenaire}
+      JEKO_SIM_PARTNER_KEY: ${JEKO_SIM_PARTNER_KEY:-dev-seulement-a-remplacer}
+      JEKO_SIM_WEBHOOK_URL: ${JEKO_SIM_WEBHOOK_URL:-http://host.docker.internal:8083/webhooks/jeko}
+      JEKO_SIM_WEBHOOK_SECRET: ${JEKO_SIM_WEBHOOK_SECRET:-dev-seulement-a-remplacer}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${JEKO_SIM_PORT:-8090}:8090"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8090/sim/state"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
   # --- Observabilité (profil « observabilite ») -------------------------------------------
   # Les services tournent sur la machine (./mvnw spring-boot:run) : Prometheus les lit via
   # host.docker.internal, et ils envoient traces et journaux en OTLP avec OTLP_EXPORT=true.

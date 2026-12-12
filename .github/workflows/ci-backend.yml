@@ -32,7 +32,7 @@ jobs:
         run: |
           if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             echo "back=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "$BASE" HEAD | grep -qE '^(services|contracts)/|^\.github/workflows/ci-backend\.yml$'; then
+          elif git diff --name-only "$BASE" HEAD | grep -qE '^(services|contracts|tools/jeko-sim)/|^\.github/workflows/ci-backend\.yml$'; then
             echo "back=true" >> "$GITHUB_OUTPUT"
           else
             echo "back=false" >> "$GITHUB_OUTPUT"
@@ -55,12 +55,17 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-          cache-dependency-path: services/**/pom.xml
+          cache-dependency-path: |
+            services/**/pom.xml
+            tools/jeko-sim/pom.xml
 
       # verify : compilation, format (Spotless), tests unitaires et d'intégration
       # (Testcontainers, Docker est fourni par le runner), rapport et seuil JaCoCo.
       - name: Vérifier
         run: ./mvnw -B -ntp verify
+
+      - name: Vérifier le faux Jèko
+        run: ./mvnw -B -ntp -f ../tools/jeko-sim/pom.xml verify
 
       - name: Publier les rapports de couverture
         if: always()

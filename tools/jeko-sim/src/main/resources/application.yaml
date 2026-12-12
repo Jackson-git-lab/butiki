@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: jeko-sim
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: ${PORT:8090}
+
+# Valeurs factices, pour le développement et les tests uniquement.
+jeko-sim:
+  public-url: ${JEKO_SIM_PUBLIC_URL:http://localhost:${server.port}}
+  partner:
+    key-id: ${JEKO_SIM_PARTNER_KEY_ID:sim-partenaire}
+    key: ${JEKO_SIM_PARTNER_KEY:dev-seulement-a-remplacer}
+  webhook:
+    url: ${JEKO_SIM_WEBHOOK_URL:http://localhost:8083/webhooks/jeko}
+    secret: ${JEKO_SIM_WEBHOOK_SECRET:dev-seulement-a-remplacer}
+    retry-delays: 1s,2s
+    timeout: 30s
+  # Catalogue de frais « créé dans le tableau de bord », à assigner aux marchands
+  fee-catalog:
+    id: ${JEKO_SIM_FEE_CATALOG_ID:00000000-0000-4000-8000-000000000001}
+    cash-in-bps: 250
+    cash-out-bps: 150
+  # Barème Jèko sans catalogue assigné
+  default-fee-bps: 150
+  transfer-delay: ${JEKO_SIM_TRANSFER_DELAY:2s}
