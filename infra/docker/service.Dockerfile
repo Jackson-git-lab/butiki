@@ -1,13 +1,15 @@
 # syntax=docker/dockerfile:1
 # Image d'un service Spring Boot. MODULE : dossier Maven dans services/ (gateway, identity, commerce/app…).
 
-FROM maven:3-eclipse-temurin-27 AS build
+FROM maven:3.10.2-eclipse-temurin-21 AS build
 ARG MODULE
 WORKDIR /build
 COPY services/ ./
 # Les tests tournent dans la CI, pas pendant la construction de l'image.
+# Maven Central limite parfois le débit (429) : deux nouvelles tentatives, plus espacées.
 RUN --mount=type=cache,target=/root/.m2 \
-    mvn -B -ntp -q -pl "${MODULE:?}" -am -Dmaven.test.skip=true package \
+    build() { mvn -B -ntp -q -U -pl "${MODULE:?}" -am -Dmaven.test.skip=true package; } \
+    && { build || { sleep 60 && build; } || { sleep 180 && build; }; } \
     && cp "$MODULE"/target/*.jar application.jar \
     && java -Djarmode=tools -jar application.jar extract --layers --destination layers
 
