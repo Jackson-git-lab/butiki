@@ -10,7 +10,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import ci.butiki.commerce.catalog.StockReservations;
+import ci.butiki.commerce.tenancy.Country;
 import ci.butiki.commerce.tenancy.ShopContext;
+import ci.butiki.commerce.tenancy.ShopProfile;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -81,13 +83,16 @@ class OrdersServiceTest {
                 false,
                 UUID.randomUUID(),
                 "empreinte",
-                "Chez Awa");
+                new ShopProfile("Chez Awa", "chez-awa", Country.SN, "+221771234567"));
 
         ShopContext.run(shopId, () -> orders.place(request));
 
         Map<String, Object> data = savedEvent().getPayload();
         assertThat(data)
                 .containsEntry("shopName", "Chez Awa")
+                .containsEntry("shopSlug", "chez-awa")
+                .containsEntry("shopCountry", "SN")
+                .containsEntry("merchant", Map.of("phone", "+221771234567"))
                 .containsEntry("createdAt", "2026-12-10T10:00:00Z")
                 .containsEntry("totalAmount", 6_500L);
         assertThat(data.get("delivery"))

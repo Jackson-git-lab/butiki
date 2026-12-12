@@ -56,6 +56,9 @@ butiki:
     # Vide : pas d'appel (tests, service lancé seul).
     url: ${VITRINE_URL:}
     revalidate-token: ${VITRINE_REVALIDATE_TOKEN:dev-seulement-a-remplacer}
+  tracking:
+    # Clé du code court des liens de suivi : la même que butiki.notifications.links.code-key.
+    code-key: ${TRACKING_CODE_KEY:dev-seulement-a-remplacer}
   cache:
     # Filet de sécurité : les changements vident déjà le cache, le TTL rattrape une invalidation manquée.
     ttl: 10m

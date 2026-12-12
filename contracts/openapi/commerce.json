@@ -1623,7 +1623,7 @@
           {
             "name": "token",
             "in": "path",
-            "description": "Jeton du lien de suivi (43 caractères, base64url)",
+            "description": "Jeton du lien de suivi (43 caractères, base64url) ou code court reçu par message (12)",
             "required": true,
             "schema": {
               "type": "string"

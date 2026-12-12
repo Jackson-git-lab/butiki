@@ -17,24 +17,47 @@ public class OrderContacts {
     }
 
     /** Enregistre le contact (une seconde fois pour la même commande : mis à jour). */
-    public void save(UUID shopId, UUID orderId, String phone, String locale) {
-        jdbc.update("""
-                INSERT INTO notifications.order_contacts (shop_id, order_id, phone, locale)
-                VALUES (?, ?, ?, ?)
-                ON CONFLICT (shop_id, order_id) DO UPDATE SET phone = EXCLUDED.phone, locale = EXCLUDED.locale
-                """, shopId, orderId, phone, locale);
+    public void save(UUID shopId, UUID orderId, Contact contact) {
+        jdbc.update(
+                """
+                INSERT INTO notifications.order_contacts
+                    (shop_id, order_id, phone, locale, order_number, shop_name, shop_slug, delivery_method)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT (shop_id, order_id) DO UPDATE SET phone = EXCLUDED.phone, locale = EXCLUDED.locale,
+                    order_number = EXCLUDED.order_number, shop_name = EXCLUDED.shop_name,
+                    shop_slug = EXCLUDED.shop_slug, delivery_method = EXCLUDED.delivery_method
+                """,
+                shopId,
+                orderId,
+                contact.phone(),
+                contact.locale(),
+                contact.orderNumber(),
+                contact.shopName(),
+                contact.shopSlug(),
+                contact.deliveryMethod());
     }
 
     public Optional<Contact> find(UUID shopId, UUID orderId) {
         return jdbc
                 .query(
-                        "SELECT phone, locale FROM notifications.order_contacts WHERE shop_id = ? AND order_id = ?",
-                        (rs, row) -> new Contact(rs.getString("phone"), rs.getString("locale")),
+                        """
+                        SELECT phone, locale, order_number, shop_name, shop_slug, delivery_method
+                        FROM notifications.order_contacts WHERE shop_id = ? AND order_id = ?
+                        """,
+                        (rs, row) -> new Contact(
+                                rs.getString("phone"),
+                                rs.getString("locale"),
+                                rs.getString("order_number"),
+                                rs.getString("shop_name"),
+                                rs.getString("shop_slug"),
+                                rs.getString("delivery_method")),
                         shopId,
                         orderId)
                 .stream()
                 .findFirst();
     }
 
-    public record Contact(String phone, String locale) {}
+    /** Tout sauf le téléphone et la langue peut manquer (contact enregistré sans ces informations). */
+    public record Contact(
+            String phone, String locale, String orderNumber, String shopName, String shopSlug, String deliveryMethod) {}
 }

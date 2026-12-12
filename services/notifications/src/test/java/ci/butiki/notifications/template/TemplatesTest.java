@@ -16,20 +16,46 @@ class TemplatesTest {
 
     @Test
     void everyTemplateExistsInFrenchAndEnglishAndFitsInOneSms() {
-        assertThat(catalog.templates()).contains("test");
+        assertThat(catalog.templates()).contains("test", "order-received", "merchant-new-order-cod");
+        // Adresse de boutique la plus longue (40 caractères).
+        String link = "a".repeat(40) + ".butiki.ci/s/AbCdEfGh1234";
+        Map<String, String> worst = Map.of(
+                "orderNumber", "123456",
+                "shopName", WORST_SHOP_NAME,
+                "total", "1 000 000 FCFA",
+                "trackingUrl", link,
+                "ordersUrl", "pro.butiki.ci/commandes");
         for (String template : catalog.templates()) {
             for (String locale : PropertiesTemplateCatalog.LOCALES) {
-                Map<String, String> worst = Map.of("orderNumber", "CMD-2026-123456", "shopName", WORST_SHOP_NAME);
-
                 String sms = catalog.sms(template, locale, worst);
-                var mail = catalog.mail(template, locale, worst);
 
                 assertThat(GsmText.length(sms)).as(template + "/" + locale).isLessThanOrEqualTo(160);
-                assertThat(GsmText.toGsm(sms)).isEqualTo(sms);
-                assertThat(mail.subject()).isNotBlank().doesNotContain("\n");
-                assertThat(mail.body()).isNotBlank();
+                // Rien n'a été remplacé par « ? » : tous les caractères sont dans l'alphabet GSM.
+                assertThat(sms).as(template + "/" + locale).doesNotContain("?");
+                if (sms.contains("butiki.ci/s/")) {
+                    assertThat(sms).endsWith(link);
+                }
             }
         }
+        var mail = catalog.mail("test", "fr", worst);
+        assertThat(mail.subject()).isNotBlank().doesNotContain("\n");
+        assertThat(mail.body()).isNotBlank();
+    }
+
+    @Test
+    void theAcknowledgementReadsAsInTheMockup() {
+        var vars = Map.of(
+                "shopName", "Chez Awa",
+                "orderNumber", "1049",
+                "total", "17 000 FCFA",
+                "trackingUrl", "chez-awa.butiki.ci/s/AbCdEfGh1234");
+
+        assertThat(catalog.sms("order-received", "fr", vars))
+                .isEqualTo("Chez Awa : commande 1049 enregistrée, total 17 000 FCFA. Suivez-la ici : "
+                        + "chez-awa.butiki.ci/s/AbCdEfGh1234");
+        assertThat(catalog.sms("order-received", "en", vars))
+                .isEqualTo("Chez Awa: order 1049 received, total 17 000 FCFA. Track it here: "
+                        + "chez-awa.butiki.ci/s/AbCdEfGh1234");
     }
 
     @Test

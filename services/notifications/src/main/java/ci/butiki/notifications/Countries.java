@@ -7,7 +7,7 @@ import java.util.Optional;
 
 /**
  * Pays couverts par Butiki et leur langue. Les valeurs reprennent {@code contracts/countries.json} ; un test vérifie
- * que les deux restent identiques. La langue d'un message est celle du pays de l'indicatif du destinataire.
+ * que les deux restent identiques. La langue d'un message est celle du pays de la boutique ; à défaut, celle de l'indicatif.
  */
 public final class Countries {
 
@@ -34,6 +34,12 @@ public final class Countries {
         } catch (NumberParseException e) {
             return Optional.empty();
         }
+    }
+
+    /** Langue du pays de la boutique ; si ce pays est absent ou inconnu, celle de l'indicatif du destinataire. */
+    public static String languageOf(String shopCountry, String e164) {
+        String language = shopCountry == null ? null : LANGUAGES.get(shopCountry);
+        return language != null ? language : languageOf(e164);
     }
 
     /** Langue du pays de l'indicatif ; français si le pays n'est pas couvert. */

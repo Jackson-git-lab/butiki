@@ -59,6 +59,20 @@ class RabbitTopologyTest {
     }
 
     @Test
+    void statusQueueReceivesEveryStatusChangeAndHasItsDeadLetterQueue() {
+        assertThat(get("/api/queues/%2F/notifications.order-status").get("type").asString())
+                .isEqualTo("quorum");
+        assertThat(bindings("notifications.order-status"))
+                .containsExactlyInAnyOrder(
+                        "butiki.commerce:commerce.order.paid",
+                        "butiki.commerce:commerce.order.preparing",
+                        "butiki.commerce:commerce.order.shipped",
+                        "butiki.commerce:commerce.order.delivered",
+                        "butiki.commerce:commerce.order.cancelled");
+        assertThat(bindings("notifications.order-status.dlq")).containsExactly("butiki.dlx:notifications.order-status");
+    }
+
+    @Test
     void exchangesAreDurable() {
         assertThat(get("/api/exchanges/%2F/butiki.commerce").get("type").asString())
                 .isEqualTo("topic");

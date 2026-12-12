@@ -21,21 +21,21 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 }
 ```
 
-| Type                          | Producteur           | Consommateurs                                                                |
-| ----------------------------- | -------------------- | ---------------------------------------------------------------------------- |
-| `commerce.product.changed`    | commerce (catalogue) | cache de la vitrine, recherche                                               |
-| `commerce.order.created`      | commerce (commandes) | notifications (file `notifications.order-created`)                           |
-| `commerce.stock.reserved`     | commerce (catalogue) | payments                                                                     |
-| `commerce.stock.insufficient` | commerce (catalogue) | commerce (commandes) ; pas émis tant que la réservation est synchrone        |
-| `payments.payment.confirmed`  | payments             | commerce (commandes)                                                         |
-| `payments.payment.failed`     | payments             | commerce (commandes, catalogue)                                              |
-| `commerce.order.paid`         | commerce (commandes) | notifications                                                                |
-| `commerce.order.preparing`    | commerce (commandes) | notifications                                                                |
-| `commerce.order.shipped`      | commerce (commandes) | notifications                                                                |
-| `commerce.order.delivered`    | commerce (commandes) | notifications                                                                |
-| `commerce.order.cancelled`    | commerce (commandes) | notifications                                                                |
+| Type                          | Producteur           | Consommateurs                                                         |
+| ----------------------------- | -------------------- | --------------------------------------------------------------------- |
+| `commerce.product.changed`    | commerce (catalogue) | cache de la vitrine, recherche                                        |
+| `commerce.order.created`      | commerce (commandes) | notifications (file `notifications.order-created`)                    |
+| `commerce.stock.reserved`     | commerce (catalogue) | payments                                                              |
+| `commerce.stock.insufficient` | commerce (catalogue) | commerce (commandes) ; pas émis tant que la réservation est synchrone |
+| `payments.payment.confirmed`  | payments             | commerce (commandes)                                                  |
+| `payments.payment.failed`     | payments             | commerce (commandes, catalogue)                                       |
+| `commerce.order.paid`         | commerce (commandes) | notifications                                                         |
+| `commerce.order.preparing`    | commerce (commandes) | notifications                                                         |
+| `commerce.order.shipped`      | commerce (commandes) | notifications                                                         |
+| `commerce.order.delivered`    | commerce (commandes) | notifications                                                         |
+| `commerce.order.cancelled`    | commerce (commandes) | notifications                                                         |
 
-`commerce.order.created` porte, en plus des lignes et du client, le nom de la boutique (`shopName`), le mode de réception (`delivery` : mode, commune, quartier, frais) et `createdAt`, tous facultatifs. Le repère donné au livreur reste dans la commande : il n'est pas publié.
+`commerce.order.created` porte, en plus des lignes et du client, la boutique (`shopName`, `shopSlug`, `shopCountry`), le téléphone du commerçant (`merchant.phone`), le mode de réception (`delivery` : mode, commune, quartier, frais) et `createdAt`, tous facultatifs. Le repère donné au livreur reste dans la commande : il n'est pas publié.
 
 `commerce.order.preparing`, `shipped` et `delivered` ne portent que `orderId` et `orderNumber` : le consommateur relit le reste dans `commerce.order.created`.
 
@@ -69,16 +69,25 @@ RabbitMQ indisponible : rien n'est marqué, le relais réessaie après 1 s, 2 s,
 | Nouvelles tentatives | 3 essais à délai croissant, puis DLQ ; alerte si une DLQ n'est pas vide    |                               |
 | Messages             | persistants, `application/json`, en-têtes `message_id` et `correlation_id` |                               |
 
-### File du worker de notifications
+### Files du worker de notifications
 
-`notifications.order-created` (liée à `commerce.order.created`) est une file `quorum` : `x-dead-letter-exchange = butiki.dlx`, `x-dead-letter-routing-key = <file>`, `x-delivery-limit = 5` (reprises après un plantage). Sa file morte `notifications.order-created.dlq` est liée à `butiki.dlx` avec le nom de la file pour clé.
+| File                          | Événements                                                              | Messages mis en file                                |
+| ----------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------- |
+| `notifications.order-created` | `commerce.order.created`                                                | accusé de réception au client, alerte au commerçant |
+| `notifications.order-status`  | `commerce.order.paid`, `preparing`, `shipped`, `delivered`, `cancelled` | message de suivi au client                          |
+
+Ce sont des files `quorum` : `x-dead-letter-exchange = butiki.dlx`, `x-dead-letter-routing-key = <file>`, `x-delivery-limit = 5` (reprises après un plantage). Chaque file morte `<file>.dlq` est liée à `butiki.dlx` avec le nom de la file pour clé.
+
+Un changement de statut traité avant l'`order.created` de sa commande (contact encore inconnu) est réessayé, puis part en file morte d'où il se rejoue.
+
+Les messages de commande contiennent un lien court `<boutique>.butiki.ci/s/<code>`. Le code (12 caractères) est un HMAC de la commande, calculé par Commerce et Notifications avec la même clé (`TRACKING_CODE_KEY`) : Commerce n'en garde que l'empreinte, Notifications le recalcule à l'écriture du message. Changer la clé casse les liens des messages à venir sur les commandes existantes.
 
 Le consommateur écrit seulement en base, puis accuse réception après la validation de la transaction (marque de dédoublonnage dans `processed_events` et effets ensemble ; un doublon est accusé sans rien faire). Prefetch 10, de 1 à 4 consommateurs.
 
-| Cas                                                          | Résultat                                          |
-| ------------------------------------------------------------ | ------------------------------------------------- |
-| JSON invalide, enveloppe non conforme, version inconnue      | file morte tout de suite                          |
-| Autre type d'événement                                       | accusé, compteur `outcome=ignored`                |
-| Erreur passagère (base indisponible…)                        | 3 essais (1 s, 2 s), puis file morte              |
+| Cas                                                     | Résultat                             |
+| ------------------------------------------------------- | ------------------------------------ |
+| JSON invalide, enveloppe non conforme, version inconnue | file morte tout de suite             |
+| Autre type d'événement                                  | accusé, compteur `outcome=ignored`   |
+| Erreur passagère (base indisponible…)                   | 3 essais (1 s, 2 s), puis file morte |
 
 Rejeu : dans la console RabbitMQ (http://localhost:15672), file `….dlq`, « Move messages » vers l'exchange `butiki.commerce` avec la clé d'origine, une fois la cause corrigée. À faire avant 30 jours : au-delà, la marque de dédoublonnage est purgée et l'événement serait traité de nouveau. La jauge `butiki_notifications_dlq` doit rester à 0.

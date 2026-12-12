@@ -27,7 +27,9 @@ class NotificationsConfiguration {
     private static final Logger LOG = LoggerFactory.getLogger(NotificationsConfiguration.class);
 
     /** Les files mortes surveillées : une alerte si l'une d'elles n'est pas vide. */
-    private static final String[] DEAD_LETTER_QUEUES = {"notifications.order-created.dlq"};
+    private static final String[] DEAD_LETTER_QUEUES = {
+        "notifications.order-created.dlq", "notifications.order-status.dlq"
+    };
 
     @Bean
     Clock clock() {

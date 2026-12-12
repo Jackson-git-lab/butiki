@@ -1,5 +1,6 @@
 package ci.butiki.commerce.orders;
 
+import ci.butiki.commerce.tenancy.ShopProfile;
 import java.util.Currency;
 import java.util.List;
 import java.util.UUID;
@@ -11,7 +12,7 @@ import java.util.UUID;
  * @param delivery remise de la commande ; null pour une commande créée sans adresse
  * @param idempotencyKey clé envoyée par le client, pour ne créer qu'une commande par envoi ; null sans clé
  * @param requestHash empreinte de la demande, rangée avec la clé
- * @param shopName nom de la boutique, pour l'événement seulement (rien n'est enregistré)
+ * @param shop profil de la boutique, pour l'événement seulement (rien n'est enregistré) ; peut être null
  */
 public record NewOrder(
         String number,
@@ -24,7 +25,7 @@ public record NewOrder(
         boolean smsMarketingConsent,
         UUID idempotencyKey,
         String requestHash,
-        String shopName) {
+        ShopProfile shop) {
 
     public NewOrder(
             String number,

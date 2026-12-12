@@ -2,6 +2,7 @@ package ci.butiki.commerce.orders;
 
 import ci.butiki.commerce.catalog.StockReservations;
 import ci.butiki.commerce.tenancy.ShopContext;
+import ci.butiki.commerce.tenancy.ShopProfile;
 import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -61,7 +62,7 @@ public class Orders {
         orders.save(order);
         // Les contraintes de la base (clé d'idempotence, numéro) refusent la commande ici, avant l'événement.
         orders.flush();
-        publish(order, ORDER_CREATED, created(order, request.shopName()));
+        publish(order, ORDER_CREATED, created(order, request.shop()));
         return order;
     }
 
@@ -110,7 +111,7 @@ public class Orders {
         outbox.save(new OrderEvent(order.getShopId(), type, 1, data, clock.instant()));
     }
 
-    private static Map<String, Object> created(Order order, String shopName) {
+    private static Map<String, Object> created(Order order, ShopProfile shop) {
         List<Map<String, Object>> lines = order.getLines().stream()
                 .map(line -> {
                     Map<String, Object> item = new LinkedHashMap<>();
@@ -140,8 +141,14 @@ public class Orders {
         data.put("currency", order.getCurrency());
         data.put("paymentMethod", order.getPaymentMethod().name());
         data.put("customer", buyer);
-        if (shopName != null) {
-            data.put("shopName", shopName);
+        if (shop != null) {
+            // Ce qu'il faut pour écrire au client et au commerçant sans rappeler Commerce.
+            data.put("shopName", shop.name());
+            data.put("shopSlug", shop.slug());
+            data.put("shopCountry", shop.country().code());
+            if (shop.contactPhone() != null) {
+                data.put("merchant", Map.of("phone", shop.contactPhone()));
+            }
         }
         DeliveryAddress address = order.getDelivery();
         if (address != null) {

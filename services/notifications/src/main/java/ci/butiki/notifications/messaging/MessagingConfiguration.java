@@ -1,7 +1,10 @@
 package ci.butiki.notifications.messaging;
 
 import ci.butiki.notifications.NotificationsMetrics;
+import ci.butiki.notifications.NotificationsProperties;
 import ci.butiki.notifications.contact.OrderContacts;
+import ci.butiki.notifications.dispatch.OutgoingMessageStore;
+import java.time.Clock;
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.rabbitmq.autoconfigure.RabbitListenerRetrySettingsCustomizer;
@@ -23,14 +26,39 @@ class MessagingConfiguration {
     }
 
     @Bean
+    OrderMessages orderMessages(OutgoingMessageStore store, NotificationsProperties properties, Clock clock) {
+        return new OrderMessages(store, properties.dispatcher().expireAfter(), clock);
+    }
+
+    @Bean
     OrderCreatedConsumer orderCreatedConsumer(
             JsonMapper json,
             PlatformTransactionManager transactionManager,
             ProcessedEvents processedEvents,
             OrderContacts contacts,
+            OrderMessages messages,
+            NotificationsProperties properties,
             NotificationsMetrics metrics) {
         return new OrderCreatedConsumer(
-                json, new TransactionTemplate(transactionManager), processedEvents, contacts, metrics);
+                json,
+                new TransactionTemplate(transactionManager),
+                processedEvents,
+                contacts,
+                messages,
+                properties.links().merchantOrders(),
+                metrics);
+    }
+
+    @Bean
+    OrderStatusConsumer orderStatusConsumer(
+            JsonMapper json,
+            PlatformTransactionManager transactionManager,
+            ProcessedEvents processedEvents,
+            OrderContacts contacts,
+            OrderMessages messages,
+            NotificationsMetrics metrics) {
+        return new OrderStatusConsumer(
+                json, new TransactionTemplate(transactionManager), processedEvents, contacts, messages, metrics);
     }
 
     /** Un rejet demandé par le consommateur (message inutilisable) n'est pas réessayé : file morte tout de suite. */

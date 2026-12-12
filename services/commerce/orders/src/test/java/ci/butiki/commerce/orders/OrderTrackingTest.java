@@ -36,7 +36,7 @@ class OrderTrackingTest {
     private final EntityManager entities = mock(EntityManager.class);
     private final Query query = mock(Query.class, RETURNS_SELF);
     private final PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
-    private final OrderTracking tracking = new OrderTracking(orders, directory, transactions);
+    private final OrderTracking tracking = new OrderTracking(orders, directory, transactions, "cle-de-test");
 
     OrderTrackingTest() {
         ReflectionTestUtils.setField(tracking, "entities", entities);
@@ -86,6 +86,37 @@ class OrderTrackingTest {
         assertThat(OrderTracking.wellFormed(token)).isTrue();
         verify(query).setParameter("hash", OrderTracking.hash(token));
         verify(query).executeUpdate();
+    }
+
+    /** Même exemple que dans Notifications : les deux services doivent calculer le même code. */
+    @Test
+    void theShortCodeIsDerivedFromTheOrderWithTheSharedKey() {
+        var codes = new TrackingCodes("cle-de-test");
+        UUID shop = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        UUID order = UUID.fromString("00000000-0000-0000-0000-000000000002");
+
+        assertThat(codes.code(shop, order)).isEqualTo("2y2UrlunwBAe");
+        assertThat(new TrackingCodes("autre-cle").code(shop, order)).isNotEqualTo("2y2UrlunwBAe");
+        assertThat(codes.code(shop, UUID.randomUUID())).matches("[A-Za-z0-9]{12}");
+    }
+
+    @Test
+    void issueAlsoStoresTheHashOfTheShortCode() {
+        UUID orderId = UUID.randomUUID();
+
+        tracking.issue(shopId, orderId);
+
+        verify(query)
+                .setParameter("codeHash", OrderTracking.hash(new TrackingCodes("cle-de-test").code(shopId, orderId)));
+    }
+
+    @Test
+    void aShortCodeIsLookedUpByItsHash() {
+        when(query.getResultList()).thenReturn(List.of());
+
+        assertThat(tracking.find("2y2UrlunwBAe")).isEmpty();
+
+        verify(query).setParameter("hash", OrderTracking.hash("2y2UrlunwBAe"));
     }
 
     @Test

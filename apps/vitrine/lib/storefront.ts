@@ -64,7 +64,8 @@ export function loadDelivery(slug: string) {
 export type TrackedOrder = components["schemas"]["TrackingView"]
 
 /** Jeton d'un lien de suivi : 32 octets en base64url. Un autre format n'est même pas envoyé à l'API. */
-export const TRACKING_TOKEN = /^[A-Za-z0-9_-]{43}$/
+/** Jeton remis à la commande (43 caractères) ou code court reçu par message (12). */
+export const TRACKING_TOKEN = /^([A-Za-z0-9_-]{43}|[A-Za-z0-9]{12})$/
 
 export type TrackingResult = { kind: "found"; order: TrackedOrder } | { kind: "missing" } | { kind: "busy" }
 
