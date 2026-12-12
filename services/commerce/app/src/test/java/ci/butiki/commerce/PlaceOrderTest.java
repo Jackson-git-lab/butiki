@@ -384,6 +384,102 @@ class PlaceOrderTest {
         }
     }
 
+    @Test
+    void theTrackingLinkShowsTheProgressWithoutAnyPersonalData() throws Exception {
+        Shop shop = publishedShop();
+        UUID key = UUID.randomUUID();
+        String payload = standardBody(shop, UUID.randomUUID(), "07 12 34 56 79");
+
+        var created = send("POST", "/orders", payload, null, key);
+
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+        JsonNode order = json.readTree(created.body());
+        String token = order.get("trackingToken").asString();
+        assertThat(token).matches("[A-Za-z0-9_-]{43}");
+        // La base ne garde que l'empreinte : le jeton en clair n'y est nulle part.
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from orders.order_tracking where token_hash = ?", Integer.class, token))
+                .isZero();
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from orders.order_tracking where shop_id = ? and token_hash = ?",
+                        Integer.class,
+                        shop.id(),
+                        sha256(token)))
+                .isEqualTo(1);
+
+        // Sans aucune connexion, par le chemin public.
+        var tracked = send("GET", "/public/tracking/" + token, null, null, null);
+
+        assertThat(tracked.statusCode()).as(tracked.body()).isEqualTo(200);
+        assertThat(tracked.headers().firstValue("Cache-Control").orElse("")).contains("no-store");
+        JsonNode view = json.readTree(tracked.body());
+        assertThat(view.get("number").asString()).isEqualTo("1001");
+        assertThat(view.get("status").asString()).isEqualTo("PENDING_PAYMENT");
+        assertThat(view.get("history")).hasSize(1);
+        assertThat(view.get("shopName").asString()).isEqualTo("Chez Awa");
+        assertThat(view.get("shopSlug").asString()).isEqualTo(shop.slug());
+        assertThat(view.get("itemCount").asInt()).isEqualTo(2);
+        assertThat(view.get("items").get(0).get("name").asString()).isEqualTo("Pagne wax");
+        assertThat(view.get("totalAmount").asLong()).isEqualTo(11_500);
+        assertThat(view.get("currency").asString()).isEqualTo("XOF");
+        assertThat(view.get("deliveryMethod").asString()).isEqualTo("HOME");
+        assertThat(tracked.body())
+                .doesNotContain("Awa K.")
+                .doesNotContain("0712345679")
+                .doesNotContain("Cocody")
+                .doesNotContain("Riviera")
+                .doesNotContain("portail bleu")
+                .doesNotContain(order.get("id").asString());
+
+        // Un renvoi de la même clé rend la commande sans redonner le jeton, et n'en crée pas un second.
+        var again = send("POST", "/orders", payload, null, key);
+        assertThat(again.statusCode()).isEqualTo(200);
+        assertThat(json.readTree(again.body()).has("trackingToken"))
+                .as("jeton non redonné")
+                .isFalse();
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from orders.order_tracking where shop_id = ?", Integer.class, shop.id()))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void anUnknownOrMalformedTokenGetsTheSame404AndTooManyMissesAreSlowedDown() throws Exception {
+        String ip = "203.0.113." + (1 + new java.util.Random().nextInt(250));
+        String unknown = "A".repeat(43);
+
+        var a = trackingFrom(ip, unknown);
+        var b = trackingFrom(ip, "pas-un-jeton");
+        var c = trackingFrom(ip, "' OR 1=1 --".replace(" ", "%20"));
+
+        assertThat(List.of(a.statusCode(), b.statusCode(), c.statusCode())).containsOnly(404);
+        assertThat(b.body()).isEqualTo(a.body());
+        assertThat(c.body()).isEqualTo(a.body());
+
+        for (int i = 0; i < 17; i++) {
+            assertThat(trackingFrom(ip, unknown).statusCode()).isEqualTo(404);
+        }
+        var blocked = trackingFrom(ip, unknown);
+        assertThat(blocked.statusCode()).isEqualTo(429);
+        assertThat(blocked.headers().firstValue("Retry-After")).isPresent();
+        assertThat(blocked.body()).contains("\"code\":\"tracking.too-many\"");
+        // Une autre adresse n'est pas touchée.
+        assertThat(trackingFrom("198.51.100.77", unknown).statusCode()).isEqualTo(404);
+    }
+
+    private HttpResponse<String> trackingFrom(String ip, String token) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/public/tracking/" + token))
+                .header("X-Client-Ip", ip)
+                .GET()
+                .build();
+        return http.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static String sha256(String value) throws Exception {
+        return java.util.HexFormat.of()
+                .formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                        .digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
     private HttpResponse<String> send(String method, String path, String body, String token, UUID idempotencyKey)
             throws Exception {
         var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))

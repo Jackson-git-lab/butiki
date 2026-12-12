@@ -834,8 +834,46 @@
         "pickup": "Retrait à la boutique",
         "landmark": "Repère : {landmark}",
         "none": "Aucune commande à afficher.",
-        "backToShop": "Retour à la boutique"
+        "backToShop": "Retour à la boutique",
+        "trackingTitle": "Suivre votre commande",
+        "trackingHelp": "Gardez ce lien : il montre où en est votre commande, sans mot de passe. Ne le partagez qu’avec ceux en qui vous avez confiance.",
+        "trackingOpen": "Ouvrir le suivi",
+        "trackingCopy": "Copier le lien",
+        "trackingCopied": "Lien copié"
       }
+    },
+    "tracking": {
+      "title": "Suivi de commande",
+      "number": "Commande n° {number}",
+      "shop": "Commandée chez {shop}",
+      "stepsLabel": "Avancement de la commande",
+      "stepCurrent": "étape en cours",
+      "status": {
+        "PENDING_PAYMENT": "Commande reçue",
+        "PAID": "Paiement reçu",
+        "PREPARING": "En préparation",
+        "SHIPPED": "En cours de livraison",
+        "SHIPPED_PICKUP": "Prête à être retirée",
+        "DELIVERED": "Livrée",
+        "DELIVERED_PICKUP": "Retirée",
+        "CANCELLED": "Annulée",
+        "REFUNDED": "Remboursée"
+      },
+      "itemsTitle": "Articles",
+      "items": "{count, plural, one {# article} other {# articles}}",
+      "item": "{name} × {quantity}",
+      "itemVariant": "{name} ({variant}) × {quantity}",
+      "total": "Total",
+      "delivery": {
+        "HOME": "Livraison à domicile",
+        "PICKUP": "Retrait à la boutique"
+      },
+      "privacy": "Ce lien est personnel. Il ne montre ni votre nom, ni votre téléphone, ni votre adresse.",
+      "notFoundTitle": "Lien de suivi introuvable",
+      "notFoundDescription": "Ce lien est incorrect ou n’existe plus. Vérifiez-le tel que vous l’avez reçu.",
+      "busyTitle": "Trop de tentatives",
+      "busyDescription": "Patientez une minute, puis rouvrez le lien.",
+      "backToShop": "Retour à la boutique"
     }
   }
 }

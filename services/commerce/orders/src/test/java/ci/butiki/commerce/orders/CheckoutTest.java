@@ -53,6 +53,7 @@ class CheckoutTest {
     private final OrderRepository repository = mock(OrderRepository.class);
     private final OrderNumbers numbers = mock(OrderNumbers.class);
     private final OrderRateLimiter limiter = mock(OrderRateLimiter.class);
+    private final OrderTracking tracking = mock(OrderTracking.class);
     private final Checkout checkout = new Checkout(
             directory,
             carts,
@@ -63,6 +64,7 @@ class CheckoutTest {
             repository,
             numbers,
             limiter,
+            tracking,
             mock(PlatformTransactionManager.class));
 
     private DeliverySettings settings;
@@ -118,6 +120,19 @@ class CheckoutTest {
         checkout.place(request(11_500), key, null);
 
         assertThat(savedOrder().currency()).isEqualTo(Currency.getInstance(code));
+    }
+
+    @Test
+    void aNewOrderGetsItsTrackingTokenAndAReplayDoesNot() {
+        when(tracking.issue(eq(shopId), any())).thenReturn("jeton-en-clair");
+
+        var created = checkout.place(request(11_500), key, null);
+
+        assertThat(created.trackingToken()).isEqualTo("jeton-en-clair");
+        when(repository.findByIdempotencyKey(key)).thenReturn(Optional.of(created.order()));
+        var replay = checkout.place(request(11_500), key, null);
+        assertThat(replay.replayed()).isTrue();
+        assertThat(replay.trackingToken()).isNull();
     }
 
     @Test
@@ -390,7 +405,17 @@ class CheckoutTest {
     void theWinnerIsReadBackInANewTransactionOfTheShop() {
         var transactions = new ShopTransactions();
         var checkout = new Checkout(
-                directory, carts, cartStore, delivery, orders, stock, repository, numbers, limiter, transactions);
+                directory,
+                carts,
+                cartStore,
+                delivery,
+                orders,
+                stock,
+                repository,
+                numbers,
+                limiter,
+                tracking,
+                transactions);
         Order[] committed = new Order[1];
         doAnswer(call -> {
                     // L'autre envoi a validé sa commande pendant que celui-ci attendait l'index unique.

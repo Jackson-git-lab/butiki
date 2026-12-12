@@ -1,6 +1,7 @@
 "use client"
 
 import { formatMoney } from "@butiki/ui/lib/utils"
+import { useState } from "react"
 import { displayPhone, loadReceipt } from "../lib/checkout"
 import { fill, type CheckoutLabels } from "../lib/labels"
 import { CheckoutSteps } from "./checkout-steps"
@@ -18,6 +19,7 @@ export function OrderConfirmation({
   labels: CheckoutLabels
 }) {
   const mounted = useMounted()
+  const [copied, setCopied] = useState(false)
   if (!mounted) return null
   const order = loadReceipt(slug)
   const t = labels.confirmation
@@ -30,6 +32,17 @@ export function OrderConfirmation({
         </a>
       </div>
     )
+  }
+  // Le lien de suivi reste sur le domaine de la boutique : même origine que cette page, jamais une adresse fixe.
+  const trackingUrl = order.trackingToken ? `${window.location.origin}/suivi/${order.trackingToken}` : null
+  const copy = async () => {
+    if (!trackingUrl) return
+    try {
+      await navigator.clipboard.writeText(trackingUrl)
+      setCopied(true)
+    } catch {
+      // Presse-papiers refusé : le lien reste affiché, on peut le sélectionner.
+    }
   }
   const delivery = order.delivery
   const home = delivery.method === "HOME"
@@ -49,6 +62,26 @@ export function OrderConfirmation({
           {fill(t.payOnReceipt, { total: formatMoney(order.totalAmount, order.currency) })}
         </p>
       </section>
+      {trackingUrl && (
+        <section className="flex flex-col gap-2 rounded-[var(--shop-radius)] bg-card p-5 text-sm">
+          <h2 className="text-base font-semibold">{t.trackingTitle}</h2>
+          <p className="text-muted-foreground">{t.trackingHelp}</p>
+          <a href={trackingUrl} className="break-all underline underline-offset-4">
+            {trackingUrl}
+          </a>
+          <div className="flex flex-wrap items-center gap-4">
+            <a href={trackingUrl} className="font-medium underline underline-offset-4">
+              {t.trackingOpen}
+            </a>
+            <button type="button" onClick={copy} className="font-medium underline underline-offset-4">
+              {t.trackingCopy}
+            </button>
+            <span role="status" className="text-muted-foreground">
+              {copied ? t.trackingCopied : ""}
+            </span>
+          </div>
+        </section>
+      )}
       <section className="flex flex-col gap-1 rounded-[var(--shop-radius)] bg-card p-5 text-sm">
         <h2 className="text-base font-semibold">
           {home ? fill(t.deliveryHome, { area: delivery.area ?? "", district: delivery.district ?? "" }) : t.pickup}

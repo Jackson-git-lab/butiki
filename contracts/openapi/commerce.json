@@ -1611,6 +1611,59 @@
         }
       }
     },
+    "/public/tracking/{token}": {
+      "get": {
+        "tags": [
+          "Vitrine"
+        ],
+        "summary": "Suivre une commande",
+        "description": "Avancement de la commande dont le lien de suivi contient ce jeton : numéro, statut, historique, boutique, articles, total et mode de livraison. Aucune donnée personnelle du client. Un jeton inconnu et un jeton malformé reçoivent la même réponse 404.",
+        "operationId": "track",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "description": "Jeton du lien de suivi (43 caractères, base64url)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "L'avancement de la commande",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackingView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Jeton inconnu ou malformé",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackingView"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "tracking.too-many : trop de jetons inconnus depuis cette adresse, réessayer après Retry-After",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackingView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/shops/{shopId}/categories/{categoryId}": {
       "delete": {
         "tags": [
@@ -1652,7 +1705,7 @@
           "Vitrine"
         ],
         "summary": "Passer commande",
-        "description": "Prix et frais de livraison sont recalculés par le serveur. Le client envoie le total qu'il a vu : s'il diffère, la commande est refusée. Avec la même clé d'idempotence et le même contenu, un nouvel envoi renvoie la commande déjà créée.",
+        "description": "Prix et frais de livraison sont recalculés par le serveur. Le client envoie le total qu'il a vu : s'il diffère, la commande est refusée. Avec la même clé d'idempotence et le même contenu, un nouvel envoi renvoie la commande déjà créée, sans le jeton de suivi (donné une seule fois, à la création : la base n'en garde que l'empreinte).",
         "operationId": "placeOrder",
         "parameters": [
           {
@@ -3323,6 +3376,10 @@
             "enum": [
               "NONE"
             ]
+          },
+          "trackingToken": {
+            "type": "string",
+            "description": "Jeton du lien de suivi (/suivi/{jeton} sur le domaine de la boutique). Donné une seule fois, à la création : la base n'en garde que l'empreinte, un renvoi de la même clé d'idempotence ne le redonne pas (absent)"
           }
         },
         "required": [
@@ -3613,6 +3670,120 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "TrackingView": {
+        "type": "object",
+        "description": "Ce que le lien de suivi montre : l'avancement de la commande, sans aucune donnée personnelle. Ni nom, ni téléphone, ni adresse, ni repère du client ; ni identifiants internes, ni moyen de paiement, ni motif d'annulation.",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_PAYMENT",
+              "PAID",
+              "PREPARING",
+              "SHIPPED",
+              "DELIVERED",
+              "CANCELLED",
+              "REFUNDED"
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackingStep"
+            }
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "shopSlug": {
+            "type": "string",
+            "description": "Adresse de la boutique : la vitrine vérifie que le lien est ouvert sur le domaine de la boutique"
+          },
+          "itemCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Nombre d'articles (somme des quantités)"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackingItem"
+            }
+          },
+          "totalAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "deliveryMethod": {
+            "type": "string",
+            "enum": [
+              "HOME",
+              "PICKUP"
+            ]
+          }
+        },
+        "required": [
+          "currency",
+          "deliveryMethod",
+          "history",
+          "itemCount",
+          "items",
+          "number",
+          "status",
+          "totalAmount"
+        ]
+      },
+      "TrackingStep": {
+        "type": "object",
+        "description": "Un changement de statut et sa date.",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_PAYMENT",
+              "PAID",
+              "PREPARING",
+              "SHIPPED",
+              "DELIVERED",
+              "CANCELLED",
+              "REFUNDED"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "at",
+          "status"
+        ]
+      },
+      "TrackingItem": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "variantLabel": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "name",
+          "quantity"
         ]
       }
     }
