@@ -1,15 +1,15 @@
 # Prestataires externes
 
-Choix : Wave en direct ([ADR 0013](adr/0013-butiki-n-encaisse-jamais-chaque-commercant-recoit.md)), Paystack pour la carte ([ADR 0016](adr/0016-paystack-pour-le-paiement-par-carte.md)), Orange pour les SMS ([ADR 0017](adr/0017-api-sms-d-orange-cote-d-ivoire.md)).
+Choix : Wave par Jèko, Butiki fournisseur de services ([ADR 0021](adr/0021-paiement-wave-par-jeko-butiki-fournisseur-de-services.md), sous réserve de l'accord de Jèko ; remplace l'[ADR 0013](adr/0013-butiki-n-encaisse-jamais-chaque-commercant-recoit.md) pour Wave), Paystack pour la carte ([ADR 0016](adr/0016-paystack-pour-le-paiement-par-carte.md)), Orange pour les SMS ([ADR 0017](adr/0017-api-sms-d-orange-cote-d-ivoire.md)).
 
 ## Par pays
 
 Les prestataires dépendent du pays de la boutique ([ADR 0018](adr/0018-butiki-couvre-les-pays-ou-wave-fonctionne.md)). Un pays n'est proposé à l'inscription qu'une fois cette ligne vérifiée.
 
-| Pays          | Wave                                                                                  | Carte                                                                 | SMS                                                             |
-| ------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Côte d'Ivoire | compte Wave Business du commerçant, XOF                                               | Paystack                                                              | Orange Côte d'Ivoire                                            |
-| Autres pays   | compte Wave Business du pays, dans sa devise (à confirmer avec Wave pour chaque pays) | non proposée tant qu'aucun prestataire n'y ouvre de comptes marchands | à choisir (Orange local ou agrégateur) ; sinon e-mail et Google |
+| Pays          | Wave                                                                   | Carte                                                                 | SMS                                                             |
+| ------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Côte d'Ivoire | Wave via Jèko, compte Wave du commerçant, XOF                          | Paystack                                                              | Orange Côte d'Ivoire                                            |
+| Autres pays   | Wave via Jèko, dans sa devise (à confirmer avec Jèko pour chaque pays) | non proposée tant qu'aucun prestataire n'y ouvre de comptes marchands | à choisir (Orange local ou agrégateur) ; sinon e-mail et Google |
 
 Le choix se fait par configuration (pays → implémentation de `FournisseurCarte` ou de `FournisseurSms`), sans changer le code.
 
@@ -21,13 +21,13 @@ Jamais dans le dépôt. En local, dans `infra/dev/.env` (ignoré par Git, variab
 
 Règle commune : lire le corps **brut** avant tout parsing, comparer la signature en temps constant, puis **vérifier le statut par l'API** avant d'enregistrer le paiement une seule fois (idempotence sur l'identifiant de la commande).
 
-|              | Wave                                                         | Paystack                                              |
-| ------------ | ------------------------------------------------------------ | ----------------------------------------------------- |
-| Création     | `POST https://api.wave.com/v1/checkout/sessions`             | `POST https://api.paystack.co/transaction/initialize` |
-| En-tête      | `Wave-Signature: t=<horodatage>,v1=<signature>`              | `x-paystack-signature`                                |
-| Signature    | HMAC-SHA256 de `horodatage + corps`, clé = secret du webhook | HMAC-SHA512 du corps, clé = clé secrète               |
-| Contrôle     | rejeter si l'horodatage a plus de 5 minutes                  | pas d'horodatage : vérifier le statut                 |
-| Vérification | `GET /v1/checkout/sessions/{id}`                             | `GET /transaction/verify/{reference}`                 |
+|              | Wave direct (abandonné, voir l'[ADR 0021](adr/0021-paiement-wave-par-jeko-butiki-fournisseur-de-services.md)) | Paystack                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Création     | `POST https://api.wave.com/v1/checkout/sessions`                                                              | `POST https://api.paystack.co/transaction/initialize` |
+| En-tête      | `Wave-Signature: t=<horodatage>,v1=<signature>`                                                               | `x-paystack-signature`                                |
+| Signature    | HMAC-SHA256 de `horodatage + corps`, clé = secret du webhook                                                  | HMAC-SHA512 du corps, clé = clé secrète               |
+| Contrôle     | rejeter si l'horodatage a plus de 5 minutes                                                                   | pas d'horodatage : vérifier le statut                 |
+| Vérification | `GET /v1/checkout/sessions/{id}`                                                                              | `GET /transaction/verify/{reference}`                 |
 
 Points à confirmer à l'ouverture des comptes : le secret du webhook Wave est remis par Wave à l'enregistrement de l'URL (offre requise pour recevoir les webhooks) ; Paystack propose aussi une signature plus récente (`Paystack-Signature`, avec horodatage) qu'on préférera si elle est disponible.
 

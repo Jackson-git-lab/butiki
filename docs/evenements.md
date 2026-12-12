@@ -35,6 +35,8 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 | `commerce.order.delivered`    | commerce (commandes) | notifications                                                         |
 | `commerce.order.cancelled`    | commerce (commandes) | notifications                                                         |
 
+Les événements `payments.*` ne sont pas encore émis : le paiement en ligne est en cours de mise en place ([ADR 0021](adr/0021-paiement-wave-par-jeko-butiki-fournisseur-de-services.md)).
+
 `commerce.order.created` porte, en plus des lignes et du client, la boutique (`shopName`, `shopSlug`, `shopCountry`), le téléphone du commerçant (`merchant.phone`), le mode de réception (`delivery` : mode, commune, quartier, frais) et `createdAt`, tous facultatifs. Le repère donné au livreur reste dans la commande : il n'est pas publié.
 
 `commerce.order.preparing`, `shipped` et `delivered` ne portent que `orderId` et `orderNumber` : le consommateur relit le reste dans `commerce.order.created`.

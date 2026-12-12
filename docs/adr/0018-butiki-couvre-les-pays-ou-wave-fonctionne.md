@@ -1,6 +1,6 @@
 # ADR 0018 : Butiki couvre les pays où Wave fonctionne
 
-- **Statut :** acceptée
+- **Statut :** acceptée ; le point 5 (Wave) est précisé par l'[ADR 0021](0021-paiement-wave-par-jeko-butiki-fournisseur-de-services.md).
 - **Date :** 2026-12-11
 
 ## Contexte
