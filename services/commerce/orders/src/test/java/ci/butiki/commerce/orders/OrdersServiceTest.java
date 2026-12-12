@@ -108,12 +108,21 @@ class OrdersServiceTest {
     }
 
     @Test
-    void otherStatusChangesWriteNoEvent() {
+    void eachProgressStepWritesItsEvent() {
         Order order = stored(PaymentMethod.CASH_ON_DELIVERY);
 
-        ShopContext.run(shopId, () -> orders.changeStatus(order.getId(), OrderStatus.PREPARING, Actor.MERCHANT));
+        for (var step : List.of(
+                Map.entry(OrderStatus.PREPARING, Orders.ORDER_PREPARING),
+                Map.entry(OrderStatus.SHIPPED, Orders.ORDER_SHIPPED),
+                Map.entry(OrderStatus.DELIVERED, Orders.ORDER_DELIVERED))) {
+            clearInvocations(outbox);
+            ShopContext.run(shopId, () -> orders.changeStatus(order.getId(), step.getKey(), Actor.MERCHANT));
 
-        verify(outbox, never()).save(any());
+            OrderEvent event = savedEvent();
+            assertThat(event.getType()).isEqualTo(step.getValue());
+            assertThat(event.getPayload())
+                    .containsOnly(Map.entry("orderId", order.getId().toString()), Map.entry("orderNumber", "1001"));
+        }
     }
 
     @Test

@@ -162,6 +162,10 @@ En cas d'échec, `PaiementÉchoué` déclenche la compensation : le stock est li
 - **Téléphone** : un numéro saisi sans indicatif prend celui du pays de la boutique ; il doit être un mobile de ce pays, ou un numéro international valable.
 - **Limite** : 5 commandes par heure et par numéro de téléphone dans une boutique (429 `order.too-many`, `Retry-After`) ; si Valkey est en panne, les commandes passent.
 
+### Côté commerçant
+
+`/shops/{shopId}/orders` (propriétaire ou employé de la boutique, vérifié comme les autres routes `/shops/{shopId}/…`) : liste paginée, filtrable par `status`, détail avec historique, et `POST /{orderId}/status` pour passer à `PREPARING`, `SHIPPED`, `DELIVERED` ou `CANCELLED`. Paiement à la livraison : en attente → préparation → expédition → remise, annulable jusqu'à la remise ; payée en ligne, la commande se rembourse au lieu de s'annuler. Une transition interdite donne 409 `order.transition-forbidden` ; redemander le statut déjà atteint rend la commande sans second événement. Chaque statut écrit son événement `commerce.order.*` dans la transaction du changement ; la remise sort le stock, l'annulation le rend.
+
 ## Observabilité
 
 Chaque service dépend du module `services/observability`, qui fixe les mêmes règles partout :

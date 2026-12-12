@@ -1768,6 +1768,220 @@
           }
         }
       }
+    },
+    "/shops/{shopId}/orders": {
+      "get": {
+        "tags": [
+          "Commandes"
+        ],
+        "summary": "Lister les commandes",
+        "description": "Les plus récentes d'abord, filtrables par statut. 100 commandes par page au plus.",
+        "operationId": "listOrders",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING_PAYMENT",
+                "PAID",
+                "PREPARING",
+                "SHIPPED",
+                "DELIVERED",
+                "CANCELLED",
+                "REFUNDED"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "order.invalid : statut inconnu",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/orders/{orderId}": {
+      "get": {
+        "tags": [
+          "Commandes"
+        ],
+        "summary": "Lire une commande",
+        "description": "Avec son historique et les statuts possibles ensuite.",
+        "operationId": "getOrder",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "order.not-found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/orders/{orderId}/status": {
+      "post": {
+        "tags": [
+          "Commandes"
+        ],
+        "summary": "Changer le statut",
+        "description": "PREPARING, SHIPPED, DELIVERED ou CANCELLED. Redemander le statut déjà atteint rend la commande sans rien changer. La livraison sort le stock, l'annulation le rend.",
+        "operationId": "changeStatus",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderStatusRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "order.invalid (champs dans fields)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "order.not-found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "order.transition-forbidden (from, to) ou order.conflict : modifiée entre-temps, relire puis réessayer",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetail"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3125,6 +3339,280 @@
           "status",
           "subtotalAmount",
           "totalAmount"
+        ]
+      },
+      "OrderSummary": {
+        "type": "object",
+        "description": "Une commande dans la liste du commerçant.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_PAYMENT",
+              "PAID",
+              "PREPARING",
+              "SHIPPED",
+              "DELIVERED",
+              "CANCELLED",
+              "REFUNDED"
+            ]
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "WAVE",
+              "CARD",
+              "CASH_ON_DELIVERY"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "customerPhone": {
+            "type": "string"
+          },
+          "itemCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "createdAt",
+          "currency",
+          "customerPhone",
+          "id",
+          "itemCount",
+          "number",
+          "paymentMethod",
+          "status",
+          "totalAmount"
+        ]
+      },
+      "OrderPage": {
+        "type": "object",
+        "description": "Une page de commandes : le contrat de l'API ne dépend pas de la classe Page de Spring.",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderSummary"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalItems": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalItems",
+          "totalPages"
+        ]
+      },
+      "Change": {
+        "type": "object",
+        "description": "Une ligne de l'historique ; from est absent pour la création.",
+        "properties": {
+          "from": {
+            "type": "string",
+            "enum": [
+              "PENDING_PAYMENT",
+              "PAID",
+              "PREPARING",
+              "SHIPPED",
+              "DELIVERED",
+              "CANCELLED",
+              "REFUNDED"
+            ]
+          },
+          "to": {
+            "type": "string",
+            "enum": [
+              "PENDING_PAYMENT",
+              "PAID",
+              "PREPARING",
+              "SHIPPED",
+              "DELIVERED",
+              "CANCELLED",
+              "REFUNDED"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "actor": {
+            "type": "string",
+            "enum": [
+              "CUSTOMER",
+              "MERCHANT",
+              "SYSTEM"
+            ]
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "actor",
+          "changedAt",
+          "to"
+        ]
+      },
+      "OrderDetail": {
+        "type": "object",
+        "description": "Une commande vue par le commerçant : contenu, client, livraison et historique des statuts.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_PAYMENT",
+              "PAID",
+              "PREPARING",
+              "SHIPPED",
+              "DELIVERED",
+              "CANCELLED",
+              "REFUNDED"
+            ]
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "WAVE",
+              "CARD",
+              "CASH_ON_DELIVERY"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/PlacedOrderBuyer"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/PlacedOrderDelivery"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlacedOrderLine"
+            }
+          },
+          "subtotalAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "deliveryAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Change"
+            }
+          },
+          "nextStatuses": {
+            "type": "array",
+            "description": "Statuts que le commerçant peut donner maintenant à la commande",
+            "items": {
+              "type": "string",
+              "enum": [
+                "PENDING_PAYMENT",
+                "PAID",
+                "PREPARING",
+                "SHIPPED",
+                "DELIVERED",
+                "CANCELLED",
+                "REFUNDED"
+              ]
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "createdAt",
+          "currency",
+          "customer",
+          "delivery",
+          "deliveryAmount",
+          "history",
+          "id",
+          "lines",
+          "nextStatuses",
+          "number",
+          "paymentMethod",
+          "status",
+          "subtotalAmount",
+          "totalAmount"
+        ]
+      },
+      "OrderStatusRequest": {
+        "type": "object",
+        "description": "Le statut que le commerçant donne à la commande : PREPARING, SHIPPED, DELIVERED ou CANCELLED.",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_PAYMENT",
+              "PAID",
+              "PREPARING",
+              "SHIPPED",
+              "DELIVERED",
+              "CANCELLED",
+              "REFUNDED"
+            ]
+          }
+        },
+        "required": [
+          "status"
         ]
       }
     }

@@ -534,6 +534,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shops/{shopId}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les commandes
+         * @description Les plus récentes d'abord, filtrables par statut. 100 commandes par page au plus.
+         */
+        get: operations["listOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/orders/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire une commande
+         * @description Avec son historique et les statuts possibles ensuite.
+         */
+        get: operations["getOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/orders/{orderId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Changer le statut
+         * @description PREPARING, SHIPPED, DELIVERED ou CANCELLED. Redemander le statut déjà atteint rend la commande sans rien changer. La livraison sort le stock, l'annulation le rend.
+         */
+        post: operations["changeStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1049,6 +1109,79 @@ export interface components {
              * @enum {string}
              */
             nextAction: "NONE";
+        };
+        /** @description Une commande dans la liste du commerçant. */
+        OrderSummary: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            /** @enum {string} */
+            status: "PENDING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED";
+            /** @enum {string} */
+            paymentMethod: "WAVE" | "CARD" | "CASH_ON_DELIVERY";
+            /** Format: date-time */
+            createdAt: string;
+            customerName?: string;
+            customerPhone: string;
+            /** Format: int32 */
+            itemCount: number;
+            /** Format: int64 */
+            totalAmount: number;
+            currency: string;
+        };
+        /** @description Une page de commandes : le contrat de l'API ne dépend pas de la classe Page de Spring. */
+        OrderPage: {
+            items: components["schemas"]["OrderSummary"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        /** @description Une ligne de l'historique ; from est absent pour la création. */
+        Change: {
+            /** @enum {string} */
+            from?: "PENDING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED";
+            /** @enum {string} */
+            to: "PENDING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED";
+            reason?: string;
+            /** @enum {string} */
+            actor: "CUSTOMER" | "MERCHANT" | "SYSTEM";
+            /** Format: date-time */
+            changedAt: string;
+        };
+        /** @description Une commande vue par le commerçant : contenu, client, livraison et historique des statuts. */
+        OrderDetail: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            /** @enum {string} */
+            status: "PENDING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED";
+            /** @enum {string} */
+            paymentMethod: "WAVE" | "CARD" | "CASH_ON_DELIVERY";
+            /** Format: date-time */
+            createdAt: string;
+            customer: components["schemas"]["PlacedOrderBuyer"];
+            delivery: components["schemas"]["PlacedOrderDelivery"];
+            lines: components["schemas"]["PlacedOrderLine"][];
+            /** Format: int64 */
+            subtotalAmount: number;
+            /** Format: int64 */
+            deliveryAmount: number;
+            /** Format: int64 */
+            totalAmount: number;
+            currency: string;
+            history: components["schemas"]["Change"][];
+            /** @description Statuts que le commerçant peut donner maintenant à la commande */
+            nextStatuses: ("PENDING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED")[];
+        };
+        /** @description Le statut que le commerçant donne à la commande : PREPARING, SHIPPED, DELIVERED ou CANCELLED. */
+        OrderStatusRequest: {
+            /** @enum {string} */
+            status: "PENDING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED";
         };
     };
     responses: never;
@@ -2182,6 +2315,127 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PlacedOrderResponse"];
+                };
+            };
+        };
+    };
+    listOrders: {
+        parameters: {
+            query?: {
+                status?: "PENDING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderPage"];
+                };
+            };
+            /** @description order.invalid : statut inconnu */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderPage"];
+                };
+            };
+        };
+    };
+    getOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+            /** @description order.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+        };
+    };
+    changeStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+            /** @description order.invalid (champs dans fields) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+            /** @description order.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+            /** @description order.transition-forbidden (from, to) ou order.conflict : modifiée entre-temps, relire puis réessayer */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
                 };
             };
         };

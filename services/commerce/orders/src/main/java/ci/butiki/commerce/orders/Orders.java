@@ -26,6 +26,9 @@ public class Orders {
 
     static final String ORDER_CREATED = "commerce.order.created";
     static final String ORDER_PAID = "commerce.order.paid";
+    static final String ORDER_PREPARING = "commerce.order.preparing";
+    static final String ORDER_SHIPPED = "commerce.order.shipped";
+    static final String ORDER_DELIVERED = "commerce.order.delivered";
     static final String ORDER_CANCELLED = "commerce.order.cancelled";
 
     private final OrderRepository orders;
@@ -76,8 +79,12 @@ public class Orders {
         }
         Order order = get(orderId);
         order.changeStatus(target, actor, null, clock.instant());
-        if (target == OrderStatus.PAID) {
-            publish(order, ORDER_PAID, paid(order));
+        switch (target) {
+            case PAID -> publish(order, ORDER_PAID, paid(order));
+            case PREPARING -> publish(order, ORDER_PREPARING, progress(order));
+            case SHIPPED -> publish(order, ORDER_SHIPPED, progress(order));
+            case DELIVERED -> publish(order, ORDER_DELIVERED, progress(order));
+            default -> {}
         }
         if (target == OrderStatus.DELIVERED) {
             // Remise au client : le stock réservé est définitivement sorti et ne peut plus être rendu.
@@ -149,6 +156,14 @@ public class Orders {
             data.put("delivery", delivery);
         }
         data.put("createdAt", order.getHistory().get(0).getChangedAt().toString());
+        return data;
+    }
+
+    /** Données des événements d'avancement (préparation, expédition, remise) : la commande, sans plus. */
+    private static Map<String, Object> progress(Order order) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("orderId", order.getId().toString());
+        data.put("orderNumber", order.getNumber());
         return data;
     }
 

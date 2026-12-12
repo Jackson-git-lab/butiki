@@ -30,9 +30,14 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 | `payments.payment.confirmed`  | payments             | commerce (commandes)                                                         |
 | `payments.payment.failed`     | payments             | commerce (commandes, catalogue)                                              |
 | `commerce.order.paid`         | commerce (commandes) | notifications                                                                |
+| `commerce.order.preparing`    | commerce (commandes) | notifications                                                                |
+| `commerce.order.shipped`      | commerce (commandes) | notifications                                                                |
+| `commerce.order.delivered`    | commerce (commandes) | notifications                                                                |
 | `commerce.order.cancelled`    | commerce (commandes) | notifications                                                                |
 
 `commerce.order.created` porte, en plus des lignes et du client, le nom de la boutique (`shopName`), le mode de réception (`delivery` : mode, commune, quartier, frais) et `createdAt`, tous facultatifs. Le repère donné au livreur reste dans la commande : il n'est pas publié.
+
+`commerce.order.preparing`, `shipped` et `delivered` ne portent que `orderId` et `orderNumber` : le consommateur relit le reste dans `commerce.order.created`.
 
 Le stock est réservé dans la transaction de la commande, sans événement ([ADR 0019](adr/0019-reservation-du-stock-dans-la-transaction-de-la-commande.md)) : le catalogue ne consomme plus `commerce.order.created`, et `commerce.stock.reserved` n'est écrit que pour une commande à payer en ligne (avec `expiresAt`). Les annulations (`commerce.order.cancelled`, y compris `PAYMENT_EXPIRED` à l'expiration de la réservation) rendent le stock dans la transaction de l'annulation.
 
