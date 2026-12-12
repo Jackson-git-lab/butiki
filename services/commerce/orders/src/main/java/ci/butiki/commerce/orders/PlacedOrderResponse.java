@@ -1,5 +1,6 @@
 package ci.butiki.commerce.orders;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
@@ -9,6 +10,9 @@ import java.util.UUID;
  * La commande créée, telle que la vitrine l'affiche sur l'accusé de réception.
  *
  * @param nextAction ce que le client doit faire ensuite : rien pour le paiement à la livraison
+ * @param trackingToken jeton du lien de suivi ({@code /suivi/{jeton}} sur le domaine de la boutique). Donné une seule
+ *     fois, à la création : la base n'en garde que l'empreinte, un renvoi de la même clé d'idempotence ne le redonne
+ *     pas (null)
  */
 public record PlacedOrderResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
@@ -23,7 +27,8 @@ public record PlacedOrderResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long deliveryAmount,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long totalAmount,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String currency,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) NextAction nextAction) {
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) NextAction nextAction,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String trackingToken) {
 
     public enum NextAction {
         NONE
@@ -74,6 +79,10 @@ public record PlacedOrderResponse(
             long totalAmount) {}
 
     static PlacedOrderResponse of(Order order) {
+        return of(order, null);
+    }
+
+    static PlacedOrderResponse of(Order order, String trackingToken) {
         Customer customer = order.getCustomer();
         DeliveryAddress address = order.getDelivery();
         boolean home = address != null && address.getMethod() == DeliveryQuote.Method.HOME;
@@ -108,6 +117,7 @@ public record PlacedOrderResponse(
                 order.getDeliveryAmount(),
                 order.getTotalAmount(),
                 order.getCurrency(),
-                NextAction.NONE);
+                NextAction.NONE,
+                trackingToken);
     }
 }

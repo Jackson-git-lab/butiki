@@ -60,3 +60,27 @@ export async function loadCategories(slug: string): Promise<Category[]> {
 export function loadDelivery(slug: string) {
   return get<DeliveryOptions>(`${base(slug)}/delivery`, slug)
 }
+
+export type TrackedOrder = components["schemas"]["TrackingView"]
+
+/** Jeton d'un lien de suivi : 32 octets en base64url. Un autre format n'est même pas envoyé à l'API. */
+export const TRACKING_TOKEN = /^[A-Za-z0-9_-]{43}$/
+
+export type TrackingResult = { kind: "found"; order: TrackedOrder } | { kind: "missing" } | { kind: "busy" }
+
+/**
+ * Suivi d'une commande par son jeton. Jamais en cache : le lien est un secret et le statut change. `missing` couvre
+ * le jeton malformé comme l'inconnu (l'API ne les distingue pas non plus) ; `busy` : trop de jetons inconnus venus
+ * de la même adresse.
+ */
+export async function loadTracking(token: string): Promise<TrackingResult> {
+  if (!TRACKING_TOKEN.test(token)) return { kind: "missing" }
+  const response = await fetch(`${API_URL}/public/tracking/${token}`, {
+    headers: { Accept: "application/json" },
+    cache: "no-store",
+  })
+  if (response.status === 404) return { kind: "missing" }
+  if (response.status === 429) return { kind: "busy" }
+  if (!response.ok) throw new Error("API " + response.status + " sur le suivi d'une commande")
+  return { kind: "found", order: (await response.json()) as TrackedOrder }
+}

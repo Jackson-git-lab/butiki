@@ -19,10 +19,15 @@ class RowLevelSecurityTest {
 
     /**
      * Tables sans Row-Level Security, assumées comme telles : lues pour toutes les boutiques par le relais outbox
-     * ou par l'expiration des réservations.
+     * ou par l'expiration des réservations ; {@code orders.order_tracking} est lue par l'empreinte du jeton de suivi,
+     * avant de connaître la boutique (elle ne contient aucune donnée de la commande).
      */
-    private static final List<String> SHARED_TABLES =
-            List.of("shop.shop_slugs", "catalog.outbox_events", "orders.outbox_events", "catalog.stock_reservations");
+    private static final List<String> SHARED_TABLES = List.of(
+            "shop.shop_slugs",
+            "catalog.outbox_events",
+            "orders.outbox_events",
+            "orders.order_tracking",
+            "catalog.stock_reservations");
 
     @Autowired
     JdbcTemplate jdbc;

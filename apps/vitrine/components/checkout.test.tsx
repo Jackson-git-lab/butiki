@@ -276,6 +276,53 @@ it("Confirmation : affiche le numéro, le récapitulatif et le montant à régle
   expect(screen.getByText(/portail bleu/)).toBeInTheDocument()
 })
 
+const TOKEN = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCde"
+
+function receipt(trackingToken?: string): PlacedOrder {
+  return {
+    id: "o1",
+    number: "1049",
+    status: "PENDING_PAYMENT",
+    paymentMethod: "CASH_ON_DELIVERY",
+    createdAt: "2026-12-11T10:00:00Z",
+    customer: { name: "Awa K.", phone: "+2250712345678" },
+    delivery: { method: "PICKUP", feeAmount: 0, free: false },
+    lines: [{ productId: "p1", name: "Pagne wax", quantity: 1, unitPriceAmount: 5000, totalAmount: 5000 }],
+    subtotalAmount: 5000,
+    deliveryAmount: 0,
+    totalAmount: 5000,
+    currency: "XOF",
+    nextAction: "NONE",
+    trackingToken,
+  }
+}
+
+it("Confirmation : affiche le lien de suivi sur le domaine de la boutique et permet de le copier", async () => {
+  finishOrder("chez-awa", receipt(TOKEN))
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
+  render(<OrderConfirmation slug="chez-awa" country="CI" labels={labels} />)
+
+  const url = `${window.location.origin}/suivi/${TOKEN}`
+  expect(await screen.findByRole("heading", { name: labels.confirmation.trackingTitle })).toBeInTheDocument()
+  expect(
+    screen.getAllByRole("link", { name: new RegExp(`${TOKEN}|${labels.confirmation.trackingOpen}`) }),
+  ).toHaveLength(2)
+  expect(screen.getByRole("link", { name: url })).toHaveAttribute("href", url)
+
+  fireEvent.click(screen.getByRole("button", { name: labels.confirmation.trackingCopy }))
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith(url))
+  expect(await screen.findByText(labels.confirmation.trackingCopied)).toBeInTheDocument()
+})
+
+it("Confirmation : sans jeton (renvoi de la même commande), pas de lien de suivi", async () => {
+  finishOrder("chez-awa", receipt())
+  render(<OrderConfirmation slug="chez-awa" country="CI" labels={labels} />)
+
+  await screen.findByText("Commande n° 1049")
+  expect(screen.queryByText(labels.confirmation.trackingTitle)).not.toBeInTheDocument()
+})
+
 it("Confirmation : sans accusé gardé, propose de retourner à la boutique", async () => {
   render(<OrderConfirmation slug="chez-awa" country="CI" labels={labels} />)
 

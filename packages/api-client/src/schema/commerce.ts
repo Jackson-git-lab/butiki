@@ -494,6 +494,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/tracking/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suivre une commande
+         * @description Avancement de la commande dont le lien de suivi contient ce jeton : numéro, statut, historique, boutique, articles, total et mode de livraison. Aucune donnée personnelle du client. Un jeton inconnu et un jeton malformé reçoivent la même réponse 404.
+         */
+        get: operations["track"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shops/{shopId}/categories/{categoryId}": {
         parameters: {
             query?: never;
@@ -525,7 +545,7 @@ export interface paths {
         put?: never;
         /**
          * Passer commande
-         * @description Prix et frais de livraison sont recalculés par le serveur. Le client envoie le total qu'il a vu : s'il diffère, la commande est refusée. Avec la même clé d'idempotence et le même contenu, un nouvel envoi renvoie la commande déjà créée.
+         * @description Prix et frais de livraison sont recalculés par le serveur. Le client envoie le total qu'il a vu : s'il diffère, la commande est refusée. Avec la même clé d'idempotence et le même contenu, un nouvel envoi renvoie la commande déjà créée, sans le jeton de suivi (donné une seule fois, à la création : la base n'en garde que l'empreinte).
          */
         post: operations["placeOrder"];
         delete?: never;
@@ -1109,6 +1129,8 @@ export interface components {
              * @enum {string}
              */
             nextAction: "NONE";
+            /** @description Jeton du lien de suivi (/suivi/{jeton} sur le domaine de la boutique). Donné une seule fois, à la création : la base n'en garde que l'empreinte, un renvoi de la même clé d'idempotence ne le redonne pas (absent) */
+            trackingToken?: string;
         };
         /** @description Une commande dans la liste du commerçant. */
         OrderSummary: {
@@ -1182,6 +1204,40 @@ export interface components {
         OrderStatusRequest: {
             /** @enum {string} */
             status: "PENDING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED";
+        };
+        /** @description Ce que le lien de suivi montre : l'avancement de la commande, sans aucune donnée personnelle. Ni nom, ni téléphone, ni adresse, ni repère du client ; ni identifiants internes, ni moyen de paiement, ni motif d'annulation. */
+        TrackingView: {
+            number: string;
+            /** @enum {string} */
+            status: "PENDING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED";
+            history: components["schemas"]["TrackingStep"][];
+            shopName?: string;
+            /** @description Adresse de la boutique : la vitrine vérifie que le lien est ouvert sur le domaine de la boutique */
+            shopSlug?: string;
+            /**
+             * Format: int32
+             * @description Nombre d'articles (somme des quantités)
+             */
+            itemCount: number;
+            items: components["schemas"]["TrackingItem"][];
+            /** Format: int64 */
+            totalAmount: number;
+            currency: string;
+            /** @enum {string} */
+            deliveryMethod: "HOME" | "PICKUP";
+        };
+        /** @description Un changement de statut et sa date. */
+        TrackingStep: {
+            /** @enum {string} */
+            status: "PENDING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED";
+            /** Format: date-time */
+            at: string;
+        };
+        TrackingItem: {
+            name: string;
+            variantLabel?: string;
+            /** Format: int32 */
+            quantity: number;
         };
     };
     responses: never;
@@ -2195,6 +2251,47 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CategoryResponse"][];
+                };
+            };
+        };
+    };
+    track: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Jeton du lien de suivi (43 caractères, base64url) */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description L'avancement de la commande */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TrackingView"];
+                };
+            };
+            /** @description Jeton inconnu ou malformé */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TrackingView"];
+                };
+            };
+            /** @description tracking.too-many : trop de jetons inconnus depuis cette adresse, réessayer après Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TrackingView"];
                 };
             };
         };

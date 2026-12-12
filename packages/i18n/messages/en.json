@@ -834,8 +834,46 @@
         "pickup": "Pick up at the shop",
         "landmark": "Landmark: {landmark}",
         "none": "No order to show.",
-        "backToShop": "Back to the shop"
+        "backToShop": "Back to the shop",
+        "trackingTitle": "Track your order",
+        "trackingHelp": "Keep this link: it shows where your order is, with no password. Only share it with people you trust.",
+        "trackingOpen": "Open tracking",
+        "trackingCopy": "Copy link",
+        "trackingCopied": "Link copied"
       }
+    },
+    "tracking": {
+      "title": "Order tracking",
+      "number": "Order no. {number}",
+      "shop": "Ordered from {shop}",
+      "stepsLabel": "Order progress",
+      "stepCurrent": "current step",
+      "status": {
+        "PENDING_PAYMENT": "Order received",
+        "PAID": "Payment received",
+        "PREPARING": "Being prepared",
+        "SHIPPED": "Out for delivery",
+        "SHIPPED_PICKUP": "Ready for pickup",
+        "DELIVERED": "Delivered",
+        "DELIVERED_PICKUP": "Picked up",
+        "CANCELLED": "Cancelled",
+        "REFUNDED": "Refunded"
+      },
+      "itemsTitle": "Items",
+      "items": "{count, plural, one {# item} other {# items}}",
+      "item": "{name} × {quantity}",
+      "itemVariant": "{name} ({variant}) × {quantity}",
+      "total": "Total",
+      "delivery": {
+        "HOME": "Home delivery",
+        "PICKUP": "Pick up at the shop"
+      },
+      "privacy": "This link is personal. It shows neither your name, nor your phone number, nor your address.",
+      "notFoundTitle": "Tracking link not found",
+      "notFoundDescription": "This link is wrong or no longer exists. Check it exactly as you received it.",
+      "busyTitle": "Too many attempts",
+      "busyDescription": "Wait a minute, then open the link again.",
+      "backToShop": "Back to the shop"
     }
   }
 }

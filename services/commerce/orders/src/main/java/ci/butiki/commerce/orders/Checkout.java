@@ -50,6 +50,7 @@ public class Checkout {
     private final OrderRepository repository;
     private final OrderNumbers numbers;
     private final OrderRateLimiter limiter;
+    private final OrderTracking tracking;
     private final TransactionTemplate transaction;
     private final TransactionTemplate readOnly;
 
@@ -63,6 +64,7 @@ public class Checkout {
             OrderRepository repository,
             OrderNumbers numbers,
             OrderRateLimiter limiter,
+            OrderTracking tracking,
             PlatformTransactionManager transactionManager) {
         this.directory = directory;
         this.carts = carts;
@@ -73,6 +75,7 @@ public class Checkout {
         this.repository = repository;
         this.numbers = numbers;
         this.limiter = limiter;
+        this.tracking = tracking;
         this.transaction = new TransactionTemplate(transactionManager);
         this.readOnly = new TransactionTemplate(transactionManager);
         this.readOnly.setReadOnly(true);
@@ -80,8 +83,15 @@ public class Checkout {
 
     /**
      * @param replayed la commande existait déjà : même clé d'idempotence et même contenu
+     * @param trackingToken jeton du lien de suivi, en clair, seulement pour une commande qui vient d'être créée ; null
+     *     pour un renvoi (la base n'en garde que l'empreinte)
      */
-    public record Placement(Order order, boolean replayed) {}
+    public record Placement(Order order, boolean replayed, String trackingToken) {
+
+        Placement(Order order, boolean replayed) {
+            this(order, replayed, null);
+        }
+    }
 
     /**
      * @param accountId compte connecté, pris dans le jeton d'accès et jamais dans le corps ; null pour un invité
@@ -183,7 +193,7 @@ public class Checkout {
                                         new StockReservations.Line(l.getProductId(), l.getVariantId(), l.getQuantity()))
                                 .toList(),
                         hold);
-                return new Placement(order, false);
+                return new Placement(order, false, tracking.issue(shopId, order.getId()));
             });
         } catch (DataIntegrityViolationException e) {
             // Deux envois simultanés avec la même clé : la contrainte de la base a départagé, on renvoie la gagnante.

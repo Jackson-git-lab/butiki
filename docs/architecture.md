@@ -162,6 +162,12 @@ En cas d'échec, `PaiementÉchoué` déclenche la compensation : le stock est li
 - **Téléphone** : un numéro saisi sans indicatif prend celui du pays de la boutique ; il doit être un mobile de ce pays, ou un numéro international valable.
 - **Limite** : 5 commandes par heure et par numéro de téléphone dans une boutique (429 `order.too-many`, `Retry-After`) ; si Valkey est en panne, les commandes passent.
 
+### Suivi par lien
+
+À la création, Commerce tire un jeton aléatoire (256 bits, `SecureRandom`, base64url) et ne garde que son empreinte SHA-256, dans `orders.order_tracking` (sans Row-Level Security : la commande est retrouvée par l'empreinte, puis lue sous sa boutique). Le jeton en clair n'est renvoyé que par `POST /orders` (`trackingToken`), jamais par un renvoi de la même clé d'idempotence. `GET /public/tracking/{token}` ne montre que le numéro, le statut et ses dates, la boutique, les articles, le total et le mode de livraison : aucune donnée du client. Jeton inconnu ou malformé : 404 identique ; 20 jetons inconnus en une minute depuis une même adresse (`X-Client-Ip`) : 429 `tracking.too-many`, en plus de la limite de la passerelle.
+
+La vitrine sert le lien sur le domaine de la boutique (`/suivi/{jeton}`, hors index) et le refuse si la commande est d'une autre boutique. Pour l'instant le lien est affiché à la confirmation de commande ; il sera envoyé par SMS quand les notifications seront en place.
+
 ### Côté commerçant
 
 `/shops/{shopId}/orders` (propriétaire ou employé de la boutique, vérifié comme les autres routes `/shops/{shopId}/…`) : liste paginée, filtrable par `status`, détail avec historique, et `POST /{orderId}/status` pour passer à `PREPARING`, `SHIPPED`, `DELIVERED` ou `CANCELLED`. Paiement à la livraison : en attente → préparation → expédition → remise, annulable jusqu'à la remise ; payée en ligne, la commande se rembourse au lieu de s'annuler. Une transition interdite donne 409 `order.transition-forbidden` ; redemander le statut déjà atteint rend la commande sans second événement. Chaque statut écrit son événement `commerce.order.*` dans la transaction du changement ; la remise sort le stock, l'annulation le rend.

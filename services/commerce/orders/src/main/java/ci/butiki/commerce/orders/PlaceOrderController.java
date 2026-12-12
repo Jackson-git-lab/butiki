@@ -41,7 +41,8 @@ class PlaceOrderController {
             summary = "Passer commande",
             description = "Prix et frais de livraison sont recalculés par le serveur. Le client envoie le total qu'il"
                     + " a vu : s'il diffère, la commande est refusée. Avec la même clé d'idempotence et le même"
-                    + " contenu, un nouvel envoi renvoie la commande déjà créée.")
+                    + " contenu, un nouvel envoi renvoie la commande déjà créée, sans le jeton de suivi (donné une seule"
+                    + " fois, à la création : la base n'en garde que l'empreinte).")
     @ApiResponse(responseCode = "201", description = "Commande créée")
     @ApiResponse(
             responseCode = "200",
@@ -73,7 +74,7 @@ class PlaceOrderController {
         if (placement.replayed()) {
             response.header(REPLAYED, "true");
         }
-        return response.body(PlacedOrderResponse.of(placement.order()));
+        return response.body(PlacedOrderResponse.of(placement.order(), placement.trackingToken()));
     }
 
     private static UUID parseKey(String value) {
