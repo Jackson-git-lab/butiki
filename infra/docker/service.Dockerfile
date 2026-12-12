@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Image d'un service Spring Boot. MODULE : dossier Maven dans services/ (gateway, identity, commerce/app…).
 
-FROM maven:3.10.2-eclipse-temurin-21 AS build
+FROM maven:3-eclipse-temurin-27 AS build
 ARG MODULE
 WORKDIR /build
 COPY services/ ./
