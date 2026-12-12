@@ -10,3 +10,5 @@ butiki:
       enabled: false
     request:
       poll-delay: 1h
+    webhook:
+      poll-delay: 1h

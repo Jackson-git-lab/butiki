@@ -18,6 +18,11 @@ enum PaymentStatus {
         return this == CREATED || this == REQUESTED;
     }
 
+    /** La page de paiement a été ouverte et aucun résultat n'est connu. */
+    boolean awaitsResult() {
+        return this == REQUESTED || this == EXPIRED;
+    }
+
     /** Sans argent reçu ni page de paiement ouverte : un nouvel essai ne peut pas faire payer deux fois. */
     boolean allowsNewAttempt() {
         return this == FAILED || this == REQUEST_FAILED;

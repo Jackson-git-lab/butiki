@@ -82,6 +82,29 @@ class Payments {
         return due.isPresent();
     }
 
+    /**
+     * Relit sans attendre un paiement qu'un webhook annonce terminé. Sans résultat, le calendrier des lectures
+     * planifiées ne change pas.
+     *
+     * @return faux s'il faudra recommencer : paiement occupé ou résultat pas encore lisible
+     */
+    boolean notified(UUID shopId, String reference, String providerRequestId) {
+        var known = store.findNotified(shopId, reference, providerRequestId)
+                .filter(payment -> payment.status.awaitsResult());
+        if (known.isEmpty()) {
+            return true;
+        }
+        var claimed = store.claim(shopId, known.get().id, settings.lease());
+        if (claimed.isEmpty()) {
+            return false;
+        }
+        Payment payment = claimed.get();
+        // Le résultat a pu arriver entre les deux lectures.
+        boolean settled = !payment.status.awaitsResult() || check(payment, true);
+        store.release(payment);
+        return settled;
+    }
+
     boolean genuine(String token) {
         return tokens.orderId(token).isPresent();
     }
@@ -143,7 +166,7 @@ class Payments {
     private void advance(Payment payment) {
         switch (payment.status) {
             case CREATED -> request(payment);
-            case REQUESTED, EXPIRED -> check(payment);
+            case REQUESTED, EXPIRED -> check(payment, false);
             default -> {
                 payment.nextCheckAt = null;
                 store.save(payment);
@@ -205,18 +228,27 @@ class Payments {
         store.save(payment);
     }
 
-    private void check(Payment payment) {
+    /**
+     * @param notified lecture provoquée par un webhook : elle ne compte pas si elle ne donne rien
+     * @return vrai si le résultat est connu
+     */
+    private boolean check(Payment payment, boolean notified) {
         var merchant = merchants.find(payment.shopId);
         if (merchant.isEmpty()) {
             LOG.error("Paiement {} illisible : la boutique {} n'a plus de clé", payment.id, payment.shopId);
-            stillPending(payment);
-            return;
+            if (!notified) {
+                stillPending(payment);
+            }
+            return false;
         }
         PaymentRequest found;
         try {
             found = jeko.paymentRequest(merchant.get().key(), payment.providerRequestId);
         } catch (JekoException e) {
             LOG.warn("Paiement {} à relire : {}", payment.id, e.getMessage());
+            if (notified) {
+                return false;
+            }
             // Rien n'est parti (limite, circuit ouvert) : cette lecture ne compte pas avant l'abandon.
             if (e.outcome() == JekoException.Outcome.NOT_SENT && payment.status == PaymentStatus.EXPIRED) {
                 payment.nextCheckAt = clock.instant().plus(NOT_SENT_DELAY);
@@ -224,28 +256,43 @@ class Payments {
             } else {
                 stillPending(payment);
             }
-            return;
+            return false;
         }
         payment.lastCheckedAt = clock.instant();
         switch (found.status()) {
-            case SUCCESS -> paid(payment, found.transaction());
+            case SUCCESS -> {
+                if (found.transaction() == null) {
+                    // Sans le montant encaissé, rien ne peut être confirmé.
+                    LOG.error("Paiement {} annoncé réussi sans transaction", payment.id);
+                    unresolved(payment, notified);
+                    return false;
+                }
+                paid(payment, found.transaction());
+            }
             case ERROR -> {
                 payment.status = PaymentStatus.FAILED;
                 payment.failureReason = reason(found.errorReason());
                 payment.nextCheckAt = null;
                 store.save(payment);
             }
-            case PENDING -> stillPending(payment);
+            case PENDING -> {
+                unresolved(payment, notified);
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Lu chez Jèko sans résultat : seule une lecture planifiée avance le calendrier. */
+    private void unresolved(Payment payment, boolean notified) {
+        if (notified) {
+            store.save(payment);
+        } else {
+            stillPending(payment);
         }
     }
 
     private void paid(Payment payment, Transaction transaction) {
-        if (transaction == null) {
-            // Sans le montant encaissé, rien ne peut être confirmé.
-            LOG.error("Paiement {} annoncé réussi sans transaction", payment.id);
-            stillPending(payment);
-            return;
-        }
         payment.providerTransactionId = transaction.id();
         payment.paidAmount = transaction.amount().amount();
         payment.providerFeeAmount = transaction.fees().amount();
