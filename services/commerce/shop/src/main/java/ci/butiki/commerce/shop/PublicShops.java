@@ -63,7 +63,8 @@ class PublicShops implements ShopDirectory {
                                 shop.getName(),
                                 shop.getSlug(),
                                 shop.getCountry(),
-                                shop.getLegal().map(SellerLegalInfo::phone).orElse(null))));
+                                shop.getLegal().map(SellerLegalInfo::phone).orElse(null),
+                                shop.getLegal().map(SellerLegalInfo::email).orElse(null))));
     }
 
     private Optional<UUID> idOf(String slug) {

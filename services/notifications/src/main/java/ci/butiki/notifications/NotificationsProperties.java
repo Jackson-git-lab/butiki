@@ -13,7 +13,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param retention durée de conservation des données
  * @param links adresses mises dans les messages
  * @param reducedSms vrai : le client reçoit au plus deux SMS par commande (accusé de réception, puis expédition ou
- *     annulation) et le commerçant n'en reçoit que s'il n'a pas d'e-mail ; faux : un SMS à chaque étape
+ *     annulation) et le commerçant n'en reçoit que s'il n'a pas d'e-mail (aucun pour un reversement fait) ; faux : un SMS à
+ *     chaque étape
  */
 @ConfigurationProperties("butiki.notifications")
 public record NotificationsProperties(
@@ -27,11 +28,13 @@ public record NotificationsProperties(
     /**
      * @param tracking lien de suivi court ; {@code {slug}} est l'adresse de la boutique, {@code {code}} le code
      * @param merchantOrders page des commandes du commerçant
+     * @param merchantPayments page des paiements du commerçant
      * @param codeKey clé du code de suivi : la même que {@code butiki.tracking.code-key} de Commerce
      */
     public record Links(
             @DefaultValue("{slug}.butiki.ci/s/{code}") String tracking,
             @DefaultValue("pro.butiki.ci/commandes") String merchantOrders,
+            @DefaultValue("pro.butiki.ci/paiements") String merchantPayments,
             @DefaultValue("dev-seulement-a-remplacer") String codeKey) {}
 
     /** @param enabled faux : aucun événement n'est consommé (service lancé sans RabbitMQ) */
@@ -56,7 +59,7 @@ public record NotificationsProperties(
     /**
      * @param messages messages à l'état final
      * @param processedEvents marques de dédoublonnage
-     * @param contacts contacts des commandes
+     * @param contacts contacts des commandes et des commerçants
      */
     public record Retention(
             @DefaultValue("90d") Duration messages,

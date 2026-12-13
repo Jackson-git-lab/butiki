@@ -240,7 +240,7 @@ public class Orders {
             data.put("shopSlug", shop.slug());
             data.put("shopCountry", shop.country().code());
             if (shop.contactPhone() != null) {
-                data.put("merchant", Map.of("phone", shop.contactPhone()));
+                data.put("merchant", merchant(shop));
             }
         }
         DeliveryAddress address = order.getDelivery();
@@ -257,6 +257,16 @@ public class Orders {
         }
         data.put("createdAt", order.getHistory().get(0).getChangedAt().toString());
         return data;
+    }
+
+    /** Contact du commerçant dans les événements ; à n'appeler que si la boutique a un téléphone. */
+    static Map<String, Object> merchant(ShopProfile shop) {
+        Map<String, Object> merchant = new LinkedHashMap<>();
+        merchant.put("phone", shop.contactPhone());
+        if (shop.contactEmail() != null) {
+            merchant.put("email", shop.contactEmail());
+        }
+        return merchant;
     }
 
     /** Données des événements d'avancement (préparation, expédition, remise) : la commande, sans plus. */

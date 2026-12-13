@@ -31,9 +31,10 @@ class MigrationsTest {
         assertThat(jdbc.queryForList("""
                         select table_name from information_schema.tables
                         where table_schema = 'notifications'
-                          and table_name in ('processed_events', 'outgoing_messages', 'order_contacts')
+                          and table_name in ('processed_events', 'outgoing_messages', 'order_contacts', 'merchant_contacts')
                         """, String.class))
-                .containsExactlyInAnyOrder("processed_events", "outgoing_messages", "order_contacts");
+                .containsExactlyInAnyOrder(
+                        "processed_events", "outgoing_messages", "order_contacts", "merchant_contacts");
     }
 
     @Test
