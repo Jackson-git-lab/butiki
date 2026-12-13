@@ -903,7 +903,8 @@
         "pickupFree": "Retrait gratuit",
         "shippingPending": "Selon la commune",
         "total": "Total",
-        "quantity": "Quantité"
+        "quantity": "Quantité",
+        "paymentFee": "Frais de paiement"
       },
       "payment": {
         "title": "Paiement",
@@ -925,7 +926,12 @@
         "termsBefore": "En confirmant, vous acceptez les ",
         "termsLink": "conditions de vente",
         "termsAfter": " de {shop}. Un accusé de réception vous est envoyé par SMS.",
-        "checking": "Calcul du total…"
+        "checking": "Calcul du total…",
+        "wave": "Wave",
+        "waveHint": "Vous confirmez dans l’application Wave",
+        "waveFee": "Frais : {fee}",
+        "waveTotal": "Vous paierez {total} avec Wave, frais compris.",
+        "confirmWave": "Payer {total} avec Wave"
       },
       "errors": {
         "cartChanged": "Votre panier a changé (prix ou stock). Vérifiez-le avant de commander.",
@@ -956,6 +962,39 @@
         "trackingOpen": "Ouvrir le suivi",
         "trackingCopy": "Copier le lien",
         "trackingCopied": "Lien copié"
+      },
+      "online": {
+        "pageTitle": "Paiement Wave",
+        "openingTitle": "Ouverture de Wave…",
+        "openingText": "Si l’application ne s’ouvre pas, vérifiez qu’elle est installée sur ce téléphone.",
+        "checkingTitle": "Vérification du paiement…",
+        "checkingText": "Cette page se met à jour toute seule.",
+        "waitingTitle": "Confirmez le paiement dans Wave",
+        "waitingText": "Validez le paiement de {total} à {shop}. Cette page se met à jour toute seule.",
+        "feeIncluded": "Dont {fee} de frais de paiement.",
+        "reservedFor": "Commande réservée encore",
+        "reservedUntil": "Commande réservée jusqu’à {time}",
+        "openWave": "Ouvrir Wave",
+        "secret": "Personne, ni la boutique ni Butiki, ne vous demandera votre code secret Wave.",
+        "successTitle": "Paiement reçu",
+        "successText": "Votre paiement de {total} à {shop} est confirmé.",
+        "failedTitle": "Le paiement n’a pas abouti",
+        "failedText": "Wave n’a pas confirmé le paiement : solde insuffisant ou paiement annulé.",
+        "timeoutTitle": "Le délai de paiement est dépassé",
+        "timeoutText": "La commande n’est plus réservée. Si Wave a débité votre compte, ne payez pas une seconde fois : contactez la boutique.",
+        "unavailableTitle": "Wave est momentanément indisponible",
+        "unavailableText": "La page de paiement n’a pas pu être ouverte. Réessayez dans un instant.",
+        "mismatchTitle": "Ce paiement doit être vérifié",
+        "mismatchText": "Le montant reçu ne correspond pas à la commande. Ne payez pas une seconde fois : contactez la boutique.",
+        "missingTitle": "Aucun paiement trouvé",
+        "missingText": "Ce lien ne correspond à aucun paiement. Vérifiez l’adresse.",
+        "retry": "Réessayer avec Wave",
+        "retryRefused": "Ce paiement ne peut pas être relancé pour le moment.",
+        "orderAgain": "Recommencer la commande",
+        "payOnDelivery": "Payer à la livraison",
+        "payOnDeliveryHint": "Une nouvelle commande est passée ; celle-ci, non payée, sera annulée.",
+        "contact": "Contacter la boutique",
+        "offline": "Connexion perdue. Nouvelle tentative dans un instant."
       }
     },
     "tracking": {

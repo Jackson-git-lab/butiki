@@ -14,6 +14,8 @@ export interface CheckoutDraft {
   district: string
   landmark: string
   smsMarketingConsent: boolean
+  /** Moyen de paiement choisi ; absent : le premier proposé. */
+  payment?: "WAVE" | "CASH_ON_DELIVERY"
 }
 
 export const emptyDraft = (): CheckoutDraft => ({
@@ -79,11 +81,18 @@ export function renewIdempotencyKey(slug: string) {
   write(keyKey(slug), null)
 }
 
-/** Commande passée : l'accusé est gardé pour l'écran de confirmation, brouillon et clé sont renouvelés. */
+/**
+ * Commande passée : l'accusé est gardé pour les écrans suivants, la clé est renouvelée. Tant qu'elle reste à payer en
+ * ligne, le brouillon est gardé pour pouvoir commander autrement.
+ */
 export function finishOrder(slug: string, order: PlacedOrder) {
   write(receiptKey(slug), JSON.stringify(order))
-  write(draftKey(slug), null)
+  if (order.nextAction !== "PAY") clearDraft(slug)
   renewIdempotencyKey(slug)
+}
+
+export function clearDraft(slug: string) {
+  write(draftKey(slug), null)
 }
 
 export function loadReceipt(slug: string): PlacedOrder | null {

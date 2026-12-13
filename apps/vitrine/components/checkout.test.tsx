@@ -241,6 +241,55 @@ it("Paiement : sans livraison renseignée, renvoie à l'étape Livraison", async
   expect(quoteCart).not.toHaveBeenCalled()
 })
 
+const waveCart = () =>
+  cart({
+    paymentOptions: [
+      { method: "CASH_ON_DELIVERY", feeAmount: 0, payableAmount: 11_500 },
+      { method: "WAVE", feeAmount: 471, payableAmount: 11_971 },
+    ],
+  })
+
+it("Paiement : propose Wave, avec ses frais et le total avant de commander", async () => {
+  storeDraft("chez-awa", filledDraft)
+  quoteCart.mockResolvedValue({ ok: true, cart: waveCart() })
+  placeOrder.mockResolvedValue({
+    ok: true,
+    order: { id: "o1", number: "1049", nextAction: "PAY", paymentToken: "jeton" } as PlacedOrder,
+  })
+  inShop(<CheckoutPayment slug="chez-awa" shopName="Chez Awa" labels={labels} paymentMethods={["CASH_ON_DELIVERY"]} />)
+
+  const confirm = await screen.findByRole("button", { name: /avec Wave/ })
+  expect(confirm.textContent).toMatch(/11\s971/)
+  expect(screen.getByRole("radio", { name: /^Wave/ })).toBeChecked()
+  expect(screen.getByText(labels.summary.paymentFee)).toBeInTheDocument()
+
+  fireEvent.click(confirm)
+
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/paiement/jeton"))
+  expect(placeOrder.mock.calls[0]![0]).toMatchObject({ paymentMethod: "WAVE", expectedPayableAmount: 11_971 })
+  expect(window.sessionStorage.getItem("butiki.paiement.ouvrir")).toBe("jeton")
+  // La commande reste à payer : le brouillon est gardé pour pouvoir commander autrement.
+  expect(window.sessionStorage.getItem("butiki.commande.chez-awa")).not.toBeNull()
+})
+
+it("Paiement : à la livraison, ni frais ni page de paiement", async () => {
+  storeDraft("chez-awa", filledDraft)
+  quoteCart.mockResolvedValue({ ok: true, cart: waveCart() })
+  placeOrder.mockResolvedValue({ ok: true, order: { id: "o1", nextAction: "NONE" } as PlacedOrder })
+  inShop(<CheckoutPayment slug="chez-awa" shopName="Chez Awa" labels={labels} paymentMethods={["CASH_ON_DELIVERY"]} />)
+
+  await screen.findByRole("button", { name: /avec Wave/ })
+  fireEvent.click(screen.getByRole("radio", { name: /À la livraison/ }))
+  expect(screen.queryByText(labels.summary.paymentFee)).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole("button", { name: "Confirmer la commande" }))
+
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/commande/confirmation"))
+  expect(placeOrder.mock.calls[0]![0]).toMatchObject({
+    paymentMethod: "CASH_ON_DELIVERY",
+    expectedPayableAmount: 11_500,
+  })
+})
+
 it("Confirmation : affiche le numéro, le récapitulatif et le montant à régler", async () => {
   finishOrder("chez-awa", {
     id: "o1",

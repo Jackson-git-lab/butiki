@@ -903,7 +903,8 @@
         "pickupFree": "Free pick-up",
         "shippingPending": "Depends on the area",
         "total": "Total",
-        "quantity": "Quantity"
+        "quantity": "Quantity",
+        "paymentFee": "Payment fee"
       },
       "payment": {
         "title": "Payment",
@@ -925,7 +926,12 @@
         "termsBefore": "By confirming, you accept the ",
         "termsLink": "terms of sale",
         "termsAfter": " of {shop}. An acknowledgement is sent to you by SMS.",
-        "checking": "Calculating the total…"
+        "checking": "Calculating the total…",
+        "wave": "Wave",
+        "waveHint": "You confirm in the Wave app",
+        "waveFee": "Fee: {fee}",
+        "waveTotal": "You will pay {total} with Wave, fee included.",
+        "confirmWave": "Pay {total} with Wave"
       },
       "errors": {
         "cartChanged": "Your cart has changed (price or stock). Check it before ordering.",
@@ -956,6 +962,39 @@
         "trackingOpen": "Open tracking",
         "trackingCopy": "Copy link",
         "trackingCopied": "Link copied"
+      },
+      "online": {
+        "pageTitle": "Wave payment",
+        "openingTitle": "Opening Wave…",
+        "openingText": "If the app does not open, check that it is installed on this phone.",
+        "checkingTitle": "Checking your payment…",
+        "checkingText": "This page updates on its own.",
+        "waitingTitle": "Confirm the payment in Wave",
+        "waitingText": "Approve the payment of {total} to {shop}. This page updates on its own.",
+        "feeIncluded": "Includes a {fee} payment fee.",
+        "reservedFor": "Order held for",
+        "reservedUntil": "Order held until {time}",
+        "openWave": "Open Wave",
+        "secret": "Nobody, neither the shop nor Butiki, will ever ask for your Wave secret code.",
+        "successTitle": "Payment received",
+        "successText": "Your payment of {total} to {shop} is confirmed.",
+        "failedTitle": "The payment did not go through",
+        "failedText": "Wave did not confirm the payment: not enough balance, or the payment was cancelled.",
+        "timeoutTitle": "The time to pay is over",
+        "timeoutText": "The order is no longer held. If Wave charged your account, do not pay a second time: contact the shop.",
+        "unavailableTitle": "Wave is unavailable right now",
+        "unavailableText": "The payment page could not be opened. Try again in a moment.",
+        "mismatchTitle": "This payment needs to be checked",
+        "mismatchText": "The amount received does not match the order. Do not pay a second time: contact the shop.",
+        "missingTitle": "No payment found",
+        "missingText": "This link does not match any payment. Check the address.",
+        "retry": "Try again with Wave",
+        "retryRefused": "This payment cannot be restarted right now.",
+        "orderAgain": "Start the order again",
+        "payOnDelivery": "Pay on delivery",
+        "payOnDeliveryHint": "A new order is placed; this unpaid one will be cancelled.",
+        "contact": "Contact the shop",
+        "offline": "Connection lost. Trying again in a moment."
       }
     },
     "tracking": {

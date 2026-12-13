@@ -3,6 +3,7 @@
 import { cookies } from "next/headers"
 import type { CartLine, PricedCart } from "../../../../../lib/cart"
 import type { PlacedOrder, Reception } from "../../../../../lib/checkout"
+import type { PaymentMethod } from "../../../../../lib/payment"
 
 const API_URL = process.env.API_URL ?? "http://localhost:8080"
 const SLUG = /^[a-z0-9-]{1,63}$/
@@ -27,6 +28,7 @@ export interface PlaceOrderInput {
   lines: CartLine[]
   customer: { name: string; phone: string }
   delivery: { method: Reception; area?: string; district?: string; landmark?: string }
+  paymentMethod: PaymentMethod
   expectedPayableAmount: number
   smsMarketingConsent: boolean
 }
@@ -48,16 +50,21 @@ export type PlaceOrderResult =
         | "failed"
     }
 
-/** Panier recalculé avec les frais de livraison du choix du client : le total à payer vient de Commerce. */
+/**
+ * Panier validé avec les frais de livraison du choix du client : frais et total à payer de chaque moyen de paiement
+ * viennent de Commerce.
+ */
 export async function quoteCart(slug: string, cartId: string, delivery: DeliveryChoice): Promise<QuoteResult> {
   if (!SLUG.test(slug) || !UUID.test(cartId)) return { ok: false, reason: "error" }
   const query = delivery.method === "PICKUP" ? "pickup=true" : `area=${encodeURIComponent(delivery.area ?? "")}`
   try {
-    const response = await fetch(`${API_URL}/public/shops/${slug}/carts/${cartId}?${query}`, {
+    const response = await fetch(`${API_URL}/public/shops/${slug}/carts/${cartId}/validate?${query}`, {
+      method: "POST",
       headers: { Accept: "application/json" },
       cache: "no-store",
     })
-    if (response.ok) return { ok: true, cart: (await response.json()) as PricedCart }
+    // 409 : le panier est renvoyé avec la ligne à corriger (`ready` faux).
+    if (response.ok || response.status === 409) return { ok: true, cart: (await response.json()) as PricedCart }
     const code = (await problem(response)).code
     if (code === "delivery.unknown-area") return { ok: false, reason: "unknown-area" }
     if (code === "delivery.pickup-unavailable") return { ok: false, reason: "pickup-unavailable" }
@@ -87,7 +94,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
     })),
     customer: input.customer,
     delivery: input.delivery,
-    paymentMethod: "CASH_ON_DELIVERY",
+    paymentMethod: input.paymentMethod === "WAVE" ? "WAVE" : "CASH_ON_DELIVERY",
     expectedPayableAmount: input.expectedPayableAmount,
     smsMarketingConsent: input.smsMarketingConsent,
   })
