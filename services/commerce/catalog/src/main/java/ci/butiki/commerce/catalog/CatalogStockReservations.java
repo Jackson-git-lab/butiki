@@ -118,6 +118,35 @@ class CatalogStockReservations implements StockReservations {
         close(ShopContext.require(), orderId, "CONSUMED");
     }
 
+    @Override
+    @Transactional
+    public void lock(UUID orderId) {
+        jdbc.queryForList(
+                "select status from catalog.stock_reservations where shop_id = ? and order_id = ? for update",
+                ShopContext.require(),
+                orderId);
+    }
+
+    @Override
+    @Transactional
+    public void retake(UUID orderId) {
+        UUID shopId = ShopContext.require();
+        int retaken = jdbc.update("""
+                update catalog.stock_reservations set status = 'CONSUMED'
+                where shop_id = ? and order_id = ? and status = 'EXPIRED'
+                """, shopId, orderId);
+        if (retaken == 0) {
+            throw new IllegalStateException("Aucune réservation expirée pour la commande " + orderId);
+        }
+        List<Line> missing = new ArrayList<>();
+        for (var entry : group(reservedLines(shopId, orderId)).entrySet()) {
+            take(shopId, entry.getKey(), entry.getValue(), missing);
+        }
+        if (!missing.isEmpty()) {
+            throw new StockUnavailableException(missing);
+        }
+    }
+
     /**
      * Rend le stock d'une réservation échue, si elle l'est toujours et qu'aucune autre instance ne la traite
      * (verrou {@code SKIP LOCKED}). À appeler dans une transaction ouverte pour la boutique.
@@ -184,8 +213,8 @@ class CatalogStockReservations implements StockReservations {
         }
     }
 
-    private void giveBack(UUID shopId, UUID orderId) {
-        List<Line> lines = jdbc
+    private List<Line> reservedLines(UUID shopId, UUID orderId) {
+        return jdbc
                 .queryForList(
                         "select product_id, variant_id, quantity from catalog.stock_reservation_lines"
                                 + " where shop_id = ? and order_id = ?",
@@ -197,7 +226,10 @@ class CatalogStockReservations implements StockReservations {
                         (UUID) row.get("variant_id"),
                         ((Number) row.get("quantity")).intValue()))
                 .toList();
-        for (var entry : group(lines).entrySet()) {
+    }
+
+    private void giveBack(UUID shopId, UUID orderId) {
+        for (var entry : group(reservedLines(shopId, orderId)).entrySet()) {
             Demand d = entry.getValue();
             jdbc.update("""
                     update catalog.products set stock_quantity = stock_quantity + ?, version = version + 1

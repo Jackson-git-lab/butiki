@@ -174,6 +174,97 @@ class OrdersServiceTest {
     }
 
     @Test
+    void aConfirmedPaymentPaysTheOrderAndTakesTheStockOnce() {
+        Order order = stored(PaymentMethod.WAVE);
+        var payment = payment(order, UUID.randomUUID());
+
+        confirm(payment, true);
+        confirm(payment, true);
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.PAID);
+        assertThat(order.getPaymentId()).isEqualTo(payment.paymentId());
+        assertThat(order.isPaidLate()).isFalse();
+        assertThat(savedEvent().getType()).isEqualTo(Orders.ORDER_PAID);
+        verify(stock).consume(order.getId());
+    }
+
+    @Test
+    void aLatePaymentTakesTheStockAgain() {
+        Order order = cancelled(CancellationReason.PAYMENT_EXPIRED);
+
+        confirm(payment(order, UUID.randomUUID()), true);
+
+        verify(stock).retake(order.getId());
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.PAID);
+        assertThat(order.isPaidLate()).isTrue();
+        assertThat(order.getHistory().getLast().getFromStatus()).isEqualTo(OrderStatus.CANCELLED);
+        assertThat(savedEvent().getType()).isEqualTo(Orders.ORDER_PAID);
+    }
+
+    @Test
+    void aPaymentThatCannotBeAppliedIsDeclined() {
+        declines(cancelled(CancellationReason.PAYMENT_EXPIRED), false, "STOCK_INSUFFICIENT");
+        declines(cancelled(CancellationReason.MERCHANT), true, "ORDER_CANCELLED");
+        Order paid = stored(PaymentMethod.WAVE);
+        confirm(payment(paid, UUID.randomUUID()), true);
+        UUID first = paid.getPaymentId();
+        clearInvocations(outbox);
+
+        declines(paid, true, "ALREADY_PAID");
+
+        assertThat(paid.getPaymentId()).isEqualTo(first);
+    }
+
+    @Test
+    void anIncoherentPaymentIsRefused() {
+        Order order = stored(PaymentMethod.WAVE);
+        Order cash = stored(PaymentMethod.CASH_ON_DELIVERY);
+
+        for (var payment : List.of(
+                new ConfirmedPayment(UUID.randomUUID(), order.getId(), 1, "XOF", false),
+                new ConfirmedPayment(UUID.randomUUID(), order.getId(), order.getTotalAmount(), "XAF", false),
+                payment(cash, UUID.randomUUID()))) {
+            assertThatThrownBy(() -> confirm(payment, true)).isInstanceOf(IllegalArgumentException.class);
+        }
+        assertThatThrownBy(() -> order.resume(Instant.parse("2026-12-10T10:00:00Z")))
+                .isInstanceOf(IllegalTransitionException.class);
+    }
+
+    private void declines(Order order, boolean retake, String reason) {
+        OrderStatus before = order.getStatus();
+        var payment = payment(order, UUID.randomUUID());
+
+        confirm(payment, retake);
+
+        assertThat(order.getStatus()).isEqualTo(before);
+        OrderEvent event = savedEvent();
+        assertThat(event.getType()).isEqualTo(Orders.ORDER_PAYMENT_DECLINED);
+        assertThat(event.getPayload())
+                .containsEntry("paymentId", payment.paymentId().toString())
+                .containsEntry("amount", order.getTotalAmount())
+                .containsEntry("reason", reason);
+        clearInvocations(outbox);
+    }
+
+    private void confirm(ConfirmedPayment payment, boolean retake) {
+        ShopContext.run(shopId, () -> {
+            orders.confirmPayment(payment, retake);
+            return null;
+        });
+    }
+
+    private static ConfirmedPayment payment(Order order, UUID paymentId) {
+        return new ConfirmedPayment(paymentId, order.getId(), order.getTotalAmount(), "XOF", false);
+    }
+
+    private Order cancelled(CancellationReason reason) {
+        Order order = stored(PaymentMethod.WAVE);
+        ShopContext.run(shopId, () -> orders.cancel(order.getId(), reason, Actor.SYSTEM));
+        clearInvocations(outbox);
+        return order;
+    }
+
+    @Test
     void unknownOrder() {
         when(repository.findById(any())).thenReturn(Optional.empty());
 

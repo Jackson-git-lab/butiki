@@ -20,8 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
  * outbox) : une commande ne peut pas changer sans que l'événement existe, ni l'inverse. Le relais de l'application
  * le publie ensuite sur RabbitMQ.
  *
- * <p>Le stock est réservé à la création par {@link Checkout}, rendu à l'annulation, et définitivement sorti à la
- * remise au client.
+ * <p>Le stock est réservé à la création par {@link Checkout}, rendu à l'annulation, et définitivement sorti au
+ * paiement en ligne ou, sinon, à la remise au client.
  */
 @Service
 public class Orders {
@@ -29,6 +29,7 @@ public class Orders {
     static final String ORDER_CREATED = "commerce.order.created";
     static final String ORDER_AWAITING_PAYMENT = "commerce.order.awaiting-payment";
     static final String ORDER_PAID = "commerce.order.paid";
+    static final String ORDER_PAYMENT_DECLINED = "commerce.order.payment-declined";
     static final String ORDER_PREPARING = "commerce.order.preparing";
     static final String ORDER_SHIPPED = "commerce.order.shipped";
     static final String ORDER_DELIVERED = "commerce.order.delivered";
@@ -123,8 +124,8 @@ public class Orders {
             case DELIVERED -> publish(order, ORDER_DELIVERED, progress(order));
             default -> {}
         }
-        if (target == OrderStatus.DELIVERED) {
-            // Remise au client : le stock réservé est définitivement sorti et ne peut plus être rendu.
+        if (target == OrderStatus.PAID || target == OrderStatus.DELIVERED) {
+            // Payée ou remise : le stock réservé est définitivement sorti, il n'expire plus.
             stock.consume(orderId);
         }
         return order;
@@ -141,6 +142,62 @@ public class Orders {
         data.put("reason", reason.name());
         publish(order, ORDER_CANCELLED, data);
         return order;
+    }
+
+    /**
+     * Applique un paiement confirmé. La commande en attente est payée ; annulée à l'expiration de sa réservation,
+     * elle est reprise si le stock est encore là. Sinon le paiement est refusé, pour que Paiements le rembourse.
+     * Redonner le même paiement ne change rien.
+     *
+     * @param retake faux quand le stock vient de manquer : le paiement tardif est alors refusé
+     * @throws ci.butiki.commerce.catalog.StockUnavailableException le stock ne permet plus la reprise ; la
+     *     transaction est à annuler, puis à refaire sans reprise
+     */
+    @Transactional
+    void confirmPayment(ConfirmedPayment payment, boolean retake) {
+        UUID orderId = payment.orderId();
+        // La réservation d'abord : l'expiration ou une annulation en cours se terminent avant la lecture.
+        stock.lock(orderId);
+        Order order = get(orderId);
+        if (!order.getPaymentMethod().isOnline()
+                || payment.amount() != order.getTotalAmount()
+                || !order.getCurrency().equals(payment.currency())) {
+            throw new IllegalArgumentException("Paiement incohérent avec la commande " + orderId);
+        }
+        if (payment.paymentId().equals(order.getPaymentId())) {
+            return;
+        }
+        if (order.getStatus() == OrderStatus.PENDING_PAYMENT) {
+            order.recordPayment(payment.paymentId(), payment.late());
+            changeStatus(orderId, OrderStatus.PAID, Actor.SYSTEM);
+        } else if (retake && order.isCancelledForLackOfPayment()) {
+            stock.retake(orderId);
+            order.resume(clock.instant());
+            order.recordPayment(payment.paymentId(), true);
+            publish(order, ORDER_PAID, paid(order));
+        } else {
+            decline(order, payment);
+        }
+    }
+
+    private void decline(Order order, ConfirmedPayment payment) {
+        String reason;
+        if (order.isCancelledForLackOfPayment()) {
+            reason = "STOCK_INSUFFICIENT";
+        } else {
+            reason = order.getStatus() == OrderStatus.CANCELLED ? "ORDER_CANCELLED" : "ALREADY_PAID";
+        }
+        if (order.getPaymentId() == null) {
+            order.recordPayment(payment.paymentId(), false);
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("orderId", order.getId().toString());
+        data.put("orderNumber", order.getNumber());
+        data.put("paymentId", payment.paymentId().toString());
+        data.put("amount", payment.amount());
+        data.put("currency", payment.currency());
+        data.put("reason", reason);
+        publish(order, ORDER_PAYMENT_DECLINED, data);
     }
 
     private void publish(Order order, String type, Map<String, Object> data) {

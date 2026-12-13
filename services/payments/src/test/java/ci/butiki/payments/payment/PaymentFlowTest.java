@@ -249,6 +249,56 @@ class PaymentFlowTest {
     }
 
     @Test
+    void aCancelledOrderCanNoLongerBePaid() throws Exception {
+        publish(order(Map.of()));
+        awaitStatus("REQUESTED");
+        stubRead("jeko-" + orderId, "error", null);
+        due();
+        job.checkDue();
+        assertThat(body(call("GET", "")).get("retryable").asBoolean()).isTrue();
+
+        cancel();
+
+        assertThat(body(call("GET", "")).get("retryable").asBoolean()).isFalse();
+        assertThat(call("POST", "/attempts").statusCode()).isEqualTo(409);
+        JEKO.verify(1, postRequestedFor(urlEqualTo(REQUESTS)));
+    }
+
+    @Test
+    void anOrderCancelledBeforeItsPaymentRequestIsNeverRequested() {
+        cancel();
+
+        publish(order(Map.of()));
+        awaitStatus("REQUEST_FAILED");
+
+        JEKO.verify(0, postRequestedFor(urlEqualTo(REQUESTS)));
+    }
+
+    /** Envoie l'annulation deux fois et attend qu'elle soit enregistrée. */
+    private void cancel() {
+        String event = json.writeValueAsString(Map.of(
+                "id",
+                UUID.randomUUID().toString(),
+                "type",
+                OrderCancellationMessaging.KEY,
+                "version",
+                1,
+                "occurredAt",
+                Instant.now().toString(),
+                "shopId",
+                shopId.toString(),
+                "correlationId",
+                "test",
+                "data",
+                Map.of("orderId", orderId.toString(), "reason", "MERCHANT")));
+        rabbit.convertAndSend("butiki.commerce", OrderCancellationMessaging.KEY, event);
+        rabbit.convertAndSend("butiki.commerce", OrderCancellationMessaging.KEY, event);
+        await(() -> jdbc.queryForObject(
+                        "select count(*) from payments.cancelled_orders where shop_id = ?", Integer.class, shopId)
+                == 1);
+    }
+
+    @Test
     void anExpiredPaymentIsAbandonedAfterTheLastCheck() {
         publish(order(Map.of()));
         awaitStatus("REQUESTED");

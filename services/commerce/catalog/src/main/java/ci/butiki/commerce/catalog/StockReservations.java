@@ -28,7 +28,21 @@ public interface StockReservations {
     /** Rend le stock d'une réservation active (annulation de la commande) ; sans effet sinon. */
     void release(UUID orderId);
 
-    /** La commande est honorée : le stock est définitivement sorti, la réservation ne peut plus être rendue. */
+    /**
+     * Bloque la réservation de la commande jusqu'à la fin de la transaction : l'expiration la laisse de côté, les
+     * autres changements attendent. À appeler avant de lire la commande, pour la voir à jour.
+     */
+    void lock(UUID orderId);
+
+    /**
+     * Reprend le stock d'une réservation expirée et la sort définitivement.
+     *
+     * @throws StockUnavailableException une ligne ne peut plus être servie ; la transaction doit être annulée
+     * @throws StockBusyException le produit est trop sollicité en ce moment
+     */
+    void retake(UUID orderId);
+
+    /** La commande est payée ou remise : le stock est définitivement sorti, la réservation n'expire plus. */
     void consume(UUID orderId);
 
     /** Durée de réservation d'une commande à payer en ligne ({@code butiki.stock.reservation-ttl}). */
