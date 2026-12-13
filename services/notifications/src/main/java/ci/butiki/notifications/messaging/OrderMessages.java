@@ -10,7 +10,7 @@ import java.time.Instant;
 import java.util.Currency;
 import java.util.Map;
 
-/** Met en file les SMS d'une commande, à appeler dans la transaction qui marque l'événement comme traité. */
+/** Met en file les messages d'une commande, à appeler dans la transaction qui marque l'événement comme traité. */
 class OrderMessages {
 
     static final String CUSTOMER = "CUSTOMER";
@@ -27,6 +27,27 @@ class OrderMessages {
     }
 
     void sms(EventEnvelope event, String template, String role, String locale, String phone, Map<String, String> vars) {
+        enqueue(event, template, role, locale, Channel.SMS, phone, vars);
+    }
+
+    void email(
+            EventEnvelope event,
+            String template,
+            String role,
+            String locale,
+            String address,
+            Map<String, String> vars) {
+        enqueue(event, template, role, locale, Channel.EMAIL, address, vars);
+    }
+
+    private void enqueue(
+            EventEnvelope event,
+            String template,
+            String role,
+            String locale,
+            Channel channel,
+            String recipient,
+            Map<String, String> vars) {
         Instant now = clock.instant();
         store.enqueue(
                 new NewMessage(
@@ -35,9 +56,9 @@ class OrderMessages {
                         template,
                         role,
                         locale,
-                        Channel.SMS,
+                        channel,
                         1,
-                        phone,
+                        recipient,
                         null,
                         vars,
                         now.plus(expireAfter)),

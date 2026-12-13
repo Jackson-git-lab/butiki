@@ -42,7 +42,7 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 
 À la confirmation, Commerce passe la commande `PAID`, sort le stock réservé et publie `commerce.order.paid`. Commande déjà annulée à l'expiration de sa réservation : il reprend le stock et la paie ; stock manquant, commande annulée pour une autre raison ou déjà payée par un autre paiement : il publie `commerce.order.payment-declined` (`paymentId`, prix, motif). Un échec ne change rien à la commande. Paiements retient les commandes annulées : plus de lien de paiement ni de nouvel essai.
 
-`commerce.order.created` porte, en plus des lignes et du client, la boutique (`shopName`, `shopSlug`, `shopCountry`), le téléphone du commerçant (`merchant.phone`), le mode de réception (`delivery` : mode, commune, quartier, frais) et `createdAt`, tous facultatifs. Le repère donné au livreur reste dans la commande : il n'est pas publié.
+`commerce.order.created` porte, en plus des lignes et du client, la boutique (`shopName`, `shopSlug`, `shopCountry`), le téléphone du commerçant (`merchant.phone`, et `merchant.email` prévu mais pas encore publié), le mode de réception (`delivery` : mode, commune, quartier, frais) et `createdAt`, tous facultatifs. Le repère donné au livreur reste dans la commande : il n'est pas publié.
 
 `commerce.order.awaiting-payment` accompagne une commande à payer en ligne : montants (prix, frais, total), taux appliqués, fin de la réservation du stock et domaine de la boutique. Elle porte la même transaction que la commande et sa réservation.
 
@@ -83,7 +83,9 @@ RabbitMQ indisponible : rien n'est marqué, le relais réessaie après 1 s, 2 s,
 | File                          | Événements                                                              | Messages mis en file                                |
 | ----------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------- |
 | `notifications.order-created` | `commerce.order.created`                                                | accusé de réception au client, alerte au commerçant |
-| `notifications.order-status`  | `commerce.order.paid`, `preparing`, `shipped`, `delivered`, `cancelled` | message de suivi au client                          |
+| `notifications.order-status`  | `commerce.order.paid`, `preparing`, `shipped`, `delivered`, `cancelled` | message de suivi au client (voir ci-dessous)        |
+
+Par défaut (`butiki.notifications.reduced-sms`), seuls `shipped` et `cancelled` donnent un message, et un seul par commande ; l'alerte du commerçant part par e-mail s'il y a `merchant.email`, sinon par SMS.
 
 Ce sont des files `quorum` : `x-dead-letter-exchange = butiki.dlx`, `x-dead-letter-routing-key = <file>`, `x-delivery-limit = 5` (reprises après un plantage). Chaque file morte `<file>.dlq` est liée à `butiki.dlx` avec le nom de la file pour clé.
 

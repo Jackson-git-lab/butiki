@@ -45,9 +45,15 @@ Limite de Jèko : 500 appels par minute et 1 000 par cinq minutes, pour toute l'
 
 ## SMS : routes et Orange Côte d'Ivoire
 
+Les SMS entrent dans le budget mensuel : par défaut deux au plus par commande (`NOTIFICATIONS_REDUCED_SMS`, [ADR 0022](adr/0022-demarrer-sur-un-seul-serveur.md)).
+
 Le worker de notifications choisit le fournisseur d'après le pays du numéro : `butiki.sms.routes.<pays>` (ex. `CI: orange-ci`), sinon `butiki.sms.default` (`journal` en développement, `none` : pas de SMS, repli par e-mail). Une route vers un fournisseur désactivé empêche le démarrage.
 
 L'adaptateur Orange CI est désactivé par défaut. Pour l'activer : `ORANGE_SMS_ENABLED=true`, `ORANGE_SMS_CLIENT_ID`, `ORANGE_SMS_CLIENT_SECRET`, `ORANGE_SMS_SENDER_ADDRESS` (numéro de l'offre, ex. `+2250000`), `ORANGE_SMS_SENDER` (nom d'expéditeur, alphanumérique, 11 caractères au plus), puis la route `CI: orange-ci`. À confirmer sur la console avec la première clé : débit de 5 SMS/s (limité par instance) et nom d'expéditeur validé.
+
+## E-mail (SMTP)
+
+En production, il faut un serveur SMTP : une offre gratuite d'un service d'envoi suffit au démarrage (aucune API propre à un fournisseur n'est utilisée), avec un domaine expéditeur configuré (SPF, DKIM). Variables : `MAIL_PROVIDER=smtp` (sinon le worker de notifications écrit les e-mails dans ses journaux), `MAIL_FROM`, `SMTP_USERNAME`, `SMTP_PASSWORD`, et pour l'hôte et le port `MAIL_HOST` et `MAIL_PORT` (Notifications) ainsi que `SMTP_HOST` et `SMTP_PORT` (Identité). Si le serveur exige STARTTLS : `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true`.
 
 ## Connexion Google
 

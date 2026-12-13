@@ -69,6 +69,9 @@ butiki:
     provider: ${MAIL_PROVIDER:journal}
     from: ${MAIL_FROM:Butiki <no-reply@butiki.ci>}
   notifications:
+    # Économie de SMS : au plus deux par commande pour le client (accusé de réception, puis expédition ou
+    # annulation), et un e-mail au commerçant s'il en a un. false : un SMS à chaque étape, commerçant compris.
+    reduced-sms: ${NOTIFICATIONS_REDUCED_SMS:true}
     consumers:
       enabled: true
     dispatcher:

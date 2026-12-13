@@ -15,7 +15,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Consomme {@code commerce.order.created} : enregistre le contact du client, puis met en file l'accusé de réception
- * du client et l'alerte du commerçant.
+ * du client et l'alerte du commerçant (par e-mail en mode économe, s'il en a un ; sinon par SMS).
  */
 class OrderCreatedConsumer extends OrderEventConsumer {
 
@@ -25,6 +25,7 @@ class OrderCreatedConsumer extends OrderEventConsumer {
     private final OrderContacts contacts;
     private final OrderMessages messages;
     private final String merchantOrdersUrl;
+    private final boolean reducedSms;
 
     OrderCreatedConsumer(
             JsonMapper json,
@@ -33,11 +34,13 @@ class OrderCreatedConsumer extends OrderEventConsumer {
             OrderContacts contacts,
             OrderMessages messages,
             String merchantOrdersUrl,
+            boolean reducedSms,
             NotificationsMetrics metrics) {
         super(QUEUE, json, transactions, processedEvents, metrics);
         this.contacts = contacts;
         this.messages = messages;
         this.merchantOrdersUrl = merchantOrdersUrl;
+        this.reducedSms = reducedSms;
     }
 
     @RabbitListener(queues = QUEUE)
@@ -88,20 +91,21 @@ class OrderCreatedConsumer extends OrderEventConsumer {
     }
 
     private void alertMerchant(EventEnvelope event, OrderCreated order, String total) {
-        if (order.merchantPhone() == null) {
+        boolean byEmail = reducedSms && order.merchantEmail() != null;
+        if (!byEmail && order.merchantPhone() == null) {
             return;
         }
         String locale = Countries.languageOf(order.shopCountry(), order.merchantPhone());
         String template = "CASH_ON_DELIVERY".equals(order.paymentMethod())
                 ? "merchant-new-order-cod"
                 : "merchant-new-order-online";
-        messages.sms(
-                event,
-                template,
-                OrderMessages.MERCHANT,
-                locale,
-                order.merchantPhone(),
-                Map.of("orderNumber", order.orderNumber(), "total", total, "ordersUrl", merchantOrdersUrl));
+        Map<String, String> vars =
+                Map.of("orderNumber", order.orderNumber(), "total", total, "ordersUrl", merchantOrdersUrl);
+        if (byEmail) {
+            messages.email(event, template, OrderMessages.MERCHANT, locale, order.merchantEmail(), vars);
+        } else {
+            messages.sms(event, template, OrderMessages.MERCHANT, locale, order.merchantPhone(), vars);
+        }
     }
 
     private record OrderCreated(
@@ -115,7 +119,8 @@ class OrderCreatedConsumer extends OrderEventConsumer {
             String shopSlug,
             String shopCountry,
             String deliveryMethod,
-            String merchantPhone) {
+            String merchantPhone,
+            String merchantEmail) {
 
         static OrderCreated of(JsonNode data) {
             return new OrderCreated(
@@ -129,7 +134,8 @@ class OrderCreatedConsumer extends OrderEventConsumer {
                     optional(data, "shopSlug"),
                     optional(data, "shopCountry"),
                     optional(data.path("delivery"), "method"),
-                    optional(data.path("merchant"), "phone"));
+                    optional(data.path("merchant"), "phone"),
+                    optional(data.path("merchant"), "email"));
         }
     }
 }

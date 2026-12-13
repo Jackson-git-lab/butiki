@@ -1,6 +1,6 @@
 # ADR 0010 : Démarrer sur deux VPS avec Docker Compose
 
-- **Statut :** acceptée
+- **Statut :** acceptée, précisée par l'[ADR 0022](0022-demarrer-sur-un-seul-serveur.md) : démarrage sur un seul serveur, cette architecture reste la cible
 - **Date :** 2026-12-04
 
 ## Contexte
