@@ -18,6 +18,7 @@ const input = {
   lines: [{ productId: "p1", quantity: 2, seenPriceAmount: 5000 }],
   customer: { name: "Awa K.", phone: "+2250712345678" },
   delivery: { method: "HOME" as const, area: "Cocody", district: "Riviera 2", landmark: "portail bleu" },
+  paymentMethod: "CASH_ON_DELIVERY" as const,
   expectedPayableAmount: 11500,
   smsMarketingConsent: false,
 }
@@ -55,6 +56,15 @@ it("envoie la commande avec la clé d'idempotence, sans jeton pour un invité", 
     lines: [{ productId: "p1", variantId: null, quantity: 2, seenPriceAmount: 5000 }],
   })
   expect(body.accountId).toBeUndefined()
+})
+
+it("envoie une commande à payer avec Wave", async () => {
+  fetchMock.mockResolvedValue(reply(201, { id: "o1", nextAction: "PAY", paymentToken: "jeton" }))
+
+  await placeOrder({ ...input, paymentMethod: "WAVE", expectedPayableAmount: 11_911 })
+
+  const body = JSON.parse(fetchMock.mock.calls[0]![1].body as string)
+  expect(body).toMatchObject({ paymentMethod: "WAVE", expectedPayableAmount: 11_911 })
 })
 
 it("transmet le jeton de connexion seulement s'il n'est pas expiré", async () => {
@@ -144,8 +154,18 @@ it("calcule le panier avec la commune ou le retrait", async () => {
   await quoteCart("chez-awa", CART, { method: "HOME", area: "Port-Bouët" })
   await quoteCart("chez-awa", CART, { method: "PICKUP" })
 
-  expect(fetchMock.mock.calls[0]![0]).toContain("?area=Port-Bou%C3%ABt")
-  expect(fetchMock.mock.calls[1]![0]).toContain("?pickup=true")
+  expect(fetchMock.mock.calls[0]![0]).toContain("/validate?area=Port-Bou%C3%ABt")
+  expect(fetchMock.mock.calls[0]![1].method).toBe("POST")
+  expect(fetchMock.mock.calls[1]![0]).toContain("/validate?pickup=true")
+})
+
+it("rend le panier à corriger que la validation refuse", async () => {
+  fetchMock.mockResolvedValue(reply(409, { cartId: CART, ready: false, lines: [] }))
+
+  expect(await quoteCart("chez-awa", CART, { method: "PICKUP" })).toEqual({
+    ok: true,
+    cart: { cartId: CART, ready: false, lines: [] },
+  })
 })
 
 it("dit pourquoi une commune ou le retrait sont refusés", async () => {

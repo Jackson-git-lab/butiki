@@ -10,6 +10,7 @@ export function OrderSummary({
   lines,
   subtotal,
   shipping,
+  paymentFee,
   total,
   currency,
   children,
@@ -18,6 +19,8 @@ export function OrderSummary({
   lines: PricedLine[]
   subtotal: number
   shipping: Shipping
+  /** Frais du paiement en ligne ; absents ou nuls, la ligne n'est pas affichée. */
+  paymentFee?: number
   total: number
   currency: string
   children?: React.ReactNode
@@ -64,6 +67,12 @@ export function OrderSummary({
                   : formatMoney(shipping.amount, currency)}
           </dd>
         </div>
+        {!!paymentFee && (
+          <div className="flex justify-between">
+            <dt className="text-muted-foreground">{t.paymentFee}</dt>
+            <dd className="tabular-nums">{formatMoney(paymentFee, currency)}</dd>
+          </div>
+        )}
         <div className="flex items-baseline justify-between border-t border-border/70 pt-3">
           <dt className="font-medium">{t.total}</dt>
           <dd className="text-xl font-semibold tabular-nums">{formatMoney(total, currency)}</dd>

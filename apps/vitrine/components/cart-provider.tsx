@@ -26,7 +26,8 @@ interface CartContextValue extends Market {
   count: number
   /** Le dernier envoi à Commerce a échoué (hors connexion) : les prix affichés sont peut-être anciens. */
   offline: boolean
-  update: (change: (lines: CartLine[]) => CartLine[]) => void
+  /** La promesse se termine quand Commerce a reçu le panier (ou que l'envoi a échoué). */
+  update: (change: (lines: CartLine[]) => CartLine[]) => Promise<void>
   validate: () => Promise<CartResult>
   /** Vide le panier du navigateur : Commerce a déjà vidé le sien en enregistrant la commande. */
   clear: () => void
@@ -119,7 +120,7 @@ export function CartProvider({
       const base = current.current ?? loadSaved(slug)
       const next = { ...base, lines: change(base.lines) }
       keep(next)
-      void send(next)
+      return send(next)
     },
     [keep, slug, send],
   )

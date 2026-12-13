@@ -18,6 +18,7 @@ import {
   type CheckoutDraft,
 } from "../lib/checkout"
 import { fill, type CheckoutLabels } from "../lib/labels"
+import { requestOpening, type PaymentMethod } from "../lib/payment"
 import { useCart } from "./cart-provider"
 import { CheckoutSteps } from "./checkout-steps"
 import { EmptyCart } from "./checkout-delivery-form"
@@ -45,7 +46,7 @@ export function CheckoutPayment({
       slug={slug}
       shopName={shopName}
       labels={labels}
-      cashOnDelivery={paymentMethods.includes("CASH_ON_DELIVERY")}
+      paymentMethods={paymentMethods}
       cartId={cartId}
       clear={clear}
     />
@@ -56,14 +57,14 @@ function Payment({
   slug,
   shopName,
   labels,
-  cashOnDelivery,
+  paymentMethods,
   cartId,
   clear,
 }: {
   slug: string
   shopName: string
   labels: CheckoutLabels
-  cashOnDelivery: boolean
+  paymentMethods: string[]
   cartId: string
   clear: () => void
 }) {
@@ -106,12 +107,28 @@ function Payment({
   }
 
   const phone = checkPhone(draft.phone, country).phone ?? draft.phone
-  const payable = quote?.payableAmount ?? 0
   const delivery = quote?.delivery
-  const canOrder = cashOnDelivery && quote?.ready === true && !sending
+  // Une fois le panier validé, Commerce dit quels moyens conviennent à ce total (Wave a des montants limites).
+  const options = quote?.paymentOptions
+  const offered: string[] = options?.map((option) => option.method) ?? paymentMethods
+  const methods = (["WAVE", "CASH_ON_DELIVERY"] as const).filter((method) => offered.includes(method))
+  const chosen: PaymentMethod | undefined =
+    draft.payment && methods.includes(draft.payment) ? draft.payment : methods[0]
+  const option = options?.find((candidate) => candidate.method === chosen)
+  const payable = option?.payableAmount ?? quote?.payableAmount ?? 0
+  const waveFee = options?.find((candidate) => candidate.method === "WAVE")?.feeAmount
+  // Pour Wave, le total montré doit être celui que Commerce a calculé avec les frais.
+  const canOrder = !!chosen && (chosen !== "WAVE" || !!option) && quote?.ready === true && !sending
+
+  function choose(method: PaymentMethod) {
+    const next = { ...draft, payment: method }
+    setDraft(next)
+    storeDraft(slug, next)
+    setProblem(null)
+  }
 
   async function confirm() {
-    if (!quote || !canOrder) return
+    if (!quote || !chosen || !canOrder) return
     if (!navigator.onLine) {
       setProblem("offline")
       return
@@ -140,13 +157,16 @@ function Payment({
                 landmark: clean(draft.landmark),
               }
             : { method: "PICKUP" },
+        paymentMethod: chosen,
         expectedPayableAmount: payable,
         smsMarketingConsent: draft.smsMarketingConsent,
       })
       if (result.ok) {
         finishOrder(slug, result.order)
         clear()
-        router.push("/commande/confirmation")
+        const token = result.order.nextAction === "PAY" ? result.order.paymentToken : undefined
+        if (token) requestOpening(token)
+        router.push(token ? `/paiement/${token}` : "/commande/confirmation")
         return
       }
       if (result.reason === "key-reused") renewIdempotencyKey(slug)
@@ -154,6 +174,8 @@ function Payment({
         setChangedTotal(result.payableAmount)
         await refresh()
       }
+      // Les moyens proposés sont relus : celui qui vient d'être refusé disparaît.
+      if (result.reason === "method-unavailable") await refresh()
       setProblem(result.reason)
     } catch {
       setProblem("failed")
@@ -217,23 +239,47 @@ function Payment({
             <h2 id="pay-method" className="font-semibold">
               {t.method}
             </h2>
-            {cashOnDelivery ? (
+            {methods.length === 0 ? (
+              <p className="rounded-[var(--shop-radius)] bg-muted px-4 py-3 text-sm text-muted-foreground">{t.none}</p>
+            ) : (
               <>
-                <label className="flex min-h-16 items-center gap-3 rounded-[var(--shop-radius)] px-4 py-3 shadow-[inset_0_0_0_2px_var(--shop-color)]">
-                  <input type="radio" name="pay-method" checked readOnly className="accent-[var(--shop-color)]" />
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="font-medium">{t.cod}</span>
-                    <span className="text-sm text-muted-foreground">{t.codHint}</span>
-                  </span>
-                </label>
+                <div role="radiogroup" aria-labelledby="pay-method" className="flex flex-col gap-2">
+                  {methods.map((method) => (
+                    <label
+                      key={method}
+                      className={`flex min-h-16 cursor-pointer items-center gap-3 rounded-[var(--shop-radius)] px-4 py-3 ${
+                        method === chosen
+                          ? "shadow-[inset_0_0_0_2px_var(--shop-color)]"
+                          : "shadow-[inset_0_0_0_1px_var(--border)]"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="pay-method"
+                        checked={method === chosen}
+                        onChange={() => choose(method)}
+                        className="accent-[var(--shop-color)]"
+                      />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="font-medium">{method === "WAVE" ? t.wave : t.cod}</span>
+                        <span className="text-sm text-muted-foreground">
+                          {method === "WAVE" ? t.waveHint : t.codHint}
+                        </span>
+                      </span>
+                      {method === "WAVE" && !!waveFee && (
+                        <span className="text-sm font-medium tabular-nums">
+                          {fill(t.waveFee, { fee: formatMoney(waveFee, currency) })}
+                        </span>
+                      )}
+                    </label>
+                  ))}
+                </div>
                 {quote && (
                   <p className="text-sm text-muted-foreground">
-                    {fill(t.codTotal, { total: formatMoney(payable, currency) })}
+                    {fill(chosen === "WAVE" ? t.waveTotal : t.codTotal, { total: formatMoney(payable, currency) })}
                   </p>
                 )}
               </>
-            ) : (
-              <p className="rounded-[var(--shop-radius)] bg-muted px-4 py-3 text-sm text-muted-foreground">{t.none}</p>
             )}
           </section>
 
@@ -268,6 +314,7 @@ function Payment({
                   ? { kind: "pickup" }
                   : { kind: "fee", amount: delivery.feeAmount ?? 0 }
             }
+            paymentFee={option?.feeAmount}
             total={payable}
             currency={currency}
           >
@@ -277,7 +324,13 @@ function Payment({
               disabled={!canOrder}
               className="inline-flex h-12 items-center justify-center rounded-[var(--shop-radius)] bg-[var(--shop-color)] px-6 font-semibold text-white disabled:opacity-50"
             >
-              {sending ? t.confirming : quote || !cashOnDelivery ? t.confirm : t.checking}
+              {sending
+                ? t.confirming
+                : !quote && methods.length > 0
+                  ? t.checking
+                  : chosen === "WAVE"
+                    ? fill(t.confirmWave, { total: formatMoney(payable, currency) })
+                    : t.confirm}
             </button>
             <p role="alert" className="text-sm text-destructive empty:hidden">
               {problem && message[problem]}
