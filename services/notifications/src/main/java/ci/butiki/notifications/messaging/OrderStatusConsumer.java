@@ -19,6 +19,9 @@ import tools.jackson.databind.json.JsonMapper;
  * Consomme les changements de statut d'une commande et prévient le client. Le contact vient de
  * {@code commerce.order.created}, lu dans une autre file : s'il n'est pas encore là, l'événement est réessayé puis
  * part en file morte, d'où on peut le rejouer.
+ *
+ * <p>En mode économe, seule l'expédition ou l'annulation est annoncée, et une seule fois par commande : après
+ * l'accusé de réception, le client reçoit au plus un autre SMS.
  */
 class OrderStatusConsumer extends OrderEventConsumer {
 
@@ -29,6 +32,7 @@ class OrderStatusConsumer extends OrderEventConsumer {
 
     private final OrderContacts contacts;
     private final OrderMessages messages;
+    private final boolean reducedSms;
 
     OrderStatusConsumer(
             JsonMapper json,
@@ -36,10 +40,12 @@ class OrderStatusConsumer extends OrderEventConsumer {
             ProcessedEvents processedEvents,
             OrderContacts contacts,
             OrderMessages messages,
+            boolean reducedSms,
             NotificationsMetrics metrics) {
         super(QUEUE, json, transactions, processedEvents, metrics);
         this.contacts = contacts;
         this.messages = messages;
+        this.reducedSms = reducedSms;
     }
 
     @RabbitListener(queues = QUEUE)
@@ -61,11 +67,17 @@ class OrderStatusConsumer extends OrderEventConsumer {
         Long amount = "paid".equals(status) ? amount(data, "totalAmount") : null;
         String currency = "paid".equals(status) ? required(data, "currency") : null;
         return () -> {
+            if (reducedSms && !"shipped".equals(status) && !"cancelled".equals(status)) {
+                return;
+            }
             OrderContacts.Contact contact = contacts.find(event.shopId(), orderId)
                     .orElseThrow(
                             () -> new IllegalStateException("Contact de la commande " + orderId + " pas encore connu"));
             if (contact.shopSlug() == null || contact.orderNumber() == null) {
                 LOG.warn("Événement {} : contact incomplet pour la commande {}, pas de message", event.id(), orderId);
+                return;
+            }
+            if (reducedSms && !contacts.claimFollowUp(event.shopId(), orderId)) {
                 return;
             }
             Map<String, String> vars = new HashMap<>();

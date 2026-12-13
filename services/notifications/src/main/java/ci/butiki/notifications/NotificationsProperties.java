@@ -12,6 +12,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param recipientHashKey clé de l'empreinte des destinataires (HMAC) ; à remplacer hors développement
  * @param retention durée de conservation des données
  * @param links adresses mises dans les messages
+ * @param reducedSms vrai : le client reçoit au plus deux SMS par commande (accusé de réception, puis expédition ou
+ *     annulation) et le commerçant n'en reçoit que s'il n'a pas d'e-mail ; faux : un SMS à chaque étape
  */
 @ConfigurationProperties("butiki.notifications")
 public record NotificationsProperties(
@@ -19,7 +21,8 @@ public record NotificationsProperties(
         @DefaultValue Dispatcher dispatcher,
         @DefaultValue("dev-seulement-a-remplacer") String recipientHashKey,
         @DefaultValue Retention retention,
-        @DefaultValue Links links) {
+        @DefaultValue Links links,
+        @DefaultValue("true") boolean reducedSms) {
 
     /**
      * @param tracking lien de suivi court ; {@code {slug}} est l'adresse de la boutique, {@code {code}} le code

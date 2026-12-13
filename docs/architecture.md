@@ -9,7 +9,7 @@ Vue d'ensemble technique. Les raisons de chaque choix sont dans les [décisions 
 3. **Pas d'attente synchrone vers l'extérieur.** SMS, e-mails et suites de paiement passent par RabbitMQ.
 4. **Savoir récupérer.** Timeouts, retries idempotents, circuit breakers, sauvegardes testées.
 5. **Commencer simple, découper au bon endroit.** Trois déployables métier au lancement, avec les frontières des neuf services ([ADR 0003](adr/0003-services-spring-boot-par-domaine-trois-deployables.md)).
-6. **Open source et frugalité.** 20 000 FCFA par mois au lancement ([ADR 0010](adr/0010-demarrer-sur-deux-vps-avec-docker-compose.md), [ADR 0011](adr/0011-logiciels-open-source-et-offres-gratuites-remplacables.md)).
+6. **Open source et frugalité.** 20 000 FCFA par mois au lancement, SMS compris, sur un seul serveur ([ADR 0022](adr/0022-demarrer-sur-un-seul-serveur.md)) ; deux serveurs ensuite ([ADR 0010](adr/0010-demarrer-sur-deux-vps-avec-docker-compose.md)). Logiciels libres ([ADR 0011](adr/0011-logiciels-open-source-et-offres-gratuites-remplacables.md)).
 
 ## Niveau 1 : contexte
 
@@ -145,7 +145,7 @@ sequenceDiagram
   P-->>C: PaiementConfirmé
   C->>C: Commande PAYÉE
   C-->>N: CommandePayée
-  N-->>A: SMS de confirmation
+  N-->>A: SMS de confirmation (sauf en mode économe)
 ```
 
 Un paiement échoué n'annule pas la commande : le client peut réessayer tant que le stock est réservé ([ADR 0021](adr/0021-paiement-wave-par-jeko-butiki-fournisseur-de-services.md)). À l'expiration des 15 minutes, une tâche du catalogue rend le stock et la commande est annulée dans la même transaction. Un paiement confirmé après cette annulation reprend la commande si le stock est encore là ; sinon Commerce publie `commerce.order.payment-declined` pour que Paiements rembourse.
@@ -179,6 +179,8 @@ Les Dockerfiles sont dans `infra/docker` : `service` (les cinq services, jar dé
 En local : `./infra/docker/build.sh identity`. La CI construit et analyse les images sur chaque pull request, et les publie sur `ghcr.io` (`butiki-<nom>`) depuis `main` et les tags `v*`.
 
 ## Observabilité
+
+En production, le serveur unique du démarrage n'héberge ni Prometheus complet, ni Grafana, Loki ou Tempo ([ADR 0022](adr/0022-demarrer-sur-un-seul-serveur.md)) : ce qui suit vaut en développement et pour la cible.
 
 Chaque service dépend du module `services/observability`, qui fixe les mêmes règles partout :
 
@@ -246,4 +248,4 @@ docs/        ce document, ADR, design system, marque
 
 Deux étages ([ADR 0020](adr/0020-envois-de-notifications-suivis-en-base.md)) : les consommateurs RabbitMQ écrivent en base (contact de la commande, messages à envoyer), puis un répartiteur planifié, toutes les 2 s, réserve un lot (`FOR UPDATE SKIP LOCKED`), envoie hors transaction et note le résultat. Échec passager : nouvel essai après 30 s, 2 min, 10 min, 30 min (5 essais). Échec définitif ou essais épuisés : e-mail de repli s'il existe, sinon `FAILED`. Rien n'est envoyé 24 h après la demande.
 
-Le fournisseur SMS se choisit par pays (`butiki.sms.routes.<pays>`, sinon `butiki.sms.default`). Orange CI est écrit mais désactivé tant qu'il n'y a pas de clé ([prestataires](prestataires.md)). Les gabarits fr et en sont dans `notifications/messages_<langue>.properties` ; la langue et la devise sont celles de la boutique. Le client reçoit un accusé de réception puis un message à chaque changement de statut, le commerçant une alerte à chaque commande. Les OTP restent synchrones dans Identité.
+Le fournisseur SMS se choisit par pays (`butiki.sms.routes.<pays>`, sinon `butiki.sms.default`). Orange CI est écrit mais désactivé tant qu'il n'y a pas de clé ([prestataires](prestataires.md)). Les gabarits fr et en sont dans `notifications/messages_<langue>.properties` ; la langue et la devise sont celles de la boutique. Par défaut ([ADR 0022](adr/0022-demarrer-sur-un-seul-serveur.md)), le client reçoit au plus deux SMS par commande : l'accusé de réception avec le lien de suivi, puis l'expédition (ou la mise à disposition en boutique) ou l'annulation. Le commerçant est alerté par e-mail si son adresse figure dans l'événement, sinon par SMS. Avec `butiki.notifications.reduced-sms=false`, un SMS part à chaque changement de statut et l'alerte du commerçant par SMS. Les OTP restent synchrones dans Identité.

@@ -46,6 +46,7 @@ class MessagingConfiguration {
                 contacts,
                 messages,
                 properties.links().merchantOrders(),
+                properties.reducedSms(),
                 metrics);
     }
 
@@ -56,9 +57,16 @@ class MessagingConfiguration {
             ProcessedEvents processedEvents,
             OrderContacts contacts,
             OrderMessages messages,
+            NotificationsProperties properties,
             NotificationsMetrics metrics) {
         return new OrderStatusConsumer(
-                json, new TransactionTemplate(transactionManager), processedEvents, contacts, messages, metrics);
+                json,
+                new TransactionTemplate(transactionManager),
+                processedEvents,
+                contacts,
+                messages,
+                properties.reducedSms(),
+                metrics);
     }
 
     /** Un rejet demandé par le consommateur (message inutilisable) n'est pas réessayé : file morte tout de suite. */

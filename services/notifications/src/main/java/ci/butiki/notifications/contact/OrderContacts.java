@@ -37,6 +37,18 @@ public class OrderContacts {
                 contact.deliveryMethod());
     }
 
+    /**
+     * Réserve le seul SMS de suivi permis en mode économe, à appeler dans la transaction qui le met en file.
+     *
+     * @return faux s'il a déjà été pris
+     */
+    public boolean claimFollowUp(UUID shopId, UUID orderId) {
+        return jdbc.update("""
+                        UPDATE notifications.order_contacts SET follow_up_sms_at = now()
+                        WHERE shop_id = ? AND order_id = ? AND follow_up_sms_at IS NULL
+                        """, shopId, orderId) == 1;
+    }
+
     public Optional<Contact> find(UUID shopId, UUID orderId) {
         return jdbc
                 .query(
