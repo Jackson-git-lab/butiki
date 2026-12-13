@@ -125,6 +125,32 @@ class JekoWebhookTest {
     }
 
     @Test
+    void aTransactionWebhookReachesThePayoutAsWellAsThePayment() throws Exception {
+        requestedPayment();
+        jekoSays("success");
+        String transfer = submittedPayout();
+        JEKO.stubFor(get("/partner_api/transfers/wth-1").willReturn(okJson("""
+                {"id":"wth-1","reference":"%s","status":"success","amount":{"amount":1000000,"currency":"XOF"},
+                 "fees":{"amount":15000,"currency":"XOF"}}""".formatted(transfer))));
+        String payment = completed("");
+        String payout = "{\"transactionDetails\":{\"id\":\"wth-1\",\"reference\":\"%s\"}}".formatted(transfer);
+
+        send(TRANSACTION, payout, sign(payout, SECRET));
+        send(TRANSACTION, payment, sign(payment, SECRET));
+        job.processDue();
+
+        assertThat(jdbc.queryForObject("select status from payments.payouts where shop_id = ?", String.class, shopId))
+                .isEqualTo("PAID_OUT");
+        assertThat(jdbc.queryForObject(
+                        "select status from payments.payments where shop_id = ? and reference = ?",
+                        String.class,
+                        shopId,
+                        reference))
+                .isEqualTo("SUCCEEDED");
+        assertThat(inbox("processed_at is not null and last_error is null")).isEqualTo(2);
+    }
+
+    @Test
     void aWrongSignatureIsRefusedAndNothingIsKept() throws Exception {
         requestedPayment();
         String body = completed("");
@@ -248,6 +274,32 @@ class JekoWebhookTest {
                 values (?, ?, ?, 'CA-0001', 1, 'WAVE', 'XOF', 10000, 411, 10411, 250, 150, 'chez-awa.butiki.ci',
                     ?, ?, 'REQUESTED', now() + interval '10 minutes', now() + interval '11 minutes', now(), now())
                 """, shopId, UUID.randomUUID(), UUID.randomUUID(), reference, requestId);
+    }
+
+    /** Un reversement accepté par Jèko, d'une autre commande ; rend sa référence. */
+    private String submittedPayout() {
+        UUID paymentId = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+        UUID payoutId = UUID.randomUUID();
+        String transfer = "V" + UUID.randomUUID().toString().replace("-", "");
+        jdbc.update("""
+                insert into payments.payments (shop_id, id, order_id, order_number, attempt, method, currency,
+                    merchant_amount, fee_amount, gross_amount, collection_rate_bps, payout_rate_bps, shop_host,
+                    reference, status, deadline_at, expires_at)
+                values (?, ?, ?, 'CA-0002', 1, 'WAVE', 'XOF', 10000, 411, 10411, 250, 150, 'chez-awa.butiki.ci',
+                    ?, 'SUCCEEDED', now(), now())
+                """, shopId, paymentId, orderId, "P" + paymentId);
+        jdbc.update("""
+                insert into payments.payouts (shop_id, id, payment_id, order_id, order_number, amount, currency,
+                    status, attempt_count)
+                values (?, ?, ?, ?, 'CA-0002', 10000, 'XOF', 'SUBMITTED', 1)
+                """, shopId, payoutId, paymentId, orderId);
+        jdbc.update("""
+                insert into payments.payout_attempts (shop_id, payout_id, number, reference, contact_id, amount,
+                    status, maybe_sent, provider_transfer_id)
+                values (?, ?, 1, ?, 'contact-1', 10000, 'OPEN', true, 'wth-1')
+                """, shopId, payoutId, transfer);
+        return transfer;
     }
 
     private void jekoSays(String status) {

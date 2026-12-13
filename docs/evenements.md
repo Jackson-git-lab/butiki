@@ -30,17 +30,21 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 | `commerce.stock.insufficient`     | commerce (catalogue) | commerce (commandes) ; pas émis tant que la réservation est synchrone |
 | `payments.payment.confirmed`      | payments             | commerce (commandes, file `commerce.payment-results`)                 |
 | `payments.payment.failed`         | payments             | commerce (commandes, file `commerce.payment-results`)                 |
-| `commerce.order.paid`             | commerce (commandes) | notifications                                                         |
+| `commerce.order.paid`             | commerce (commandes) | notifications, payments (file `payments.order-paid`)                  |
 | `commerce.order.preparing`        | commerce (commandes) | notifications                                                         |
 | `commerce.order.shipped`          | commerce (commandes) | notifications                                                         |
 | `commerce.order.delivered`        | commerce (commandes) | notifications                                                         |
 | `commerce.order.cancelled`        | commerce (commandes) | notifications, payments (file `payments.order-cancelled`)             |
 | `commerce.order.payment-declined` | commerce (commandes) | aucun pour l'instant ; payments pour le remboursement                 |
 | `payments.account.changed`        | payments             | commerce (commandes, file `commerce.account-status`)                  |
+| `payments.payout.completed`       | payments             | aucun pour l'instant ; notifications                                  |
+| `payments.payout.blocked`         | payments             | aucun pour l'instant ; notifications                                  |
 
-`payments.payment.confirmed` porte le prix (`amount`), le montant payé (`grossAmount`) et `late` quand le paiement est constaté après la réservation. `payments.payment.failed` informe d'un essai échoué ou expiré, avec `retryable` : la commande n'est pas annulée pour autant. Les événements de reversement et le remboursement restent à faire ([ADR 0021](adr/0021-paiement-wave-par-jeko-butiki-fournisseur-de-services.md)).
+`payments.payment.confirmed` porte le prix (`amount`), le montant payé (`grossAmount`) et `late` quand le paiement est constaté après la réservation. `payments.payment.failed` informe d'un essai échoué ou expiré, avec `retryable` : la commande n'est pas annulée pour autant. Le remboursement reste à faire ([ADR 0021](adr/0021-paiement-wave-par-jeko-butiki-fournisseur-de-services.md)).
 
 À la confirmation, Commerce passe la commande `PAID`, sort le stock réservé et publie `commerce.order.paid`. Commande déjà annulée à l'expiration de sa réservation : il reprend le stock et la paie ; stock manquant, commande annulée pour une autre raison ou déjà payée par un autre paiement : il publie `commerce.order.payment-declined` (`paymentId`, prix, motif). Un échec ne change rien à la commande. Paiements retient les commandes annulées : plus de lien de paiement ni de nouvel essai.
+
+`commerce.order.paid` déclenche le reversement du prix au commerçant, pour les seules commandes payées en ligne. `payments.payout.completed` l'annonce fait ; `payments.payout.blocked` porte la cause (`reason`) qui attend une action du commerçant ; `REVIEW_REQUIRED` (sort du transfert incertain) attend l'équipe et ne peut pas être relancé.
 
 `commerce.order.created` porte, en plus des lignes et du client, la boutique (`shopName`, `shopSlug`, `shopCountry`), le téléphone du commerçant (`merchant.phone`, et `merchant.email` prévu mais pas encore publié), le mode de réception (`delivery` : mode, commune, quartier, frais) et `createdAt`, tous facultatifs. Le repère donné au livreur reste dans la commande : il n'est pas publié.
 

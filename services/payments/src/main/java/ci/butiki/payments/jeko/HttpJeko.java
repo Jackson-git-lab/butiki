@@ -242,18 +242,20 @@ class HttpJeko implements JekoPartner, JekoMerchant {
             TransferResponse response = required(calls.write(
                     "transfer-create",
                     () -> post(key.credentials(), "/partner_api/transfers", body, TransferResponse.class)));
-            return new Transfer(
-                    required(response.id()),
-                    response.reference(),
-                    status(response.status()),
-                    money(response.amount(), false),
-                    money(response.fees(), true));
+            return transfer(response);
         } catch (JekoException e) {
             if (e.status() == 409) {
                 throw new TransferAlreadyExistsException(e.errorId());
             }
             throw e;
         }
+    }
+
+    @Override
+    public Transfer transfer(MerchantKey key, String id) {
+        return transfer(required(calls.read(
+                "transfer-read",
+                () -> get(key.credentials(), TransferResponse.class, "/partner_api/transfers/{id}", id))));
     }
 
     @Override
@@ -338,6 +340,15 @@ class HttpJeko implements JekoPartner, JekoMerchant {
                 body.redirectUrl() == null ? null : addresses.browserUrl(body.redirectUrl()),
                 body.errorReason(),
                 body.transaction() == null ? null : transaction(body.transaction()));
+    }
+
+    private Transfer transfer(TransferResponse response) {
+        return new Transfer(
+                required(response.id()),
+                response.reference(),
+                status(response.status()),
+                money(response.amount(), false),
+                money(response.fees(), true));
     }
 
     private Transaction transaction(TransactionBody body) {

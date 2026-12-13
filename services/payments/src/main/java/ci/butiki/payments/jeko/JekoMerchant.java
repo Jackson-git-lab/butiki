@@ -19,6 +19,9 @@ public interface JekoMerchant {
     /** @throws TransferAlreadyExistsException si la référence a déjà servi */
     Transfer createTransfer(MerchantKey key, NewTransfer transfer);
 
+    /** Un transfert connu par son identifiant. */
+    Transfer transfer(MerchantKey key, String id);
+
     /**
      * Cherche un reversement par sa référence dans les transactions du magasin, depuis {@code since}.
      *

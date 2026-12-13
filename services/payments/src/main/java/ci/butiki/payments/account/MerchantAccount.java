@@ -24,6 +24,9 @@ class MerchantAccount {
     ComplianceStatus kycStatus;
     String complianceId;
     String payoutContactId;
+    /** Reversements suspendus jusqu'à cette date après un changement de numéro. */
+    Instant payoutsHoldUntil;
+
     EncryptedSecret payoutNumber;
     String payoutNumberHash;
     String payoutNumberMasked;
