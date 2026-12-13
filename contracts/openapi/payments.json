@@ -58,6 +58,78 @@
         }
       }
     },
+    "/shops/{shopId}/payouts/{payoutId}/retry": {
+      "post": {
+        "tags": [
+          "Reversements"
+        ],
+        "summary": "Relancer un reversement bloqué",
+        "description": "Une fois la cause corrigée. L'envoi suit dans les secondes, vers le contact Wave enregistré de la boutique.",
+        "operationId": "retry",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "payoutId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reversement remis en attente",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "payout.not-found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "payout.not-retryable : il n'est pas bloqué, ou attend une vérification de l'équipe",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/shops/{shopId}/payment-account": {
       "get": {
         "tags": [
@@ -297,6 +369,55 @@
         }
       }
     },
+    "/shops/{shopId}/payouts": {
+      "get": {
+        "tags": [
+          "Reversements"
+        ],
+        "summary": "Lister ses reversements",
+        "description": "Les 100 derniers, du plus récent au plus ancien.",
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reversements de la boutique",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PayoutResponse"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PayoutResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/shops/{shopId}/payment-account/options": {
       "get": {
         "tags": [
@@ -405,6 +526,77 @@
   },
   "components": {
     "schemas": {
+      "PayoutResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SUBMITTING",
+              "SUBMITTED",
+              "UNKNOWN",
+              "PAID_OUT",
+              "BLOCKED",
+              "HOLD",
+              "CANCELLED"
+            ]
+          },
+          "blockedReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Cause, quand le statut est BLOCKED",
+            "enum": [
+              "ACCOUNT_NOT_READY",
+              "COMPLIANCE_REQUIRED",
+              "INSUFFICIENT_BALANCE",
+              "TRANSFER_REFUSED",
+              "FAILED_TOO_OFTEN",
+              "REVIEW_REQUIRED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "amount",
+          "createdAt",
+          "currency",
+          "id",
+          "orderId",
+          "orderNumber",
+          "status"
+        ]
+      },
       "Activity": {
         "type": "object",
         "properties": {

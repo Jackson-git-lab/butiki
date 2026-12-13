@@ -4,7 +4,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,13 +26,13 @@ class WebhookJob {
             List.of(Duration.ofSeconds(5), Duration.ofSeconds(30), Duration.ofMinutes(2), Duration.ofMinutes(10));
 
     private final WebhookInbox inbox;
-    private final Map<String, JekoEventHandler> handlers;
+    private final Map<String, List<JekoEventHandler>> handlers;
     private final JsonMapper json;
     private final Clock clock;
 
     WebhookJob(WebhookInbox inbox, List<JekoEventHandler> handlers, JsonMapper json, Clock clock) {
         this.inbox = inbox;
-        this.handlers = handlers.stream().collect(Collectors.toMap(JekoEventHandler::event, Function.identity()));
+        this.handlers = handlers.stream().collect(Collectors.groupingBy(JekoEventHandler::event));
         this.json = json;
         this.clock = clock;
     }
@@ -59,9 +58,12 @@ class WebhookJob {
     private void process(WebhookInbox.Entry entry) {
         String error = "unresolved";
         try {
-            JekoEventHandler handler = handlers.get(entry.event());
-            // Un type sans traitement est simplement classé.
-            if (handler == null || handler.handle(entry.shopId(), json.readTree(entry.body()))) {
+            // Un type sans traitement est simplement classé. Chaque traitement ignore ce qui n'est pas à lui.
+            boolean handled = true;
+            for (JekoEventHandler handler : handlers.getOrDefault(entry.event(), List.of())) {
+                handled &= handler.handle(entry.shopId(), json.readTree(entry.body()));
+            }
+            if (handled) {
                 inbox.done(entry, null);
                 return;
             }

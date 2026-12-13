@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shops/{shopId}/payouts/{payoutId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Relancer un reversement bloqué
+         * @description Une fois la cause corrigée. L'envoi suit dans les secondes, vers le contact Wave enregistré de la boutique.
+         */
+        post: operations["retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shops/{shopId}/payment-account": {
         parameters: {
             query?: never;
@@ -85,6 +105,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shops/{shopId}/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister ses reversements
+         * @description Les 100 derniers, du plus récent au plus ancien.
+         */
+        get: operations["list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shops/{shopId}/payment-account/options": {
         parameters: {
             query?: never;
@@ -129,6 +169,27 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PayoutResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            orderId: string;
+            orderNumber: string;
+            /** Format: int64 */
+            amount: number;
+            currency: string;
+            /** @enum {string} */
+            status: "PENDING" | "SUBMITTING" | "SUBMITTED" | "UNKNOWN" | "PAID_OUT" | "BLOCKED" | "HOLD" | "CANCELLED";
+            /**
+             * @description Cause, quand le statut est BLOCKED
+             * @enum {string|null}
+             */
+            blockedReason?: "ACCOUNT_NOT_READY" | "COMPLIANCE_REQUIRED" | "INSUFFICIENT_BALANCE" | "TRANSFER_REFUSED" | "FAILED_TOO_OFTEN" | "REVIEW_REQUIRED" | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            paidAt?: string | null;
+        };
         Activity: {
             name?: string;
             category?: string;
@@ -248,6 +309,56 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                payoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reversement remis en attente */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayoutResponse"];
+                };
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayoutResponse"];
+                };
+            };
+            /** @description payout.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayoutResponse"];
+                };
+            };
+            /** @description payout.not-retryable : il n'est pas bloqué, ou attend une vérification de l'équipe */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayoutResponse"];
+                };
             };
         };
     };
@@ -429,6 +540,37 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PaymentStatusResponse"];
+                };
+            };
+        };
+    };
+    list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reversements de la boutique */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayoutResponse"][];
+                };
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayoutResponse"][];
                 };
             };
         };

@@ -6,7 +6,7 @@ import org.springframework.stereotype.Repository;
 
 /** Commandes annulées chez Commerce, par boutique. */
 @Repository
-class CancelledOrders {
+public class CancelledOrders {
 
     private final JdbcTemplate jdbc;
 
@@ -22,7 +22,7 @@ class CancelledOrders {
                 orderId);
     }
 
-    boolean contains(UUID shopId, UUID orderId) {
+    public boolean contains(UUID shopId, UUID orderId) {
         return Boolean.TRUE.equals(jdbc.queryForObject(
                 "select exists (select 1 from payments.cancelled_orders where shop_id = ? and order_id = ?)",
                 Boolean.class,

@@ -285,6 +285,19 @@ class HttpJekoTest {
     }
 
     @Test
+    void readsATransferByItsIdentifier() {
+        JEKO.stubFor(get(TRANSFERS + "/wth-1").willReturn(okJson("""
+                {"id":"wth-1","amount":{"amount":1000000,"currency":"XOF"},"fees":{"amount":15000,"currency":"XOF"},
+                 "status":"success","reference":"V-reference-1"}""")));
+
+        Transfer read = jeko.transfer(KEY, "wth-1");
+
+        assertThat(read.status()).isEqualTo(OperationStatus.SUCCESS);
+        assertThat(read.reference()).isEqualTo("V-reference-1");
+        assertThat(read.amount()).isEqualTo(new Money(10_000, "XOF"));
+    }
+
+    @Test
     void findsATransferByItsReferenceAcrossPages() {
         JEKO.stubFor(get(urlPathEqualTo("/partner_api/transactions"))
                 .withQueryParam("page", equalTo("1"))

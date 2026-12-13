@@ -12,3 +12,5 @@ butiki:
       poll-delay: 1h
     webhook:
       poll-delay: 1h
+    payout:
+      poll-delay: 1h

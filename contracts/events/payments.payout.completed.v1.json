@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/payments.payout.completed.v1.json",
+  "title": "ReversementFait (payments.payout.completed, v1)",
+  "description": "Le prix est arrivé sur le Wave du commerçant de la boutique (enveloppe, shopId).",
+  "x-producer": "Paiements",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "payoutId",
+    "paymentId",
+    "orderId",
+    "orderNumber",
+    "amount",
+    "currency"
+  ],
+  "properties": {
+    "payoutId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "paymentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "orderId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "orderNumber": {
+      "type": "string"
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Prix reversé au commerçant, en unités mineures de la devise indiquée par currency, entier"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    }
+  }
+}
