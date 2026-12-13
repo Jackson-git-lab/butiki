@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/commerce.shop.payment-ready.v1.json",
+  "title": "PaiementEnLigneOuvert (commerce.shop.payment-ready, v1)",
+  "description": "Le compte de paiement de la boutique (enveloppe, shopId) vient de passer READY ; Notifications prévient le commerçant.",
+  "x-producer": "Commerce (commandes)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["shopCountry"],
+  "properties": {
+    "shopCountry": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "Pays de la boutique (ISO 3166-1 alpha-2), qui fixe la langue des messages"
+    },
+    "merchant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["phone"],
+      "description": "Contact du commerçant ; absent tant qu'il n'a pas saisi ses informations légales",
+      "properties": {
+        "phone": {
+          "type": "string",
+          "pattern": "^\\+[1-9][0-9]{7,14}$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Adresse d'alerte du commerçant, préférée au SMS"
+        }
+      }
+    }
+  }
+}

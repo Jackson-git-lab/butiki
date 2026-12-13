@@ -2,6 +2,7 @@ package ci.butiki.notifications.messaging;
 
 import ci.butiki.notifications.NotificationsMetrics;
 import ci.butiki.notifications.NotificationsProperties;
+import ci.butiki.notifications.contact.MerchantContacts;
 import ci.butiki.notifications.contact.OrderContacts;
 import ci.butiki.notifications.dispatch.OutgoingMessageStore;
 import java.time.Clock;
@@ -36,6 +37,7 @@ class MessagingConfiguration {
             PlatformTransactionManager transactionManager,
             ProcessedEvents processedEvents,
             OrderContacts contacts,
+            MerchantContacts merchants,
             OrderMessages messages,
             NotificationsProperties properties,
             NotificationsMetrics metrics) {
@@ -44,6 +46,7 @@ class MessagingConfiguration {
                 new TransactionTemplate(transactionManager),
                 processedEvents,
                 contacts,
+                merchants,
                 messages,
                 properties.links().merchantOrders(),
                 properties.reducedSms(),
@@ -67,6 +70,44 @@ class MessagingConfiguration {
                 messages,
                 properties.reducedSms(),
                 metrics);
+    }
+
+    @Bean
+    MerchantPaymentMessages merchantPaymentMessages(OrderMessages messages, NotificationsProperties properties) {
+        return new MerchantPaymentMessages(messages, properties.reducedSms());
+    }
+
+    @Bean
+    PayoutConsumer payoutConsumer(
+            JsonMapper json,
+            PlatformTransactionManager transactionManager,
+            ProcessedEvents processedEvents,
+            MerchantContacts merchants,
+            OrderContacts contacts,
+            MerchantPaymentMessages messages,
+            NotificationsProperties properties,
+            NotificationsMetrics metrics) {
+        return new PayoutConsumer(
+                json,
+                new TransactionTemplate(transactionManager),
+                processedEvents,
+                merchants,
+                contacts,
+                messages,
+                properties.links().merchantPayments(),
+                metrics);
+    }
+
+    @Bean
+    PaymentReadyConsumer paymentReadyConsumer(
+            JsonMapper json,
+            PlatformTransactionManager transactionManager,
+            ProcessedEvents processedEvents,
+            MerchantContacts merchants,
+            MerchantPaymentMessages messages,
+            NotificationsMetrics metrics) {
+        return new PaymentReadyConsumer(
+                json, new TransactionTemplate(transactionManager), processedEvents, merchants, messages, metrics);
     }
 
     /** Un rejet demandé par le consommateur (message inutilisable) n'est pas réessayé : file morte tout de suite. */

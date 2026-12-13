@@ -119,7 +119,7 @@
         "email": {
           "type": "string",
           "format": "email",
-          "description": "Adresse d'alerte du commerçant, préférée au SMS ; pas encore publiée par Commerce"
+          "description": "Adresse d'alerte du commerçant, préférée au SMS"
         }
       }
     },

@@ -1,5 +1,6 @@
 package ci.butiki.notifications;
 
+import ci.butiki.notifications.contact.MerchantContacts;
 import ci.butiki.notifications.contact.OrderContacts;
 import ci.butiki.notifications.dispatch.OutgoingMessageStore;
 import io.micrometer.core.instrument.Gauge;
@@ -28,7 +29,10 @@ class NotificationsConfiguration {
 
     /** Les files mortes surveillées : une alerte si l'une d'elles n'est pas vide. */
     private static final String[] DEAD_LETTER_QUEUES = {
-        "notifications.order-created.dlq", "notifications.order-status.dlq"
+        "notifications.order-created.dlq",
+        "notifications.order-status.dlq",
+        "notifications.payouts.dlq",
+        "notifications.payment-ready.dlq"
     };
 
     @Bean
@@ -44,6 +48,11 @@ class NotificationsConfiguration {
     @Bean
     OrderContacts orderContacts(JdbcTemplate jdbc) {
         return new OrderContacts(jdbc);
+    }
+
+    @Bean
+    MerchantContacts merchantContacts(JdbcTemplate jdbc) {
+        return new MerchantContacts(jdbc);
     }
 
     @Bean

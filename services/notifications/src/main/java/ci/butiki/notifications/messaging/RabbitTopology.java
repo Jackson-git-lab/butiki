@@ -9,12 +9,13 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * Exchanges et files du worker, déclarés par RabbitAdmin à la connexion. Les exchanges reprennent les arguments de
- * leurs propriétaires (commerce déclare {@code butiki.commerce}) : une déclaration différente serait refusée.
+ * leurs propriétaires (commerce déclare {@code butiki.commerce}, paiements {@code butiki.payments}) : une déclaration différente serait refusée.
  */
 @Configuration(proxyBeanMethods = false)
 class RabbitTopology {
 
     static final String COMMERCE_EXCHANGE = "butiki.commerce";
+    static final String PAYMENTS_EXCHANGE = "butiki.payments";
     static final String DEAD_LETTER_EXCHANGE = "butiki.dlx";
 
     static final String ORDER_CREATED_QUEUE = "notifications.order-created";
@@ -29,9 +30,20 @@ class RabbitTopology {
         "commerce.order.cancelled"
     };
 
+    static final String PAYOUT_QUEUE = "notifications.payouts";
+    static final String[] PAYOUT_KEYS = {"payments.payout.completed", "payments.payout.blocked"};
+
+    static final String PAYMENT_READY_QUEUE = "notifications.payment-ready";
+    static final String PAYMENT_READY_KEY = "commerce.shop.payment-ready";
+
     @Bean
     TopicExchange commerceExchange() {
         return new TopicExchange(COMMERCE_EXCHANGE, true, false);
+    }
+
+    @Bean
+    TopicExchange paymentsExchange() {
+        return new TopicExchange(PAYMENTS_EXCHANGE, true, false);
     }
 
     @Bean
@@ -49,5 +61,15 @@ class RabbitTopology {
     @Bean
     Declarables orderStatusQueues(TopicExchange commerceExchange, DirectExchange deadLetterExchange) {
         return ConsumerQueues.declare(ORDER_STATUS_QUEUE, commerceExchange, deadLetterExchange, ORDER_STATUS_KEYS);
+    }
+
+    @Bean
+    Declarables payoutQueues(TopicExchange paymentsExchange, DirectExchange deadLetterExchange) {
+        return ConsumerQueues.declare(PAYOUT_QUEUE, paymentsExchange, deadLetterExchange, PAYOUT_KEYS);
+    }
+
+    @Bean
+    Declarables paymentReadyQueues(TopicExchange commerceExchange, DirectExchange deadLetterExchange) {
+        return ConsumerQueues.declare(PAYMENT_READY_QUEUE, commerceExchange, deadLetterExchange, PAYMENT_READY_KEY);
     }
 }

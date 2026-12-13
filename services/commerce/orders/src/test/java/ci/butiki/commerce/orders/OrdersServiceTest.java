@@ -87,7 +87,7 @@ class OrdersServiceTest {
                 false,
                 UUID.randomUUID(),
                 "empreinte",
-                new ShopProfile("Chez Awa", "chez-awa", Country.SN, "+221771234567"),
+                new ShopProfile("Chez Awa", "chez-awa", Country.SN, "+221771234567", "awa@example.com"),
                 null);
 
         ShopContext.run(shopId, () -> orders.place(request));
@@ -97,7 +97,7 @@ class OrdersServiceTest {
                 .containsEntry("shopName", "Chez Awa")
                 .containsEntry("shopSlug", "chez-awa")
                 .containsEntry("shopCountry", "SN")
-                .containsEntry("merchant", Map.of("phone", "+221771234567"))
+                .containsEntry("merchant", Map.of("phone", "+221771234567", "email", "awa@example.com"))
                 .containsEntry("createdAt", "2026-12-10T10:00:00Z")
                 .containsEntry("totalAmount", 6_500L);
         assertThat(data.get("delivery"))
@@ -296,7 +296,7 @@ class OrdersServiceTest {
         orders.awaitPayment(
                 order,
                 Instant.parse("2026-12-10T10:15:00Z"),
-                new ShopProfile("Chez Awa", "chez-awa", Country.CI, "+2250700000001"));
+                new ShopProfile("Chez Awa", "chez-awa", Country.CI, "+2250700000001", null));
 
         OrderEvent event = savedEvent();
         assertThat(event.getType()).isEqualTo(Orders.ORDER_AWAITING_PAYMENT);

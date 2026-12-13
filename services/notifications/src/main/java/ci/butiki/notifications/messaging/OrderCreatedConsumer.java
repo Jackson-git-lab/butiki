@@ -2,6 +2,7 @@ package ci.butiki.notifications.messaging;
 
 import ci.butiki.notifications.Countries;
 import ci.butiki.notifications.NotificationsMetrics;
+import ci.butiki.notifications.contact.MerchantContacts;
 import ci.butiki.notifications.contact.OrderContacts;
 import java.util.HashMap;
 import java.util.Map;
@@ -14,7 +15,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Consomme {@code commerce.order.created} : enregistre le contact du client, puis met en file l'accusé de réception
+ * Consomme {@code commerce.order.created} : enregistre les contacts du client et du commerçant, puis met en file l'accusé de réception
  * du client et l'alerte du commerçant (par e-mail en mode économe, s'il en a un ; sinon par SMS).
  */
 class OrderCreatedConsumer extends OrderEventConsumer {
@@ -23,6 +24,7 @@ class OrderCreatedConsumer extends OrderEventConsumer {
     private static final String QUEUE = RabbitTopology.ORDER_CREATED_QUEUE;
 
     private final OrderContacts contacts;
+    private final MerchantContacts merchants;
     private final OrderMessages messages;
     private final String merchantOrdersUrl;
     private final boolean reducedSms;
@@ -32,12 +34,14 @@ class OrderCreatedConsumer extends OrderEventConsumer {
             TransactionOperations transactions,
             ProcessedEvents processedEvents,
             OrderContacts contacts,
+            MerchantContacts merchants,
             OrderMessages messages,
             String merchantOrdersUrl,
             boolean reducedSms,
             NotificationsMetrics metrics) {
         super(QUEUE, json, transactions, processedEvents, metrics);
         this.contacts = contacts;
+        this.merchants = merchants;
         this.messages = messages;
         this.merchantOrdersUrl = merchantOrdersUrl;
         this.reducedSms = reducedSms;
@@ -69,6 +73,9 @@ class OrderCreatedConsumer extends OrderEventConsumer {
                             order.shopName(),
                             order.shopSlug(),
                             order.deliveryMethod()));
+            merchants.save(
+                    event.shopId(),
+                    new MerchantContacts.Contact(order.merchantPhone(), order.merchantEmail(), order.shopCountry()));
             acknowledge(event, order, locale, total);
             alertMerchant(event, order, total);
         };

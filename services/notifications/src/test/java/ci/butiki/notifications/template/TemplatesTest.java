@@ -24,7 +24,8 @@ class TemplatesTest {
                 "shopName", WORST_SHOP_NAME,
                 "total", "1 000 000 FCFA",
                 "trackingUrl", link,
-                "ordersUrl", "pro.butiki.ci/commandes");
+                "ordersUrl", "pro.butiki.ci/commandes",
+                "paymentsUrl", "pro.butiki.ci/paiements");
         for (String template : catalog.templates()) {
             for (String locale : PropertiesTemplateCatalog.LOCALES) {
                 String sms = catalog.sms(template, locale, worst);

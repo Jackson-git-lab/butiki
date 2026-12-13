@@ -9,7 +9,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 
 /**
  * Purge quotidienne : messages à l'état final (90 jours), marques de dédoublonnage (30 jours : un événement rejoué
- * après ce délai serait traité de nouveau) et contacts des commandes (90 jours).
+ * après ce délai serait traité de nouveau) et contacts des commandes et des commerçants (90 jours).
  */
 public class RetentionJob {
 
@@ -41,6 +41,9 @@ public class RetentionJob {
                     java.sql.Timestamp.from(now.minus(retention.processedEvents())));
             int deletedContacts = jdbc.update(
                     "DELETE FROM notifications.order_contacts WHERE created_at < ?",
+                    java.sql.Timestamp.from(now.minus(retention.contacts())));
+            deletedContacts += jdbc.update(
+                    "DELETE FROM notifications.merchant_contacts WHERE updated_at < ?",
                     java.sql.Timestamp.from(now.minus(retention.contacts())));
             LOG.info(
                     "Purge : {} messages, {} marques de dédoublonnage, {} contacts",

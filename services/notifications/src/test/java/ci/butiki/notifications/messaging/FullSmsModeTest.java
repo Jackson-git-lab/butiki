@@ -10,9 +10,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import ci.butiki.notifications.NotificationsMetrics;
+import ci.butiki.notifications.contact.MerchantContacts;
 import ci.butiki.notifications.contact.OrderContacts;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -62,12 +64,27 @@ class FullSmsModeTest {
     }
 
     @Test
+    void aCompletedPayoutIsTextedToo() {
+        new MerchantPaymentMessages(messages, false)
+                .send(
+                        event("payments.payout.completed", "{}"),
+                        "merchant-payout-completed",
+                        new MerchantContacts.Contact("+2250700000001", "awa@example.com", "CI"),
+                        Map.of(),
+                        false);
+
+        verify(messages)
+                .sms(any(), anyString(), eq(OrderMessages.MERCHANT), anyString(), eq("+2250700000001"), anyMap());
+    }
+
+    @Test
     void theMerchantIsTextedEvenWithAnEmail() {
         var consumer = new OrderCreatedConsumer(
                 json,
                 TransactionOperations.withoutTransaction(),
                 mock(ProcessedEvents.class),
                 contacts,
+                mock(MerchantContacts.class),
                 messages,
                 "pro.butiki.ci/commandes",
                 false,

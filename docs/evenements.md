@@ -37,8 +37,9 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 | `commerce.order.cancelled`        | commerce (commandes) | notifications, payments (file `payments.order-cancelled`)             |
 | `commerce.order.payment-declined` | commerce (commandes) | aucun pour l'instant ; payments pour le remboursement                 |
 | `payments.account.changed`        | payments             | commerce (commandes, file `commerce.account-status`)                  |
-| `payments.payout.completed`       | payments             | aucun pour l'instant ; notifications                                  |
-| `payments.payout.blocked`         | payments             | aucun pour l'instant ; notifications                                  |
+| `commerce.shop.payment-ready`     | commerce (commandes) | notifications (file `notifications.payment-ready`)                    |
+| `payments.payout.completed`       | payments             | notifications (file `notifications.payouts`)                          |
+| `payments.payout.blocked`         | payments             | notifications (file `notifications.payouts`)                          |
 
 `payments.payment.confirmed` porte le prix (`amount`), le montant payé (`grossAmount`) et `late` quand le paiement est constaté après la réservation. `payments.payment.failed` informe d'un essai échoué ou expiré, avec `retryable` : la commande n'est pas annulée pour autant. Le remboursement reste à faire ([ADR 0021](adr/0021-paiement-wave-par-jeko-butiki-fournisseur-de-services.md)).
 
@@ -46,7 +47,9 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 
 `commerce.order.paid` déclenche le reversement du prix au commerçant, pour les seules commandes payées en ligne. `payments.payout.completed` l'annonce fait ; `payments.payout.blocked` porte la cause (`reason`) qui attend une action du commerçant ; `REVIEW_REQUIRED` (sort du transfert incertain) attend l'équipe et ne peut pas être relancé.
 
-`commerce.order.created` porte, en plus des lignes et du client, la boutique (`shopName`, `shopSlug`, `shopCountry`), le téléphone du commerçant (`merchant.phone`, et `merchant.email` prévu mais pas encore publié), le mode de réception (`delivery` : mode, commune, quartier, frais) et `createdAt`, tous facultatifs. Le repère donné au livreur reste dans la commande : il n'est pas publié.
+Quand le compte de paiement passe `READY`, Commerce publie `commerce.shop.payment-ready` avec le pays de la boutique et le contact du commerçant (téléphone, e-mail) : une boutique sans commande est ainsi prévenue, sans que Paiements publie de numéro.
+
+`commerce.order.created` porte, en plus des lignes et du client, la boutique (`shopName`, `shopSlug`, `shopCountry`), le contact du commerçant (`merchant.phone` et `merchant.email`, pris des informations légales), le mode de réception (`delivery` : mode, commune, quartier, frais) et `createdAt`, tous facultatifs. Le repère donné au livreur reste dans la commande : il n'est pas publié.
 
 `commerce.order.awaiting-payment` accompagne une commande à payer en ligne : montants (prix, frais, total), taux appliqués, fin de la réservation du stock et domaine de la boutique. Elle porte la même transaction que la commande et sa réservation.
 
@@ -88,6 +91,10 @@ RabbitMQ indisponible : rien n'est marqué, le relais réessaie après 1 s, 2 s,
 | ----------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------- |
 | `notifications.order-created` | `commerce.order.created`                                                | accusé de réception au client, alerte au commerçant |
 | `notifications.order-status`  | `commerce.order.paid`, `preparing`, `shipped`, `delivered`, `cancelled` | message de suivi au client (voir ci-dessous)        |
+| `notifications.payouts`       | `payments.payout.completed`, `payments.payout.blocked`                  | reversement fait ou bloqué, au commerçant           |
+| `notifications.payment-ready` | `commerce.shop.payment-ready`                                           | compte de paiement prêt, au commerçant              |
+
+Les messages de paiement vont à l'adresse du commerçant s'il y en a une, sinon à son numéro, pris du dernier `commerce.order.created` de la boutique (ou de `commerce.shop.payment-ready`). En mode économe, un reversement fait ne donne jamais de SMS. Sans contact connu, rien n'est envoyé.
 
 Par défaut (`butiki.notifications.reduced-sms`), seuls `shipped` et `cancelled` donnent un message, et un seul par commande ; l'alerte du commerçant part par e-mail s'il y a `merchant.email`, sinon par SMS.
 
@@ -105,4 +112,4 @@ Le consommateur écrit seulement en base, puis accuse réception après la valid
 | Autre type d'événement                                  | accusé, compteur `outcome=ignored`   |
 | Erreur passagère (base indisponible…)                   | 3 essais (1 s, 2 s), puis file morte |
 
-Rejeu : dans la console RabbitMQ (http://localhost:15672), file `….dlq`, « Move messages » vers l'exchange `butiki.commerce` avec la clé d'origine, une fois la cause corrigée. À faire avant 30 jours : au-delà, la marque de dédoublonnage est purgée et l'événement serait traité de nouveau. La jauge `butiki_notifications_dlq` doit rester à 0.
+Rejeu : dans la console RabbitMQ (http://localhost:15672), file `….dlq`, « Move messages » vers l'exchange d'origine (`butiki.commerce` ou `butiki.payments`) avec la clé d'origine, une fois la cause corrigée. À faire avant 30 jours : au-delà, la marque de dédoublonnage est purgée et l'événement serait traité de nouveau. La jauge `butiki_notifications_dlq` doit rester à 0.

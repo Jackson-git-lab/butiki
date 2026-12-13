@@ -55,6 +55,8 @@ L'adaptateur Orange CI est désactivé par défaut. Pour l'activer : `ORANGE_SMS
 
 En production, il faut un serveur SMTP : une offre gratuite d'un service d'envoi suffit au démarrage (aucune API propre à un fournisseur n'est utilisée), avec un domaine expéditeur configuré (SPF, DKIM). Variables : `MAIL_PROVIDER=smtp` (sinon le worker de notifications écrit les e-mails dans ses journaux), `MAIL_FROM`, `SMTP_USERNAME`, `SMTP_PASSWORD`, et pour l'hôte et le port `MAIL_HOST` et `MAIL_PORT` (Notifications) ainsi que `SMTP_HOST` et `SMTP_PORT` (Identité). Si le serveur exige STARTTLS : `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true`.
 
+Sans SMTP configuré (fournisseur `journal`, la valeur par défaut), les e-mails aux commerçants sont perdus : nouvelles commandes, reversements, compte de paiement prêt. Ils sont pourtant préférés au SMS et comptés comme envoyés, sans repli.
+
 ## Connexion Google
 
 Client OAuth « Application Web » dans la console Google Cloud (écran de consentement en mode test : seuls les utilisateurs test déclarés peuvent se connecter). URI de redirection déclarés :

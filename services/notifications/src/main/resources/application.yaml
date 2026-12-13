@@ -70,7 +70,8 @@ butiki:
     from: ${MAIL_FROM:Butiki <no-reply@butiki.ci>}
   notifications:
     # Économie de SMS : au plus deux par commande pour le client (accusé de réception, puis expédition ou
-    # annulation), et un e-mail au commerçant s'il en a un. false : un SMS à chaque étape, commerçant compris.
+    # annulation), et un e-mail au commerçant s'il en a un (un reversement fait ne donne jamais de SMS).
+    # false : un SMS à chaque étape, commerçant compris.
     reduced-sms: ${NOTIFICATIONS_REDUCED_SMS:true}
     consumers:
       enabled: true
@@ -87,6 +88,7 @@ butiki:
       # Lien de suivi court : {slug} est l'adresse de la boutique, {code} le code de la commande.
       tracking: "{slug}.butiki.ci/s/{code}"
       merchant-orders: ${MERCHANT_ORDERS_URL:pro.butiki.ci/commandes}
+      merchant-payments: ${MERCHANT_PAYMENTS_URL:pro.butiki.ci/paiements}
       # Clé du code de suivi : la même que butiki.tracking.code-key de Commerce.
       code-key: ${TRACKING_CODE_KEY:dev-seulement-a-remplacer}
     retention:

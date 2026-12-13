@@ -63,6 +63,13 @@ class RetentionJobTest extends DispatchSupport {
                 shopId,
                 UUID.randomUUID(),
                 java.sql.Timestamp.from(clock.instant().minus(Duration.ofDays(10))));
+        jdbc.update("delete from notifications.merchant_contacts");
+        for (int daysAgo : new int[] {100, 10}) {
+            jdbc.update(
+                    "insert into notifications.merchant_contacts (shop_id, phone, updated_at) values (?, '+2250700000001', ?)",
+                    UUID.randomUUID(),
+                    java.sql.Timestamp.from(clock.instant().minus(Duration.ofDays(daysAgo))));
+        }
 
         new RetentionJob(jdbc, store, RETENTION, clock).run();
 
@@ -71,6 +78,8 @@ class RetentionJobTest extends DispatchSupport {
         assertThat(jdbc.queryForList("select event_id from notifications.processed_events", UUID.class))
                 .containsExactly(recentEvent);
         assertThat(jdbc.queryForObject("select count(*) from notifications.order_contacts", Integer.class))
+                .isEqualTo(1);
+        assertThat(jdbc.queryForObject("select count(*) from notifications.merchant_contacts", Integer.class))
                 .isEqualTo(1);
     }
 

@@ -77,7 +77,7 @@ class CheckoutTest {
     void shopWithCashOnDelivery() {
         when(directory.publishedShopId("chez-awa")).thenReturn(Optional.of(shopId));
         when(directory.profileOf(shopId))
-                .thenReturn(Optional.of(new ShopProfile("Chez Awa", "chez-awa", Country.CI, "+2250700000001")));
+                .thenReturn(Optional.of(new ShopProfile("Chez Awa", "chez-awa", Country.CI, "+2250700000001", null)));
         settings = DeliverySettings.defaults(shopId);
         settings.apply(new DeliveryOptionsRequest(true, true, null));
         when(delivery.currentSettings()).thenReturn(settings);

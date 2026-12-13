@@ -150,6 +150,7 @@ class PlaceOrderTest {
         assertThat(data.get("shopSlug").asString()).isEqualTo(shop.slug());
         assertThat(data.get("shopCountry").asString()).isEqualTo("CI");
         assertThat(data.get("merchant").get("phone").asString()).isEqualTo("+2250712345678");
+        assertThat(data.get("merchant").get("email").asString()).isEqualTo("awa@example.com");
         assertThat(data.get("delivery").get("district").asString()).isEqualTo("Riviera 2");
         assertThat(events.getFirst()).doesNotContain("portail bleu");
         assertMatchesEventSchema(data);
