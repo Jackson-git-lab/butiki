@@ -15,6 +15,7 @@ import ci.butiki.commerce.tenancy.ShopContext;
 import ci.butiki.commerce.tenancy.ShopProfile;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Currency;
 import java.util.List;
@@ -326,6 +327,82 @@ class OrdersServiceTest {
 
         assertThatThrownBy(() -> cash.charge(new OnlineCharge(200, 5_200, 250, 150)))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void refundingFromTheStoreMarksTheOrderAndAsksPaymentsOnce() {
+        Order order = paidOrder();
+        UUID paymentId = order.getPaymentId();
+
+        var refunded = refund(order, new RefundRequest(RefundMode.TRANSFER_FROM_STORE, null, null));
+        refund(order, new RefundRequest(RefundMode.TRANSFER_FROM_STORE, null, null));
+
+        assertThat(refunded.getStatus()).isEqualTo(OrderStatus.REFUNDED);
+        OrderEvent event = savedEvent();
+        assertThat(event.getType()).isEqualTo(Orders.ORDER_REFUNDED);
+        assertThat(event.getPayload())
+                .containsEntry("mode", "TRANSFER_FROM_STORE")
+                .containsEntry("paymentId", paymentId.toString())
+                .containsEntry("totalAmount", order.getTotalAmount())
+                .doesNotContainKeys("amount", "declaredOn");
+    }
+
+    @Test
+    void aDeclaredRefundCarriesAmountAndDate() {
+        Order order = paidOrder();
+
+        refund(order, new RefundRequest(RefundMode.DECLARED_BY_MERCHANT, 5_000L, LocalDate.parse("2026-12-09")));
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.REFUNDED);
+        assertThat(savedEvent().getPayload())
+                .containsEntry("mode", "DECLARED_BY_MERCHANT")
+                .containsEntry("amount", 5_000L)
+                .containsEntry("declaredOn", "2026-12-09");
+    }
+
+    @Test
+    void anIncoherentRefundIsRefusedAndChangesNothing() {
+        Order order = paidOrder();
+        Order cash = stored(PaymentMethod.CASH_ON_DELIVERY);
+        var tooMuch = new RefundRequest(
+                RefundMode.DECLARED_BY_MERCHANT, order.getTotalAmount() + 1, LocalDate.parse("2026-12-09"));
+        var future = new RefundRequest(RefundMode.DECLARED_BY_MERCHANT, 100L, LocalDate.parse("2026-12-11"));
+
+        assertThatThrownBy(() -> refund(order, tooMuch)).isInstanceOf(RefundRejectedException.class);
+        assertThatThrownBy(() -> refund(order, future)).isInstanceOf(RefundRejectedException.class);
+        assertThatThrownBy(() -> refund(order, new RefundRequest(RefundMode.DECLARED_BY_MERCHANT, 100L, null)))
+                .isInstanceOf(RefundRejectedException.class);
+        // Le montant d'un remboursement par le magasin n'est jamais choisi, et sans paiement en ligne il n'y a rien à
+        // rendre.
+        assertThatThrownBy(() -> refund(order, new RefundRequest(RefundMode.TRANSFER_FROM_STORE, 100L, null)))
+                .isInstanceOf(RefundRejectedException.class);
+        assertThatThrownBy(() -> refund(cash, new RefundRequest(RefundMode.TRANSFER_FROM_STORE, null, null)))
+                .isInstanceOf(RefundRejectedException.class);
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.PAID);
+        verify(outbox, never()).save(any());
+    }
+
+    @Test
+    void anOrderThatIsNotPaidCannotBeRefunded() {
+        Order pending = stored(PaymentMethod.WAVE);
+
+        assertThatThrownBy(() -> refund(
+                        pending,
+                        new RefundRequest(RefundMode.DECLARED_BY_MERCHANT, 100L, LocalDate.parse("2026-12-09"))))
+                .isInstanceOf(IllegalTransitionException.class);
+        verify(outbox, never()).save(any());
+    }
+
+    private Order paidOrder() {
+        Order order = stored(PaymentMethod.WAVE);
+        confirm(payment(order, UUID.randomUUID()), true);
+        clearInvocations(outbox);
+        return order;
+    }
+
+    private Order refund(Order order, RefundRequest request) {
+        return ShopContext.run(shopId, () -> orders.refund(order.getId(), request, Actor.MERCHANT));
     }
 
     private OrderEvent savedEvent() {

@@ -522,6 +522,127 @@
           }
         }
       }
+    },
+    "/shops/{shopId}/refunds": {
+      "get": {
+        "tags": [
+          "Remboursements"
+        ],
+        "summary": "Lister ses remboursements",
+        "description": "Les 100 derniers, du plus récent au plus ancien.",
+        "operationId": "list_1",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Remboursements de la boutique",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RefundResponse"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RefundResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/refunds/{refundId}/retry": {
+      "post": {
+        "tags": [
+          "Remboursements"
+        ],
+        "summary": "Relancer un remboursement bloqué",
+        "description": "Une fois la cause corrigée (compte prêt, solde suffisant). L'envoi suit dans les secondes, vers le numéro du payeur seulement.",
+        "operationId": "retry_1",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "refundId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Remboursement remis en attente",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "refund.not-found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "refund.not-retryable : il n'est pas bloqué, ou la cause ne se corrige pas par une relance",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -817,6 +938,93 @@
             }
           }
         }
+      },
+      "RefundResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "TRANSFER_FROM_STORE",
+              "DECLARED_BY_MERCHANT"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SUBMITTING",
+              "SUBMITTED",
+              "UNKNOWN",
+              "COMPLETED",
+              "BLOCKED",
+              "DECLARED"
+            ]
+          },
+          "blockedReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Cause, quand le statut est BLOCKED",
+            "enum": [
+              "PAYER_NUMBER_UNAVAILABLE",
+              "PAYOUT_ALREADY_SENT",
+              "ACCOUNT_NOT_READY",
+              "INSUFFICIENT_BALANCE",
+              "TRANSFER_REFUSED",
+              "FAILED_TOO_OFTEN",
+              "REVIEW_REQUIRED"
+            ]
+          },
+          "declaredOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Jour déclaré, pour DECLARED_BY_MERCHANT"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "amount",
+          "createdAt",
+          "currency",
+          "id",
+          "mode",
+          "orderId",
+          "orderNumber",
+          "status"
+        ]
       }
     }
   }

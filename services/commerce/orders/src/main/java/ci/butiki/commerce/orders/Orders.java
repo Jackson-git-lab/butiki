@@ -5,6 +5,8 @@ import ci.butiki.commerce.tenancy.ShopContext;
 import ci.butiki.commerce.tenancy.ShopProfile;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +36,7 @@ public class Orders {
     static final String ORDER_SHIPPED = "commerce.order.shipped";
     static final String ORDER_DELIVERED = "commerce.order.delivered";
     static final String ORDER_CANCELLED = "commerce.order.cancelled";
+    static final String ORDER_REFUNDED = "commerce.order.refunded";
 
     private final OrderRepository orders;
     private final OrderEventRepository outbox;
@@ -142,6 +145,68 @@ public class Orders {
         data.put("reason", reason.name());
         publish(order, ORDER_CANCELLED, data);
         return order;
+    }
+
+    /**
+     * Rembourse la commande : elle passe {@code REFUNDED} et Paiements est prévenu du mode demandé, dans la même
+     * transaction. Redemander le remboursement d'une commande déjà remboursée ne change rien, sans second événement :
+     * l'argent ne peut partir qu'une fois.
+     *
+     * @throws RefundRejectedException demande incohérente avec la commande ou avec son paiement
+     * @throws IllegalTransitionException la commande ne peut pas être remboursée dans son état
+     */
+    @Transactional
+    public Order refund(UUID orderId, RefundRequest request, Actor actor) {
+        Order order = get(orderId);
+        if (order.getStatus() == OrderStatus.REFUNDED) {
+            return order;
+        }
+        validate(order, request);
+        order.changeStatus(OrderStatus.REFUNDED, actor, request.mode().name(), clock.instant());
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("orderId", order.getId().toString());
+        data.put("orderNumber", order.getNumber());
+        data.put("mode", request.mode().name());
+        data.put("totalAmount", order.getTotalAmount());
+        data.put("currency", order.getCurrency());
+        if (order.getPaymentId() != null) {
+            data.put("paymentId", order.getPaymentId().toString());
+        }
+        if (request.mode() == RefundMode.DECLARED_BY_MERCHANT) {
+            data.put("amount", request.amount());
+            data.put("declaredOn", request.declaredOn().toString());
+        }
+        publish(order, ORDER_REFUNDED, data);
+        return order;
+    }
+
+    private void validate(Order order, RefundRequest request) {
+        List<String> fields = new ArrayList<>();
+        if (request.mode() == RefundMode.TRANSFER_FROM_STORE) {
+            // Rendre l'argent du magasin suppose un paiement en ligne reçu ; le montant est celui du prix, jamais
+            // choisi.
+            if (order.getPaymentId() == null) {
+                fields.add("mode");
+            }
+            if (request.amount() != null) {
+                fields.add("amount");
+            }
+            if (request.declaredOn() != null) {
+                fields.add("declaredOn");
+            }
+        } else {
+            if (request.amount() == null || request.amount() > order.getTotalAmount()) {
+                fields.add("amount");
+            }
+            if (request.declaredOn() == null
+                    || request.declaredOn()
+                            .isAfter(clock.instant().atOffset(ZoneOffset.UTC).toLocalDate())) {
+                fields.add("declaredOn");
+            }
+        }
+        if (!fields.isEmpty()) {
+            throw new RefundRejectedException(fields);
+        }
     }
 
     /**

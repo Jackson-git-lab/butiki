@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/commerce.order.refunded.v1.json",
+  "title": "CommandeRemboursée (commerce.order.refunded, v1)",
+  "description": "Le commerçant rembourse la commande ; Paiements rend le prix au payeur depuis le magasin de la boutique, ou garde la trace du remboursement que le commerçant a fait lui-même.",
+  "x-producer": "Commerce (commandes)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["orderId", "orderNumber", "mode", "totalAmount", "currency"],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "orderNumber": {
+      "type": "string"
+    },
+    "mode": {
+      "enum": ["TRANSFER_FROM_STORE", "DECLARED_BY_MERCHANT"],
+      "description": "TRANSFER_FROM_STORE : transfert du magasin vers le numéro du payeur, possible tant que le reversement n'est pas parti. DECLARED_BY_MERCHANT : remboursement déjà fait par le commerçant"
+    },
+    "totalAmount": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Prix de la commande, en unités mineures de la devise indiquée par currency, entier"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "paymentId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Paiement en ligne retenu pour la commande ; absent si elle n'a pas été payée en ligne"
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Montant rendu au client, pour DECLARED_BY_MERCHANT seulement, au plus totalAmount"
+    },
+    "declaredOn": {
+      "type": "string",
+      "format": "date",
+      "description": "Jour où le commerçant a remboursé, pour DECLARED_BY_MERCHANT seulement"
+    }
+  }
+}

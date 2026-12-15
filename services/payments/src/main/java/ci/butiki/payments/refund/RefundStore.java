@@ -1,0 +1,449 @@
+package ci.butiki.payments.refund;
+
+import ci.butiki.payments.secrets.EncryptedSecret;
+import java.sql.Date;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Accès aux remboursements. Chaque requête filtre sur {@code shop_id}, sauf les tâches déclarées (test
+ * {@code RefundStoreTest}).
+ *
+ * <p>Ouvrir un remboursement verrouille d'abord la ligne du paiement : c'est ce verrou, pris aussi par la création du
+ * reversement, qui empêche de rendre au client l'argent qu'on a déjà reversé au commerçant, et inversement.
+ */
+@Repository
+class RefundStore {
+
+    private static final Logger LOG = LoggerFactory.getLogger(RefundStore.class);
+
+    private static final int LIST_LIMIT = 100;
+
+    /** Le paiement réussi de la commande, verrouillé : la source du prix à rendre et du numéro du payeur. */
+    static final String LOCK_PAYMENT = """
+            select order_number, merchant_amount, currency, payer_number_enc is not null as payer_known
+            from payments.payments
+            where shop_id = ? and id = ? and order_id = ? and status = 'SUCCEEDED'
+            for update
+            """;
+
+    static final String EXISTING = "select id from payments.refunds where shop_id = ? and payment_id = ?";
+
+    static final String PAYOUT = """
+            select id, status, blocked_reason from payments.payouts where shop_id = ? and payment_id = ? for update
+            """;
+
+    /**
+     * Annule un reversement qui n'est sûrement pas parti. Le numéro de prise en charge change : un traitement qui
+     * l'avait réservé ne peut plus l'enregistrer, donc plus rien envoyer.
+     */
+    static final String CANCEL_PAYOUT = """
+            update payments.payouts p set status = 'CANCELLED', blocked_reason = null, next_attempt_at = null,
+                locked_until = null, version = version + 1
+            where shop_id = ? and id = ?
+              and (status in ('PENDING', 'HOLD') or (status = 'BLOCKED' and blocked_reason <> 'REVIEW_REQUIRED'))
+              and not exists (select 1 from payments.payout_attempts a
+                              where a.shop_id = p.shop_id and a.payout_id = p.id and a.status = 'OPEN' and a.maybe_sent)
+            """;
+
+    /** Le montant ne dépasse jamais le prix du paiement. */
+    static final String INSERT = """
+            insert into payments.refunds
+                (shop_id, id, payment_id, order_id, order_number, amount, currency, mode, cause, status,
+                 blocked_reason, declared_on, next_attempt_at, completed_at)
+            select shop_id, ?::uuid, id, order_id, order_number, ?::bigint, currency, ?::text, ?::text, ?::text, ?::text,
+                   ?::date, ?::timestamptz, ?::timestamptz
+            from payments.payments
+            where shop_id = ? and id = ? and status = 'SUCCEEDED' and merchant_amount >= ?::bigint
+            on conflict do nothing
+            """;
+
+    static final String FIND = "select * from payments.refunds where shop_id = ? and id = ?";
+
+    static final String LIST = """
+            select * from payments.refunds where shop_id = ? order by created_at desc, id limit ?
+            """;
+
+    static final String NOTIFIED = """
+            select id from payments.refunds where shop_id = ? and (reference = ? or provider_transfer_id = ?)
+            """;
+
+    static final String PAYER_NUMBER = """
+            select payer_number_enc, secret_key_version from payments.payments
+            where shop_id = ? and id = ? and payer_number_enc is not null
+            """;
+
+    static final String CLAIM = """
+            update payments.refunds set version = version + 1, locked_until = ?
+            where shop_id = ? and id = ? and (locked_until is null or locked_until < ?)
+            returning *
+            """;
+
+    /** Tâche transversale : le prochain remboursement à traiter, toutes boutiques confondues. */
+    static final String CLAIM_DUE = """
+            update payments.refunds set version = version + 1, locked_until = ?
+            where (shop_id, id) in (
+                select shop_id, id from payments.refunds
+                where next_attempt_at <= ? and (locked_until is null or locked_until < ?)
+                order by next_attempt_at limit 1
+                for update skip locked)
+            returning *
+            """;
+
+    static final String RELEASE = """
+            update payments.refunds set locked_until = null where shop_id = ? and id = ? and version = ?
+            """;
+
+    static final String PREVIOUS = """
+            select status from payments.refunds where shop_id = ? and id = ? and version = ? for update
+            """;
+
+    static final String UPDATE = """
+            update payments.refunds set
+                status = ?, blocked_reason = ?, reference = ?, attempt_started_at = ?, contact_id = ?,
+                maybe_sent = ?, provider_transfer_id = ?, provider_fee_amount = ?, attempt_count = ?,
+                failure_count = ?, check_count = ?, next_attempt_at = ?, completed_at = ?
+            where shop_id = ? and id = ? and version = ?
+            """;
+
+    /** Atomique : deux relances en même temps n'en font qu'une. Sans essai ouvert, rien n'est peut-être parti. */
+    static final String RETRY = """
+            update payments.refunds set
+                status = 'PENDING', blocked_reason = null, failure_count = 0, check_count = 0,
+                next_attempt_at = ?, locked_until = null, version = version + 1
+            where shop_id = ? and id = ? and status = 'BLOCKED' and mode = 'TRANSFER_FROM_STORE'
+              and reference is null
+              and blocked_reason in ('ACCOUNT_NOT_READY', 'INSUFFICIENT_BALANCE', 'TRANSFER_REFUSED', 'FAILED_TOO_OFTEN')
+            returning *
+            """;
+
+    static final String INSERT_JOURNAL = """
+            insert into payments.payment_events (shop_id, payment_id, position, type, detail)
+            select ?, ?, coalesce(max(position), 0) + 1, ?, ?::jsonb
+            from payments.payment_events where shop_id = ? and payment_id = ?
+            """;
+
+    private final JdbcTemplate jdbc;
+    private final TransactionTemplate transactions;
+    private final Clock clock;
+    private final JsonMapper json;
+
+    RefundStore(JdbcTemplate jdbc, TransactionTemplate transactions, Clock clock, JsonMapper json) {
+        this.jdbc = jdbc;
+        this.transactions = transactions;
+        this.clock = clock;
+        this.json = json;
+    }
+
+    /**
+     * Ouvre le remboursement par transfert d'un paiement réussi, au prix payé : le reversement, s'il n'est pas parti,
+     * est annulé dans la même transaction. Sans effet si le paiement a déjà son remboursement.
+     *
+     * @return l'identifiant du remboursement à envoyer tout de suite ; vide si rien n'est à envoyer (déjà fait, ou
+     *     remboursement bloqué dès l'ouverture)
+     * @throws IllegalArgumentException paiement réussi inconnu pour cette commande, ou prix et devise différents
+     */
+    Optional<UUID> openTransfer(
+            UUID shopId, UUID paymentId, UUID orderId, RefundCause cause, long expectedAmount, String currency) {
+        return transactions.execute(tx -> {
+            LockedPayment locked = lock(shopId, paymentId, orderId);
+            if (locked.amount() != expectedAmount || !locked.currency().equals(currency)) {
+                throw new IllegalArgumentException("Montant différent du paiement " + paymentId);
+            }
+            if (exists(shopId, paymentId)) {
+                return Optional.<UUID>empty();
+            }
+            UUID id = UUID.randomUUID();
+            RefundBlockedReason blocked = null;
+            if (!locked.payerKnown()) {
+                // Le reversement continue : sans numéro, le magasin ne peut rien rendre au payeur.
+                blocked = RefundBlockedReason.PAYER_NUMBER_UNAVAILABLE;
+            } else if (!cancelPayout(shopId, paymentId)) {
+                blocked = RefundBlockedReason.PAYOUT_ALREADY_SENT;
+            }
+            Instant now = clock.instant();
+            jdbc.update(
+                    INSERT,
+                    id,
+                    locked.amount(),
+                    RefundMode.TRANSFER_FROM_STORE.name(),
+                    cause.name(),
+                    blocked == null ? RefundStatus.PENDING.name() : RefundStatus.BLOCKED.name(),
+                    blocked == null ? null : blocked.name(),
+                    null,
+                    blocked == null ? timestamp(now) : null,
+                    null,
+                    shopId,
+                    paymentId,
+                    locked.amount());
+            journal(find(shopId, id).orElseThrow(), null);
+            if (blocked != null) {
+                LOG.error("Remboursement {} bloqué dès l'ouverture : {}", id, blocked);
+            }
+            return blocked == null ? Optional.of(id) : Optional.<UUID>empty();
+        });
+    }
+
+    /**
+     * Garde la trace d'un remboursement fait par le commerçant. Aucun argent ne bouge : le reversement n'est pas
+     * touché.
+     *
+     * @return faux si le paiement a déjà son remboursement
+     * @throws IllegalArgumentException paiement réussi inconnu pour cette commande, montant nul ou supérieur au prix
+     *     payé, ou devise différente
+     */
+    boolean declare(UUID shopId, UUID paymentId, UUID orderId, long amount, String currency, LocalDate declaredOn) {
+        return Boolean.TRUE.equals(transactions.execute(tx -> {
+            LockedPayment locked = lock(shopId, paymentId, orderId);
+            if (amount <= 0 || amount > locked.amount() || !locked.currency().equals(currency)) {
+                throw new IllegalArgumentException("Montant incohérent avec le paiement " + paymentId);
+            }
+            if (exists(shopId, paymentId)) {
+                return false;
+            }
+            UUID id = UUID.randomUUID();
+            int inserted = jdbc.update(
+                    INSERT,
+                    id,
+                    amount,
+                    RefundMode.DECLARED_BY_MERCHANT.name(),
+                    RefundCause.ORDER_REFUNDED.name(),
+                    RefundStatus.DECLARED.name(),
+                    null,
+                    Date.valueOf(declaredOn),
+                    null,
+                    timestamp(clock.instant()),
+                    shopId,
+                    paymentId,
+                    amount);
+            if (inserted == 0) {
+                return false;
+            }
+            journal(find(shopId, id).orElseThrow(), null);
+            return true;
+        }));
+    }
+
+    private record LockedPayment(long amount, String currency, boolean payerKnown) {}
+
+    /** Verrouille le paiement réussi de cette commande. */
+    private LockedPayment lock(UUID shopId, UUID paymentId, UUID orderId) {
+        return jdbc
+                .query(
+                        LOCK_PAYMENT,
+                        (rs, row) -> new LockedPayment(
+                                rs.getLong("merchant_amount"), rs.getString("currency"), rs.getBoolean("payer_known")),
+                        shopId,
+                        paymentId,
+                        orderId)
+                .stream()
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Aucun paiement réussi " + paymentId + " pour la commande " + orderId));
+    }
+
+    private boolean exists(UUID shopId, UUID paymentId) {
+        return !jdbc.queryForList(EXISTING, UUID.class, shopId, paymentId).isEmpty();
+    }
+
+    /** Vrai si le paiement n'a plus de reversement à craindre : aucun, ou annulé à l'instant (ou déjà annulé). */
+    private boolean cancelPayout(UUID shopId, UUID paymentId) {
+        var payout = jdbc
+                .query(
+                        PAYOUT,
+                        (rs, row) -> Map.entry(rs.getObject("id", UUID.class), rs.getString("status")),
+                        shopId,
+                        paymentId)
+                .stream()
+                .findFirst();
+        if (payout.isEmpty() || "CANCELLED".equals(payout.get().getValue())) {
+            return true;
+        }
+        if (jdbc.update(CANCEL_PAYOUT, shopId, payout.get().getKey()) == 0) {
+            return false;
+        }
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("payoutId", payout.get().getKey().toString());
+        detail.put("from", payout.get().getValue());
+        detail.put("reason", "REFUND");
+        jdbc.update(
+                INSERT_JOURNAL,
+                shopId,
+                paymentId,
+                "PAYOUT_CANCELLED",
+                json.writeValueAsString(detail),
+                shopId,
+                paymentId);
+        return true;
+    }
+
+    Optional<Refund> find(UUID shopId, UUID id) {
+        return jdbc.query(FIND, this::read, shopId, id).stream().findFirst();
+    }
+
+    List<Refund> list(UUID shopId) {
+        return jdbc.query(LIST, this::read, shopId, LIST_LIMIT);
+    }
+
+    /** Le remboursement désigné par un webhook. */
+    Optional<UUID> findNotified(UUID shopId, String reference, String transferId) {
+        return jdbc.queryForList(NOTIFIED, UUID.class, shopId, reference, transferId).stream()
+                .findFirst();
+    }
+
+    /** Numéro du payeur, chiffré, tant qu'il est gardé. */
+    Optional<EncryptedSecret> payerNumber(UUID shopId, UUID paymentId) {
+        return jdbc
+                .query(
+                        PAYER_NUMBER,
+                        (rs, row) ->
+                                new EncryptedSecret(rs.getBytes("payer_number_enc"), rs.getInt("secret_key_version")),
+                        shopId,
+                        paymentId)
+                .stream()
+                .findFirst();
+    }
+
+    /** Vide si un autre traitement tient la ligne. */
+    Optional<Refund> claim(UUID shopId, UUID id, Duration lease) {
+        Instant now = clock.instant();
+        return jdbc.query(CLAIM, this::read, timestamp(now.plus(lease)), shopId, id, timestamp(now)).stream()
+                .findFirst();
+    }
+
+    Optional<Refund> claimDue(Duration lease) {
+        Instant now = clock.instant();
+        return jdbc.query(CLAIM_DUE, this::read, timestamp(now.plus(lease)), timestamp(now), timestamp(now)).stream()
+                .findFirst();
+    }
+
+    void release(Refund r) {
+        jdbc.update(RELEASE, r.shopId, r.id, r.version);
+    }
+
+    /** Enregistre le remboursement réservé ; refusé si un autre traitement l'a repris entre-temps. */
+    void save(Refund r) {
+        transactions.executeWithoutResult(tx -> {
+            RefundStatus previous = jdbc
+                    .query(
+                            PREVIOUS,
+                            (rs, row) -> RefundStatus.valueOf(rs.getString("status")),
+                            r.shopId,
+                            r.id,
+                            r.version)
+                    .stream()
+                    .findFirst()
+                    .orElseThrow(() ->
+                            new IllegalStateException("Remboursement " + r.id + " repris par un autre traitement"));
+            jdbc.update(
+                    UPDATE,
+                    r.status.name(),
+                    r.blockedReason == null ? null : r.blockedReason.name(),
+                    r.reference,
+                    timestamp(r.attemptStartedAt),
+                    r.contactId,
+                    r.maybeSent,
+                    r.providerTransferId,
+                    r.providerFeeAmount,
+                    r.attemptCount,
+                    r.failureCount,
+                    r.checkCount,
+                    timestamp(r.nextAttemptAt),
+                    timestamp(r.completedAt),
+                    r.shopId,
+                    r.id,
+                    r.version);
+            if (previous != r.status) {
+                journal(r, previous);
+            }
+        });
+    }
+
+    /** Remet un remboursement bloqué dans la file ; vide s'il ne peut pas être relancé. */
+    Optional<Refund> retry(UUID shopId, UUID id) {
+        return transactions.execute(tx -> {
+            Optional<Refund> retried = jdbc.query(RETRY, this::read, timestamp(clock.instant()), shopId, id).stream()
+                    .findFirst();
+            retried.ifPresent(r -> journal(r, RefundStatus.BLOCKED));
+            return retried;
+        });
+    }
+
+    private void journal(Refund r, RefundStatus previous) {
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("refundId", r.id.toString());
+        detail.put("mode", r.mode.name());
+        detail.put("attempt", r.attemptCount);
+        if (previous != null) {
+            detail.put("from", previous.name());
+        }
+        if (r.blockedReason != null) {
+            detail.put("reason", r.blockedReason.name());
+        }
+        if (r.reference != null) {
+            detail.put("reference", r.reference);
+        }
+        jdbc.update(
+                INSERT_JOURNAL,
+                r.shopId,
+                r.paymentId,
+                "REFUND_" + r.status.name(),
+                json.writeValueAsString(detail),
+                r.shopId,
+                r.paymentId);
+    }
+
+    private Refund read(ResultSet rs, int row) throws SQLException {
+        var r = new Refund(rs.getObject("shop_id", UUID.class), rs.getObject("id", UUID.class), rs.getLong("version"));
+        r.paymentId = rs.getObject("payment_id", UUID.class);
+        r.orderId = rs.getObject("order_id", UUID.class);
+        r.orderNumber = rs.getString("order_number");
+        r.amount = rs.getLong("amount");
+        r.currency = rs.getString("currency");
+        r.mode = RefundMode.valueOf(rs.getString("mode"));
+        r.cause = RefundCause.valueOf(rs.getString("cause"));
+        r.status = RefundStatus.valueOf(rs.getString("status"));
+        String reason = rs.getString("blocked_reason");
+        r.blockedReason = reason == null ? null : RefundBlockedReason.valueOf(reason);
+        Date declared = rs.getDate("declared_on");
+        r.declaredOn = declared == null ? null : declared.toLocalDate();
+        r.reference = rs.getString("reference");
+        r.attemptStartedAt = instant(rs, "attempt_started_at");
+        r.contactId = rs.getString("contact_id");
+        r.maybeSent = rs.getBoolean("maybe_sent");
+        r.providerTransferId = rs.getString("provider_transfer_id");
+        r.providerFeeAmount = rs.getObject("provider_fee_amount", Long.class);
+        r.attemptCount = rs.getInt("attempt_count");
+        r.failureCount = rs.getInt("failure_count");
+        r.checkCount = rs.getInt("check_count");
+        r.nextAttemptAt = instant(rs, "next_attempt_at");
+        r.completedAt = instant(rs, "completed_at");
+        r.createdAt = instant(rs, "created_at");
+        return r;
+    }
+
+    private static Timestamp timestamp(Instant instant) {
+        return instant == null ? null : Timestamp.from(instant);
+    }
+
+    private static Instant instant(ResultSet rs, String column) throws SQLException {
+        Timestamp value = rs.getTimestamp(column);
+        return value == null ? null : value.toInstant();
+    }
+}

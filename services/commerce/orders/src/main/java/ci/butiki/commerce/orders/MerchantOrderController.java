@@ -63,4 +63,18 @@ class MerchantOrderController {
             @PathVariable UUID shopId, @PathVariable UUID orderId, @Valid @RequestBody OrderStatusRequest body) {
         return orders.changeStatus(orderId, body.status());
     }
+
+    @PostMapping("/{orderId}/refund")
+    @Operation(
+            summary = "Rembourser une commande",
+            description = "TRANSFER_FROM_STORE : Paiements rend le prix au numéro du payeur, depuis le magasin de la"
+                    + " boutique, tant que le reversement n'est pas parti. DECLARED_BY_MERCHANT : le commerçant a"
+                    + " remboursé lui-même (amount et declaredOn obligatoires). Les frais d'encaissement ne sont pas"
+                    + " rendus. Redemander le remboursement d'une commande déjà remboursée ne change rien.")
+    @ApiResponse(responseCode = "400", description = "order.invalid (champs dans fields)")
+    @ApiResponse(responseCode = "404", description = "order.not-found")
+    @ApiResponse(responseCode = "409", description = "order.transition-forbidden ou order.conflict")
+    OrderDetail refund(@PathVariable UUID shopId, @PathVariable UUID orderId, @Valid @RequestBody RefundRequest body) {
+        return orders.refund(orderId, body);
+    }
 }

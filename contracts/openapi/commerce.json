@@ -2068,6 +2068,88 @@
           }
         }
       }
+    },
+    "/shops/{shopId}/orders/{orderId}/refund": {
+      "post": {
+        "tags": [
+          "Commandes"
+        ],
+        "summary": "Rembourser une commande",
+        "description": "TRANSFER_FROM_STORE : Paiements rend le prix au numéro du payeur, depuis le magasin de la boutique, tant que le reversement n'est pas parti. DECLARED_BY_MERCHANT : le commerçant a remboursé lui-même (amount et declaredOn obligatoires). Les frais d'encaissement ne sont pas rendus. Redemander le remboursement d'une commande déjà remboursée ne change rien.",
+        "operationId": "refund",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "order.invalid (champs dans fields)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "order.not-found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "order.transition-forbidden ou order.conflict",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetail"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4046,6 +4128,39 @@
           "paid",
           "preparing",
           "total"
+        ]
+      },
+      "RefundRequest": {
+        "type": "object",
+        "description": "Remboursement demandé par le commerçant.",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "TRANSFER_FROM_STORE",
+              "DECLARED_BY_MERCHANT"
+            ]
+          },
+          "amount": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Obligatoire pour DECLARED_BY_MERCHANT, absent sinon",
+            "minimum": 1
+          },
+          "declaredOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Obligatoire pour DECLARED_BY_MERCHANT, absent sinon"
+          }
+        },
+        "required": [
+          "mode"
         ]
       }
     }

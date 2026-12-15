@@ -32,18 +32,28 @@ class PayoutStore {
 
     private static final int LIST_LIMIT = 100;
 
-    /** Le paiement réussi d'une commande : la source du montant à reverser. */
+    /**
+     * Le paiement réussi d'une commande : la source du montant à reverser. Un paiement déjà rendu au payeur n'est plus
+     * à reverser.
+     */
     static final String PAID_PAYMENT = """
-            select id, merchant_amount, currency from payments.payments
+            select id, merchant_amount, currency from payments.payments p
             where shop_id = ? and order_id = ? and status = 'SUCCEEDED'
+              and not exists (select 1 from payments.refunds r
+                              where r.shop_id = p.shop_id and r.payment_id = p.id and r.mode = 'TRANSFER_FROM_STORE')
             order by attempt limit 1
             """;
+
+    /** Même verrou que celui d'un remboursement : reverser et rembourser le même paiement ne peut pas se croiser. */
+    static final String LOCK_PAYMENT = "select 1 from payments.payments where shop_id = ? and id = ? for update";
 
     static final String INSERT = """
             insert into payments.payouts
                 (shop_id, id, payment_id, order_id, order_number, amount, currency, status, next_attempt_at)
             select shop_id, ?, id, order_id, order_number, merchant_amount, currency, 'PENDING', ?
-            from payments.payments where shop_id = ? and id = ? and status = 'SUCCEEDED'
+            from payments.payments p where shop_id = ? and id = ? and status = 'SUCCEEDED'
+              and not exists (select 1 from payments.refunds r
+                              where r.shop_id = p.shop_id and r.payment_id = p.id and r.mode = 'TRANSFER_FROM_STORE')
             on conflict do nothing
             """;
 
@@ -161,6 +171,7 @@ class PayoutStore {
     Optional<UUID> insert(UUID shopId, UUID paymentId) {
         UUID id = UUID.randomUUID();
         return transactions.execute(tx -> {
+            jdbc.queryForList(LOCK_PAYMENT, Integer.class, shopId, paymentId);
             if (jdbc.update(INSERT, id, timestamp(clock.instant()), shopId, paymentId) == 0) {
                 return Optional.<UUID>empty();
             }

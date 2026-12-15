@@ -165,6 +165,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shops/{shopId}/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister ses remboursements
+         * @description Les 100 derniers, du plus récent au plus ancien.
+         */
+        get: operations["list_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/refunds/{refundId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Relancer un remboursement bloqué
+         * @description Une fois la cause corrigée (compte prêt, solde suffisant). L'envoi suit dans les secondes, vers le numéro du payeur seulement.
+         */
+        post: operations["retry_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -258,6 +298,34 @@ export interface components {
         PaymentAccountOptions: {
             cities?: components["schemas"]["City"][];
             categories?: components["schemas"]["ActivityCategory"][];
+        };
+        RefundResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            orderId: string;
+            orderNumber: string;
+            /** Format: int64 */
+            amount: number;
+            currency: string;
+            /** @enum {string} */
+            mode: "TRANSFER_FROM_STORE" | "DECLARED_BY_MERCHANT";
+            /** @enum {string} */
+            status: "PENDING" | "SUBMITTING" | "SUBMITTED" | "UNKNOWN" | "COMPLETED" | "BLOCKED" | "DECLARED";
+            /**
+             * @description Cause, quand le statut est BLOCKED
+             * @enum {string|null}
+             */
+            blockedReason?: "PAYER_NUMBER_UNAVAILABLE" | "PAYOUT_ALREADY_SENT" | "ACCOUNT_NOT_READY" | "INSUFFICIENT_BALANCE" | "TRANSFER_REFUSED" | "FAILED_TOO_OFTEN" | "REVIEW_REQUIRED" | null;
+            /**
+             * Format: date
+             * @description Jour déclaré, pour DECLARED_BY_MERCHANT
+             */
+            declaredOn?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            completedAt?: string | null;
         };
     };
     responses: never;
@@ -651,6 +719,87 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PaymentStatusResponse"];
+                };
+            };
+        };
+    };
+    list_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Remboursements de la boutique */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RefundResponse"][];
+                };
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RefundResponse"][];
+                };
+            };
+        };
+    };
+    retry_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                refundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Remboursement remis en attente */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RefundResponse"];
+                };
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RefundResponse"];
+                };
+            };
+            /** @description refund.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RefundResponse"];
+                };
+            };
+            /** @description refund.not-retryable : il n'est pas bloqué, ou la cause ne se corrige pas par une relance */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RefundResponse"];
                 };
             };
         };
