@@ -461,6 +461,22 @@ class RefundFlowTest {
     }
 
     @Test
+    void declaringReopensThePayoutCancelledOnAnotherPaymentOfTheOrder() {
+        payout("PENDING", null);
+        paymentId = secondPayment();
+        giveThePayerNumber();
+        JEKO.stubFor(post(TRANSFERS).willReturn(error(400, "transfer_refused")));
+        publish(RefundMode.TRANSFER_FROM_STORE, 10_000);
+        awaitRefund("BLOCKED");
+        assertThat(payoutColumn("status")).isEqualTo("CANCELLED");
+
+        publishDeclared(10_000);
+        awaitRefund("DECLARED");
+
+        assertThat(payoutColumn("status")).isNotEqualTo("CANCELLED");
+    }
+
+    @Test
     void aBlockedTransferThatMayHaveLeftIsNotDeclared() {
         uncertainRefund();
 

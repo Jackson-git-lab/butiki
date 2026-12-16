@@ -79,6 +79,21 @@ class RefundStore {
                               where a.shop_id = p.shop_id and a.payout_id = p.id and a.status = 'OPEN' and a.maybe_sent)
             """;
 
+    /**
+     * Le commerçant a remboursé de sa poche : le reversement annulé pour le transfert lui revient, au prix entier, quel
+     * que soit le montant déclaré. Comme pour l'annulation, il peut porter sur un autre paiement de la commande ; jamais
+     * sur un paiement rendu au payeur depuis le magasin.
+     */
+    static final String REOPEN_PAYOUT = """
+            update payments.payouts p set status = 'PENDING', blocked_reason = null, next_attempt_at = ?,
+                locked_until = null, version = version + 1
+            where shop_id = ? and order_id = ? and status = 'CANCELLED'
+              and not exists (select 1 from payments.refunds r
+                              where r.shop_id = p.shop_id and r.payment_id = p.payment_id
+                                and r.mode = 'TRANSFER_FROM_STORE')
+            returning id, payment_id
+            """;
+
     /** Le montant ne dépasse jamais le prix du paiement. */
     static final String INSERT = """
             insert into payments.refunds
@@ -228,7 +243,8 @@ class RefundStore {
 
     /**
      * Garde la trace d'un remboursement fait par le commerçant, y compris à la place d'un transfert bloqué dont rien
-     * n'est parti. Aucun argent ne bouge : le reversement n'est pas touché.
+     * n'est parti. Aucun argent ne bouge ici ; un reversement annulé pour ce transfert est rouvert dans la même
+     * transaction, la tâche planifiée l'envoie.
      *
      * @return faux si le paiement a déjà son remboursement
      * @throws IllegalArgumentException paiement réussi inconnu pour cette commande, montant nul ou supérieur au prix
@@ -252,8 +268,23 @@ class RefundStore {
                                 paymentId)
                         .stream()
                         .findFirst();
-                declared.ifPresent(refund -> journal(refund, RefundStatus.BLOCKED));
-                return declared.isPresent();
+                if (declared.isPresent()) {
+                    journal(declared.get(), RefundStatus.BLOCKED);
+                    // Un paiement refusé n'a jamais fait annuler de reversement.
+                    if (declared.get().cause == RefundCause.ORDER_REFUNDED) {
+                        reopenPayout(shopId, orderId);
+                    }
+                    return true;
+                }
+                jdbc.queryForList(EXISTING, UUID.class, shopId, paymentId).stream()
+                        .map(id -> find(shopId, id).orElseThrow())
+                        .filter(refund -> refund.mode == RefundMode.TRANSFER_FROM_STORE)
+                        .forEach(refund -> LOG.error(
+                                "Déclaration ignorée : le transfert du remboursement {} est en cours, parti ou incertain"
+                                        + " ({}), le payeur risque d'être remboursé deux fois",
+                                refund.id,
+                                refund.status));
+                return false;
             }
             UUID id = UUID.randomUUID();
             int inserted = jdbc.update(
@@ -299,6 +330,19 @@ class RefundStore {
 
     private boolean exists(UUID shopId, UUID paymentId) {
         return !jdbc.queryForList(EXISTING, UUID.class, shopId, paymentId).isEmpty();
+    }
+
+    private void reopenPayout(UUID shopId, UUID orderId) {
+        jdbc.queryForList(REOPEN_PAYOUT, timestamp(clock.instant()), shopId, orderId)
+                .forEach(payout -> jdbc.update(
+                        INSERT_JOURNAL,
+                        shopId,
+                        payout.get("payment_id"),
+                        "PAYOUT_REOPENED",
+                        json.writeValueAsString(
+                                Map.of("payoutId", payout.get("id").toString(), "reason", "REFUND_DECLARED")),
+                        shopId,
+                        payout.get("payment_id")));
     }
 
     private record OrderPayout(UUID id, UUID paymentId, String status) {}
