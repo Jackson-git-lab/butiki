@@ -15,7 +15,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Consomme {@code commerce.order.paid} : Commerce a accepté le paiement, le prix peut être reversé. Seule une commande
- * avec un paiement en ligne réussi ici donne un reversement. Un montant différent de celui encaissé part en file morte.
+ * avec un paiement en ligne réussi ici donne un reversement, sur le paiement que Commerce désigne. Un paiement inconnu
+ * ou un montant différent de celui encaissé partent en file morte.
  */
 class OrderPaidConsumer {
 
@@ -45,6 +46,7 @@ class OrderPaidConsumer {
         UUID eventId;
         UUID shopId;
         UUID orderId;
+        UUID paymentId;
         long amount;
         String currency;
         try {
@@ -57,15 +59,24 @@ class OrderPaidConsumer {
             shopId = UUID.fromString(event.path("shopId").asString(""));
             JsonNode data = event.path("data");
             orderId = UUID.fromString(data.path("orderId").asString(""));
+            JsonNode payment = data.path("paymentId");
+            paymentId = payment.isMissingNode() || payment.isNull() ? null : UUID.fromString(payment.asString(""));
             amount = data.path("totalAmount").asLong(-1);
             currency = data.path("currency").asString("");
         } catch (JacksonException | IllegalArgumentException e) {
             throw new AmqpRejectAndDontRequeueException("Événement illisible", e);
         }
-        var payment = store.paidPayment(shopId, orderId);
+        var payment = store.paidPayment(shopId, orderId, paymentId);
         if (payment.isEmpty()) {
-            // Commande payée autrement qu'en ligne : rien à reverser.
-            LOG.info("Commande {} sans paiement en ligne : pas de reversement", orderId);
+            if (store.refunded(shopId, orderId, paymentId)) {
+                LOG.error("Commande {} : paiement réussi remboursé au payeur, pas de reversement", orderId);
+            } else if (paymentId != null) {
+                throw new AmqpRejectAndDontRequeueException(
+                        "Aucun paiement réussi " + paymentId + " pour la commande " + orderId);
+            } else {
+                // Commande payée autrement qu'en ligne : rien à reverser.
+                LOG.info("Commande {} sans paiement en ligne : pas de reversement", orderId);
+            }
             return;
         }
         if (payment.get().amount() != amount || !payment.get().currency().equals(currency)) {

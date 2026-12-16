@@ -188,6 +188,14 @@ public class Order {
                         .equals(history.getLast().getReason());
     }
 
+    /** Remboursée avec un transfert demandé depuis le magasin de la boutique. */
+    boolean isRefundedFromStore() {
+        return status == OrderStatus.REFUNDED
+                && RefundMode.TRANSFER_FROM_STORE
+                        .name()
+                        .equals(history.getLast().getReason());
+    }
+
     /** Paiement arrivé après l'annulation, stock repris : la commande est payée. */
     void resume(Instant now) {
         if (!isCancelledForLackOfPayment()) {

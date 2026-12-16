@@ -28,6 +28,11 @@
     "currency": {
       "type": "string",
       "pattern": "^[A-Z]{3}$"
+    },
+    "paymentId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Paiement en ligne retenu pour la commande, celui à reverser ; absent si elle n'a pas été payée en ligne"
     }
   }
 }

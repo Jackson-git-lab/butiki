@@ -14,8 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Les commandes de la boutique courante, côté commerçant : liste, détail et changement de statut.
  *
- * <p>Le commerçant fait avancer la commande (préparation, expédition, remise) ou l'annule. Le paiement et le
- * remboursement restent réservés aux traitements automatiques.
+ * <p>Le commerçant fait avancer la commande (préparation, expédition, remise) ou l'annule, et la rembourse par une
+ * demande à part. Le paiement reste réservé aux traitements automatiques.
  */
 @Service
 public class MerchantOrders {
@@ -72,6 +72,15 @@ public class MerchantOrders {
                 ? orders.cancel(orderId, CancellationReason.MERCHANT, Actor.MERCHANT)
                 : orders.changeStatus(orderId, target, Actor.MERCHANT);
         return detail(changed);
+    }
+
+    /**
+     * Rembourse la commande payée : voir {@link Orders#refund}. Un remboursement redemandé rend la commande sans rien
+     * changer.
+     */
+    @Transactional
+    public OrderDetail refund(UUID orderId, RefundRequest request) {
+        return detail(orders.refund(orderId, request, Actor.MERCHANT));
     }
 
     private static OrderDetail detail(Order order) {

@@ -50,6 +50,10 @@ public class TestTokens {
             return sign(accountId, List.of("CUSTOMER", "SHOP_OWNER"), shopId);
         }
 
+        public String staff(UUID accountId, UUID shopId) {
+            return sign(accountId, List.of("CUSTOMER", "SHOP_STAFF"), shopId);
+        }
+
         private String sign(UUID accountId, List<String> roles, UUID shopId) {
             Instant now = Instant.now();
             var claims = new JWTClaimsSet.Builder()

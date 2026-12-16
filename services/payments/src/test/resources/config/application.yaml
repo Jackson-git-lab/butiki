@@ -14,3 +14,9 @@ butiki:
       poll-delay: 1h
     payout:
       poll-delay: 1h
+    refund:
+      poll-delay: 1h
+    reconciliation:
+      interval: 24h
+      initial-delay: 1h
+      dead-letter-initial-delay: 1h

@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.UUID;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -62,5 +63,22 @@ class MerchantOrderController {
     OrderDetail changeStatus(
             @PathVariable UUID shopId, @PathVariable UUID orderId, @Valid @RequestBody OrderStatusRequest body) {
         return orders.changeStatus(orderId, body.status());
+    }
+
+    @PostMapping("/{orderId}/refund")
+    @Operation(
+            summary = "Rembourser une commande",
+            description = "TRANSFER_FROM_STORE : Paiements rend le prix au numéro du payeur, depuis le magasin de la"
+                    + " boutique, tant que le reversement n'est pas parti. DECLARED_BY_MERCHANT : le commerçant a"
+                    + " remboursé lui-même (amount et declaredOn obligatoires). Les frais d'encaissement ne sont pas"
+                    + " rendus. Redemander le remboursement d'une commande déjà remboursée ne change rien, sauf pour"
+                    + " déclarer un remboursement quand le transfert est bloqué. Réservé au propriétaire.")
+    @ApiResponse(responseCode = "400", description = "order.invalid (champs dans fields)")
+    @ApiResponse(responseCode = "403", description = "auth.forbidden : réservé au propriétaire de la boutique")
+    @ApiResponse(responseCode = "404", description = "order.not-found")
+    @ApiResponse(responseCode = "409", description = "order.transition-forbidden ou order.conflict")
+    @PreAuthorize("@shopAccess.owns(#shopId)")
+    OrderDetail refund(@PathVariable UUID shopId, @PathVariable UUID orderId, @Valid @RequestBody RefundRequest body) {
+        return orders.refund(orderId, body);
     }
 }

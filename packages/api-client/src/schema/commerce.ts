@@ -634,6 +634,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shops/{shopId}/orders/{orderId}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rembourser une commande
+         * @description TRANSFER_FROM_STORE : Paiements rend le prix au numéro du payeur, depuis le magasin de la boutique, tant que le reversement n'est pas parti. DECLARED_BY_MERCHANT : le commerçant a remboursé lui-même (amount et declaredOn obligatoires). Les frais d'encaissement ne sont pas rendus. Redemander le remboursement d'une commande déjà remboursée ne change rien, sauf pour déclarer un remboursement quand le transfert est bloqué. Réservé au propriétaire.
+         */
+        post: operations["refund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1349,6 +1369,21 @@ export interface components {
             paid: number;
             /** Format: int64 */
             preparing: number;
+        };
+        /** @description Remboursement demandé par le commerçant. */
+        RefundRequest: {
+            /** @enum {string} */
+            mode: "TRANSFER_FROM_STORE" | "DECLARED_BY_MERCHANT";
+            /**
+             * Format: int64
+             * @description Obligatoire pour DECLARED_BY_MERCHANT, absent sinon
+             */
+            amount?: number | null;
+            /**
+             * Format: date
+             * @description Obligatoire pour DECLARED_BY_MERCHANT, absent sinon
+             */
+            declaredOn?: string | null;
         };
     };
     responses: never;
@@ -2666,6 +2701,69 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DashboardResponse"];
+                };
+            };
+        };
+    };
+    refund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+            /** @description order.invalid (champs dans fields) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+            /** @description auth.forbidden : réservé au propriétaire de la boutique */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+            /** @description order.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+            /** @description order.transition-forbidden ou order.conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
                 };
             };
         };

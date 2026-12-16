@@ -32,18 +32,48 @@ class PayoutStore {
 
     private static final int LIST_LIMIT = 100;
 
-    /** Le paiement réussi d'une commande : la source du montant à reverser. */
+    /**
+     * Le paiement réussi d'une commande, celui que Commerce a retenu s'il le dit : la source du montant à reverser. Un
+     * paiement dont le prix est rendu au payeur n'est plus à reverser ; un remboursement demandé par le commerçant mais
+     * impossible depuis le magasin (sans numéro, ou reversement parti) ne retient rien.
+     */
     static final String PAID_PAYMENT = """
-            select id, merchant_amount, currency from payments.payments
-            where shop_id = ? and order_id = ? and status = 'SUCCEEDED'
+            select id, merchant_amount, currency from payments.payments p
+            where shop_id = ? and order_id = ? and (?::uuid is null or id = ?::uuid) and status = 'SUCCEEDED'
+              and not exists (select 1 from payments.refunds r
+                              where r.shop_id = p.shop_id and r.payment_id = p.id and r.mode = 'TRANSFER_FROM_STORE'
+                                and not (r.cause = 'ORDER_REFUNDED' and r.status = 'BLOCKED'
+                                    and r.blocked_reason in ('PAYER_NUMBER_UNAVAILABLE', 'PAYOUT_ALREADY_SENT')))
             order by attempt limit 1
+            """;
+
+    /** Un paiement réussi de la commande a un remboursement depuis le magasin. */
+    static final String REFUNDED_PAYMENT = """
+            select count(*) from payments.payments p
+            where shop_id = ? and order_id = ? and (?::uuid is null or id = ?::uuid) and status = 'SUCCEEDED'
+              and exists (select 1 from payments.refunds r
+                          where r.shop_id = p.shop_id and r.payment_id = p.id and r.mode = 'TRANSFER_FROM_STORE')
+            """;
+
+    /**
+     * Les paiements de la commande, comme pour un remboursement : reverser et rembourser la même commande ne peut pas se
+     * croiser.
+     */
+    static final String LOCK_PAYMENTS = """
+            select 1 from payments.payments
+            where shop_id = ? and order_id = (select order_id from payments.payments where shop_id = ? and id = ?)
+            order by id for update
             """;
 
     static final String INSERT = """
             insert into payments.payouts
                 (shop_id, id, payment_id, order_id, order_number, amount, currency, status, next_attempt_at)
             select shop_id, ?, id, order_id, order_number, merchant_amount, currency, 'PENDING', ?
-            from payments.payments where shop_id = ? and id = ? and status = 'SUCCEEDED'
+            from payments.payments p where shop_id = ? and id = ? and status = 'SUCCEEDED'
+              and not exists (select 1 from payments.refunds r
+                              where r.shop_id = p.shop_id and r.payment_id = p.id and r.mode = 'TRANSFER_FROM_STORE'
+                                and not (r.cause = 'ORDER_REFUNDED' and r.status = 'BLOCKED'
+                                    and r.blocked_reason in ('PAYER_NUMBER_UNAVAILABLE', 'PAYOUT_ALREADY_SENT')))
             on conflict do nothing
             """;
 
@@ -139,7 +169,8 @@ class PayoutStore {
 
     record PaidPayment(UUID id, long amount, String currency) {}
 
-    Optional<PaidPayment> paidPayment(UUID shopId, UUID orderId) {
+    /** @param paymentId le paiement retenu par Commerce ; {@code null} : le premier essai réussi de la commande */
+    Optional<PaidPayment> paidPayment(UUID shopId, UUID orderId, UUID paymentId) {
         return jdbc
                 .query(
                         PAID_PAYMENT,
@@ -148,9 +179,16 @@ class PayoutStore {
                                 rs.getLong("merchant_amount"),
                                 rs.getString("currency")),
                         shopId,
-                        orderId)
+                        orderId,
+                        paymentId,
+                        paymentId)
                 .stream()
                 .findFirst();
+    }
+
+    /** Vrai si un remboursement depuis le magasin explique qu'il n'y ait rien à reverser. */
+    boolean refunded(UUID shopId, UUID orderId, UUID paymentId) {
+        return jdbc.queryForObject(REFUNDED_PAYMENT, Integer.class, shopId, orderId, paymentId, paymentId) > 0;
     }
 
     /**
@@ -161,6 +199,7 @@ class PayoutStore {
     Optional<UUID> insert(UUID shopId, UUID paymentId) {
         UUID id = UUID.randomUUID();
         return transactions.execute(tx -> {
+            jdbc.queryForList(LOCK_PAYMENTS, Integer.class, shopId, shopId, paymentId);
             if (jdbc.update(INSERT, id, timestamp(clock.instant()), shopId, paymentId) == 0) {
                 return Optional.<UUID>empty();
             }

@@ -1,0 +1,24 @@
+package ci.butiki.payments.reconciliation;
+
+import java.time.Duration;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
+
+/**
+ * Rapprochement ({@code butiki.payments.reconciliation.*}).
+ *
+ * @param interval délai entre deux rapprochements, le premier une minute après le démarrage
+ * @param window période relue pour les frais et les montants divergents
+ * @param grace délai laissé à Commerce et aux reversements avant de tenir un paiement pour orphelin
+ * @param stuckAfter âge à partir duquel un reversement ou un remboursement sans résultat est tenu pour coincé
+ * @param feeTolerance écart toléré, en unités mineures, entre les frais prélevés et les frais attendus (arrondis)
+ * @param deadLetterCheck délai entre deux lectures des files mortes
+ */
+@ConfigurationProperties("butiki.payments.reconciliation")
+record ReconciliationProperties(
+        @DefaultValue("24h") Duration interval,
+        @DefaultValue("7d") Duration window,
+        @DefaultValue("1h") Duration grace,
+        @DefaultValue("1h") Duration stuckAfter,
+        @DefaultValue("1") long feeTolerance,
+        @DefaultValue("5m") Duration deadLetterCheck) {}

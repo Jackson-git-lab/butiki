@@ -35,7 +35,8 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 | `commerce.order.shipped`          | commerce (commandes) | notifications                                                         |
 | `commerce.order.delivered`        | commerce (commandes) | notifications                                                         |
 | `commerce.order.cancelled`        | commerce (commandes) | notifications, payments (file `payments.order-cancelled`)             |
-| `commerce.order.payment-declined` | commerce (commandes) | aucun pour l'instant ; payments pour le remboursement                 |
+| `commerce.order.payment-declined` | commerce (commandes) | payments (file `payments.order-payment-declined`)                     |
+| `commerce.order.refunded`         | commerce (commandes) | payments (file `payments.order-refunded`)                             |
 | `payments.account.changed`        | payments             | commerce (commandes, file `commerce.account-status`)                  |
 | `commerce.shop.payment-ready`     | commerce (commandes) | notifications (file `notifications.payment-ready`)                    |
 | `payments.payout.completed`       | payments             | notifications (file `notifications.payouts`)                          |
@@ -45,7 +46,9 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 
 À la confirmation, Commerce passe la commande `PAID`, sort le stock réservé et publie `commerce.order.paid`. Commande déjà annulée à l'expiration de sa réservation : il reprend le stock et la paie ; stock manquant, commande annulée pour une autre raison ou déjà payée par un autre paiement : il publie `commerce.order.payment-declined` (`paymentId`, prix, motif). Un échec ne change rien à la commande. Paiements retient les commandes annulées : plus de lien de paiement ni de nouvel essai.
 
-`commerce.order.paid` déclenche le reversement du prix au commerçant, pour les seules commandes payées en ligne. `payments.payout.completed` l'annonce fait ; `payments.payout.blocked` porte la cause (`reason`) qui attend une action du commerçant ; `REVIEW_REQUIRED` (sort du transfert incertain) attend l'équipe et ne peut pas être relancé.
+`commerce.order.paid` déclenche le reversement du prix au commerçant, pour les seules commandes payées en ligne, sur le paiement désigné par `paymentId` (sans lui, le premier essai réussi ; un paiement inconnu part en file morte). `payments.payout.completed` l'annonce fait ; `payments.payout.blocked` porte la cause (`reason`) qui attend une action du commerçant ; `REVIEW_REQUIRED` (sort du transfert incertain) attend l'équipe et ne peut pas être relancé.
+
+`commerce.order.payment-declined` fait rembourser le payeur depuis le magasin de la boutique, du prix payé seulement (les frais d'encaissement ne sont pas rendus). `commerce.order.refunded` porte le mode demandé par le commerçant : `TRANSFER_FROM_STORE` (Paiements annule le reversement s'il n'est pas parti, `PENDING`, `HOLD` ou `BLOCKED`, puis transfère le prix au numéro du payeur) ou `DECLARED_BY_MERCHANT` (le commerçant a déjà remboursé ; `amount` et `declaredOn` sont enregistrés, rien ne bouge). Un reversement déjà parti ou incertain n'est jamais annulé : le remboursement est alors `BLOCKED` (`PAYOUT_ALREADY_SENT`) et le commerçant rembourse lui-même puis le déclare : la déclaration remplace un transfert bloqué dont rien n'est parti. Un remboursement demandé par le commerçant et bloqué faute de numéro ou par un reversement parti ne retient pas le reversement. Un paiement refusé qui porte le reversement part en file morte. Un paiement a au plus un remboursement ; un prix ou une devise différents de ceux du paiement partent en file morte.
 
 Quand le compte de paiement passe `READY`, Commerce publie `commerce.shop.payment-ready` avec le pays de la boutique et le contact du commerçant (téléphone, e-mail) : une boutique sans commande est ainsi prévenue, sans que Paiements publie de numéro.
 
@@ -111,5 +114,7 @@ Le consommateur écrit seulement en base, puis accuse réception après la valid
 | JSON invalide, enveloppe non conforme, version inconnue | file morte tout de suite             |
 | Autre type d'événement                                  | accusé, compteur `outcome=ignored`   |
 | Erreur passagère (base indisponible…)                   | 3 essais (1 s, 2 s), puis file morte |
+
+Les files mortes de Paiements (`payments.order-awaiting-payment`, `order-cancelled`, `order-paid`, `order-refunded`, `order-payment-declined`, chacune avec son `.dlq`) sont lues toutes les 5 minutes : la jauge `butiki_payments_dlq{queue}` doit rester à 0, et chaque lecture non nulle écrit une ligne d'erreur. Un message de `payments.order-paid.dlq` est un reversement jamais créé.
 
 Rejeu : dans la console RabbitMQ (http://localhost:15672), file `….dlq`, « Move messages » vers l'exchange d'origine (`butiki.commerce` ou `butiki.payments`) avec la clé d'origine, une fois la cause corrigée. À faire avant 30 jours : au-delà, la marque de dédoublonnage est purgée et l'événement serait traité de nouveau. La jauge `butiki_notifications_dlq` doit rester à 0.

@@ -348,7 +348,7 @@ class HttpJeko implements JekoPartner, JekoMerchant {
                 response.reference(),
                 status(response.status()),
                 money(response.amount(), false),
-                money(response.fees(), true));
+                fees(response.fees()));
     }
 
     private Transaction transaction(TransactionBody body) {
@@ -356,7 +356,7 @@ class HttpJeko implements JekoPartner, JekoMerchant {
                 required(body.id()),
                 status(body.status()),
                 money(body.amount(), false),
-                money(body.fees(), true),
+                fees(body.fees()),
                 body.counterpartIdentifier());
     }
 
@@ -384,6 +384,11 @@ class HttpJeko implements JekoPartner, JekoMerchant {
     }
 
     /** Les frais sont arrondis à l'unité supérieure (cas le pire) ; un montant doit tomber juste. */
+    /** Jèko ne les donne pas toujours : l'argent a bougé quand même, le résultat doit se lire. */
+    private static Money fees(MoneyBody body) {
+        return body == null ? null : money(body, true);
+    }
+
     private static Money money(MoneyBody body, boolean roundUp) {
         MoneyBody money = required(body);
         long factor = centsPerMinorUnit(required(money.currency()));

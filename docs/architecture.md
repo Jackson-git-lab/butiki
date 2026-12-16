@@ -150,6 +150,12 @@ sequenceDiagram
 
 Un paiement échoué n'annule pas la commande : le client peut réessayer tant que le stock est réservé ([ADR 0021](adr/0021-paiement-wave-par-jeko-butiki-fournisseur-de-services.md)). À l'expiration des 15 minutes, une tâche du catalogue rend le stock et la commande est annulée dans la même transaction. Un paiement confirmé après cette annulation reprend la commande si le stock est encore là ; sinon Commerce publie `commerce.order.payment-declined` pour que Paiements rembourse.
 
+### Remboursement et rapprochement
+
+Seul le propriétaire de la boutique rembourse, par `POST /shops/{shopId}/orders/{orderId}/refund` : la commande passe `REFUNDED` et Commerce publie `commerce.order.refunded` avec le mode demandé (voir [événements](evenements.md)). Paiements verrouille le paiement, annule le reversement s'il n'est pas parti, puis transfère **le prix payé** (jamais les frais d'encaissement) du magasin Jèko de la boutique vers **le numéro du payeur**, seul destinataire possible. Ce numéro est chiffré et effacé après 90 jours ; sans lui, le remboursement est bloqué et le reversement reste. Un paiement n'a qu'un remboursement, et un paiement déjà reversé (ou dont le reversement a pu partir) ne se rembourse pas depuis le magasin : le commerçant rembourse lui-même, par Wave, puis le déclare (`DECLARED_BY_MERCHANT`, montant et date), ce qui reste possible après un transfert bloqué dont rien n'est parti. Le même chemin sert `commerce.order.payment-declined`.
+
+Une fois par jour (`butiki.payments.reconciliation.interval`), Paiements rapproche ses propres tables et expose des jauges `butiki_payments_reconciliation_*` : paiements dont les frais prélevés dépassent les frais attendus (`fees_over`, `fees_gap`), paiements réussis ni reversés ni remboursés (`payments_orphan`), montants divergents (`payments_mismatch`), reversements et remboursements bloqués, ou dont l'essai en cours est sans résultat depuis plus d'une heure (`payouts_*`, `refunds_*`), date du dernier passage (`last_run`). La jauge `butiki_payments_dlq{queue}` suit les files mortes. Toute valeur différente de 0 est une alerte, hors `fees_gap` et `last_run`, qui se lisent en courbe.
+
 ## Commande
 
 `POST /orders` (hors de `/public`, où le jeton est ignoré) accepte un invité comme un client connecté : le chemin est déclaré dans `butiki.security.optional-auth-paths`. Un jeton présent est lu et la commande est rattachée à son compte (le `sub`, jamais le corps) ; un jeton invalide est refusé en 401, pas traité comme un invité. Le jeton CSRF n'est exigé que si le navigateur envoie le cookie `butiki_access`.
@@ -170,7 +176,7 @@ La vitrine sert le lien sur le domaine de la boutique (`/suivi/{jeton}`, hors in
 
 ### Côté commerçant
 
-`/shops/{shopId}/orders` (propriétaire ou employé de la boutique, vérifié comme les autres routes `/shops/{shopId}/…`) : liste paginée, filtrable par `status`, détail avec historique, et `POST /{orderId}/status` pour passer à `PREPARING`, `SHIPPED`, `DELIVERED` ou `CANCELLED`. Paiement à la livraison : en attente → préparation → expédition → remise, annulable jusqu'à la remise ; payée en ligne, la commande se rembourse au lieu de s'annuler. Une transition interdite donne 409 `order.transition-forbidden` ; redemander le statut déjà atteint rend la commande sans second événement. Chaque statut écrit son événement `commerce.order.*` dans la transaction du changement ; la remise sort le stock d'une commande à payer à la livraison, l'annulation le rend.
+`/shops/{shopId}/orders` (propriétaire ou employé de la boutique, vérifié comme les autres routes `/shops/{shopId}/…`) : liste paginée, filtrable par `status`, détail avec historique, `POST /{orderId}/refund` (propriétaire seulement) et `POST /{orderId}/status` pour passer à `PREPARING`, `SHIPPED`, `DELIVERED` ou `CANCELLED`. Paiement à la livraison : en attente → préparation → expédition → remise, annulable jusqu'à la remise ; payée en ligne, la commande se rembourse au lieu de s'annuler. Une transition interdite donne 409 `order.transition-forbidden` ; redemander le statut déjà atteint rend la commande sans second événement. Chaque statut écrit son événement `commerce.order.*` dans la transaction du changement ; la remise sort le stock d'une commande à payer à la livraison, l'annulation le rend.
 
 ## Images de production
 

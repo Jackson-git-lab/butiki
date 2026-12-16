@@ -47,6 +47,11 @@ class MerchantOrderErrors {
     }
 
     @ExceptionHandler
+    ResponseEntity<ProblemDetail> refundRejected(RefundRejectedException e) {
+        return invalid(e.getFields());
+    }
+
+    @ExceptionHandler
     ResponseEntity<ProblemDetail> unreadable(HttpMessageNotReadableException e) {
         return invalid(List.of("status"));
     }

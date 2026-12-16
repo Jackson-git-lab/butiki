@@ -40,6 +40,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.JsonNode;
@@ -55,6 +56,8 @@ import tools.jackson.databind.json.JsonMapper;
             "butiki.payments.jeko.read-timeout=1s"
         })
 @Import(TestcontainersConfiguration.class)
+// Ses consommateurs ne doivent pas prendre les messages des autres tests.
+@DirtiesContext
 class PaymentFlowTest {
 
     private static final String REQUESTS = "/partner_api/payment_requests";
