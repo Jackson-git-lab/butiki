@@ -11,6 +11,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -78,8 +79,9 @@ class MePhoneFlowTest {
                 .header("X-Client-Ip", "198.51.100.7")
                 .POST(HttpRequest.BodyPublishers.ofString(body));
         if (as != null) {
-            String token =
-                    accessTokens.issue(as, UUID.randomUUID(), Optional.empty()).value();
+            String token = accessTokens
+                    .issue(as, UUID.randomUUID(), Optional.empty(), Instant.now())
+                    .value();
             request.header("Authorization", "Bearer " + token);
         }
         return http.send(request.build(), HttpResponse.BodyHandlers.ofString());

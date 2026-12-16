@@ -20,6 +20,15 @@ final class OtpMessages {
                 : "Butiki : votre code est " + code + ". Il expire dans " + minutes + " min. Ne le donnez à personne.";
     }
 
+    static String payoutNumberSms(String code, Duration ttl, Locale locale) {
+        long minutes = ttl.toMinutes();
+        return "en".equals(locale.getLanguage())
+                ? "Butiki: code " + code + " to receive your shop's payments on this number. Expires in " + minutes
+                        + " min. Never share it."
+                : "Butiki : code " + code + " pour recevoir l'argent de la boutique sur ce numéro. Expire dans "
+                        + minutes + " min. Ne le donnez à personne.";
+    }
+
     record Mail(String subject, String text) {}
 
     /** Le code est dans l'objet : il se lit dans la notification, sans ouvrir l'e-mail. */

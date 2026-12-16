@@ -83,7 +83,7 @@ public class SessionService {
                 truncate(userAgent),
                 now,
                 now.plus(properties.refreshTokenTtl())));
-        return issue(account, session, shop, now);
+        return issue(account, session, shop, now, now);
     }
 
     /** Échange un jeton de rafraîchissement contre une nouvelle paire de jetons. */
@@ -120,7 +120,7 @@ public class SessionService {
         Optional<ShopMembership> shop = currentShop(session);
         session.changeShop(shop.map(ShopMembership::shopId).orElse(null));
         session.touch(now, now.plus(properties.refreshTokenTtl()));
-        return issue(account, session, shop, now);
+        return issue(account, session, shop, now, session.createdAt());
     }
 
     /** Ferme la session du jeton, même déjà échangé. Sans effet si le jeton est inconnu. */
@@ -156,11 +156,12 @@ public class SessionService {
         revokedSessions.add(session.id());
     }
 
-    private Tokens issue(Account account, Session session, Optional<ShopMembership> shop, Instant now) {
+    private Tokens issue(
+            Account account, Session session, Optional<ShopMembership> shop, Instant now, Instant authTime) {
         String refreshToken = newToken();
         Instant refreshExpiresAt = now.plus(properties.refreshTokenTtl());
         refreshTokens.save(new RefreshToken(hash(refreshToken), session.id(), refreshExpiresAt));
-        AccessToken accessToken = accessTokens.issue(account, session.id(), shop);
+        AccessToken accessToken = accessTokens.issue(account, session.id(), shop, authTime);
         return new Tokens(account.id(), accessToken, refreshToken, refreshExpiresAt);
     }
 

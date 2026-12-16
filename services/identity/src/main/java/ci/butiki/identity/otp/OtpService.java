@@ -117,6 +117,49 @@ public class OtpService {
         });
     }
 
+    /**
+     * Code qui prouve qu'un numéro Wave est bien entre les mains du commerçant avant d'y envoyer l'argent d'une
+     * boutique. Usage dédié : ses clés sont propres à la boutique, un code de connexion n'y vaut rien et
+     * inversement. Les envois restent comptés par numéro avec ceux de la connexion, et par compte.
+     */
+    public OtpSent requestPayoutNumberCode(UUID shopId, UUID accountId, String rawPhone, Locale locale) {
+        String phone = normalize(Channel.SMS, rawPhone);
+        String numberKey = hasher.addressKey(Channel.SMS, phone);
+        String key = payoutKey(shopId, numberKey);
+
+        rejectIfLocked(key);
+        String accountSends = OtpStore.key("sends", "account:" + accountId);
+        if (store.increment(accountSends, properties.window()) > properties.maxSendsPerAddress()) {
+            throw tooMany(accountSends);
+        }
+        if (!store.startResendDelay(key, properties.resendDelay())) {
+            throw OtpRejectedException.retryAfter(
+                    Reason.RESEND_TOO_SOON, remainingOr(OtpStore.key("resend", key), properties.resendDelay()));
+        }
+        if (store.increment(OtpStore.key("sends", numberKey), properties.window()) > properties.maxSendsPerAddress()) {
+            throw tooMany(OtpStore.key("sends", numberKey));
+        }
+
+        String code = hasher.newCode();
+        store.saveCode(key, hasher.codeHash(phone, code), properties.codeTtl());
+        sms.send(phone, OtpMessages.payoutNumberSms(code, properties.codeTtl(), locale));
+        return new OtpSent(properties.codeTtl(), properties.resendDelay());
+    }
+
+    /** Contrôle et consomme le code demandé par {@link #requestPayoutNumberCode}. */
+    public void verifyPayoutNumberCode(UUID shopId, UUID accountId, String rawPhone, String code) {
+        String phone = normalize(Channel.SMS, rawPhone);
+        String checks = OtpStore.key("verifications", "account:" + accountId);
+        if (store.increment(checks, properties.window()) > properties.maxVerificationsPerIp()) {
+            throw tooMany(checks);
+        }
+        consume(payoutKey(shopId, hasher.addressKey(Channel.SMS, phone)), phone, code);
+    }
+
+    private static String payoutKey(UUID shopId, String numberKey) {
+        return "payout:" + shopId + ":" + numberKey;
+    }
+
     /** Contrôle le code et le consomme ; renvoie l'adresse normalisée. */
     private String checkCode(Channel channel, String rawAddress, String code, String clientIp) {
         String address = normalize(channel, rawAddress);
@@ -126,6 +169,11 @@ public class OtpService {
                 > properties.maxVerificationsPerIp()) {
             throw tooMany(OtpStore.key("verifications", "ip:" + clientIp));
         }
+        consume(addressKey, address, code);
+        return address;
+    }
+
+    private void consume(String addressKey, String address, String code) {
         rejectIfLocked(addressKey);
 
         String expected = store.code(addressKey);
@@ -144,7 +192,6 @@ public class OtpService {
             throw OtpRejectedException.of(Reason.EXPIRED);
         }
         store.clearAttempts(addressKey);
-        return address;
     }
 
     /**

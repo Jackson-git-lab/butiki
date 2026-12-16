@@ -7,11 +7,16 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
-@EnableConfigurationProperties(AccountProperties.class)
+@EnableConfigurationProperties({AccountProperties.class, PayoutNumberProperties.class})
 class AccountConfiguration {
 
     @Bean
     ShopLookup shopLookup(AccountProperties properties) {
         return new CommerceShopLookup(properties.commerceUrl());
+    }
+
+    @Bean
+    IdentityOtp identityOtp(PayoutNumberProperties properties) {
+        return new HttpIdentityOtp(properties.identityUrl(), properties.internalToken());
     }
 }

@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /** Refus au format RFC 9457 ; le front traduit le {@code code}, jamais le texte. */
-@RestControllerAdvice(assignableTypes = PaymentAccountController.class)
+@RestControllerAdvice(assignableTypes = {PaymentAccountController.class, PayoutNumberController.class})
 class PaymentAccountErrors {
 
     private static final Logger LOG = LoggerFactory.getLogger(PaymentAccountErrors.class);
@@ -34,6 +34,18 @@ class PaymentAccountErrors {
             case ALREADY_ACTIVE -> problem(HttpStatus.CONFLICT, "payment-account.already-active", "Compte déjà actif");
             case INCOMPLETE -> problem(HttpStatus.CONFLICT, "payment-account.incomplete", "Formulaire à compléter");
             case BUSY -> problem(HttpStatus.CONFLICT, "payment-account.busy", "Demande déjà en cours");
+            case NOT_READY -> problem(HttpStatus.CONFLICT, "payment-account.not-ready", "Compte pas encore actif");
+            case SAME_NUMBER ->
+                problem(HttpStatus.CONFLICT, "payment-account.same-number", "C'est déjà le numéro des reversements");
+            case NO_CHANGE ->
+                problem(HttpStatus.CONFLICT, "payment-account.no-number-change", "Aucun changement en cours");
+            case CHANGED_RECENTLY ->
+                problem(
+                        HttpStatus.CONFLICT,
+                        "payment-account.number-changed-recently",
+                        "Un seul changement de numéro par semaine");
+            case LOGIN_TOO_OLD ->
+                problem(HttpStatus.FORBIDDEN, "auth.reauthentication-required", "Reconnectez-vous pour continuer");
         };
         if (!e.fields().isEmpty()) {
             response.getBody().setProperty("fields", e.fields());
@@ -56,6 +68,21 @@ class PaymentAccountErrors {
     @ExceptionHandler
     ResponseEntity<ProblemDetail> commerce(ShopLookup.UnavailableException e) {
         LOG.warn("Boutique illisible : {}", e.getMessage());
+        return unavailable();
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> identity(IdentityOtp.RejectedException e) {
+        var response = problem(HttpStatus.valueOf(e.status()), e.code(), "Code ou numéro refusé");
+        if (e.retryAfterSeconds() != null) {
+            response.getBody().setProperty("retryAfterSeconds", e.retryAfterSeconds());
+        }
+        return response;
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> identity(IdentityOtp.UnavailableException e) {
+        LOG.warn("Code de confirmation impossible : {}", e.getMessage());
         return unavailable();
     }
 

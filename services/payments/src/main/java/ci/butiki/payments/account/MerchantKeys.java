@@ -3,6 +3,8 @@ package ci.butiki.payments.account;
 import ci.butiki.payments.jeko.ApiCredentials;
 import ci.butiki.payments.jeko.MerchantKey;
 import ci.butiki.payments.secrets.SecretCipher;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,10 +16,12 @@ public class MerchantKeys {
 
     private final MerchantAccountStore store;
     private final SecretCipher cipher;
+    private final Clock clock;
 
-    MerchantKeys(MerchantAccountStore store, SecretCipher cipher) {
+    MerchantKeys(MerchantAccountStore store, SecretCipher cipher, Clock clock) {
         this.store = store;
         this.cipher = cipher;
+        this.clock = clock;
     }
 
     /**
@@ -41,7 +45,19 @@ public class MerchantKeys {
                                         cipher.decrypt(account.apiKey, shopId, "api_key_enc")),
                                 account.storeId),
                         account.payoutContactId,
-                        account.payoutsHoldUntil));
+                        holdUntil(account.payoutsHoldUntil)));
+    }
+
+    /**
+     * La date reste renseignée tant que le nouveau numéro n'est pas appliqué : passée l'échéance (Jèko en panne),
+     * rien ne doit partir vers l'ancien.
+     */
+    private Instant holdUntil(Instant recorded) {
+        if (recorded == null) {
+            return null;
+        }
+        Instant soon = clock.instant().plus(Duration.ofMinutes(1));
+        return recorded.isAfter(soon) ? recorded : soon;
     }
 
     /** Secret de signature des webhooks du marchand ; vide tant qu'il n'est pas abonné. */
