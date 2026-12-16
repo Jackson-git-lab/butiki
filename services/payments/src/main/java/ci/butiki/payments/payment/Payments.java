@@ -298,7 +298,8 @@ class Payments {
     private void paid(Payment payment, Transaction transaction) {
         payment.providerTransactionId = transaction.id();
         payment.paidAmount = transaction.amount().amount();
-        payment.providerFeeAmount = transaction.fees().amount();
+        payment.providerFeeAmount =
+                transaction.fees() == null ? null : transaction.fees().amount();
         payment.nextCheckAt = null;
         String payer = transaction.counterpartNumber();
         if (payer != null && !payer.isBlank()) {

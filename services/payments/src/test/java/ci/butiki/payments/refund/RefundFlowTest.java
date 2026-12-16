@@ -31,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -377,6 +378,141 @@ class RefundFlowTest {
         assertThat(refund("status")).isEqualTo("BLOCKED");
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void theDeclinedPaymentIsRefundedAndThePayoutGoesToTheRetainedOne(boolean declinedFirst) {
+        UUID retained = secondPayment();
+        accept("success");
+
+        if (declinedFirst) {
+            publishDeclined(10_000);
+            awaitRefund("COMPLETED");
+            publishPaid(10_000, retained);
+        } else {
+            publishPaid(10_000, retained);
+            await(() -> count("payments.payouts") == 1);
+            publishDeclined(10_000);
+            awaitRefund("COMPLETED");
+        }
+        await(() -> count("payments.payouts") == 1);
+        settle("payments.order-paid", OrderRefundedMessaging.DECLINED_QUEUE);
+
+        assertThat(payoutColumn("payment_id")).isEqualTo(retained.toString());
+        assertThat(payoutColumn("status")).isNotEqualTo("CANCELLED");
+        assertThat(refund("payment_id")).isEqualTo(paymentId.toString());
+    }
+
+    @Test
+    void aDeclinedPaymentThatCarriesThePayoutGoesToTheDeadLetterQueue() {
+        payout("PENDING", null);
+
+        publishDeclined(10_000);
+
+        assertThat(rabbit.receive(OrderRefundedMessaging.DECLINED_QUEUE + ".dlq", 10_000))
+                .isNotNull();
+        assertThat(count("payments.refunds")).isZero();
+        assertThat(payoutColumn("status")).isEqualTo("PENDING");
+        JEKO.verify(0, postRequestedFor(urlEqualTo(TRANSFERS)));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"PENDING,CANCELLED,COMPLETED", "PAID_OUT,PAID_OUT,BLOCKED"})
+    void thePayoutOfAnotherPaymentOfTheOrderCountsForARefund(String before, String after, String refunded) {
+        payout(before, null);
+        paymentId = secondPayment();
+        giveThePayerNumber();
+        accept("success");
+
+        publish(RefundMode.TRANSFER_FROM_STORE, 10_000);
+        awaitRefund(refunded);
+
+        assertThat(payoutColumn("status")).isEqualTo(after);
+    }
+
+    @Test
+    void aRefundThatTheStoreCannotPayDoesNotKeepTheMerchantFromBeingPaid() {
+        jdbc.update("update payments.payments set payer_number_enc = null where shop_id = ?", shopId);
+        accept("success");
+        publish(RefundMode.TRANSFER_FROM_STORE, 10_000);
+        awaitRefund("BLOCKED");
+
+        publishPaid(10_000, paymentId);
+
+        await(() -> count("payments.payouts") == 1);
+    }
+
+    @Test
+    void aBlockedTransferWithNothingSentBecomesADeclaration() {
+        payout("PAID_OUT", null);
+        publish(RefundMode.TRANSFER_FROM_STORE, 10_000);
+        awaitRefund("BLOCKED");
+
+        publishDeclared(4_000);
+        awaitRefund("DECLARED");
+
+        assertThat(refund("mode")).isEqualTo("DECLARED_BY_MERCHANT");
+        assertThat(refund("amount")).isEqualTo("4000");
+        assertThat(refund("blocked_reason")).isNull();
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from payments.payment_events where shop_id = ? and type = 'REFUND_DECLARED'",
+                        Integer.class,
+                        shopId))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void aBlockedTransferThatMayHaveLeftIsNotDeclared() {
+        uncertainRefund();
+
+        publishDeclared(4_000);
+        settle(OrderRefundedMessaging.REFUNDED_QUEUE);
+
+        assertThat(refund("status")).isEqualTo("BLOCKED");
+        assertThat(refund("mode")).isEqualTo("TRANSFER_FROM_STORE");
+    }
+
+    @Test
+    void aTransferWithoutFeesCompletesTheRefund() {
+        JEKO.stubFor(post(TRANSFERS).willReturn(okJson("""
+                {"id":"wth-1","status":"success","amount":{"amount":1000000,"currency":"XOF"}}""")));
+
+        publish(RefundMode.TRANSFER_FROM_STORE, 10_000);
+        awaitRefund("COMPLETED");
+
+        assertThat(refund("provider_fee_amount")).isNull();
+    }
+
+    private void uncertainRefund() {
+        jdbc.update("""
+                insert into payments.refunds (shop_id, id, payment_id, order_id, order_number, amount, currency, mode,
+                    cause, status, blocked_reason, reference, maybe_sent, attempt_count)
+                values (?, ?, ?, ?, 'CA-0001', 10000, 'XOF', 'TRANSFER_FROM_STORE', 'ORDER_REFUNDED', 'BLOCKED',
+                    'REVIEW_REQUIRED', ?, true, 1)
+                """, shopId, UUID.randomUUID(), paymentId, orderId, "R-" + shopId);
+    }
+
+    /** Un second essai réussi de la même commande. */
+    private UUID secondPayment() {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                insert into payments.payments (shop_id, id, order_id, order_number, attempt, method, currency,
+                    merchant_amount, fee_amount, gross_amount, collection_rate_bps, payout_rate_bps, shop_host,
+                    reference, status, deadline_at, expires_at)
+                values (?, ?, ?, 'CA-0001', 2, 'WAVE', 'XOF', 10000, 411, 10411, 250, 150, 'chez-awa.butiki.ci',
+                    ?, 'SUCCEEDED', now(), now())
+                """, shopId, id, orderId, "P" + id);
+        return id;
+    }
+
+    private void giveThePayerNumber() {
+        var number = cipher.encrypt(PAYER, shopId, "payer_number_enc");
+        jdbc.update(
+                "update payments.payments set payer_number_enc = ?, secret_key_version = ? where shop_id = ?",
+                number.data(),
+                number.keyVersion(),
+                shopId);
+    }
+
     private void payout(String status, String blockedReason) {
         jdbc.update("""
                 insert into payments.payouts (shop_id, id, payment_id, order_id, order_number, amount, currency,
@@ -486,6 +622,24 @@ class RefundFlowTest {
                                 amount,
                                 "currency",
                                 "XOF")));
+    }
+
+    private void publishPaid(long amount, UUID retained) {
+        send(
+                "commerce.order.paid",
+                envelope(
+                        "commerce.order.paid",
+                        Map.of(
+                                "orderId",
+                                orderId.toString(),
+                                "orderNumber",
+                                "CA-0001",
+                                "totalAmount",
+                                amount,
+                                "currency",
+                                "XOF",
+                                "paymentId",
+                                retained.toString())));
     }
 
     private String envelope(String type, Map<String, Object> data) {

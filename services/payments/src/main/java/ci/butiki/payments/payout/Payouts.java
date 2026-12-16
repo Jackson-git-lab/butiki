@@ -312,7 +312,7 @@ class Payouts {
             LOG.error("Le transfert lu pour le reversement {} ne correspond pas à l'ordre donné", payout.id);
             return Reading.NONE;
         }
-        return new Reading(true, status, fees.amount());
+        return new Reading(true, status, fees == null ? null : fees.amount());
     }
 
     private void apply(Payout payout, Reading reading) {

@@ -394,6 +394,47 @@ class OrdersServiceTest {
         verify(outbox, never()).save(any());
     }
 
+    @Test
+    void thePaidEventNamesTheRetainedPayment() {
+        Order order = stored(PaymentMethod.WAVE);
+        UUID paymentId = UUID.randomUUID();
+        clearInvocations(outbox);
+
+        confirm(payment(order, paymentId), true);
+
+        assertThat(savedEvent().getPayload()).containsEntry("paymentId", paymentId.toString());
+    }
+
+    @Test
+    void aRefundAskedFromTheStoreCanStillBeDeclared() {
+        Order order = paidOrder();
+        refund(order, new RefundRequest(RefundMode.TRANSFER_FROM_STORE, null, null));
+        clearInvocations(outbox);
+
+        refund(order, new RefundRequest(RefundMode.DECLARED_BY_MERCHANT, 5_000L, LocalDate.parse("2026-12-09")));
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.REFUNDED);
+        assertThat(order.getHistory())
+                .filteredOn(c -> c.getToStatus() == OrderStatus.REFUNDED)
+                .hasSize(1);
+        assertThat(savedEvent().getPayload())
+                .containsEntry("mode", "DECLARED_BY_MERCHANT")
+                .containsEntry("amount", 5_000L);
+    }
+
+    @Test
+    void aDeclaredRefundIsNotPublishedTwice() {
+        Order order = paidOrder();
+        var declared = new RefundRequest(RefundMode.DECLARED_BY_MERCHANT, 5_000L, LocalDate.parse("2026-12-09"));
+        refund(order, declared);
+        clearInvocations(outbox);
+
+        refund(order, declared);
+        refund(order, new RefundRequest(RefundMode.TRANSFER_FROM_STORE, null, null));
+
+        verify(outbox, never()).save(any());
+    }
+
     private Order paidOrder() {
         Order order = stored(PaymentMethod.WAVE);
         confirm(payment(order, UUID.randomUUID()), true);

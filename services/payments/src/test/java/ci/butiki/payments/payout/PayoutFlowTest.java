@@ -127,6 +127,20 @@ class PayoutFlowTest {
     }
 
     @Test
+    void aTransferWithoutFeesCompletesThePayout() {
+        JEKO.stubFor(post(TRANSFERS).willReturn(okJson("""
+                {"id":"wth-1","status":"success","amount":{"amount":1000000,"currency":"XOF"}}""")));
+
+        publish(10_000);
+
+        await(() -> jdbc.queryForObject(
+                        "select count(*) from payments.payouts where shop_id = ? and status = 'PAID_OUT'",
+                        Integer.class,
+                        shopId)
+                == 1);
+    }
+
+    @Test
     void thePriceGoesOnceToTheShopContact() {
         accept("success");
         String event = publish(10_000);

@@ -150,7 +150,9 @@ public class Orders {
     /**
      * Rembourse la commande : elle passe {@code REFUNDED} et Paiements est prévenu du mode demandé, dans la même
      * transaction. Redemander le remboursement d'une commande déjà remboursée ne change rien, sans second événement :
-     * l'argent ne peut partir qu'une fois.
+     * l'argent ne peut partir qu'une fois. Une exception : demandée depuis le magasin, elle peut encore être déclarée
+     * remboursée par le commerçant, quand le transfert est bloqué ; Paiements ne retient la déclaration que si rien
+     * n'est parti.
      *
      * @throws RefundRejectedException demande incohérente avec la commande ou avec son paiement
      * @throws IllegalTransitionException la commande ne peut pas être remboursée dans son état
@@ -158,11 +160,16 @@ public class Orders {
     @Transactional
     public Order refund(UUID orderId, RefundRequest request, Actor actor) {
         Order order = get(orderId);
-        if (order.getStatus() == OrderStatus.REFUNDED) {
+        boolean refunded = order.getStatus() == OrderStatus.REFUNDED;
+        boolean declaredAfterTransfer =
+                refunded && request.mode() == RefundMode.DECLARED_BY_MERCHANT && order.isRefundedFromStore();
+        if (refunded && !declaredAfterTransfer) {
             return order;
         }
         validate(order, request);
-        order.changeStatus(OrderStatus.REFUNDED, actor, request.mode().name(), clock.instant());
+        if (!refunded) {
+            order.changeStatus(OrderStatus.REFUNDED, actor, request.mode().name(), clock.instant());
+        }
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("orderId", order.getId().toString());
         data.put("orderNumber", order.getNumber());
@@ -348,6 +355,9 @@ public class Orders {
         data.put("orderNumber", order.getNumber());
         data.put("totalAmount", order.getTotalAmount());
         data.put("currency", order.getCurrency());
+        if (order.getPaymentId() != null) {
+            data.put("paymentId", order.getPaymentId().toString());
+        }
         return data;
     }
 }

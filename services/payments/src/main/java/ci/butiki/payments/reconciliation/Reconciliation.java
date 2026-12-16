@@ -44,15 +44,19 @@ class Reconciliation implements MeterBinder {
               and not exists (select 1 from payments.refunds r where r.shop_id = p.shop_id and r.payment_id = p.id)
             """;
 
+    /** L'âge est celui de l'essai ouvert : chaque relecture du résultat remet {@code updated_at} à l'heure. */
     static final String PAYOUTS = """
             select count(*) filter (where status = 'BLOCKED') as blocked,
-                   count(*) filter (where status in ('SUBMITTING', 'SUBMITTED', 'UNKNOWN') and updated_at < ?) as stuck
-            from payments.payouts
+                   count(*) filter (where status in ('SUBMITTING', 'SUBMITTED', 'UNKNOWN')
+                       and exists (select 1 from payments.payout_attempts a
+                                   where a.shop_id = o.shop_id and a.payout_id = o.id and a.status = 'OPEN'
+                                     and a.created_at < ?)) as stuck
+            from payments.payouts o
             """;
 
     static final String REFUNDS = """
             select count(*) filter (where status = 'BLOCKED') as blocked,
-                   count(*) filter (where status in ('SUBMITTING', 'SUBMITTED', 'UNKNOWN') and updated_at < ?) as stuck
+                   count(*) filter (where status in ('SUBMITTING', 'SUBMITTED', 'UNKNOWN') and attempt_started_at < ?) as stuck
             from payments.refunds
             """;
 

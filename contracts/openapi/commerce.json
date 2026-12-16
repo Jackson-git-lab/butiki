@@ -2075,7 +2075,7 @@
           "Commandes"
         ],
         "summary": "Rembourser une commande",
-        "description": "TRANSFER_FROM_STORE : Paiements rend le prix au numéro du payeur, depuis le magasin de la boutique, tant que le reversement n'est pas parti. DECLARED_BY_MERCHANT : le commerçant a remboursé lui-même (amount et declaredOn obligatoires). Les frais d'encaissement ne sont pas rendus. Redemander le remboursement d'une commande déjà remboursée ne change rien.",
+        "description": "TRANSFER_FROM_STORE : Paiements rend le prix au numéro du payeur, depuis le magasin de la boutique, tant que le reversement n'est pas parti. DECLARED_BY_MERCHANT : le commerçant a remboursé lui-même (amount et declaredOn obligatoires). Les frais d'encaissement ne sont pas rendus. Redemander le remboursement d'une commande déjà remboursée ne change rien, sauf pour déclarer un remboursement quand le transfert est bloqué. Réservé au propriétaire.",
         "operationId": "refund",
         "parameters": [
           {
@@ -2120,6 +2120,16 @@
           },
           "400": {
             "description": "order.invalid (champs dans fields)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden : réservé au propriétaire de la boutique",
             "content": {
               "*/*": {
                 "schema": {

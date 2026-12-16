@@ -199,6 +199,27 @@ class PaymentSagaTest {
         assertThat(stock(shop, product)).isZero();
     }
 
+    @Test
+    void onlyTheOwnerRefundsAnOrder() throws Exception {
+        Shop shop = shop();
+        UUID order = order(shop, product(shop, 2));
+        send(confirmed(shop, order, UUID.randomUUID(), false));
+        awaitStatus(shop, order, "PAID");
+        String path = "/shops/" + shop.id() + "/orders/" + order + "/refund";
+        String body = """
+                {"mode":"TRANSFER_FROM_STORE"}
+                """;
+
+        var employee = send("POST", path, body, tokens.staff(UUID.randomUUID(), shop.id()));
+        assertThat(employee.statusCode()).isEqualTo(403);
+        assertThat(column(shop, order, "status")).isEqualTo("PAID");
+        assertThat(events(shop, order, "commerce.order.refunded")).isEmpty();
+
+        var owner = send("POST", path, body, shop.owner());
+        assertThat(owner.statusCode()).as(owner.body()).isEqualTo(200);
+        assertThat(column(shop, order, "status")).isEqualTo("REFUNDED");
+    }
+
     private void expire() {
         clock.advance(Duration.ofMinutes(16));
         expiry.expireDue();

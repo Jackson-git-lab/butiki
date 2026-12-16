@@ -331,7 +331,7 @@ class Refunds {
             LOG.error("Le transfert lu pour le remboursement {} ne correspond pas à l'ordre donné", refund.id);
             return Reading.NONE;
         }
-        return new Reading(true, status, fees.amount());
+        return new Reading(true, status, fees == null ? null : fees.amount());
     }
 
     private void apply(Refund refund, Reading reading) {

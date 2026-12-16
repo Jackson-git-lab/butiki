@@ -645,7 +645,7 @@ export interface paths {
         put?: never;
         /**
          * Rembourser une commande
-         * @description TRANSFER_FROM_STORE : Paiements rend le prix au numéro du payeur, depuis le magasin de la boutique, tant que le reversement n'est pas parti. DECLARED_BY_MERCHANT : le commerçant a remboursé lui-même (amount et declaredOn obligatoires). Les frais d'encaissement ne sont pas rendus. Redemander le remboursement d'une commande déjà remboursée ne change rien.
+         * @description TRANSFER_FROM_STORE : Paiements rend le prix au numéro du payeur, depuis le magasin de la boutique, tant que le reversement n'est pas parti. DECLARED_BY_MERCHANT : le commerçant a remboursé lui-même (amount et declaredOn obligatoires). Les frais d'encaissement ne sont pas rendus. Redemander le remboursement d'une commande déjà remboursée ne change rien, sauf pour déclarer un remboursement quand le transfert est bloqué. Réservé au propriétaire.
          */
         post: operations["refund"];
         delete?: never;
@@ -2732,6 +2732,15 @@ export interface operations {
             };
             /** @description order.invalid (champs dans fields) */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
+            /** @description auth.forbidden : réservé au propriétaire de la boutique */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
