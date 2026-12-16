@@ -141,6 +141,97 @@ class PayoutFlowTest {
     }
 
     @Test
+    void afterARefusedRefundIsDeclaredTheCancelledPayoutLeavesAgain() {
+        givePayerNumber();
+        store.insert(shopId, paymentId).orElseThrow();
+        JEKO.stubFor(post("/partner_api/contacts").willReturn(okJson("{\"id\":\"contact-payeur\"}")));
+        JEKO.stubFor(post(TRANSFERS).willReturn(error(400, "transfer_refused")));
+        refundOrder("TRANSFER_FROM_STORE", Map.of());
+        awaitRefund("BLOCKED");
+        awaitStatus("CANCELLED");
+
+        refundOrder("DECLARED_BY_MERCHANT", Map.of("amount", 4_000, "declaredOn", "2026-12-09"));
+        awaitRefund("DECLARED");
+        awaitStatus("PENDING");
+        accept("success");
+        job.processDue();
+
+        awaitStatus("PAID_OUT");
+        // Le prix entier, au commerçant, même si le montant déclaré est plus petit.
+        JEKO.verify(postRequestedFor(urlEqualTo(TRANSFERS))
+                .withRequestBody(matchingJsonPath("$.contactId", equalTo("contact-1")))
+                .withRequestBody(matchingJsonPath("$.amountCents", equalTo("1000000"))));
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from payments.payment_events where shop_id = ? and type = 'PAYOUT_REOPENED'",
+                        Integer.class,
+                        shopId))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void declaringARefundLeavesASentPayoutAlone() {
+        givePayerNumber();
+        store.insert(shopId, paymentId).orElseThrow();
+        jdbc.update(
+                "update payments.payouts set status = 'PAID_OUT', next_attempt_at = null where shop_id = ?", shopId);
+        refundOrder("TRANSFER_FROM_STORE", Map.of());
+        awaitRefund("BLOCKED");
+
+        refundOrder("DECLARED_BY_MERCHANT", Map.of("amount", 10_000, "declaredOn", "2026-12-09"));
+        awaitRefund("DECLARED");
+
+        assertThat(jdbc.queryForObject(
+                        "select status || ':' || version from payments.payouts where shop_id = ?",
+                        String.class,
+                        shopId))
+                .isEqualTo("PAID_OUT:0");
+        JEKO.verify(0, postRequestedFor(urlEqualTo(TRANSFERS)));
+    }
+
+    private void givePayerNumber() {
+        var number = cipher.encrypt("+2250700000099", shopId, "payer_number_enc");
+        jdbc.update(
+                "update payments.payments set payer_number_enc = ?, secret_key_version = ? where shop_id = ?",
+                number.data(),
+                number.keyVersion(),
+                shopId);
+    }
+
+    private void refundOrder(String mode, Map<String, Object> declared) {
+        var data = new java.util.HashMap<String, Object>(declared);
+        data.put("orderId", orderId.toString());
+        data.put("orderNumber", "CA-0001");
+        data.put("mode", mode);
+        data.put("totalAmount", 10_000);
+        data.put("currency", "XOF");
+        data.put("paymentId", paymentId.toString());
+        rabbit.convertAndSend(
+                "butiki.commerce",
+                "commerce.order.refunded",
+                json.writeValueAsString(Map.of(
+                        "id",
+                        UUID.randomUUID().toString(),
+                        "type",
+                        "commerce.order.refunded",
+                        "version",
+                        1,
+                        "shopId",
+                        shopId.toString(),
+                        "data",
+                        data)));
+    }
+
+    private void awaitRefund(String status) {
+        await(() -> jdbc.queryForObject(
+                        "select count(*) from payments.refunds where shop_id = ? and status = ?"
+                                + " and locked_until is null",
+                        Integer.class,
+                        shopId,
+                        status)
+                == 1);
+    }
+
+    @Test
     void thePriceGoesOnceToTheShopContact() {
         accept("success");
         String event = publish(10_000);

@@ -27,7 +27,7 @@ class RefundStoreTest {
             checked++;
             assertThat(sql).as(field.getName()).contains("where shop_id = ?");
         }
-        assertThat(checked).isEqualTo(17);
+        assertThat(checked).isEqualTo(18);
     }
 
     @Test
