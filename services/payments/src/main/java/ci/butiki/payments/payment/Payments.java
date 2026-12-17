@@ -1,6 +1,6 @@
 package ci.butiki.payments.payment;
 
-import ci.butiki.payments.account.MerchantKeys;
+import ci.butiki.payments.account.PlatformAccounts;
 import ci.butiki.payments.jeko.JekoException;
 import ci.butiki.payments.jeko.JekoMerchant;
 import ci.butiki.payments.jeko.Money;
@@ -38,31 +38,34 @@ class Payments {
     private final PaymentStore store;
     private final CancelledOrders cancelled;
     private final JekoMerchant jeko;
-    private final MerchantKeys merchants;
+    private final PaymentKeys keys;
     private final PaymentTokens tokens;
     private final SecretCipher cipher;
     private final NumberFingerprint fingerprint;
     private final PaymentProperties.Request settings;
+    private final SubscriptionProperties subscription;
     private final Clock clock;
 
     Payments(
             PaymentStore store,
             CancelledOrders cancelled,
             JekoMerchant jeko,
-            MerchantKeys merchants,
+            PaymentKeys keys,
             PaymentTokens tokens,
             SecretCipher cipher,
             NumberFingerprint fingerprint,
             PaymentProperties properties,
+            SubscriptionProperties subscription,
             Clock clock) {
         this.store = store;
         this.cancelled = cancelled;
         this.jeko = jeko;
-        this.merchants = merchants;
+        this.keys = keys;
         this.tokens = tokens;
         this.cipher = cipher;
         this.fingerprint = fingerprint;
         this.settings = properties.request();
+        this.subscription = subscription;
         this.clock = clock;
     }
 
@@ -92,12 +95,14 @@ class Payments {
      * @return faux s'il faudra recommencer : paiement occupé ou résultat pas encore lisible
      */
     boolean notified(UUID shopId, String reference, String providerRequestId) {
-        var known = store.findNotified(shopId, reference, providerRequestId)
-                .filter(payment -> payment.status.awaitsResult());
+        var found = PlatformAccounts.INBOX_SHOP.equals(shopId)
+                ? store.findNotifiedPlatform(reference, providerRequestId)
+                : store.findNotified(shopId, reference, providerRequestId);
+        var known = found.filter(payment -> payment.status.awaitsResult());
         if (known.isEmpty()) {
             return true;
         }
-        var claimed = store.claim(shopId, known.get().id, settings.lease());
+        var claimed = store.claim(known.get().shopId, known.get().id, settings.lease());
         if (claimed.isEmpty()) {
             return false;
         }
@@ -137,10 +142,7 @@ class Payments {
         return payment.status.allowsNewAttempt()
                 && payment.attempt < settings.maxAttempts()
                 && open(payment)
-                && merchants
-                        .find(payment.shopId)
-                        .filter(MerchantKeys.Merchant::ready)
-                        .isPresent();
+                && keys.forRequest(payment).isPresent();
     }
 
     /**
@@ -183,18 +185,18 @@ class Payments {
             refuse(payment, "closed");
             return;
         }
-        var merchant = merchants.find(payment.shopId).filter(MerchantKeys.Merchant::ready);
-        if (merchant.isEmpty()) {
+        var key = keys.forRequest(payment);
+        if (key.isEmpty()) {
             refuse(payment, "account-not-ready");
             return;
         }
-        URI back = URI.create(settings.returnUrl()
-                .replace("{host}", payment.shopHost)
-                .replace("{token}", tokens.issue(payment.orderId)));
+        String template = payment.purpose == Purpose.SUBSCRIPTION ? subscription.returnUrl() : settings.returnUrl();
+        URI back = URI.create(
+                template.replace("{host}", payment.shopHost).replace("{token}", tokens.issue(payment.orderId)));
         PaymentRequest created;
         try {
             created = jeko.createPaymentRequest(
-                    merchant.get().key(),
+                    key.get(),
                     new NewPaymentRequest(
                             payment.reference,
                             new Money(payment.grossAmount, payment.currency),
@@ -236,9 +238,9 @@ class Payments {
      * @return vrai si le résultat est connu
      */
     private boolean check(Payment payment, boolean notified) {
-        var merchant = merchants.find(payment.shopId);
-        if (merchant.isEmpty()) {
-            LOG.error("Paiement {} illisible : la boutique {} n'a plus de clé", payment.id, payment.shopId);
+        var key = keys.forCheck(payment);
+        if (key.isEmpty()) {
+            LOG.error("Paiement {} illisible : plus de clé pour {}", payment.id, payment.purpose);
             if (!notified) {
                 stillPending(payment);
             }
@@ -246,7 +248,7 @@ class Payments {
         }
         PaymentRequest found;
         try {
-            found = jeko.paymentRequest(merchant.get().key(), payment.providerRequestId);
+            found = jeko.paymentRequest(key.get(), payment.providerRequestId);
         } catch (JekoException e) {
             LOG.warn("Paiement {} à relire : {}", payment.id, e.getMessage());
             if (notified) {

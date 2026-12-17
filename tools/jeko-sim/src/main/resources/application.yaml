@@ -24,6 +24,15 @@ jeko-sim:
     id: ${JEKO_SIM_FEE_CATALOG_ID:00000000-0000-4000-8000-000000000001}
     cash-in-bps: 250
     cash-out-bps: 150
+  # Magasin de Butiki (abonnements) : à donner à Paiements, voir infra/dev/.env.example
+  platform:
+    enabled: ${JEKO_SIM_PLATFORM:true}
+    business-id: 00000000-0000-4000-8000-0000000000b1
+    store-id: 00000000-0000-4000-8000-0000000000b2
+    key-id: sim-butiki-ci
+    key: dev-seulement-a-remplacer
+    webhook-secret: whsec_sim_butiki_ci
+    webhook-url: https://api.butiki.ci/webhooks/jeko/platform/CI
   # Barème Jèko sans catalogue assigné
   default-fee-bps: 150
   transfer-delay: ${JEKO_SIM_TRANSFER_DELAY:2s}

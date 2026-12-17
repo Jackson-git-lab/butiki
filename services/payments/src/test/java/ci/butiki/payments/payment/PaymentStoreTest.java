@@ -10,8 +10,9 @@ import org.junit.jupiter.api.Test;
 /** Sans Row-Level Security, c'est le filtre de chaque requête qui isole les boutiques. */
 class PaymentStoreTest {
 
-    /** Poller, purge, et lecture par le lien signé d'une commande. */
-    private static final Set<String> ALL_SHOPS = Set.of("CLAIM_DUE", "ERASE_PAYER_NUMBERS", "LATEST_OF_ORDER");
+    /** Poller, purge, lecture par le lien signé d'une commande et par le webhook du compte de Butiki. */
+    private static final Set<String> ALL_SHOPS =
+            Set.of("CLAIM_DUE", "ERASE_PAYER_NUMBERS", "LATEST_OF_ORDER", "NOTIFIED_PLATFORM");
 
     @Test
     void everyQueryIsBoundToAShop() throws Exception {

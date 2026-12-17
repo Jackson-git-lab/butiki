@@ -1,6 +1,7 @@
 package ci.butiki.payments.webhook;
 
 import ci.butiki.payments.account.MerchantKeys;
+import ci.butiki.payments.account.PlatformAccounts;
 import ci.butiki.payments.jeko.JekoWebhooks;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -36,12 +37,19 @@ class JekoWebhookController {
     private static final int MAX_EVENT = 100;
 
     private final MerchantKeys merchants;
+    private final PlatformAccounts platform;
     private final JekoWebhooks webhooks;
     private final WebhookInbox inbox;
     private final JsonMapper json;
 
-    JekoWebhookController(MerchantKeys merchants, JekoWebhooks webhooks, WebhookInbox inbox, JsonMapper json) {
+    JekoWebhookController(
+            MerchantKeys merchants,
+            PlatformAccounts platform,
+            JekoWebhooks webhooks,
+            WebhookInbox inbox,
+            JsonMapper json) {
         this.merchants = merchants;
+        this.platform = platform;
         this.webhooks = webhooks;
         this.inbox = inbox;
         this.json = json;
@@ -59,21 +67,47 @@ class JekoWebhookController {
             @RequestHeader(name = "Jeko-Event", defaultValue = "") String event,
             HttpServletRequest request)
             throws IOException {
+        String secret = merchants.webhookSecret(shopId).orElse(null);
+        return accept(shopId, secret, "la boutique " + shopId, signature, event, request);
+    }
+
+    @PostMapping("/webhooks/jeko/platform/{country}")
+    @Operation(
+            summary = "Recevoir un webhook du compte Jèko de Butiki",
+            description = "Abonnements des commerçants. Authentifié par l'en-tête Jeko-Signature.")
+    @ApiResponse(responseCode = "200", description = "Reçu, ou déjà reçu")
+    @ApiResponse(responseCode = "400", description = "Corps illisible")
+    @ApiResponse(responseCode = "401", description = "Signature refusée ou pays sans compte")
+    @ApiResponse(responseCode = "413", description = "Corps de plus de 64 Ko")
+    ResponseEntity<Void> receivePlatform(
+            @PathVariable String country,
+            @RequestHeader(name = "Jeko-Signature", required = false) String signature,
+            @RequestHeader(name = "Jeko-Event", defaultValue = "") String event,
+            HttpServletRequest request)
+            throws IOException {
+        String secret = platform.webhookSecret(country).orElse(null);
+        // Aucune boutique : le traitement retrouve le paiement par sa référence.
+        String origin = "le pays " + (country.matches("[A-Z]{2}") ? country : "?");
+        return accept(PlatformAccounts.INBOX_SHOP, secret, origin, signature, event, request);
+    }
+
+    private ResponseEntity<Void> accept(
+            UUID inboxShop, String secret, String origin, String signature, String event, HttpServletRequest request)
+            throws IOException {
         // Les octets reçus, tels quels : c'est eux qui sont signés.
         byte[] body = request.getInputStream().readNBytes(MAX_BODY + 1);
         if (body.length > MAX_BODY) {
             return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).build();
         }
-        String secret = merchants.webhookSecret(shopId).orElse(null);
         if (!webhooks.verify(body, signature, secret)) {
-            LOG.warn("Webhook refusé pour la boutique {}", shopId);
+            LOG.warn("Webhook refusé pour {}", origin);
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
         String content = new String(body, StandardCharsets.UTF_8);
         if (!isObject(content)) {
             return ResponseEntity.badRequest().build();
         }
-        inbox.add(shopId, event.length() > MAX_EVENT ? event.substring(0, MAX_EVENT) : event, sha256(body), content);
+        inbox.add(inboxShop, event.length() > MAX_EVENT ? event.substring(0, MAX_EVENT) : event, sha256(body), content);
         return ResponseEntity.ok().build();
     }
 

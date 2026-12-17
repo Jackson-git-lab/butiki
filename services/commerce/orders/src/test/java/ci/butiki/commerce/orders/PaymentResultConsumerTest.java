@@ -69,6 +69,17 @@ class PaymentResultConsumerTest {
     }
 
     @Test
+    void aFailedSubscriptionPaymentIsNotAnOrder() {
+        String failed = EVENT.replace("payment.confirmed", "payment.failed")
+                .replace("ORDER\"", "SUBSCRIPTION\"")
+                .replace(ORDER.toString(), "echeance-abonnement");
+
+        consumer.onMessage(message(failed));
+
+        verifyNoInteractions(orders, processed);
+    }
+
+    @Test
     void unusableMessagesGoToTheDeadLetterQueueWithoutRetry() {
         for (String body : new String[] {
             "pas du JSON",

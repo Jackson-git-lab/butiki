@@ -19,7 +19,8 @@
     },
     "orderId": {
       "type": "string",
-      "format": "uuid"
+      "format": "uuid",
+      "description": "Commande, ou échéance d'abonnement (chargeId) si purpose = SUBSCRIPTION"
     },
     "provider": {
       "enum": [
@@ -38,6 +39,13 @@
     "retryable": {
       "type": "boolean",
       "description": "Le client peut tenter un nouvel essai"
+    },
+    "purpose": {
+      "enum": [
+        "ORDER",
+        "SUBSCRIPTION"
+      ],
+      "description": "Ce que paie la demande ; SUBSCRIPTION : orderId est l'échéance d'abonnement (chargeId)"
     }
   }
 }
