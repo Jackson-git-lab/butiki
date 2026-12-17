@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/payments.refund.blocked.v1.json",
+  "title": "RemboursementBloqué (payments.refund.blocked, v1)",
+  "description": "Le remboursement par transfert attend une action. PAYOUT_ALREADY_SENT : le reversement est parti, le commerçant rembourse lui-même puis le déclare.",
+  "x-producer": "Paiements",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "refundId",
+    "paymentId",
+    "orderId",
+    "orderNumber",
+    "amount",
+    "currency",
+    "reason"
+  ],
+  "properties": {
+    "refundId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "paymentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "orderId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "orderNumber": {
+      "type": "string"
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Prix remboursé au payeur, en unités mineures de la devise indiquée par currency, entier"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "reason": {
+      "enum": [
+        "PAYER_NUMBER_UNAVAILABLE",
+        "PAYOUT_ALREADY_SENT",
+        "ACCOUNT_NOT_READY",
+        "INSUFFICIENT_BALANCE",
+        "TRANSFER_REFUSED",
+        "FAILED_TOO_OFTEN",
+        "REVIEW_REQUIRED"
+      ]
+    }
+  }
+}

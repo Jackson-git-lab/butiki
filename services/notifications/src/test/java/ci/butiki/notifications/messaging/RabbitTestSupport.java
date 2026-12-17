@@ -35,6 +35,9 @@ abstract class RabbitTestSupport {
     static final String PAYOUT_QUEUE = "notifications.payouts";
     static final String PAYOUT_DEAD_QUEUE = "notifications.payouts.dlq";
 
+    static final String REFUND_QUEUE = "notifications.refunds";
+    static final String REFUND_DEAD_QUEUE = "notifications.refunds.dlq";
+
     static final String READY_QUEUE = "notifications.payment-ready";
     static final String READY_DEAD_QUEUE = "notifications.payment-ready.dlq";
 
@@ -62,6 +65,8 @@ abstract class RabbitTestSupport {
         admin.purgeQueue(STATUS_DEAD_QUEUE);
         admin.purgeQueue(PAYOUT_QUEUE);
         admin.purgeQueue(PAYOUT_DEAD_QUEUE);
+        admin.purgeQueue(REFUND_QUEUE);
+        admin.purgeQueue(REFUND_DEAD_QUEUE);
         admin.purgeQueue(READY_QUEUE);
         admin.purgeQueue(READY_DEAD_QUEUE);
         jdbc.update("delete from notifications.merchant_contacts");

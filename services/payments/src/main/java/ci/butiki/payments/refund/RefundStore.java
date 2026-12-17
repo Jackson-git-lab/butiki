@@ -16,6 +16,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -171,6 +172,14 @@ class RefundStore {
             from payments.payment_events where shop_id = ? and payment_id = ?
             """;
 
+    static final String INSERT_EVENT = """
+            insert into payments.outbox_events (shop_id, id, type, version, payload, correlation_id)
+            values (?, ?, ?, 1, ?::jsonb, ?)
+            """;
+
+    static final String COMPLETED_EVENT = "payments.refund.completed";
+    static final String BLOCKED_EVENT = "payments.refund.blocked";
+
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transactions;
     private final Clock clock;
@@ -236,6 +245,7 @@ class RefundStore {
             journal(find(shopId, id).orElseThrow(), null);
             if (blocked != null) {
                 LOG.error("Remboursement {} bloqué dès l'ouverture : {}", id, blocked);
+                publish(find(shopId, id).orElseThrow());
             }
             return blocked == null ? Optional.of(id) : Optional.<UUID>empty();
         });
@@ -459,6 +469,7 @@ class RefundStore {
                     r.version);
             if (previous != r.status) {
                 journal(r, previous);
+                publish(r);
             }
         });
     }
@@ -471,6 +482,38 @@ class RefundStore {
             retried.ifPresent(r -> journal(r, RefundStatus.BLOCKED));
             return retried;
         });
+    }
+
+    /** Seuls un transfert fait ou bloqué intéressent les autres services (le prix rendu, sans frais). */
+    private void publish(Refund r) {
+        if (r.mode != RefundMode.TRANSFER_FROM_STORE) {
+            return;
+        }
+        String type = switch (r.status) {
+            case COMPLETED -> COMPLETED_EVENT;
+            case BLOCKED -> BLOCKED_EVENT;
+            default -> null;
+        };
+        if (type == null) {
+            return;
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("refundId", r.id.toString());
+        data.put("paymentId", r.paymentId.toString());
+        data.put("orderId", r.orderId.toString());
+        data.put("orderNumber", r.orderNumber);
+        data.put("amount", r.amount);
+        data.put("currency", r.currency);
+        if (r.status == RefundStatus.BLOCKED) {
+            data.put("reason", r.blockedReason.name());
+        }
+        jdbc.update(
+                INSERT_EVENT,
+                r.shopId,
+                UUID.randomUUID(),
+                type,
+                json.writeValueAsString(data),
+                MDC.get("X-Correlation-Id"));
     }
 
     private void journal(Refund r, RefundStatus previous) {
