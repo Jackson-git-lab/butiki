@@ -1,6 +1,6 @@
 # ADR 0021 : Paiement Wave par Jèko, Butiki fournisseur de services
 
-- **Statut :** acceptée, sous réserve de l'accord de Jèko pour le programme Service Provider. Remplace l'[ADR 0013](0013-butiki-n-encaisse-jamais-chaque-commercant-recoit.md) pour Wave, précise le point 5 de l'[ADR 0018](0018-butiki-couvre-les-pays-ou-wave-fonctionne.md) pour Wave et précise l'[ADR 0008](0008-saga-outbox-et-idempotence-pour-le-paiement.md).
+- **Statut :** acceptée, sous réserve de l'accord de Jèko pour le programme Service Provider. Remplace l'[ADR 0013](0013-butiki-n-encaisse-jamais-chaque-commercant-recoit.md) pour Wave, précise le point 5 de l'[ADR 0018](0018-butiki-couvre-les-pays-ou-wave-fonctionne.md) pour Wave et précise l'[ADR 0008](0008-saga-outbox-et-idempotence-pour-le-paiement.md). Point 8 précisé par l'[ADR 0023](0023-abonnement-des-commercants.md).
 - **Date :** 2026-12-12
 
 ## Contexte

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/payments.payment.confirmed.v1.json",
   "title": "PaiementConfirmé (payments.payment.confirmed, v1)",
-  "description": "Le statut lu chez le prestataire confirme le paiement du montant attendu ; la commande passe PAID.",
+  "description": "Le statut lu chez le prestataire confirme le paiement du montant attendu ; la commande passe PAID, ou l'échéance d'abonnement est payée si purpose = SUBSCRIPTION.",
   "x-producer": "Paiements",
   "type": "object",
   "additionalProperties": false,
@@ -21,7 +21,8 @@
     },
     "orderId": {
       "type": "string",
-      "format": "uuid"
+      "format": "uuid",
+      "description": "Commande, ou échéance d'abonnement (chargeId) si purpose = SUBSCRIPTION"
     },
     "provider": {
       "enum": [
