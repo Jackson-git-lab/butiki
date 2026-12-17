@@ -71,6 +71,7 @@ class MerchantOrderFlowTest {
         send("POST", "/shops/" + shopId + "/delivery/zones", """
                 {"name":"Abidjan nord","areas":["Cocody"],"feeAmount":1500,"delay":"2 h"}
                 """, owner);
+        TestSubscriptions.activate(jdbc, shopId);
         send("POST", "/shops/" + shopId + "/publish", null, owner);
         return new Shop(slug, shopId, owner);
     }

@@ -3,6 +3,7 @@ package ci.butiki.commerce.orders;
 import ci.butiki.commerce.catalog.StockReservations;
 import ci.butiki.commerce.catalog.StockUnavailableException;
 import ci.butiki.commerce.orders.OrderRejectedException.Reason;
+import ci.butiki.commerce.payment.OnlineCharge;
 import ci.butiki.commerce.tenancy.ShopContext;
 import ci.butiki.commerce.tenancy.ShopDirectory;
 import ci.butiki.commerce.tenancy.ShopProfile;

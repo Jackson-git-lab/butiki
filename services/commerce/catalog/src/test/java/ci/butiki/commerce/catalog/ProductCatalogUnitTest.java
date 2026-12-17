@@ -11,7 +11,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import ci.butiki.commerce.catalog.CatalogRejectedException.Reason;
+import ci.butiki.commerce.tenancy.CatalogUsage;
 import ci.butiki.commerce.tenancy.Country;
+import ci.butiki.commerce.tenancy.PlanLimits;
 import ci.butiki.commerce.tenancy.ShopContext;
 import ci.butiki.commerce.tenancy.ShopCountries;
 import ci.butiki.commerce.tenancy.ShopDirectory;
@@ -41,11 +43,13 @@ class ProductCatalogUnitTest {
     private final CategoryRepository categories = mock(CategoryRepository.class);
     private final OutboxEventRepository outbox = mock(OutboxEventRepository.class);
     private final List<Object> events = new ArrayList<>();
+    private final PlanLimits limits = mock(PlanLimits.class);
     private final ProductCatalog catalog = new ProductCatalog(
             products,
             categories,
             outbox,
             new CatalogProperties(2, 5),
+            limits,
             Clock.fixed(Instant.parse("2026-12-09T10:00:00Z"), ZoneOffset.UTC),
             events::add);
     private final ShopCountries countries = mock(ShopCountries.class);
@@ -84,6 +88,31 @@ class ProductCatalogUnitTest {
                         CatalogRejectedException.class,
                         e -> assertThat(e.reason()).isEqualTo(Reason.QUOTA_REACHED));
         verify(products, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void thePaidPlanSetsTheCeilingInPlaceOfTheTrialOne() {
+        when(limits.forShop(shopId)).thenReturn(Optional.of(new PlanLimits.Limits("ESSENTIEL", 3, null)));
+        when(products.countByStatusIn(anyCollection())).thenReturn(2L);
+
+        var response = inShop(() -> controller.createProduct(shopId, ProductTest.request("Robe", 1L)));
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+
+        when(products.countByStatusIn(anyCollection())).thenReturn(3L);
+        assertThatThrownBy(() -> inShop(() -> catalog.create(ProductTest.request("Pagne", 1L), ProductTest.XOF)))
+                .isInstanceOfSatisfying(
+                        CatalogRejectedException.class,
+                        e -> assertThat(e.reason()).isEqualTo(Reason.QUOTA_REACHED));
+    }
+
+    @Test
+    void usageReportsTheCountAndTheCeilingInForce() {
+        when(products.countByStatusIn(anyCollection())).thenReturn(1L);
+
+        assertThat(catalog.products(shopId)).isEqualTo(new CatalogUsage.ProductUsage(1, 2));
+
+        when(limits.forShop(shopId)).thenReturn(Optional.of(new PlanLimits.Limits("ESSENTIEL", 200, null)));
+        assertThat(catalog.products(shopId).max()).isEqualTo(200);
     }
 
     @Test

@@ -115,8 +115,8 @@ class ShopController {
     @ApiResponse(responseCode = "200", description = "La boutique, publiée")
     @ApiResponse(
             responseCode = "409",
-            description = "shop.legal-incomplete (informations légales à compléter) ou shop.not-publishable"
-                    + " (boutique suspendue ou fermée)")
+            description = "shop.legal-incomplete (informations légales à compléter), shop.not-publishable"
+                    + " (boutique suspendue ou fermée) ou shop.subscription-required (abonnement pas actif)")
     ShopResponse publish(@PathVariable UUID shopId) {
         return ShopResponse.of(settings.publish());
     }

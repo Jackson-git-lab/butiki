@@ -1,5 +1,7 @@
 package ci.butiki.commerce.orders;
 
+import ci.butiki.commerce.payment.OnlineCharge;
+import ci.butiki.commerce.payment.PaymentFees;
 import ci.butiki.commerce.tenancy.Country;
 import java.util.List;
 import java.util.Map;

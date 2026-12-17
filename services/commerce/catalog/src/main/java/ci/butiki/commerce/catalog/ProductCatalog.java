@@ -1,6 +1,8 @@
 package ci.butiki.commerce.catalog;
 
 import ci.butiki.commerce.catalog.CatalogRejectedException.Reason;
+import ci.butiki.commerce.tenancy.CatalogUsage;
+import ci.butiki.commerce.tenancy.PlanLimits;
 import ci.butiki.commerce.tenancy.ShopContext;
 import java.time.Clock;
 import java.util.Arrays;
@@ -27,7 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
  * s'en serviront pour se mettre à jour.
  */
 @Service
-class ProductCatalog {
+class ProductCatalog implements CatalogUsage {
 
     static final String PRODUCT_CHANGED = "commerce.product.changed";
     static final int MAX_PAGE_SIZE = 100;
@@ -37,6 +39,7 @@ class ProductCatalog {
     private final CategoryRepository categories;
     private final OutboxEventRepository outbox;
     private final CatalogProperties properties;
+    private final PlanLimits limits;
     private final Clock clock;
     private final ApplicationEventPublisher events;
 
@@ -45,6 +48,7 @@ class ProductCatalog {
             CategoryRepository categories,
             OutboxEventRepository outbox,
             CatalogProperties properties,
+            PlanLimits limits,
             Clock clock,
             ApplicationEventPublisher events) {
         this.events = events;
@@ -52,6 +56,7 @@ class ProductCatalog {
         this.categories = categories;
         this.outbox = outbox;
         this.properties = properties;
+        this.limits = limits;
         this.clock = clock;
     }
 
@@ -114,6 +119,17 @@ class ProductCatalog {
         return find(productId);
     }
 
+    /** Plafond de l'offre payée ; pendant l'essai, {@code butiki.catalog.max-products}. */
+    private int maxProducts(UUID shopId) {
+        return limits.forShop(shopId).map(PlanLimits.Limits::maxProducts).orElse(properties.maxProducts());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ProductUsage products(UUID shopId) {
+        return new ProductUsage(products.countByStatusIn(COUNTED), maxProducts(shopId));
+    }
+
     /** Refusé au-delà du plafond de l'offre ; les produits archivés ne comptent pas. */
     @Transactional
     Product create(ProductRequest content, Currency currency) {
@@ -122,7 +138,7 @@ class ProductCatalog {
             throw new CatalogRejectedException(Reason.INVALID_PRODUCT, invalid);
         }
         if (content.status() != ProductStatus.ARCHIVED
-                && products.countByStatusIn(COUNTED) >= properties.maxProducts()) {
+                && products.countByStatusIn(COUNTED) >= maxProducts(ShopContext.require())) {
             throw new CatalogRejectedException(Reason.QUOTA_REACHED);
         }
         requireCategory(content.categoryId());
@@ -141,7 +157,7 @@ class ProductCatalog {
         if (wasArchived
                 && content.status() != null
                 && content.status() != ProductStatus.ARCHIVED
-                && products.countByStatusIn(COUNTED) >= properties.maxProducts()) {
+                && products.countByStatusIn(COUNTED) >= maxProducts(ShopContext.require())) {
             throw new CatalogRejectedException(Reason.QUOTA_REACHED);
         }
         requireCategory(content.categoryId());

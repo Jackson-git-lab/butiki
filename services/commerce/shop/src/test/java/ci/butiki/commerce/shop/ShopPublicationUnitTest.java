@@ -74,4 +74,19 @@ class ShopPublicationUnitTest {
         });
         assertThat(shop.getLegal()).isEmpty();
     }
+
+    @Test
+    void pausingKeepsTheStatusAndResumingClearsIt() {
+        shop.changeLegal(complete());
+        shop.publish(NOW);
+
+        shop.pause(NOW);
+        shop.pause(NOW.plusSeconds(60));
+
+        assertThat(shop.isPaused()).isTrue();
+        assertThat(shop.getStatus()).as("la pause est orthogonale au statut").isEqualTo(ShopStatus.PUBLISHED);
+
+        shop.resume();
+        assertThat(shop.isPaused()).isFalse();
+    }
 }

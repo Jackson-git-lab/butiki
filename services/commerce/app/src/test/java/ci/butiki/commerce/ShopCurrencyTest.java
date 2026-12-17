@@ -92,6 +92,7 @@ class ShopCurrencyTest {
         send("PUT", "/shops/" + shopId + "/delivery/options", """
                 {"pickup":true,"cashOnDelivery":true,"freeShippingFromAmount":null}
                 """, owner, null);
+        TestSubscriptions.activate(jdbc, shopId);
         send("POST", "/shops/" + shopId + "/publish", null, owner, null);
 
         UUID cartId = UUID.randomUUID();

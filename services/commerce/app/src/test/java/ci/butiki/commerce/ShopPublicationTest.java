@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -33,6 +34,9 @@ class ShopPublicationTest {
 
     @Autowired
     TestTokens.Issuer tokens;
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     @MockitoBean
     ShopOwners owners;
@@ -70,6 +74,11 @@ class ShopPublicationTest {
                 send("GET", "/shops/" + shopId + "/legal", null, owner).body());
         assertThat(legal.get("rccm").asString()).isEqualTo("CI-ABJ-2024-B-12345");
 
+        var needsSubscription = send("POST", "/shops/" + shopId + "/publish", null, owner);
+        assertThat(needsSubscription.statusCode()).isEqualTo(409);
+        assertThat(needsSubscription.body()).contains("\"code\":\"shop.subscription-required\"");
+
+        TestSubscriptions.activate(jdbc, shopId);
         var published = json.readTree(
                 send("POST", "/shops/" + shopId + "/publish", null, owner).body());
         assertThat(published.get("status").asString()).isEqualTo("PUBLISHED");

@@ -1,12 +1,12 @@
-package ci.butiki.commerce.orders;
+package ci.butiki.commerce.payment;
 
 /**
  * Frais du paiement en ligne, payés par le client : le commerçant reçoit exactement le prix. En entiers, chaque
  * frais du prestataire arrondi au-dessus (cas le pire).
  */
-final class PaymentFees {
+public final class PaymentFees {
 
-    static final int BASIS_POINTS = 10_000;
+    public static final int BASIS_POINTS = 10_000;
 
     private PaymentFees() {}
 
@@ -16,7 +16,7 @@ final class PaymentFees {
      *
      * @param price sous-total et livraison, en unités mineures
      */
-    static long gross(long price, int collectionRateBps, int payoutRateBps) {
+    public static long gross(long price, int collectionRateBps, int payoutRateBps) {
         long payoutFee = Math.ceilDiv(Math.multiplyExact(price, (long) payoutRateBps), BASIS_POINTS);
         long net = Math.addExact(price, payoutFee);
         return Math.ceilDiv(Math.multiplyExact(net, (long) BASIS_POINTS), BASIS_POINTS - collectionRateBps);

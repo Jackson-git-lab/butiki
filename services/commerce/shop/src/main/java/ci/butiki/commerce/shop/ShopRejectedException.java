@@ -22,7 +22,9 @@ public class ShopRejectedException extends RuntimeException {
         /** Publication refusée : informations légales absentes. */
         LEGAL_INCOMPLETE,
         /** Publication refusée : boutique suspendue ou fermée. */
-        NOT_PUBLISHABLE
+        NOT_PUBLISHABLE,
+        /** Publication refusée : l'abonnement n'est pas actif (essai, essai terminé ou boutique en pause). */
+        SUBSCRIPTION_REQUIRED
     }
 
     private final Reason reason;

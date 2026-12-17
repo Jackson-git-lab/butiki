@@ -3,9 +3,11 @@ package ci.butiki.commerce.shop;
 import ci.butiki.commerce.shop.ShopRejectedException.Reason;
 import ci.butiki.commerce.tenancy.Country;
 import ci.butiki.commerce.tenancy.Ids;
+import ci.butiki.commerce.tenancy.ShopCreated;
 import ci.butiki.commerce.tenancy.ShopContext;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -23,16 +25,19 @@ class ShopCreation {
     private final ShopRepository shops;
     private final ShopSlugRepository slugs;
     private final ShopOwners owners;
+    private final ApplicationEventPublisher events;
     private final TransactionTemplate tx;
 
     ShopCreation(
             ShopRepository shops,
             ShopSlugRepository slugs,
             ShopOwners owners,
+            ApplicationEventPublisher events,
             PlatformTransactionManager transactionManager) {
         this.shops = shops;
         this.slugs = slugs;
         this.owners = owners;
+        this.events = events;
         this.tx = new TransactionTemplate(transactionManager);
     }
 
@@ -108,6 +113,8 @@ class ShopCreation {
                         Shop saved = shops.saveAndFlush(shop);
                         slugs.saveAndFlush(new ShopSlug(request.slug(), shopId));
                         owners.claim(shopId);
+                        // Dans la transaction : si l'essai ne peut pas s'ouvrir, la boutique n'est pas créée.
+                        events.publishEvent(new ShopCreated(shopId, accountId, country));
                         return saved;
                     }));
         } catch (DataIntegrityViolationException concurrent) {

@@ -6,7 +6,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import ci.butiki.commerce.shop.ShopRejectedException.Reason;
 import ci.butiki.commerce.tenancy.Country;
+import ci.butiki.commerce.tenancy.PublicationGate;
 import ci.butiki.commerce.tenancy.ShopContext;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,7 +24,8 @@ class ShopSettingsUnitTest {
     private final UUID shopId = UUID.randomUUID();
     private final ShopRepository shops = mock(ShopRepository.class);
     private final List<Object> events = new ArrayList<>();
-    private final ShopSettings settings = new ShopSettings(shops, events::add);
+    private final PublicationGate gate = mock(PublicationGate.class);
+    private final ShopSettings settings = new ShopSettings(shops, events::add, gate);
     private final ShopController controller = new ShopController(shops, null, settings, new ShopReads(shops));
     private final Shop shop = new Shop(
             shopId, "chez-awa", "Chez Awa", ShopCategory.FOOD, ShopTemplate.GROCERY, Country.CI, UUID.randomUUID());
@@ -34,6 +37,45 @@ class ShopSettingsUnitTest {
     void repository() {
         when(shops.findById(shopId)).thenReturn(Optional.of(shop));
         when(shops.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
+        when(gate.allowsPublication(shopId)).thenReturn(true);
+    }
+
+    @Test
+    void publishingNeedsAnActiveSubscription() {
+        when(gate.allowsPublication(shopId)).thenReturn(false);
+        ShopContext.run(shopId, () -> {
+            controller.changeLegal(shopId, LEGAL);
+
+            assertThatThrownBy(() -> controller.publish(shopId))
+                    .isInstanceOfSatisfying(
+                            ShopRejectedException.class,
+                            e -> assertThat(e.reason()).isEqualTo(Reason.SUBSCRIPTION_REQUIRED));
+            return null;
+        });
+    }
+
+    @Test
+    void legalInformationIsCheckedBeforeTheSubscription() {
+        when(gate.allowsPublication(shopId)).thenReturn(false);
+        ShopContext.run(shopId, () -> {
+            assertThatThrownBy(() -> controller.publish(shopId))
+                    .isInstanceOfSatisfying(
+                            ShopRejectedException.class,
+                            e -> assertThat(e.reason()).isEqualTo(Reason.LEGAL_INCOMPLETE));
+            return null;
+        });
+    }
+
+    @Test
+    void anOnlineShopStaysOnlineWhenRepublished() {
+        ShopContext.run(shopId, () -> {
+            controller.changeLegal(shopId, LEGAL);
+            controller.publish(shopId);
+            when(gate.allowsPublication(shopId)).thenReturn(false);
+
+            assertThat(controller.publish(shopId).status()).isEqualTo(ShopStatus.PUBLISHED);
+            return null;
+        });
     }
 
     @Test
