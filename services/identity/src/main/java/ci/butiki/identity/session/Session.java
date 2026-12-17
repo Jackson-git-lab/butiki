@@ -1,5 +1,6 @@
 package ci.butiki.identity.session;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -33,6 +34,10 @@ public class Session {
     private Instant lastUsedAt;
     private Instant expiresAt;
     private Instant revokedAt;
+
+    /** Posée par la base : l'heure de la connexion. */
+    @Column(insertable = false, updatable = false)
+    private Instant createdAt;
 
     @Enumerated(EnumType.STRING)
     private RevokedReason revokedReason;
@@ -73,6 +78,10 @@ public class Session {
 
     public UUID id() {
         return id;
+    }
+
+    public Instant createdAt() {
+        return createdAt;
     }
 
     public UUID accountId() {

@@ -12,7 +12,12 @@ class AccountRejectedException extends RuntimeException {
         EXISTING_JEKO_ACCOUNT,
         ALREADY_ACTIVE,
         INCOMPLETE,
-        BUSY
+        BUSY,
+        NOT_READY,
+        SAME_NUMBER,
+        NO_CHANGE,
+        CHANGED_RECENTLY,
+        LOGIN_TOO_OLD
     }
 
     private final Reason reason;

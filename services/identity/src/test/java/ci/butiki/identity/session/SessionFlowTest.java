@@ -1,6 +1,7 @@
 package ci.butiki.identity.session;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 import ci.butiki.identity.Csrf;
 import ci.butiki.identity.TestcontainersConfiguration;
@@ -15,6 +16,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
@@ -175,6 +177,9 @@ class SessionFlowTest {
         Jwt before = decoder().decode(signIn.access());
         Jwt after = decoder().decode(refreshed.access());
         assertThat(after.getClaimAsString("sid")).isEqualTo(before.getClaimAsString("sid"));
+        // Un renouvellement ne vaut pas une connexion (quelques millisecondes d'écart avec l'horloge de la base).
+        assertThat(after.getClaimAsInstant("auth_time"))
+                .isCloseTo(before.getClaimAsInstant("auth_time"), within(2, ChronoUnit.SECONDS));
         assertThat(after.getClaimAsString("shop_id")).isEqualTo(shop.toString());
         assertThat(after.getClaimAsStringList("roles")).contains("SHOP_STAFF");
 

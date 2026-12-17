@@ -85,6 +85,11 @@ butiki:
     # Clé des jetons de paiement : la même que dans Commerce.
     link-key: ${PAYMENT_LINK_KEY:dev-seulement-a-remplacer}
     commerce-url: ${COMMERCE_URL:http://localhost:8082}
+    # Changement du numéro Wave : Identité envoie le code et l'alerte.
+    payout-number:
+      identity-url: ${IDENTITY_URL:http://localhost:8081}
+      internal-token: ${INTERNAL_TOKEN:dev-seulement-a-remplacer}
+      cancel-url: ${PAYOUT_CANCEL_URL:https://pro.butiki.ci/n}
     account:
       # Adresses données à Jèko, toujours en HTTPS.
       return-url: ${PAYMENTS_RETURN_URL:https://pro.butiki.ci/paiements}

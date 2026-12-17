@@ -28,6 +28,7 @@ import org.springframework.stereotype.Component;
  * sid      session (appareil) : sert à révoquer une session avant l'expiration du jeton
  * roles    CUSTOMER, plus SHOP_OWNER/SHOP_STAFF pour la boutique du jeton, plus SUPPORT/ADMIN
  * shop_id  boutique du jeton, absente pour un simple acheteur
+ * auth_time connexion qui a ouvert la session : un renouvellement ne la change pas
  * </pre>
  */
 @Component
@@ -36,6 +37,7 @@ public class AccessTokens {
     public static final String ROLES = "roles";
     public static final String SHOP_ID = "shop_id";
     public static final String SESSION_ID = "sid";
+    public static final String AUTH_TIME = "auth_time";
 
     /** Jeton signé et date d'expiration, pour la durée du cookie. */
     public record AccessToken(String value, Instant expiresAt) {}
@@ -53,7 +55,7 @@ public class AccessTokens {
         this.clock = clock;
     }
 
-    public AccessToken issue(Account account, UUID sessionId, Optional<ShopMembership> shop) {
+    public AccessToken issue(Account account, UUID sessionId, Optional<ShopMembership> shop, Instant authTime) {
         Instant now = clock.instant();
         Instant expiresAt = now.plus(properties.accessTokenTtl());
 
@@ -68,6 +70,7 @@ public class AccessTokens {
                 .issuedAt(now)
                 .expiresAt(expiresAt)
                 .claim(SESSION_ID, sessionId.toString())
+                .claim(AUTH_TIME, authTime.getEpochSecond())
                 .claim(ROLES, roles.stream().map(Role::name).toList());
         shop.ifPresent(m -> claims.claim(SHOP_ID, m.shopId().toString()));
 

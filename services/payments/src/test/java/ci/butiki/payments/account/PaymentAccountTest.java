@@ -24,6 +24,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,6 +52,9 @@ import tools.jackson.databind.json.JsonMapper;
             "butiki.payments.jeko.api-key-id=id-societe",
             "butiki.payments.jeko.api-key=cle-societe",
             "butiki.payments.jeko.max-attempts=1",
+            // Le contexte est partagé par tous les tests : le limiteur d'appels ne doit pas les faire échouer.
+            "butiki.payments.jeko.requests-per-minute=100000",
+            "butiki.payments.jeko.requests-per-five-minutes=100000",
             "butiki.payments.online.CI.fee-catalog-id=catalogue-1",
             // La tâche planifiée est déclenchée à la main par le test.
             "butiki.payments.account.poll-delay=1h"
@@ -69,6 +73,7 @@ class PaymentAccountTest {
     static void remote(DynamicPropertyRegistry registry) {
         registry.add("butiki.payments.jeko.base-url", REMOTE::baseUrl);
         registry.add("butiki.payments.commerce-url", REMOTE::baseUrl);
+        registry.add("butiki.payments.payout-number.identity-url", REMOTE::baseUrl);
     }
 
     @LocalServerPort
@@ -82,6 +87,12 @@ class PaymentAccountTest {
 
     @Autowired
     ComplianceCheckJob job;
+
+    @Autowired
+    PayoutNumberJob numberJob;
+
+    @Autowired
+    MerchantKeys keys;
 
     private final HttpClient http = HttpClient.newHttpClient();
     private final JsonMapper json = JsonMapper.builder().build();
@@ -290,6 +301,118 @@ class PaymentAccountTest {
         assertThat(options.at("/cities/0/municipalities/0/id").asString()).isEqualTo("cocody");
         assertThat(options.at("/categories/0/activities/0/id").asString()).isEqualTo("clothing");
         REMOTE.verify(1, getRequestedFor(urlEqualTo(SP + "/locations")));
+    }
+
+    @Test
+    void newPayoutNumberIsHeldThenApplied() throws Exception {
+        ready();
+        identity();
+
+        var requested = call("POST", "/payout-number", "{\"payoutNumber\":\"+2250705060708\"}", owner);
+        assertThat(requested.statusCode()).isEqualTo(200);
+        assertThat(body(requested).get("pendingNumberMasked").asString()).isEqualTo("+225********08");
+
+        var confirmed = call("POST", "/payout-number/confirm", "{\"code\":\"123456\"}", owner);
+        assertThat(confirmed.statusCode()).isEqualTo(200);
+        assertThat(body(confirmed).get("effectiveAt").asString()).isNotBlank();
+        assertThat(keys.find(shopId).orElseThrow().payoutsHoldUntil()).isAfter(Instant.now());
+
+        var again = call("POST", "/payout-number", "{\"payoutNumber\":\"+2250709090909\"}", owner);
+        assertThat(body(again).get("code").asString()).isEqualTo("payment-account.number-changed-recently");
+
+        REMOTE.stubFor(post("/partner_api/contacts").willReturn(okJson("{\"id\":\"contact-2\"}")));
+        jdbc.update("update payments.payout_number_changes set effective_at = now() where shop_id = ?", shopId);
+        numberJob.applyDue();
+
+        assertThat(keys.find(shopId).orElseThrow()).satisfies(merchant -> {
+            assertThat(merchant.payoutContactId()).isEqualTo("contact-2");
+            assertThat(merchant.payoutsHoldUntil()).isNull();
+        });
+        assertThat(body(call("GET", "", null, owner)).get("payoutNumberMasked").asString())
+                .isEqualTo("+225********08");
+        assertThat(jdbc.queryForList("""
+                        select kind from payments.merchant_account_changes
+                        where shop_id = ? and kind <> 'STATUS' order by position""", String.class, shopId))
+                .containsExactly("PAYOUT_NUMBER_REQUESTED", "PAYOUT_NUMBER");
+    }
+
+    @Test
+    void cancelLinkLiftsTheHoldWithoutSigningIn() throws Exception {
+        ready();
+        identity();
+        call("POST", "/payout-number", "{\"payoutNumber\":\"+2250705060708\"}", owner);
+        call("POST", "/payout-number/confirm", "{\"code\":\"123456\"}", owner);
+        String notice = REMOTE.findAll(postRequestedFor(urlEqualTo(internal("/notice"))))
+                .getFirst()
+                .getBodyAsString();
+        String url = json.readTree(notice).get("cancelUrl").asString();
+        String token = url.substring(url.indexOf('#') + 1);
+
+        assertThat(cancelByLink(token)).isEqualTo(204);
+        assertThat(cancelByLink(token)).isEqualTo(204);
+        assertThat(cancelByLink("inconnu")).isEqualTo(404);
+        assertThat(keys.find(shopId).orElseThrow().payoutsHoldUntil()).isNull();
+        assertThat(body(call("GET", "", null, owner)).get("payoutNumberMasked").asString())
+                .isEqualTo("+225********04");
+
+        var again = call("POST", "/payout-number", "{\"payoutNumber\":\"+2250709090909\"}", owner);
+        assertThat(again.statusCode()).isEqualTo(409);
+        assertThat(body(again).get("code").asString()).isEqualTo("payment-account.number-changed-recently");
+    }
+
+    @Test
+    void changeCancelledByTheOwnerDoesNotCountInTheWeeklyLimit() throws Exception {
+        ready();
+        identity();
+        String body = "{\"payoutNumber\":\"+2250705060708\"}";
+        call("POST", "/payout-number", body, owner);
+        call("POST", "/payout-number/confirm", "{\"code\":\"123456\"}", owner);
+
+        assertThat(call("DELETE", "/payout-number", null, owner).statusCode()).isEqualTo(204);
+
+        assertThat(call("POST", "/payout-number", body, owner).statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void numberChangeNeedsARecentSignInOfTheOwner() throws Exception {
+        ready();
+        String old =
+                tokens.ownerSignedInAt(UUID.randomUUID(), shopId, Instant.now().minusSeconds(660));
+        String body = "{\"payoutNumber\":\"+2250705060708\"}";
+
+        var refused = call("POST", "/payout-number", body, old);
+        assertThat(refused.statusCode()).isEqualTo(403);
+        assertThat(body(refused).get("code").asString()).isEqualTo("auth.reauthentication-required");
+        assertThat(call("POST", "/payout-number", body, tokens.staff(UUID.randomUUID(), shopId))
+                        .statusCode())
+                .isEqualTo(403);
+    }
+
+    private void ready() throws Exception {
+        REMOTE.stubFor(post(SP + "/compliance_verifications").willReturn(compliance("succeeded")));
+        assertThat(body(call("POST", "", form("+2250701020304"), owner))
+                        .get("status")
+                        .asString())
+                .isEqualTo("READY");
+    }
+
+    private void identity() {
+        for (String path : List.of("/code", "/code/verify", "/notice")) {
+            REMOTE.stubFor(post(internal(path)).willReturn(aResponse().withStatus(204)));
+        }
+    }
+
+    private String internal(String path) {
+        return "/internal/shops/" + shopId + "/payout-number" + path;
+    }
+
+    private int cancelByLink(String token) throws Exception {
+        var request = HttpRequest.newBuilder(
+                        URI.create("http://localhost:" + port + "/payments/public/payout-number/cancel"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"token\":\"" + token + "\"}"))
+                .build();
+        return http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
     }
 
     private void shop(String country) {

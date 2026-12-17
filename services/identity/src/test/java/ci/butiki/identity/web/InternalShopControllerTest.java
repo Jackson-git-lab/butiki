@@ -13,6 +13,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -113,8 +114,9 @@ class InternalShopControllerTest {
     }
 
     private HttpResponse<String> claim(UUID shopId, Account account, String internalToken) throws Exception {
-        String accessToken =
-                accessTokens.issue(account, UUID.randomUUID(), Optional.empty()).value();
+        String accessToken = accessTokens
+                .issue(account, UUID.randomUUID(), Optional.empty(), Instant.now())
+                .value();
         HttpRequest.Builder request = HttpRequest.newBuilder(uri(shopId))
                 .header("Authorization", "Bearer " + accessToken)
                 .PUT(HttpRequest.BodyPublishers.noBody());
