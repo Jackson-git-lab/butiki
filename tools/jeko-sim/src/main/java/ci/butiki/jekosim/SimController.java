@@ -19,12 +19,14 @@ class SimController {
     private final SimState state;
     private final Faults faults;
     private final Webhooks webhooks;
+    private final ButikiStore butiki;
     private final JsonMapper mapper;
 
-    SimController(SimState state, Faults faults, Webhooks webhooks, JsonMapper mapper) {
+    SimController(SimState state, Faults faults, Webhooks webhooks, ButikiStore butiki, JsonMapper mapper) {
         this.state = state;
         this.faults = faults;
         this.webhooks = webhooks;
+        this.butiki = butiki;
         this.mapper = mapper;
     }
 
@@ -62,6 +64,7 @@ class SimController {
             state.reset();
             faults.reset();
             webhooks.reset();
+            butiki.create();
         }
     }
 }

@@ -34,10 +34,10 @@ class PaymentStore {
 
     static final String INSERT = """
             insert into payments.payments
-                (shop_id, id, order_id, order_number, attempt, method, currency, merchant_amount, fee_amount,
-                 gross_amount, collection_rate_bps, payout_rate_bps, shop_host, reference, status, deadline_at,
-                 expires_at, next_check_at)
-            values (?, ?, ?, ?, ?, 'WAVE', ?, ?, ?, ?, ?, ?, ?, ?, 'CREATED', ?, ?, ?)
+                (shop_id, id, purpose, platform_country, order_id, order_number, attempt, method, currency,
+                 merchant_amount, fee_amount, gross_amount, collection_rate_bps, payout_rate_bps, shop_host, reference,
+                 status, deadline_at, expires_at, next_check_at)
+            values (?, ?, ?, ?, ?, ?, ?, 'WAVE', ?, ?, ?, ?, ?, ?, ?, ?, 'CREATED', ?, ?, ?)
             on conflict do nothing
             """;
 
@@ -48,6 +48,12 @@ class PaymentStore {
 
     static final String NOTIFIED = """
             select * from payments.payments where shop_id = ? and (reference = ? or provider_request_id = ?)
+            """;
+
+    /** Webhook du compte de Butiki : aucune boutique n'y figure, la référence (unique) désigne le paiement. */
+    static final String NOTIFIED_PLATFORM = """
+            select * from payments.payments
+            where purpose = 'SUBSCRIPTION' and (reference = ? or provider_request_id = ?)
             """;
 
     static final String CLAIM = """
@@ -131,6 +137,8 @@ class PaymentStore {
                     INSERT,
                     p.shopId,
                     p.id,
+                    p.purpose.name(),
+                    p.platformCountry,
                     p.orderId,
                     p.orderNumber,
                     p.attempt,
@@ -159,6 +167,12 @@ class PaymentStore {
     /** Le paiement d'une boutique désigné par un webhook. */
     Optional<Payment> findNotified(UUID shopId, String reference, String providerRequestId) {
         return jdbc.query(NOTIFIED, this::read, shopId, reference, providerRequestId).stream()
+                .findFirst();
+    }
+
+    /** Le paiement d'abonnement désigné par un webhook du compte de Butiki. */
+    Optional<Payment> findNotifiedPlatform(String reference, String providerRequestId) {
+        return jdbc.query(NOTIFIED_PLATFORM, this::read, reference, providerRequestId).stream()
                 .findFirst();
     }
 
@@ -267,6 +281,7 @@ class PaymentStore {
         data.put("paymentId", p.id.toString());
         data.put("orderId", p.orderId.toString());
         data.put("provider", "WAVE");
+        data.put("purpose", p.purpose.name());
         String type;
         switch (p.status) {
             case SUCCEEDED -> {
@@ -274,7 +289,6 @@ class PaymentStore {
                 data.put("amount", p.merchantAmount);
                 data.put("currency", p.currency);
                 data.put("providerReference", p.providerTransactionId);
-                data.put("purpose", "ORDER");
                 data.put("grossAmount", p.grossAmount);
                 data.put("late", p.late);
             }
@@ -306,6 +320,8 @@ class PaymentStore {
 
     private Payment read(ResultSet rs, int row) throws SQLException {
         var p = new Payment(rs.getObject("shop_id", UUID.class), rs.getObject("id", UUID.class), rs.getLong("version"));
+        p.purpose = Purpose.valueOf(rs.getString("purpose"));
+        p.platformCountry = rs.getString("platform_country");
         p.orderId = rs.getObject("order_id", UUID.class);
         p.orderNumber = rs.getString("order_number");
         p.attempt = rs.getInt("attempt");

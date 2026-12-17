@@ -13,7 +13,12 @@ class Payment {
     /** Numéro de prise en charge : une écriture faite avec un numéro dépassé est refusée. */
     final long version;
 
+    Purpose purpose = Purpose.ORDER;
+    /** Pays du compte Jèko de Butiki qui encaisse ; seulement pour un abonnement. */
+    String platformCountry;
+    /** Commande, ou échéance d'abonnement. */
     UUID orderId;
+
     String orderNumber;
     int attempt;
     String currency;
@@ -60,6 +65,8 @@ class Payment {
 
     Payment next() {
         Payment next = attempt(shopId, orderId, attempt + 1);
+        next.purpose = purpose;
+        next.platformCountry = platformCountry;
         next.orderNumber = orderNumber;
         next.currency = currency;
         next.merchantAmount = merchantAmount;

@@ -82,6 +82,22 @@ butiki:
         # Une commande qui annonce des taux plus élevés est refusée.
         max-collection-rate-bps: 250
         max-payout-rate-bps: 150
+    # Comptes Jèko de Butiki, un par pays : ils encaissent les abonnements des commerçants. Secrets en variables
+    # chiffrées ; un pays sans secret n'a pas de paiement d'abonnement en ligne. Hors faux Jèko, un pays à moitié
+    # renseigné empêche le démarrage.
+    platform:
+      CI:
+        currency: XOF
+        api-key-id: ${JEKO_PLATFORM_CI_KEY_ID:}
+        api-key: ${JEKO_PLATFORM_CI_KEY:}
+        store-id: ${JEKO_PLATFORM_CI_STORE_ID:}
+        webhook-secret: ${JEKO_PLATFORM_CI_WEBHOOK_SECRET:}
+        payout-number: ${BUTIKI_WAVE_CI:}
+        max-collection-rate-bps: 150
+        max-payout-rate-bps: 150
+    subscription:
+      # Page du back-office où Jèko renvoie le commerçant après le paiement d'un abonnement (HTTPS).
+      return-url: ${SUBSCRIPTION_RETURN_URL:https://pro.butiki.ci/r/retour?t={token}}
     # Clé des jetons de paiement : la même que dans Commerce.
     link-key: ${PAYMENT_LINK_KEY:dev-seulement-a-remplacer}
     commerce-url: ${COMMERCE_URL:http://localhost:8082}

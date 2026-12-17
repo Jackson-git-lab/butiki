@@ -7,7 +7,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
-@EnableConfigurationProperties({AccountProperties.class, PayoutNumberProperties.class})
+@EnableConfigurationProperties({AccountProperties.class, PayoutNumberProperties.class, PlatformProperties.class})
 class AccountConfiguration {
 
     @Bean

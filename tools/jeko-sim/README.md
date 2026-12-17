@@ -13,6 +13,7 @@ Clés et catalogue de frais factices : voir `src/main/resources/application.yaml
 ## Repères
 
 - Montants en centimes (1 XOF = 100) ; frais arrondis au franc supérieur.
+- Magasin de Butiki (abonnements) : créé au démarrage et après `/sim/reset`, avec une clé et un secret de webhook fixes (`jeko-sim.platform`, `JEKO_SIM_PLATFORM=false` pour le couper).
 - Pages du client : `/sim/pay/{id}` et `/sim/compliance/{id}`.
 - Webhooks envoyés aux seuls marchands abonnés (`business_webhook_subscriptions`), signés avec leur propre secret. L'adresse abonnée doit être en HTTPS ; en local, `JEKO_SIM_WEBHOOK_URL` en remplace l'hôte.
 - Les numéros qui finissent par `0409` ont déjà un compte (409).

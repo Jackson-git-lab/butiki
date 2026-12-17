@@ -67,8 +67,8 @@ class SimState {
     }
 
     static final class Business {
-        public final String id = id();
-        public final String storeId = id();
+        public final String id;
+        public final String storeId;
         public final String name;
         public final String storeName;
         public final String ownerPhone;
@@ -77,6 +77,12 @@ class SimState {
         public String feeCatalogId;
 
         Business(String name, String storeName, String ownerPhone) {
+            this(id(), id(), name, storeName, ownerPhone);
+        }
+
+        Business(String id, String storeId, String name, String storeName, String ownerPhone) {
+            this.id = id;
+            this.storeId = storeId;
             this.name = name;
             this.storeName = storeName;
             this.ownerPhone = ownerPhone;

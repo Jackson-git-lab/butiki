@@ -48,6 +48,11 @@ class PaymentResultConsumer {
             if (event.path("version").asInt(0) != 1) {
                 throw new AmqpRejectAndDontRequeueException("Version d'événement inattendue");
             }
+            if (PaymentResultMessaging.FAILED.equals(type)
+                    && "SUBSCRIPTION".equals(data.path("purpose").asString(""))) {
+                // L'orderId est une échéance d'abonnement : l'échec ne concerne aucune commande.
+                return;
+            }
             if (PaymentResultMessaging.FAILED.equals(type)) {
                 // Pour information : le client peut réessayer, seule l'expiration annule la commande.
                 LOG.info(
