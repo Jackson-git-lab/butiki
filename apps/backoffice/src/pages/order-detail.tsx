@@ -30,6 +30,7 @@ import { Link, useParams } from "react-router"
 import { AuthError } from "../auth/auth-api"
 import { failureKey, formatDate, isStale, type ErrorKey } from "../orders/order-errors"
 import { StatusBadge } from "../orders/order-ui"
+import { RefundCard } from "../orders/refund-card"
 import {
   changeStatus,
   getOrder,
@@ -240,6 +241,14 @@ function OrderView({ shopId, shopName }: { shopId: string; shopName: string }) {
             </CardContent>
           </Card>
 
+          <RefundCard
+            key={order.id}
+            shopId={shopId}
+            order={order}
+            onChange={(updated) => setResult({ key, kind: "ready", order: updated })}
+            onStale={() => void load()}
+          />
+
           <Card>
             <CardHeader>
               <CardTitle>{t("detail.history")}</CardTitle>
@@ -255,7 +264,13 @@ function OrderView({ shopId, shopName }: { shopId: string; shopName: string }) {
                     </span>
                     <span className="text-xs text-muted-foreground">
                       {t(`actor.${change.actor}`)} · {formatDate(change.changedAt, i18n.language)}
-                      {change.reason ? ` · ${t("detail.reason", { reason: change.reason })}` : ""}
+                      {change.reason
+                        ? ` · ${
+                            change.reason === "TRANSFER_FROM_STORE" || change.reason === "DECLARED_BY_MERCHANT"
+                              ? t(`refund.mode.${change.reason}`)
+                              : t("detail.reason", { reason: change.reason })
+                          }`
+                        : ""}
                     </span>
                   </li>
                 ))}
@@ -339,18 +354,16 @@ function OrderView({ shopId, shopName }: { shopId: string; shopName: string }) {
           {confirm && (
             <>
               <DialogHeader>
-                <DialogTitle>
-                  {t(`confirm.${confirm as "CANCELLED" | "REFUNDED"}.title`, { number: order.number })}
-                </DialogTitle>
-                <DialogDescription>{t(`confirm.${confirm as "CANCELLED" | "REFUNDED"}.description`)}</DialogDescription>
+                <DialogTitle>{t(`confirm.${confirm as "CANCELLED"}.title`, { number: order.number })}</DialogTitle>
+                <DialogDescription>{t(`confirm.${confirm as "CANCELLED"}.description`)}</DialogDescription>
               </DialogHeader>
               <Separator />
               <DialogFooter>
                 <DialogClose asChild>
-                  <Button variant="outline">{t(`confirm.${confirm as "CANCELLED" | "REFUNDED"}.keep`)}</Button>
+                  <Button variant="outline">{t(`confirm.${confirm as "CANCELLED"}.keep`)}</Button>
                 </DialogClose>
                 <Button variant="destructive" disabled={busy} onClick={() => void apply(confirm)}>
-                  {t(`confirm.${confirm as "CANCELLED" | "REFUNDED"}.action`)}
+                  {t(`confirm.${confirm as "CANCELLED"}.action`)}
                 </Button>
               </DialogFooter>
             </>

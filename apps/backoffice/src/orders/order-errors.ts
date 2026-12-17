@@ -6,7 +6,13 @@ export function formatDate(iso: string, language: string) {
 }
 
 export type ErrorKey =
-  "errors.generic" | "errors.offline" | "errors.unavailable" | "errors.forbidden" | "errors.conflict" | "errors.change"
+  | "errors.generic"
+  | "errors.offline"
+  | "errors.unavailable"
+  | "errors.forbidden"
+  | "errors.conflict"
+  | "errors.change"
+  | "refund.errors.generic"
 
 /** Clé du message pour un échec : hors connexion, serveur muet, ou refus métier connu. */
 export function failureKey(error: unknown, fallback: ErrorKey = "errors.generic"): ErrorKey {

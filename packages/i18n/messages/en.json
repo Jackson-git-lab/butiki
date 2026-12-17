@@ -560,16 +560,14 @@
         "PREPARING": "Start preparing",
         "SHIPPED": "Mark as shipped",
         "DELIVERED": "Mark as delivered",
-        "CANCELLED": "Cancel the order",
-        "REFUNDED": "Refund"
+        "CANCELLED": "Cancel the order"
       },
       "done": {
         "PAID": "Order marked as paid",
         "PREPARING": "Order is being prepared",
         "SHIPPED": "Order shipped",
         "DELIVERED": "Order delivered",
-        "CANCELLED": "Order cancelled",
-        "REFUNDED": "Order refunded"
+        "CANCELLED": "Order cancelled"
       },
       "confirm": {
         "CANCELLED": {
@@ -577,12 +575,6 @@
           "description": "The customer will be notified and the items go back in stock. This cannot be undone.",
           "keep": "Keep the order",
           "action": "Cancel the order"
-        },
-        "REFUNDED": {
-          "title": "Refund order no. {number}?",
-          "description": "The customer will be refunded the amount paid. This cannot be undone.",
-          "keep": "Do not refund",
-          "action": "Refund"
         }
       },
       "errors": {
@@ -603,6 +595,66 @@
         "alreadyPaid": "Already paid",
         "pickupNote": "Pick-up at the shop",
         "call": "The courier calls before coming."
+      },
+      "refund": {
+        "cardTitle": "Refund",
+        "start": "Refund",
+        "declare": "Report a refund",
+        "title": "Refund order no. {number}",
+        "confirmTitle": "Confirm the refund of order no. {number}?",
+        "intro": "The order will be marked as refunded. This cannot be undone.",
+        "modeLabel": "How to refund",
+        "mode": {
+          "TRANSFER_FROM_STORE": "Send the money back from the shop",
+          "DECLARED_BY_MERCHANT": "Refunded by you"
+        },
+        "modeHint": {
+          "TRANSFER_FROM_STORE": "The price is sent back to the number that paid, as long as it has not been paid out to you.",
+          "DECLARED_BY_MERCHANT": "You have already returned the money to the customer and you report it."
+        },
+        "transferAmount": "Amount returned to the customer: {amount}.",
+        "amount": "Amount returned",
+        "amountHint": "{max} at most.",
+        "date": "Refund date",
+        "feesNotReturned": "Payment fees are not returned to the customer.",
+        "cancel": "Do not refund",
+        "continue": "Continue",
+        "edit": "Edit",
+        "confirm": "Confirm refund",
+        "sending": "Sending…",
+        "confirmTransfer": "{amount} will be sent back to the number that paid. This cannot be undone.",
+        "confirmDeclared": "You are reporting that you returned {amount} to the customer on {date}. Butiki sends no money.",
+        "requestedToast": "Refund requested",
+        "declaredToast": "Refund reported",
+        "pending": "The refund is being prepared. Refresh in a moment.",
+        "declaredByYou": "Refund reported by you.",
+        "refresh": "Refresh",
+        "status": {
+          "PENDING": "About to be sent",
+          "SUBMITTING": "Being sent",
+          "SUBMITTED": "Being sent",
+          "UNKNOWN": "Awaiting confirmation",
+          "COMPLETED": "Customer refunded",
+          "BLOCKED": "Blocked",
+          "DECLARED": "Reported by you"
+        },
+        "blocked": {
+          "PAYER_NUMBER_UNAVAILABLE": "The number that paid is no longer available: refund the customer yourself, then report it.",
+          "PAYOUT_ALREADY_SENT": "The money has already been paid out to you: refund the customer yourself, then report it.",
+          "ACCOUNT_NOT_READY": "Your payment account is not ready.",
+          "INSUFFICIENT_BALANCE": "The shop balance is too low.",
+          "TRANSFER_REFUSED": "The transfer was refused.",
+          "FAILED_TOO_OFTEN": "The transfer failed several times.",
+          "REVIEW_REQUIRED": "Our team is checking this transfer. Do not refund the customer yourself for now."
+        },
+        "errors": {
+          "generic": "The refund could not be saved. Try again.",
+          "ownerOnly": "Only the shop owner can refund.",
+          "invalid": "This refund was not accepted. Check the amount, the date and how you refund.",
+          "amount": "Enter an amount between 1 and the order total.",
+          "date": "Choose a date that is not in the future.",
+          "tracking": "The refund status could not be loaded."
+        }
       }
     },
     "media": {
