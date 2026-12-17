@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { createMemoryRouter, RouterProvider } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -42,7 +42,7 @@ const detail = (extra: Record<string, unknown> = {}) => ({
     { to: "PENDING_PAYMENT", actor: "CUSTOMER", changedAt: "2026-12-10T09:30:00Z" },
     { from: "PENDING_PAYMENT", to: "PAID", actor: "SYSTEM", changedAt: "2026-12-10T09:31:00Z" },
   ],
-  nextStatuses: ["PREPARING", "REFUNDED"],
+  nextStatuses: ["PREPARING"],
   ...extra,
 })
 
@@ -83,6 +83,8 @@ const open = (path: string) =>
 const ordersKey = `GET /shops/${SHOP_ID}/orders`
 const orderKey = `GET /shops/${SHOP_ID}/orders/${ORDER_ID}`
 const statusKey = `POST /shops/${SHOP_ID}/orders/${ORDER_ID}/status`
+const refundKey = `POST /shops/${SHOP_ID}/orders/${ORDER_ID}/refund`
+const refundsKey = `GET /shops/${SHOP_ID}/refunds`
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -186,7 +188,7 @@ describe("détail d'une commande", () => {
     const api = fakeApi({
       ...base,
       [orderKey]: () => Response.json(detail()),
-      [statusKey]: () => Response.json(detail({ status: "PREPARING", nextStatuses: ["SHIPPED", "REFUNDED"] })),
+      [statusKey]: () => Response.json(detail({ status: "PREPARING", nextStatuses: ["SHIPPED"] })),
     })
     open(`/commandes/${ORDER_ID}`)
 
@@ -248,6 +250,145 @@ describe("détail d'une commande", () => {
     open(`/commandes/${ORDER_ID}`)
     await user.click(await screen.findByRole("button", { name: "Commencer la préparation" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("modifiée entre-temps")
+  })
+})
+
+describe("remboursement d'une commande", () => {
+  const refunded = (reason = "TRANSFER_FROM_STORE") =>
+    detail({
+      status: "REFUNDED",
+      nextStatuses: [],
+      history: [{ from: "PAID", to: "REFUNDED", reason, actor: "MERCHANT", changedAt: "2026-12-11T09:00:00Z" }],
+    })
+  const tracked = (extra: Record<string, unknown> = {}) => ({
+    id: "r1",
+    orderId: ORDER_ID,
+    orderNumber: "BK-1042",
+    amount: 25000,
+    currency: "XOF",
+    mode: "TRANSFER_FROM_STORE",
+    status: "BLOCKED",
+    blockedReason: "PAYOUT_ALREADY_SENT",
+    createdAt: "2026-12-11T09:00:00Z",
+    ...extra,
+  })
+
+  it("demande le transfert après confirmation seulement, en disant que les frais restent", async () => {
+    const api = fakeApi({
+      ...base,
+      [orderKey]: () => Response.json(detail()),
+      [refundKey]: () => Response.json(refunded()),
+      [refundsKey]: () => Response.json([]),
+    })
+    open(`/commandes/${ORDER_ID}`)
+
+    await user.click(await screen.findByRole("button", { name: "Rembourser" }))
+    const dialog = await screen.findByRole("dialog")
+    expect(within(dialog).getByText("Les frais de paiement ne sont pas rendus au client.")).toBeInTheDocument()
+    await user.click(within(dialog).getByRole("button", { name: "Continuer" }))
+    expect(api.find(refundKey)).toBeUndefined()
+    await user.click(within(dialog).getByRole("button", { name: "Confirmer le remboursement" }))
+
+    expect(await screen.findByText(/en cours de préparation/)).toBeInTheDocument()
+    expect(await api.find(refundKey)!.json()).toEqual({ mode: "TRANSFER_FROM_STORE" })
+    expect(screen.queryByRole("button", { name: "Déclarer un remboursement" })).not.toBeInTheDocument()
+  })
+
+  it("déclare un remboursement fait à la main, avec montant et date", async () => {
+    const api = fakeApi({
+      ...base,
+      [orderKey]: () =>
+        Response.json(detail({ status: "DELIVERED", paymentMethod: "CASH_ON_DELIVERY", nextStatuses: [] })),
+      [refundKey]: () =>
+        Response.json({ ...refunded("DECLARED_BY_MERCHANT"), paymentMethod: "CASH_ON_DELIVERY" as const }),
+    })
+    open(`/commandes/${ORDER_ID}`)
+
+    await user.click(await screen.findByRole("button", { name: "Rembourser" }))
+    const dialog = await screen.findByRole("dialog")
+    expect(within(dialog).queryByRole("radio")).not.toBeInTheDocument()
+    const amount = within(dialog).getByLabelText("Montant rendu")
+    await user.clear(amount)
+    await user.type(amount, "30000")
+    await user.click(within(dialog).getByRole("button", { name: "Continuer" }))
+    expect(within(dialog).getByText(/Saisissez un montant/)).toBeInTheDocument()
+    await user.clear(amount)
+    await user.type(amount, "20000")
+    fireEvent.change(within(dialog).getByLabelText("Date du remboursement"), { target: { value: "2026-01-15" } })
+    await user.click(within(dialog).getByRole("button", { name: "Continuer" }))
+    await user.click(within(dialog).getByRole("button", { name: "Confirmer le remboursement" }))
+
+    expect(await screen.findByText("Remboursement déclaré par vous.")).toBeInTheDocument()
+    expect(await api.find(refundKey)!.json()).toEqual({
+      mode: "DECLARED_BY_MERCHANT",
+      amount: 20000,
+      declaredOn: "2026-01-15",
+    })
+    expect(api.all(refundsKey)).toHaveLength(0)
+  })
+
+  it("propose la déclaration quand le transfert est bloqué", async () => {
+    fakeApi({
+      ...base,
+      [orderKey]: () => Response.json(refunded()),
+      [refundsKey]: () => Response.json([tracked(), tracked({ id: "r2", orderId: "autre", status: "COMPLETED" })]),
+    })
+    open(`/commandes/${ORDER_ID}`)
+    expect(await screen.findByRole("button", { name: "Déclarer un remboursement" })).toBeInTheDocument()
+    expect(screen.getByText(/déjà été reversé/)).toBeInTheDocument()
+    expect(screen.queryByText("Client remboursé")).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ["en cours", { status: "SUBMITTED", blockedReason: null }],
+    ["à vérifier par l'équipe", { blockedReason: "REVIEW_REQUIRED" }],
+  ])("ne propose pas la déclaration pour un transfert %s", async (_, extra) => {
+    fakeApi({
+      ...base,
+      [orderKey]: () => Response.json(refunded()),
+      [refundsKey]: () => Response.json([tracked(extra)]),
+    })
+    open(`/commandes/${ORDER_ID}`)
+    await screen.findByText(/Envoi en cours|vérification par notre équipe/)
+    expect(screen.queryByRole("button", { name: "Déclarer un remboursement" })).not.toBeInTheDocument()
+  })
+
+  it("signale un suivi illisible sans proposer de déclaration", async () => {
+    fakeApi({
+      ...base,
+      [orderKey]: () => Response.json(refunded()),
+      [refundsKey]: () => Response.json({ code: "x" }, { status: 503 }),
+    })
+    open(`/commandes/${ORDER_ID}`)
+    expect(await screen.findByRole("alert")).toHaveTextContent("suivi du remboursement")
+    expect(screen.queryByRole("button", { name: "Déclarer un remboursement" })).not.toBeInTheDocument()
+  })
+
+  it("explique un refus de l'API et laisse réessayer", async () => {
+    fakeApi({
+      ...base,
+      [orderKey]: () => Response.json(detail()),
+      [refundKey]: () => Response.json({ status: 403, code: "auth.forbidden" }, { status: 403 }),
+    })
+    open(`/commandes/${ORDER_ID}`)
+    await user.click(await screen.findByRole("button", { name: "Rembourser" }))
+    await user.click(screen.getByRole("button", { name: "Continuer" }))
+    await user.click(screen.getByRole("button", { name: "Confirmer le remboursement" }))
+    expect(await screen.findByRole("alert")).toHaveTextContent("Seul le propriétaire")
+    expect(screen.getByRole("button", { name: "Confirmer le remboursement" })).toBeEnabled()
+  })
+
+  it("ne montre rien à un employé", async () => {
+    const api = fakeApi({
+      ...base,
+      "GET /me": () => Response.json({ accountId: "a", roles: ["CUSTOMER", "SHOP_STAFF"], shopId: SHOP_ID }),
+      [orderKey]: () => Response.json(refunded()),
+    })
+    open(`/commandes/${ORDER_ID}`)
+    await screen.findByRole("heading", { name: "n° BK-1042" })
+    await waitFor(() => expect(api.all("GET /me").length).toBeGreaterThan(1))
+    expect(screen.queryByRole("button", { name: "Rembourser" })).not.toBeInTheDocument()
+    expect(api.all(refundsKey)).toHaveLength(0)
   })
 })
 

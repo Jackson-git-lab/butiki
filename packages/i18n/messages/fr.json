@@ -560,16 +560,14 @@
         "PREPARING": "Commencer la préparation",
         "SHIPPED": "Marquer comme expédiée",
         "DELIVERED": "Marquer comme livrée",
-        "CANCELLED": "Annuler la commande",
-        "REFUNDED": "Rembourser"
+        "CANCELLED": "Annuler la commande"
       },
       "done": {
         "PAID": "Commande marquée comme payée",
         "PREPARING": "Commande en préparation",
         "SHIPPED": "Commande expédiée",
         "DELIVERED": "Commande livrée",
-        "CANCELLED": "Commande annulée",
-        "REFUNDED": "Commande remboursée"
+        "CANCELLED": "Commande annulée"
       },
       "confirm": {
         "CANCELLED": {
@@ -577,12 +575,6 @@
           "description": "Le client sera prévenu et les articles reviennent en stock. Cette action est définitive.",
           "keep": "Garder la commande",
           "action": "Annuler la commande"
-        },
-        "REFUNDED": {
-          "title": "Rembourser la commande n° {number} ?",
-          "description": "Le client sera remboursé du montant payé. Cette action est définitive.",
-          "keep": "Ne pas rembourser",
-          "action": "Rembourser"
         }
       },
       "errors": {
@@ -603,6 +595,66 @@
         "alreadyPaid": "Déjà payé",
         "pickupNote": "Retrait à la boutique",
         "call": "Le livreur appelle avant de passer."
+      },
+      "refund": {
+        "cardTitle": "Remboursement",
+        "start": "Rembourser",
+        "declare": "Déclarer un remboursement",
+        "title": "Rembourser la commande n° {number}",
+        "confirmTitle": "Confirmer le remboursement de la commande n° {number} ?",
+        "intro": "La commande passera à « Remboursée ». Cette action est définitive.",
+        "modeLabel": "Façon de rembourser",
+        "mode": {
+          "TRANSFER_FROM_STORE": "Rendre l’argent depuis la boutique",
+          "DECLARED_BY_MERCHANT": "Remboursé par vous-même"
+        },
+        "modeHint": {
+          "TRANSFER_FROM_STORE": "Le prix est renvoyé au numéro qui a payé, tant qu’il ne vous a pas été reversé.",
+          "DECLARED_BY_MERCHANT": "Vous avez déjà rendu l’argent au client et vous le déclarez."
+        },
+        "transferAmount": "Montant rendu au client : {amount}.",
+        "amount": "Montant rendu",
+        "amountHint": "Au plus {max}.",
+        "date": "Date du remboursement",
+        "feesNotReturned": "Les frais de paiement ne sont pas rendus au client.",
+        "cancel": "Ne pas rembourser",
+        "continue": "Continuer",
+        "edit": "Modifier",
+        "confirm": "Confirmer le remboursement",
+        "sending": "Envoi…",
+        "confirmTransfer": "{amount} seront renvoyés au numéro qui a payé. Cette action est définitive.",
+        "confirmDeclared": "Vous déclarez avoir rendu {amount} au client le {date}. Aucun argent n’est envoyé par Butiki.",
+        "requestedToast": "Remboursement demandé",
+        "declaredToast": "Remboursement déclaré",
+        "pending": "Le remboursement est en cours de préparation. Actualisez dans un instant.",
+        "declaredByYou": "Remboursement déclaré par vous.",
+        "refresh": "Actualiser",
+        "status": {
+          "PENDING": "Envoi à venir",
+          "SUBMITTING": "Envoi en cours",
+          "SUBMITTED": "Envoi en cours",
+          "UNKNOWN": "En attente de confirmation",
+          "COMPLETED": "Client remboursé",
+          "BLOCKED": "Bloqué",
+          "DECLARED": "Déclaré par vous"
+        },
+        "blocked": {
+          "PAYER_NUMBER_UNAVAILABLE": "Le numéro qui a payé n’est plus disponible : remboursez le client vous-même puis déclarez-le.",
+          "PAYOUT_ALREADY_SENT": "L’argent vous a déjà été reversé : remboursez le client vous-même puis déclarez-le.",
+          "ACCOUNT_NOT_READY": "Votre compte de paiement n’est pas prêt.",
+          "INSUFFICIENT_BALANCE": "Le solde de la boutique est insuffisant.",
+          "TRANSFER_REFUSED": "Le transfert a été refusé.",
+          "FAILED_TOO_OFTEN": "Le transfert a échoué plusieurs fois.",
+          "REVIEW_REQUIRED": "Le transfert est en cours de vérification par notre équipe. Ne remboursez pas le client vous-même pour l’instant."
+        },
+        "errors": {
+          "generic": "Le remboursement n’a pas pu être enregistré. Réessayez.",
+          "ownerOnly": "Seul le propriétaire de la boutique peut rembourser.",
+          "invalid": "Ce remboursement n’est pas accepté. Vérifiez le montant, la date et la façon de rembourser.",
+          "amount": "Saisissez un montant entre 1 et le total de la commande.",
+          "date": "Choisissez une date qui n’est pas dans le futur.",
+          "tracking": "Le suivi du remboursement n’a pas pu être chargé."
+        }
       }
     },
     "media": {

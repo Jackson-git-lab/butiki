@@ -88,9 +88,10 @@ export function matchesSearch(order: OrderSummary, term: string) {
   )
 }
 
-/** Statuts que le commerçant peut donner : l'attente de paiement ne se choisit jamais. */
-export type ActionStatus = Exclude<OrderStatus, "PENDING_PAYMENT">
-export const isAction = (status: OrderStatus): status is ActionStatus => status !== "PENDING_PAYMENT"
+/** Statuts que le commerçant peut donner : le remboursement a son propre parcours. */
+export type ActionStatus = Exclude<OrderStatus, "PENDING_PAYMENT" | "REFUNDED">
+export const isAction = (status: OrderStatus): status is ActionStatus =>
+  status !== "PENDING_PAYMENT" && status !== "REFUNDED"
 
 /** Statuts qui demandent une confirmation : l'action est définitive. */
-export const NEEDS_CONFIRMATION: OrderStatus[] = ["CANCELLED", "REFUNDED"]
+export const NEEDS_CONFIRMATION: OrderStatus[] = ["CANCELLED"]
