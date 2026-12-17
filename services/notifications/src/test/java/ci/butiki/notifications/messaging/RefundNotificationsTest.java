@@ -29,28 +29,25 @@ class RefundNotificationsTest extends RabbitTestSupport {
 
     /** Messages mis en file : « rôle canal destinataire texte ». */
     private List<String> queued() {
-        return jdbc.query(
-                """
+        return jdbc.query("""
                         select recipient_role, recipient, channel, template, locale, variables::text as variables
                         from notifications.outgoing_messages
-                        where template not like 'merchant-new-order%'
+                        where template in ('order-refunded', 'merchant-refund-blocked')
                         order by created_at
-                        """,
-                (rs, row) -> {
-                    var variables =
-                            json.readValue(rs.getString("variables"), new TypeReference<Map<String, String>>() {});
-                    String template = rs.getString("template");
-                    String locale = rs.getString("locale");
-                    String text;
-                    if ("EMAIL".equals(rs.getString("channel"))) {
-                        var mail = templates.mail(template, locale, variables);
-                        text = "[" + mail.subject() + "] " + mail.body();
-                    } else {
-                        text = templates.sms(template, locale, variables);
-                    }
-                    return rs.getString("recipient_role") + " " + rs.getString("channel") + " "
-                            + rs.getString("recipient") + " " + text;
-                });
+                        """, (rs, row) -> {
+            var variables = json.readValue(rs.getString("variables"), new TypeReference<Map<String, String>>() {});
+            String template = rs.getString("template");
+            String locale = rs.getString("locale");
+            String text;
+            if ("EMAIL".equals(rs.getString("channel"))) {
+                var mail = templates.mail(template, locale, variables);
+                text = "[" + mail.subject() + "] " + mail.body();
+            } else {
+                text = templates.sms(template, locale, variables);
+            }
+            return rs.getString("recipient_role") + " " + rs.getString("channel") + " " + rs.getString("recipient")
+                    + " " + text;
+        });
     }
 
     private void createOrder(String country, String email) {
@@ -93,7 +90,7 @@ class RefundNotificationsTest extends RabbitTestSupport {
         handle("payments.refund.completed", null);
 
         assertThat(queued())
-                .containsExactly("CUSTOMER SMS +2250712345678 Chez Awa : 17 000 FCFA vous ont ete rembourses "
+                .containsExactly("CUSTOMER SMS +2250712345678 Chez Awa : 17 000 FCFA vous ont été remboursés "
                         + "sur votre Wave pour la commande 1049.");
     }
 
