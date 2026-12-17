@@ -43,6 +43,22 @@ La demande de paiement est créée à la réception de `commerce.order.awaiting-
 
 Limite de Jèko : 500 appels par minute et 1 000 par cinq minutes, pour toute l'entreprise. Paiements reste dessous (`PAYMENTS_INSTANCES` partage la limite) et suspend ses appels 15 minutes après un 429.
 
+### Compte Jèko de Butiki (abonnements)
+
+Les abonnements des commerçants sont encaissés sur un compte marchand Jèko **de Butiki**, ouvert à la main au nom de la société (vérification KYB), un par pays ([ADR 0023](adr/0023-abonnement-des-commercants.md)). À confirmer avec Jèko : ouverture sous le programme Service Provider ou compte à part, et encaissement de commerçants d'autres pays de la même devise.
+
+Ce compte n'est jamais en base : variables chiffrées (SOPS) par pays, lues sous `butiki.payments.platform.<pays>`.
+
+| Variable (exemple pour la Côte d'Ivoire)          | Rôle                                                           |
+| ------------------------------------------------- | -------------------------------------------------------------- |
+| `JEKO_PLATFORM_CI_KEY_ID`, `JEKO_PLATFORM_CI_KEY` | clé du magasin de Butiki                                       |
+| `JEKO_PLATFORM_CI_STORE_ID`                       | magasin qui encaisse                                           |
+| `JEKO_PLATFORM_CI_WEBHOOK_SECRET`                 | signature des webhooks reçus sur `/webhooks/jeko/platform/CI`  |
+| `BUTIKI_WAVE_CI`                                  | numéro Wave de Butiki, seule destination du virement quotidien |
+| `RENEWAL_LINK_KEY` (Commerce, commune aux pays)   | signature des liens de renouvellement                          |
+
+Un pays sans ces variables ne peut pas payer d'abonnement en ligne. Le numéro de destination ne se change que par un déploiement : le nouveau contact Wave n'est créé qu'après 24 h de retenue, avec une alerte. Faute de réponse de Jèko, on compte les appels de ce compte dans la même limite que ceux des commerçants. Le virement quotidien (heure locale du pays) coûte 1,5 % de frais Jèko, déjà compris dans les frais payés par le commerçant.
+
 ## SMS : routes et Orange Côte d'Ivoire
 
 Les SMS entrent dans le budget mensuel : par défaut deux au plus par commande (`NOTIFICATIONS_REDUCED_SMS`, [ADR 0022](adr/0022-demarrer-sur-un-seul-serveur.md)).

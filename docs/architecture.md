@@ -39,7 +39,7 @@ flowchart TB
   butiki -- "connexion" --> google
 ```
 
-Butiki ne détient jamais l'argent ([ADR 0013](adr/0013-butiki-n-encaisse-jamais-chaque-commercant-recoit.md)). Pour Wave, le client paie dans le magasin Jèko du commerçant, et Paiements reverse le prix sur son compte Wave ([ADR 0021](adr/0021-paiement-wave-par-jeko-butiki-fournisseur-de-services.md)) ; pour la carte, l'argent va au compte marchand du commerçant. Prestataires, clés de test et vérification des webhooks : [prestataires.md](prestataires.md).
+Butiki ne détient jamais l'argent ([ADR 0013](adr/0013-butiki-n-encaisse-jamais-chaque-commercant-recoit.md)). Pour Wave, le client paie dans le magasin Jèko du commerçant, et Paiements reverse le prix sur son compte Wave ([ADR 0021](adr/0021-paiement-wave-par-jeko-butiki-fournisseur-de-services.md)) ; pour la carte, l'argent va au compte marchand du commerçant. Seuls les abonnements des commerçants arrivent sur le compte Jèko de Butiki ([ADR 0023](adr/0023-abonnement-des-commercants.md)). Prestataires, clés de test et vérification des webhooks : [prestataires.md](prestataires.md).
 
 ## Pays
 
@@ -83,7 +83,7 @@ flowchart TB
     pg[("PostgreSQL 16<br/>une base par service")]
     valkey[("Valkey<br/>cache, OTP, débit, révocation")]
     rabbit[["RabbitMQ<br/>événements, DLQ"]]
-    s3[("Garage (S3)<br/>images")]
+    s3[("Garage (S3)<br/>images, factures (privé)")]
   end
 
   navigateur --> cdn --> caddy
@@ -157,6 +157,44 @@ Seul le propriétaire de la boutique rembourse, par `POST /shops/{shopId}/orders
 **Changement du numéro Wave** (cible préférée d'un voleur de compte) : propriétaire seulement, connecté depuis moins de 10 minutes (claim `auth_time`), une fois par semaine au plus (un changement annulé par le lien compte, pas celui que le propriétaire connecté annule ni une demande jamais confirmée). Identité envoie un code au nouveau numéro, puis alerte l'ancien numéro et le propriétaire avec un lien d'annulation qui ne demande pas de connexion. Les reversements sont retenus 24 h ; le nouveau contact Jèko n'est créé qu'ensuite, et rien ne part vers l'ancien numéro tant qu'il ne l'est pas.
 
 Une fois par jour (`butiki.payments.reconciliation.interval`), Paiements rapproche ses propres tables et expose des jauges `butiki_payments_reconciliation_*` : paiements dont les frais prélevés dépassent les frais attendus (`fees_over`, `fees_gap`), paiements réussis ni reversés ni remboursés (`payments_orphan`), montants divergents (`payments_mismatch`), reversements et remboursements bloqués, ou dont l'essai en cours est sans résultat depuis plus d'une heure (`payouts_*`, `refunds_*`), date du dernier passage (`last_run`). La jauge `butiki_payments_dlq{queue}` suit les files mortes. Toute valeur différente de 0 est une alerte, hors `fees_gap` et `last_run`, qui se lisent en courbe.
+
+## Abonnement des commerçants
+
+Décisions : [ADR 0023](adr/0023-abonnement-des-commercants.md). Le module `subscriptions` de Commerce tient les offres, les prix par devise, les essais, les périodes, les échéances, les factures et les quotas ; Paiements encaisse sur le **compte Jèko de Butiki** du pays et reverse chaque jour vers le Wave de Butiki.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor M as Propriétaire
+  participant S as Commerce (abonnements)
+  participant P as Paiements
+  participant W as Jèko (magasin de Butiki)
+
+  M->>S: Payer (back-office ou lien de renouvellement)
+  S->>S: Échéance ouverte (créée ou rendue) + outbox AbonnementÀPayer
+  S-->>M: paymentToken
+  S-->>P: AbonnementÀPayer
+  P->>W: Demande de paiement (clé de Butiki, choisie par purpose)
+  M->>W: Payer par Wave
+  W->>P: Webhook signé (secret du compte de Butiki)
+  P->>W: Vérifier le statut
+  P-->>S: PaiementConfirmé (purpose = SUBSCRIPTION)
+  S->>S: Échéance PAYÉE, période prolongée, facture émise
+```
+
+États : `TRIALING` → `ACTIVE` (paiement) → `PAST_DUE` (échéance passée, 7 jours de grâce) → `PAUSED` (boutique en pause, données gardées) ; `TRIAL_ENDED` à la fin de l'essai ; `CLOSED` à la fermeture. Un paiement remet en `ACTIVE` depuis n'importe quel état. La boutique n'est publiable et visible qu'en `ACTIVE` et `PAST_DUE` ; la pause (`shop.shops.paused_at`) est distincte de la modération (`SUSPENDED`) et n'arrête ni les commandes en cours, ni les reversements. Périodes en mois civils dans le fuseau du pays ; un paiement pendant la grâce prolonge depuis la fin de la période précédente.
+
+| Route                                                | Accès                           | Rôle                                                                                                                                                                           |
+| ---------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /shops/{shopId}/subscription`                   | propriétaire et employés        | statut, offre, dates, échéance ouverte, `paymentAvailable`, quotas                                                                                                             |
+| `GET /public/plans?country=CC`                       | public                          | offres et prix dans la devise du pays                                                                                                                                          |
+| `POST /shops/{shopId}/subscription/checkout`         | propriétaire, `Idempotency-Key` | `{ planCode, expectedGrossAmount }` → `{ chargeId, paymentToken, grossAmount, feeAmount, currency }` ; 409 `subscription.amount-changed` ou `subscription.payment-unavailable` |
+| `GET /public/renewals/{token}`, `POST …/checkout`    | public, jeton, limite de débit  | page du lien et paiement ; 404 identique pour un jeton faux ou une période payée                                                                                               |
+| `GET /shops/{shopId}/invoices`, `GET …/{id}/pdf`     | propriétaire                    | liste ; 302 vers une URL Garage signée de 5 min                                                                                                                                |
+| `POST /webhooks/jeko/platform/{country}` (Paiements) | signature                       | webhook du compte de Butiki                                                                                                                                                    |
+| `POST /shops/{shopId}/publish` (existant)            | inchangé                        | 409 `shop.subscription-required` hors `ACTIVE` et `PAST_DUE`                                                                                                                   |
+
+Le catalogue refuse un produit au-delà du quota de l'offre (409 `catalog.quota-reached`) ; pendant l'essai, `butiki.catalog.max-products` s'applique. Paiements n'utilise jamais la clé d'un commerçant pour un abonnement, ni celle de Butiki pour une commande. Le montant est recalculé par Commerce (le navigateur n'envoie que l'offre et le montant attendu) et revérifié par Paiements contre les taux maximaux du compte de Butiki.
 
 ## Commande
 

@@ -21,26 +21,29 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 }
 ```
 
-| Type                              | Producteur           | Consommateurs                                                         |
-| --------------------------------- | -------------------- | --------------------------------------------------------------------- |
-| `commerce.product.changed`        | commerce (catalogue) | cache de la vitrine, recherche                                        |
-| `commerce.order.created`          | commerce (commandes) | notifications (file `notifications.order-created`)                    |
-| `commerce.order.awaiting-payment` | commerce (commandes) | payments (file `payments.order-awaiting-payment`)                     |
-| `commerce.stock.reserved`         | commerce (catalogue) | aucun ; remplacé pour Paiements par `commerce.order.awaiting-payment` |
-| `commerce.stock.insufficient`     | commerce (catalogue) | commerce (commandes) ; pas émis tant que la réservation est synchrone |
-| `payments.payment.confirmed`      | payments             | commerce (commandes, file `commerce.payment-results`)                 |
-| `payments.payment.failed`         | payments             | commerce (commandes, file `commerce.payment-results`)                 |
-| `commerce.order.paid`             | commerce (commandes) | notifications, payments (file `payments.order-paid`)                  |
-| `commerce.order.preparing`        | commerce (commandes) | notifications                                                         |
-| `commerce.order.shipped`          | commerce (commandes) | notifications                                                         |
-| `commerce.order.delivered`        | commerce (commandes) | notifications                                                         |
-| `commerce.order.cancelled`        | commerce (commandes) | notifications, payments (file `payments.order-cancelled`)             |
-| `commerce.order.payment-declined` | commerce (commandes) | payments (file `payments.order-payment-declined`)                     |
-| `commerce.order.refunded`         | commerce (commandes) | payments (file `payments.order-refunded`)                             |
-| `payments.account.changed`        | payments             | commerce (commandes, file `commerce.account-status`)                  |
-| `commerce.shop.payment-ready`     | commerce (commandes) | notifications (file `notifications.payment-ready`)                    |
-| `payments.payout.completed`       | payments             | notifications (file `notifications.payouts`)                          |
-| `payments.payout.blocked`         | payments             | notifications (file `notifications.payouts`)                          |
+| Type                                     | Producteur             | Consommateurs                                                                                              |
+| ---------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `commerce.product.changed`               | commerce (catalogue)   | cache de la vitrine, recherche                                                                             |
+| `commerce.order.created`                 | commerce (commandes)   | notifications (file `notifications.order-created`)                                                         |
+| `commerce.order.awaiting-payment`        | commerce (commandes)   | payments (file `payments.order-awaiting-payment`)                                                          |
+| `commerce.stock.reserved`                | commerce (catalogue)   | aucun ; remplacé pour Paiements par `commerce.order.awaiting-payment`                                      |
+| `commerce.stock.insufficient`            | commerce (catalogue)   | commerce (commandes) ; pas émis tant que la réservation est synchrone                                      |
+| `payments.payment.confirmed`             | payments               | commerce (commandes, file `commerce.payment-results` ; abonnements, file `commerce.subscription-payments`) |
+| `payments.payment.failed`                | payments               | commerce (commandes, file `commerce.payment-results` ; abonnements, file `commerce.subscription-payments`) |
+| `commerce.order.paid`                    | commerce (commandes)   | notifications, payments (file `payments.order-paid`)                                                       |
+| `commerce.order.preparing`               | commerce (commandes)   | notifications                                                                                              |
+| `commerce.order.shipped`                 | commerce (commandes)   | notifications                                                                                              |
+| `commerce.order.delivered`               | commerce (commandes)   | notifications                                                                                              |
+| `commerce.order.cancelled`               | commerce (commandes)   | notifications, payments (file `payments.order-cancelled`)                                                  |
+| `commerce.order.payment-declined`        | commerce (commandes)   | payments (file `payments.order-payment-declined`)                                                          |
+| `commerce.order.refunded`                | commerce (commandes)   | payments (file `payments.order-refunded`)                                                                  |
+| `payments.account.changed`               | payments               | commerce (commandes, file `commerce.account-status`)                                                       |
+| `commerce.shop.payment-ready`            | commerce (commandes)   | notifications (file `notifications.payment-ready`)                                                         |
+| `payments.payout.completed`              | payments               | notifications (file `notifications.payouts`)                                                               |
+| `payments.payout.blocked`                | payments               | notifications (file `notifications.payouts`)                                                               |
+| `commerce.subscription.awaiting-payment` | commerce (abonnements) | payments (file `payments.subscription-awaiting-payment`)                                                   |
+| `commerce.subscription.changed`          | commerce (abonnements) | notifications (file `notifications.subscriptions`)                                                         |
+| `commerce.subscription.invoice-issued`   | commerce (abonnements) | notifications (file `notifications.subscriptions`)                                                         |
 
 `payments.payment.confirmed` porte le prix (`amount`), le montant payé (`grossAmount`) et `late` quand le paiement est constaté après la réservation. `payments.payment.failed` informe d'un essai échoué ou expiré, avec `retryable` : la commande n'est pas annulée pour autant. Le remboursement reste à faire ([ADR 0021](adr/0021-paiement-wave-par-jeko-butiki-fournisseur-de-services.md)).
 
@@ -59,6 +62,10 @@ Quand le compte de paiement passe `READY`, Commerce publie `commerce.shop.paymen
 `commerce.order.preparing`, `shipped` et `delivered` ne portent que `orderId` et `orderNumber` : le consommateur relit le reste dans `commerce.order.created`.
 
 Le stock est réservé dans la transaction de la commande, sans événement ([ADR 0019](adr/0019-reservation-du-stock-dans-la-transaction-de-la-commande.md)) : le catalogue ne consomme plus `commerce.order.created`, et `commerce.stock.reserved` n'est écrit que pour une commande à payer en ligne (avec `expiresAt`). Les annulations (`commerce.order.cancelled`, y compris `PAYMENT_EXPIRED` à l'expiration de la réservation) rendent le stock dans la transaction de l'annulation.
+
+**Abonnements.** Mêmes événements de paiement que les commandes ([ADR 0023](adr/0023-abonnement-des-commercants.md)) : `commerce.subscription.awaiting-payment` porte l'échéance (`chargeId`, période, montants, taux, pays) et Paiements crée la demande sur le compte Jèko de Butiki de ce pays. `payments.payment.confirmed` revient avec `purpose = SUBSCRIPTION` et `orderId` égal à `chargeId` ; le module commandes l'ignore, le module abonnements le lit dans sa file `commerce.subscription-payments` et prend l'heure du paiement (`occurredAt` de l'enveloppe), pas l'heure de traitement, comme début de période. `payments.payment.failed` n'a pas encore `purpose` : il s'ajoutera en champ facultatif avec le code qui le publie ; d'ici là, un échec dont l'`orderId` n'est pas une échéance connue est ignoré.
+
+`commerce.subscription.changed` est publié à chaque changement de statut et à chaque étape du calendrier, que la tâche planifiée de Commerce atteint d'après les dates enregistrées ; `notice` dit laquelle (fin d'essai proche, lien à J-5, rappel à J-1, grâce, veille de la pause, pause, activation). Notifications n'a donc rien à planifier : il choisit le canal (deux SMS au plus par période, le reste par e-mail). `commerce.subscription.invoice-issued` annonce une facture ; il ne contient pas de lien vers le PDF, qui ne se télécharge qu'une fois connecté.
 
 Règles :
 
@@ -90,12 +97,13 @@ RabbitMQ indisponible : rien n'est marqué, le relais réessaie après 1 s, 2 s,
 
 ### Files du worker de notifications
 
-| File                          | Événements                                                              | Messages mis en file                                |
-| ----------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------- |
-| `notifications.order-created` | `commerce.order.created`                                                | accusé de réception au client, alerte au commerçant |
-| `notifications.order-status`  | `commerce.order.paid`, `preparing`, `shipped`, `delivered`, `cancelled` | message de suivi au client (voir ci-dessous)        |
-| `notifications.payouts`       | `payments.payout.completed`, `payments.payout.blocked`                  | reversement fait ou bloqué, au commerçant           |
-| `notifications.payment-ready` | `commerce.shop.payment-ready`                                           | compte de paiement prêt, au commerçant              |
+| File                          | Événements                                                              | Messages mis en file                                  |
+| ----------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------- |
+| `notifications.order-created` | `commerce.order.created`                                                | accusé de réception au client, alerte au commerçant   |
+| `notifications.order-status`  | `commerce.order.paid`, `preparing`, `shipped`, `delivered`, `cancelled` | message de suivi au client (voir ci-dessous)          |
+| `notifications.payouts`       | `payments.payout.completed`, `payments.payout.blocked`                  | reversement fait ou bloqué, au commerçant             |
+| `notifications.payment-ready` | `commerce.shop.payment-ready`                                           | compte de paiement prêt, au commerçant                |
+| `notifications.subscriptions` | `commerce.subscription.changed`, `commerce.subscription.invoice-issued` | essai, échéance, grâce, pause, facture, au commerçant |
 
 Les messages de paiement vont à l'adresse du commerçant s'il y en a une, sinon à son numéro, pris du dernier `commerce.order.created` de la boutique (ou de `commerce.shop.payment-ready`). En mode économe, un reversement fait ne donne jamais de SMS. Sans contact connu, rien n'est envoyé.
 

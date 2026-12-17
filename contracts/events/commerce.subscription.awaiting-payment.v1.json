@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/commerce.subscription.awaiting-payment.v1.json",
+  "title": "AbonnementÀPayer (commerce.subscription.awaiting-payment, v1)",
+  "description": "Le propriétaire veut payer l'échéance ouverte de son abonnement ; Paiements crée la demande sur le compte Jèko de Butiki du pays. Montants en unités mineures de la devise, entiers ; grossAmount = merchantAmount + feeAmount.",
+  "x-producer": "Commerce (abonnements)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "chargeId",
+    "label",
+    "planCode",
+    "periodStart",
+    "periodEnd",
+    "merchantAmount",
+    "feeAmount",
+    "grossAmount",
+    "currency",
+    "collectionRateBps",
+    "payoutRateBps",
+    "country"
+  ],
+  "properties": {
+    "chargeId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Échéance à payer ; repris comme orderId dans les événements de paiement"
+    },
+    "label": {
+      "type": "string",
+      "description": "Libellé de la période, affiché sur la page de paiement (« Essentiel, 3 déc. – 2 janv. »)"
+    },
+    "planCode": {
+      "type": "string",
+      "pattern": "^[A-Z_]+$"
+    },
+    "periodStart": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "periodEnd": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "merchantAmount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Prix de l'offre : ce que reçoit Butiki"
+    },
+    "feeAmount": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Frais de paiement payés par le commerçant"
+    },
+    "grossAmount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Montant à demander au commerçant"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "collectionRateBps": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9999,
+      "description": "Taux d'encaissement appliqué, en points de base"
+    },
+    "payoutRateBps": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9999,
+      "description": "Taux du virement vers le Wave de Butiki, en points de base"
+    },
+    "country": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "Pays de la boutique : désigne le compte Jèko de Butiki qui encaisse"
+    }
+  }
+}

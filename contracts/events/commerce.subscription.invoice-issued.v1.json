@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/commerce.subscription.invoice-issued.v1.json",
+  "title": "FactureÉmise (commerce.subscription.invoice-issued, v1)",
+  "description": "Une facture d'abonnement est émise pour la boutique (enveloppe, shopId) ; Notifications l'annonce au commerçant, avec un lien vers l'écran des offres, jamais vers le PDF.",
+  "x-producer": "Commerce (abonnements)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["invoiceId", "number", "totalAmount", "currency", "periodStart", "periodEnd", "country", "shopName"],
+  "properties": {
+    "invoiceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "number": {
+      "type": "string",
+      "description": "Numéro de facture, continu (BTK-2026-000142)"
+    },
+    "totalAmount": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Total facturé, frais de paiement compris, en unités mineures de la devise"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "periodStart": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "periodEnd": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "country": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "shopName": {
+      "type": "string"
+    },
+    "merchant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["phone"],
+      "properties": {
+        "phone": {
+          "type": "string",
+          "pattern": "^\\+[1-9][0-9]{7,14}$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/commerce.subscription.changed.v1.json",
+  "title": "AbonnementModifié (commerce.subscription.changed, v1)",
+  "description": "L'abonnement de la boutique (enveloppe, shopId) a changé de statut ou atteint une étape du calendrier ; Notifications prévient le commerçant.",
+  "x-producer": "Commerce (abonnements)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "notice", "planCode", "country", "shopName"],
+  "properties": {
+    "status": {
+      "enum": ["TRIALING", "TRIAL_ENDED", "ACTIVE", "PAST_DUE", "PAUSED", "CLOSED"]
+    },
+    "notice": {
+      "enum": [
+        "TRIAL_ENDING",
+        "TRIAL_ENDED",
+        "RENEWAL_DUE",
+        "RENEWAL_REMINDER",
+        "PAST_DUE",
+        "PAUSE_TOMORROW",
+        "PAUSED",
+        "ACTIVATED",
+        "CLOSED"
+      ],
+      "description": "Étape qui motive l'événement : fin d'essai proche, fin d'essai, lien à J-5, rappel à J-1, échéance passée, veille de la pause, pause, paiement reçu, fermeture"
+    },
+    "planCode": {
+      "type": "string",
+      "pattern": "^[A-Z_]+$"
+    },
+    "trialEndsAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "periodEnd": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Fin de la période payée en cours (échéance)"
+    },
+    "graceEndsAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Date de mise en pause sans paiement"
+    },
+    "country": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "Pays de la boutique (ISO 3166-1 alpha-2), qui fixe la langue des messages"
+    },
+    "shopName": {
+      "type": "string"
+    },
+    "renewalUrl": {
+      "type": "string",
+      "format": "uri",
+      "description": "Lien de renouvellement signé, présent quand une échéance est à payer"
+    },
+    "merchant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["phone"],
+      "description": "Contact du propriétaire ; absent tant qu'il n'a pas saisi ses informations légales",
+      "properties": {
+        "phone": {
+          "type": "string",
+          "pattern": "^\\+[1-9][0-9]{7,14}$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Adresse du propriétaire, préférée au SMS"
+        }
+      }
+    }
+  }
+}
