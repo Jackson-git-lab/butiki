@@ -172,11 +172,6 @@ class RefundStore {
             from payments.payment_events where shop_id = ? and payment_id = ?
             """;
 
-    static final String INSERT_EVENT = """
-            insert into payments.outbox_events (shop_id, id, type, version, payload, correlation_id)
-            values (?, ?, ?, 1, ?::jsonb, ?)
-            """;
-
     static final String COMPLETED_EVENT = "payments.refund.completed";
     static final String BLOCKED_EVENT = "payments.refund.blocked";
 
@@ -507,13 +502,10 @@ class RefundStore {
         if (r.status == RefundStatus.BLOCKED) {
             data.put("reason", r.blockedReason.name());
         }
-        jdbc.update(
-                INSERT_EVENT,
-                r.shopId,
-                UUID.randomUUID(),
-                type,
-                json.writeValueAsString(data),
-                MDC.get("X-Correlation-Id"));
+        jdbc.update("""
+                insert into payments.outbox_events (shop_id, id, type, version, payload, correlation_id)
+                values (?, ?, ?, 1, ?::jsonb, ?)
+                """, r.shopId, UUID.randomUUID(), type, json.writeValueAsString(data), MDC.get("X-Correlation-Id"));
     }
 
     private void journal(Refund r, RefundStatus previous) {
