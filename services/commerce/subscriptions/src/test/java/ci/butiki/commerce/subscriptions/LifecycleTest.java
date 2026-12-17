@@ -118,7 +118,8 @@ class LifecycleTest {
     @Test
     void theShopIsPausedAtTheEndOfTheGrace() {
         Instant end = T0.plus(Duration.ofDays(30));
-        Subscription pastDue = lifecycle.advance(active(end), at(end)).orElseThrow().after();
+        Subscription pastDue =
+                lifecycle.advance(active(end), at(end)).orElseThrow().after();
         Instant graceEnd = pastDue.graceEndsAt;
 
         assertThat(lifecycle.advance(pastDue, at(graceEnd.minusSeconds(1)))).isEmpty();
@@ -154,7 +155,8 @@ class LifecycleTest {
     @Test
     void aPaymentOutageOfMoreThanAnHourExtendsTheGraceInsteadOfPausing() {
         Instant end = T0.plus(Duration.ofDays(30));
-        Subscription pastDue = lifecycle.advance(active(end), at(end)).orElseThrow().after();
+        Subscription pastDue =
+                lifecycle.advance(active(end), at(end)).orElseThrow().after();
         Instant graceEnd = pastDue.graceEndsAt;
         Duration outage = Duration.ofHours(5);
 
@@ -165,14 +167,17 @@ class LifecycleTest {
         assertThat(t.after().graceEndsAt).isEqualTo(graceEnd.plus(outage));
 
         // Même panne comptée à nouveau : rien de plus à prolonger, la pause a lieu.
-        Transition next = lifecycle.advance(t.after(), at(t.after().graceEndsAt, true, outage)).orElseThrow();
+        Transition next = lifecycle
+                .advance(t.after(), at(t.after().graceEndsAt, true, outage))
+                .orElseThrow();
         assertThat(next.after().status).isEqualTo(SubscriptionStatus.PAUSED);
     }
 
     @Test
     void aShortOutageDoesNotDelayThePause() {
         Instant end = T0.plus(Duration.ofDays(30));
-        Subscription pastDue = lifecycle.advance(active(end), at(end)).orElseThrow().after();
+        Subscription pastDue =
+                lifecycle.advance(active(end), at(end)).orElseThrow().after();
 
         Transition t = lifecycle
                 .advance(pastDue, at(pastDue.graceEndsAt, true, Duration.ofMinutes(45)))
@@ -196,7 +201,8 @@ class LifecycleTest {
     @Test
     void payingDuringTheGraceContinuesFromTheEndOfThePreviousPeriod() {
         Instant end = T0.plus(Duration.ofDays(30));
-        Subscription pastDue = lifecycle.advance(active(end), at(end)).orElseThrow().after();
+        Subscription pastDue =
+                lifecycle.advance(active(end), at(end)).orElseThrow().after();
 
         Subscription s = lifecycle.pay(pastDue, end.plus(Duration.ofDays(4)), 1).after();
 
@@ -219,9 +225,12 @@ class LifecycleTest {
     @Test
     void payingAfterThePauseStartsAtThePaymentDateAndLiftsThePause() {
         Instant end = T0.plus(Duration.ofDays(30));
-        Subscription pastDue = lifecycle.advance(active(end), at(end)).orElseThrow().after();
-        Subscription paused =
-                lifecycle.advance(pastDue, at(pastDue.graceEndsAt)).orElseThrow().after();
+        Subscription pastDue =
+                lifecycle.advance(active(end), at(end)).orElseThrow().after();
+        Subscription paused = lifecycle
+                .advance(pastDue, at(pastDue.graceEndsAt))
+                .orElseThrow()
+                .after();
         Instant paid = paused.pausedAt.plus(Duration.ofDays(20));
 
         Subscription s = lifecycle.pay(paused, paid, 1).after();

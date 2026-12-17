@@ -10,9 +10,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ci.butiki.commerce.catalog.ProductOffers;
 import ci.butiki.commerce.catalog.ProductOffers.Offer;
 import ci.butiki.commerce.catalog.ProductOffers.VariantOffer;
-import ci.butiki.commerce.catalog.ProductOffers;
 import ci.butiki.commerce.orders.PricedCart.LineStatus;
 import ci.butiki.commerce.payment.PaymentFees;
 import ci.butiki.commerce.tenancy.Country;

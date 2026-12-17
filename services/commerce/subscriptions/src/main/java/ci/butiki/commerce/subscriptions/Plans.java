@@ -34,7 +34,11 @@ class Plans {
     }
 
     Optional<Plan> find(String code) {
-        return jdbc.query("select code, name, max_products, max_staff, period_months from subscriptions.plans where code = ?", PLAN, code)
+        return jdbc
+                .query(
+                        "select code, name, max_products, max_staff, period_months from subscriptions.plans where code = ?",
+                        PLAN,
+                        code)
                 .stream()
                 .findFirst();
     }
@@ -53,8 +57,7 @@ class Plans {
                         where plan_code = ? and currency = ? and valid_from <= ?
                         order by valid_from desc
                         limit 1
-                        """, Long.class, planCode, currency, Timestamp.from(at))
-                .stream()
+                        """, Long.class, planCode, currency, Timestamp.from(at)).stream()
                 .findFirst();
     }
 }

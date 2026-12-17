@@ -33,6 +33,7 @@ class Subscriptions {
     private static final String SYSTEM = "SYSTEM";
     /** Garde-fou : un pas échu en entraîne parfois un autre (échéance puis grâce), jamais des dizaines. */
     private static final int MAX_STEPS = 50;
+
     private static final int NOTE_MAX = 200;
 
     private final SubscriptionStore store;
@@ -82,7 +83,8 @@ class Subscriptions {
                 clock.instant(),
                 properties.trialDays());
         store.insert(s);
-        store.appendEvent(s.shopId, trial ? "TRIAL_STARTED" : "CREATED_WITHOUT_TRIAL", null, s.status, Map.of(), SYSTEM);
+        store.appendEvent(
+                s.shopId, trial ? "TRIAL_STARTED" : "CREATED_WITHOUT_TRIAL", null, s.status, Map.of(), SYSTEM);
     }
 
     Optional<Subscription> find(UUID shopId) {
@@ -130,10 +132,7 @@ class Subscriptions {
         List<Transition> steps = new java.util.ArrayList<>();
         for (int i = 0; i < MAX_STEPS; i++) {
             var context = new Lifecycle.Context(
-                    now,
-                    quote(current).isPresent(),
-                    months,
-                    (from, to) -> outages.downtime(initial.country, from, to));
+                    now, quote(current).isPresent(), months, (from, to) -> outages.downtime(initial.country, from, to));
             Optional<Transition> step = lifecycle.advance(current, context);
             if (step.isEmpty()) {
                 break;
@@ -165,33 +164,37 @@ class Subscriptions {
         if (amount < 0 || cleaned.length() > NOTE_MAX) {
             throw new SubscriptionRejectedException(Reason.INVALID_MANUAL_PERIOD);
         }
-        return ShopContext.run(shopId, () -> tx.execute(status -> {
-            Subscription before = store.lock(shopId).orElseThrow(() -> new SubscriptionRejectedException(Reason.NOT_FOUND));
-            if (before.status == SubscriptionStatus.CLOSED) {
-                throw new SubscriptionRejectedException(Reason.CLOSED);
-            }
-            Instant now = clock.instant();
-            Plan plan = plans.find(before.planCode).orElseThrow(() -> new IllegalStateException("Offre inconnue : " + before.planCode));
-            Transition paid = lifecycle.pay(before, now, plan.periodMonths());
-            Subscription after = paid.after();
-            UUID chargeId = charges.insertManualPaid(
-                    shopId,
-                    plan.code(),
-                    after.currentPeriodStart,
-                    after.currentPeriodEnd,
-                    !charges.hasPaid(shopId),
-                    amount,
-                    before.country.currency().getCurrencyCode(),
-                    now,
-                    cleaned.isEmpty() ? null : cleaned);
-            store.update(after);
-            Map<String, Object> detail = new LinkedHashMap<>(paid.detail());
-            detail.put("method", "MANUAL");
-            detail.put("chargeId", chargeId.toString());
-            store.appendEvent(shopId, "PAID", before.status, after.status, detail, actor);
-            syncShop(before, after);
-            return after;
-        }));
+        return ShopContext.run(
+                shopId,
+                () -> tx.execute(status -> {
+                    Subscription before =
+                            store.lock(shopId).orElseThrow(() -> new SubscriptionRejectedException(Reason.NOT_FOUND));
+                    if (before.status == SubscriptionStatus.CLOSED) {
+                        throw new SubscriptionRejectedException(Reason.CLOSED);
+                    }
+                    Instant now = clock.instant();
+                    Plan plan = plans.find(before.planCode)
+                            .orElseThrow(() -> new IllegalStateException("Offre inconnue : " + before.planCode));
+                    Transition paid = lifecycle.pay(before, now, plan.periodMonths());
+                    Subscription after = paid.after();
+                    UUID chargeId = charges.insertManualPaid(
+                            shopId,
+                            plan.code(),
+                            after.currentPeriodStart,
+                            after.currentPeriodEnd,
+                            !charges.hasPaid(shopId),
+                            amount,
+                            before.country.currency().getCurrencyCode(),
+                            now,
+                            cleaned.isEmpty() ? null : cleaned);
+                    store.update(after);
+                    Map<String, Object> detail = new LinkedHashMap<>(paid.detail());
+                    detail.put("method", "MANUAL");
+                    detail.put("chargeId", chargeId.toString());
+                    store.appendEvent(shopId, "PAID", before.status, after.status, detail, actor);
+                    syncShop(before, after);
+                    return after;
+                }));
     }
 
     /** Pause et reprise de la boutique, dans la transaction de l'abonnement. */

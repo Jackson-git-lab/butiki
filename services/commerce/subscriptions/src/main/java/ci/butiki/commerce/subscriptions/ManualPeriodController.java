@@ -35,8 +35,9 @@ class ManualPeriodController {
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(
             summary = "Enregistrer une période payée hors ligne",
-            description = "Réservé à l'équipe Butiki : pays sans paiement en ligne, ou incident. La période est payée tout"
-                    + " de suite, sans frais de paiement ; la boutique redevient publiable et sa pause est levée.")
+            description =
+                    "Réservé à l'équipe Butiki : pays sans paiement en ligne, ou incident. La période est payée tout"
+                            + " de suite, sans frais de paiement ; la boutique redevient publiable et sa pause est levée.")
     @ApiResponse(responseCode = "200", description = "Nouvelle période")
     @ApiResponse(responseCode = "400", description = "subscription.manual-period-invalid")
     @ApiResponse(responseCode = "404", description = "subscription.not-found")

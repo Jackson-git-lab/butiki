@@ -30,7 +30,8 @@ class SubscriptionPropertiesTest {
 
     @Test
     void aCurrencyThatDoesNotMatchTheCountryBlocksTheStartup() {
-        assertThatThrownBy(() -> new SubscriptionProperties(14, 7, Map.of(Country.CI, new Terms("EUR", 150, 150, 100, 1000))))
+        assertThatThrownBy(() ->
+                        new SubscriptionProperties(14, 7, Map.of(Country.CI, new Terms("EUR", 150, 150, 100, 1000))))
                 .isInstanceOf(IllegalStateException.class);
     }
 

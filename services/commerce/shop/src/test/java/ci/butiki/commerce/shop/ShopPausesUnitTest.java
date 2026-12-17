@@ -48,8 +48,9 @@ class ShopPausesUnitTest {
 
     @Test
     void refusesAnotherShopThanTheCurrentOne() {
-        ShopContext.run(UUID.randomUUID(), () -> assertThatThrownBy(() -> pauses.pause(shopId, NOW))
-                .isInstanceOf(IllegalStateException.class));
+        ShopContext.run(
+                UUID.randomUUID(),
+                () -> assertThatThrownBy(() -> pauses.pause(shopId, NOW)).isInstanceOf(IllegalStateException.class));
     }
 
     @Test

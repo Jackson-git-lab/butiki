@@ -25,8 +25,10 @@ class SubscriptionViews {
 
     @Transactional(readOnly = true)
     SubscriptionResponse of(UUID shopId) {
-        Subscription s = subscriptions.find(shopId).orElseThrow(() -> new SubscriptionRejectedException(Reason.NOT_FOUND));
-        Plans.Plan plan = plans.find(s.planCode).orElseThrow(() -> new IllegalStateException("Offre inconnue : " + s.planCode));
+        Subscription s =
+                subscriptions.find(shopId).orElseThrow(() -> new SubscriptionRejectedException(Reason.NOT_FOUND));
+        Plans.Plan plan =
+                plans.find(s.planCode).orElseThrow(() -> new IllegalStateException("Offre inconnue : " + s.planCode));
         Optional<Subscriptions.Quote> quote = subscriptions.quote(s);
         var usage = catalog.products(shopId);
         return new SubscriptionResponse(
@@ -41,7 +43,10 @@ class SubscriptionViews {
                 quote.isPresent(),
                 s.status.allowsPublication(),
                 quote.map(q -> new SubscriptionResponse.Pricing(
-                                q.currency(), q.amount(), q.charge().feeAmount(), q.charge().payableAmount()))
+                                q.currency(),
+                                q.amount(),
+                                q.charge().feeAmount(),
+                                q.charge().payableAmount()))
                         .orElse(null),
                 charges.open(shopId)
                         .map(c -> new SubscriptionResponse.OpenCharge(

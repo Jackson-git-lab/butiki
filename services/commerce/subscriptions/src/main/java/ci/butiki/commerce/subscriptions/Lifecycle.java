@@ -47,7 +47,13 @@ final class Lifecycle {
 
     /** Première ligne : essai de {@code trialDays} jours, ou sans essai si le propriétaire l'a déjà eu. */
     Subscription start(
-            UUID shopId, UUID ownerAccountId, Country country, String planCode, boolean trial, Instant now, int trialDays) {
+            UUID shopId,
+            UUID ownerAccountId,
+            Country country,
+            String planCode,
+            boolean trial,
+            Instant now,
+            int trialDays) {
         Subscription s = new Subscription(shopId, ownerAccountId, country, 0);
         s.planCode = planCode;
         s.trialGranted = trial;
@@ -64,16 +70,17 @@ final class Lifecycle {
             return Optional.empty();
         }
         Subscription s = current.copy();
-        return Optional.of(switch (current.status) {
-            case TRIALING -> endTrial(s, context);
-            case ACTIVE -> endPeriod(s, context);
-            case PAST_DUE -> endGrace(s, context);
-            default -> {
-                // Rien à planifier : on efface la date pour ne plus repasser.
-                s.nextActionAt = null;
-                yield Transition.of(s, null, Map.of());
-            }
-        });
+        return Optional.of(
+                switch (current.status) {
+                    case TRIALING -> endTrial(s, context);
+                    case ACTIVE -> endPeriod(s, context);
+                    case PAST_DUE -> endGrace(s, context);
+                    default -> {
+                        // Rien à planifier : on efface la date pour ne plus repasser.
+                        s.nextActionAt = null;
+                        yield Transition.of(s, null, Map.of());
+                    }
+                });
     }
 
     private Transition endTrial(Subscription s, Context context) {

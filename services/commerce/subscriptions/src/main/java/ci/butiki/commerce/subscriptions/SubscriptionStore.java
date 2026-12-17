@@ -35,7 +35,8 @@ class SubscriptionStore {
     }
 
     void insert(Subscription s) {
-        jdbc.update("""
+        jdbc.update(
+                """
                 insert into subscriptions.subscriptions
                     (shop_id, owner_account_id, country, plan_code, status, trial_granted, trial_ends_at,
                      current_period_start, current_period_end, grace_ends_at, grace_extension_seconds, paused_at,
@@ -60,7 +61,8 @@ class SubscriptionStore {
 
     /** Écrit l'état calculé ; refuse si la ligne a changé entre-temps (elle est normalement verrouillée). */
     void update(Subscription s) {
-        int changed = jdbc.update("""
+        int changed = jdbc.update(
+                """
                 update subscriptions.subscriptions
                 set plan_code = ?, status = ?, trial_ends_at = ?, current_period_start = ?, current_period_end = ?,
                     grace_ends_at = ?, grace_extension_seconds = ?, paused_at = ?, credit_periods = ?,
@@ -85,7 +87,8 @@ class SubscriptionStore {
     }
 
     Optional<Subscription> find(UUID shopId) {
-        return jdbc.query("select " + COLUMNS + " from subscriptions.subscriptions where shop_id = ?", this::map, shopId)
+        return jdbc
+                .query("select " + COLUMNS + " from subscriptions.subscriptions where shop_id = ?", this::map, shopId)
                 .stream()
                 .findFirst();
     }
@@ -139,8 +142,15 @@ class SubscriptionStore {
                 ownerAccountId.toString());
     }
 
-    void appendEvent(UUID shopId, String type, SubscriptionStatus from, SubscriptionStatus to, Map<String, Object> detail, String actor) {
-        jdbc.update("""
+    void appendEvent(
+            UUID shopId,
+            String type,
+            SubscriptionStatus from,
+            SubscriptionStatus to,
+            Map<String, Object> detail,
+            String actor) {
+        jdbc.update(
+                """
                 insert into subscriptions.subscription_events (shop_id, type, from_status, to_status, detail, actor)
                 values (?, ?, ?, ?, ?::jsonb, ?)
                 """,

@@ -13,7 +13,14 @@ import org.springframework.stereotype.Repository;
 class Charges {
 
     /** Échéance ouverte, en attente de paiement. */
-    record Open(UUID id, Instant periodStart, Instant periodEnd, long merchantAmount, long feeAmount, long grossAmount, String currency) {}
+    record Open(
+            UUID id,
+            Instant periodStart,
+            Instant periodEnd,
+            long merchantAmount,
+            long feeAmount,
+            long grossAmount,
+            String currency) {}
 
     private final JdbcTemplate jdbc;
 
@@ -22,7 +29,9 @@ class Charges {
     }
 
     Optional<Open> open(UUID shopId) {
-        return jdbc.query("""
+        return jdbc
+                .query(
+                        """
                         select id, period_start, period_end, merchant_amount, fee_amount, gross_amount, currency
                         from subscriptions.charges where shop_id = ? and status = 'OPEN'
                         """,
@@ -59,7 +68,8 @@ class Charges {
             Instant paidAt,
             String note) {
         UUID id = Ids.next();
-        jdbc.update("""
+        jdbc.update(
+                """
                 insert into subscriptions.charges
                     (shop_id, id, plan_code, period_start, period_end, kind, method, merchant_amount, fee_amount,
                      gross_amount, currency, status, paid_at, note)
