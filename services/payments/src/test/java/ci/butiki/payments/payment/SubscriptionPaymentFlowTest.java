@@ -113,8 +113,8 @@ class SubscriptionPaymentFlowTest {
                     payout_number_hash, payout_number_masked)
                 values (?, 'CI', 'Chez Awa', 'READY', ?, ?, ?, ?, 'contact-1', ?, 'empreinte', '+225********04')
                 """, shopId, "magasin-" + shopId, keyId.data(), key.data(), key.keyVersion(), new byte[] {1});
-        JEKO.stubFor(post(REQUESTS).willReturn(request("jeko-1", "pending", null)));
-        stubRead("jeko-1", "pending", null);
+        JEKO.stubFor(post(REQUESTS).willReturn(request("jeko-1-" + chargeId, "pending", null)));
+        stubRead("jeko-1-" + chargeId, "pending", null);
     }
 
     @Test
@@ -137,7 +137,7 @@ class SubscriptionPaymentFlowTest {
         assertThat(view.get("status").asString()).isEqualTo("REQUESTED");
         assertThat(view.get("grossAmount").asLong()).isEqualTo(5_153);
 
-        stubRead("jeko-1", "success", 515_300L);
+        stubRead("jeko-1-" + chargeId, "success", 515_300L);
         due();
         job.checkDue();
 
@@ -160,7 +160,7 @@ class SubscriptionPaymentFlowTest {
         JEKO.verify(1, postRequestedFor(urlEqualTo(REQUESTS)));
         assertThat(attempts()).isEqualTo(1);
 
-        stubRead("jeko-1", "error", null);
+        stubRead("jeko-1-" + chargeId, "error", null);
         due();
         job.checkDue();
         assertThat(column("status")).isEqualTo("FAILED");
@@ -168,7 +168,7 @@ class SubscriptionPaymentFlowTest {
         assertThat(failed.get("purpose").asString()).isEqualTo("SUBSCRIPTION");
         assertFollowsSchema(failed, "payments.payment.failed.v1.json");
 
-        JEKO.stubFor(post(REQUESTS).willReturn(request("jeko-2", "pending", null)));
+        JEKO.stubFor(post(REQUESTS).willReturn(request("jeko-2-" + chargeId, "pending", null)));
         publish(charge(Map.of()));
         await(() -> attempts() == 2);
         awaitStatus("REQUESTED");
