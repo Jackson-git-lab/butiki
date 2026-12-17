@@ -33,6 +33,9 @@ class RabbitTopology {
     static final String PAYOUT_QUEUE = "notifications.payouts";
     static final String[] PAYOUT_KEYS = {"payments.payout.completed", "payments.payout.blocked"};
 
+    static final String REFUND_QUEUE = "notifications.refunds";
+    static final String[] REFUND_KEYS = {"payments.refund.completed", "payments.refund.blocked"};
+
     static final String PAYMENT_READY_QUEUE = "notifications.payment-ready";
     static final String PAYMENT_READY_KEY = "commerce.shop.payment-ready";
 
@@ -66,6 +69,11 @@ class RabbitTopology {
     @Bean
     Declarables payoutQueues(TopicExchange paymentsExchange, DirectExchange deadLetterExchange) {
         return ConsumerQueues.declare(PAYOUT_QUEUE, paymentsExchange, deadLetterExchange, PAYOUT_KEYS);
+    }
+
+    @Bean
+    Declarables refundQueues(TopicExchange paymentsExchange, DirectExchange deadLetterExchange) {
+        return ConsumerQueues.declare(REFUND_QUEUE, paymentsExchange, deadLetterExchange, REFUND_KEYS);
     }
 
     @Bean

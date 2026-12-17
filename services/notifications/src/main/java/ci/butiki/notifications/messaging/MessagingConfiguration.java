@@ -99,6 +99,29 @@ class MessagingConfiguration {
     }
 
     @Bean
+    RefundConsumer refundConsumer(
+            JsonMapper json,
+            PlatformTransactionManager transactionManager,
+            ProcessedEvents processedEvents,
+            MerchantContacts merchants,
+            OrderContacts contacts,
+            OrderMessages orderMessages,
+            MerchantPaymentMessages messages,
+            NotificationsProperties properties,
+            NotificationsMetrics metrics) {
+        return new RefundConsumer(
+                json,
+                new TransactionTemplate(transactionManager),
+                processedEvents,
+                merchants,
+                contacts,
+                orderMessages,
+                messages,
+                properties.links().merchantOrders(),
+                metrics);
+    }
+
+    @Bean
     PaymentReadyConsumer paymentReadyConsumer(
             JsonMapper json,
             PlatformTransactionManager transactionManager,

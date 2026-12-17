@@ -73,6 +73,16 @@ class RabbitTopologyTest {
     }
 
     @Test
+    void refundQueueReceivesBothRefundEventsAndHasItsDeadLetterQueue() {
+        assertThat(get("/api/queues/%2F/notifications.refunds").get("type").asString())
+                .isEqualTo("quorum");
+        assertThat(bindings("notifications.refunds"))
+                .containsExactlyInAnyOrder(
+                        "butiki.payments:payments.refund.completed", "butiki.payments:payments.refund.blocked");
+        assertThat(bindings("notifications.refunds.dlq")).containsExactly("butiki.dlx:notifications.refunds");
+    }
+
+    @Test
     void exchangesAreDurable() {
         assertThat(get("/api/exchanges/%2F/butiki.commerce").get("type").asString())
                 .isEqualTo("topic");
