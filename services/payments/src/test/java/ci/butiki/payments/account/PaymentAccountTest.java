@@ -52,6 +52,9 @@ import tools.jackson.databind.json.JsonMapper;
             "butiki.payments.jeko.api-key-id=id-societe",
             "butiki.payments.jeko.api-key=cle-societe",
             "butiki.payments.jeko.max-attempts=1",
+            // Le contexte est partagé par tous les tests : le limiteur d'appels ne doit pas les faire échouer.
+            "butiki.payments.jeko.requests-per-minute=100000",
+            "butiki.payments.jeko.requests-per-five-minutes=100000",
             "butiki.payments.online.CI.fee-catalog-id=catalogue-1",
             // La tâche planifiée est déclenchée à la main par le test.
             "butiki.payments.account.poll-delay=1h"
@@ -351,6 +354,23 @@ class PaymentAccountTest {
         assertThat(keys.find(shopId).orElseThrow().payoutsHoldUntil()).isNull();
         assertThat(body(call("GET", "", null, owner)).get("payoutNumberMasked").asString())
                 .isEqualTo("+225********04");
+
+        var again = call("POST", "/payout-number", "{\"payoutNumber\":\"+2250709090909\"}", owner);
+        assertThat(again.statusCode()).isEqualTo(409);
+        assertThat(body(again).get("code").asString()).isEqualTo("payment-account.number-changed-recently");
+    }
+
+    @Test
+    void changeCancelledByTheOwnerDoesNotCountInTheWeeklyLimit() throws Exception {
+        ready();
+        identity();
+        String body = "{\"payoutNumber\":\"+2250705060708\"}";
+        call("POST", "/payout-number", body, owner);
+        call("POST", "/payout-number/confirm", "{\"code\":\"123456\"}", owner);
+
+        assertThat(call("DELETE", "/payout-number", null, owner).statusCode()).isEqualTo(204);
+
+        assertThat(call("POST", "/payout-number", body, owner).statusCode()).isEqualTo(200);
     }
 
     @Test

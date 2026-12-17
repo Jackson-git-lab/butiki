@@ -28,7 +28,12 @@ class PayoutNumberStore {
 
     static final String LAST_CONFIRMED = """
             select max(confirmed_at) from payments.payout_number_changes
-            where shop_id = ? and status in ('CONFIRMED', 'APPLIED')
+            where shop_id = ? and (status in ('CONFIRMED', 'APPLIED') or cancelled_by_link)
+            """;
+
+    static final String AWAITING_APPLICATION = """
+            select count(*) from payments.payout_number_changes
+            where shop_id = ? and status = 'CONFIRMED'
             """;
 
     static final String DROP_AWAITING = """
@@ -50,7 +55,7 @@ class PayoutNumberStore {
             """;
 
     static final String CANCEL = """
-            update payments.payout_number_changes set status = 'CANCELLED'
+            update payments.payout_number_changes set status = 'CANCELLED', cancelled_by_link = ?
             where shop_id = ? and id = ? and status = 'CONFIRMED'
             """;
 
@@ -89,7 +94,15 @@ class PayoutNumberStore {
         return jdbc.query(FIND_OPEN, PayoutNumberStore::read, shopId).stream().findFirst();
     }
 
-    /** Date du dernier changement confirmé et non annulé. */
+    /** Vrai tant qu'un changement confirmé n'est pas encore appliqué chez Jèko. */
+    boolean awaitsApplication(UUID shopId) {
+        return jdbc.queryForObject(AWAITING_APPLICATION, Integer.class, shopId) > 0;
+    }
+
+    /**
+     * Date du dernier changement qui compte dans la limite : confirmé, ou annulé par le lien (le compte est
+     * peut-être aux mains d'un autre). Une annulation par le propriétaire connecté ne compte pas.
+     */
     Optional<Instant> lastConfirmed(UUID shopId) {
         Timestamp last = jdbc.queryForObject(LAST_CONFIRMED, Timestamp.class, shopId);
         return Optional.ofNullable(last).map(Timestamp::toInstant);
@@ -129,7 +142,7 @@ class PayoutNumberStore {
      */
     boolean cancel(PayoutNumberChange change, String currentMasked, UUID actor) {
         return transactions.execute(tx -> {
-            if (jdbc.update(CANCEL, change.shopId(), change.id()) == 0) {
+            if (jdbc.update(CANCEL, actor == null, change.shopId(), change.id()) == 0) {
                 return false;
             }
             jdbc.update(HOLD, null, change.shopId());

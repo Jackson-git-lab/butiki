@@ -15,11 +15,13 @@ import org.springframework.stereotype.Component;
 public class MerchantKeys {
 
     private final MerchantAccountStore store;
+    private final PayoutNumberStore numbers;
     private final SecretCipher cipher;
     private final Clock clock;
 
-    MerchantKeys(MerchantAccountStore store, SecretCipher cipher, Clock clock) {
+    MerchantKeys(MerchantAccountStore store, PayoutNumberStore numbers, SecretCipher cipher, Clock clock) {
         this.store = store;
+        this.numbers = numbers;
         this.cipher = cipher;
         this.clock = clock;
     }
@@ -45,16 +47,13 @@ public class MerchantKeys {
                                         cipher.decrypt(account.apiKey, shopId, "api_key_enc")),
                                 account.storeId),
                         account.payoutContactId,
-                        holdUntil(account.payoutsHoldUntil)));
+                        holdUntil(shopId, account.payoutsHoldUntil)));
     }
 
-    /**
-     * La date reste renseignée tant que le nouveau numéro n'est pas appliqué : passée l'échéance (Jèko en panne),
-     * rien ne doit partir vers l'ancien.
-     */
-    private Instant holdUntil(Instant recorded) {
-        if (recorded == null) {
-            return null;
+    /** Passée l'échéance, rien ne doit partir vers l'ancien numéro tant que le nouveau n'est pas appliqué. */
+    private Instant holdUntil(UUID shopId, Instant recorded) {
+        if (recorded == null || !numbers.awaitsApplication(shopId)) {
+            return recorded;
         }
         Instant soon = clock.instant().plus(Duration.ofMinutes(1));
         return recorded.isAfter(soon) ? recorded : soon;

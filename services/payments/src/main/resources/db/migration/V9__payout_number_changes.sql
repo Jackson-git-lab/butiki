@@ -12,6 +12,8 @@ CREATE TABLE payments.payout_number_changes (
     confirmed_at      timestamptz,
     effective_at      timestamptz,
     cancel_token_hash text,
+    -- Annulé sans connexion, par le lien de l'alerte : compte dans la limite hebdomadaire.
+    cancelled_by_link boolean     NOT NULL DEFAULT false,
     created_at        timestamptz NOT NULL DEFAULT now(),
     updated_at        timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT pk_payout_number_changes PRIMARY KEY (shop_id, id),
