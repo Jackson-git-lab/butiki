@@ -272,6 +272,52 @@ class PlatformPayoutFlowTest {
                 .withRequestBody(matchingJsonPath("$.contactId", equalTo("contact-nouveau"))));
     }
 
+    @Test
+    void aConfirmedErrorIsRetriedWithANewReference() {
+        JEKO.stubFor(post(TRANSFERS).willReturn(okJson("""
+                {"id":"wth-1","status":"error","amount":{"amount":1000000,"currency":"XOF"}}""")));
+        subscription(10_000);
+        payouts.planDue();
+        payouts.processDue();
+        assertThat(column("status")).isEqualTo("PENDING");
+        String first = reference();
+
+        JEKO.resetMappings();
+        JEKO.stubFor(post(CONTACTS).willReturn(okJson("{\"id\":\"contact-butiki\"}")));
+        accept("success");
+        due();
+        payouts.processDue();
+
+        assertThat(column("status")).isEqualTo("PAID_OUT");
+        assertThat(reference()).isNotEqualTo(first);
+        assertThat(jdbc.queryForList(
+                        "select a.status from payments.platform_payout_attempts a"
+                                + " join payments.platform_payouts p on p.id = a.payout_id where p.country = 'SN'"
+                                + " order by a.number",
+                        String.class))
+                .containsExactly("FAILED", "SUCCEEDED");
+    }
+
+    @Test
+    void aChangedNumberNeverResendsAnOpenAttemptToTheOldContact() {
+        JEKO.stubFor(post(TRANSFERS).willReturn(aResponse().withStatus(500)));
+        JEKO.stubFor(get(urlPathEqualTo(TRANSACTIONS)).willReturn(okJson("{\"total\":0,\"perPage\":100,\"data\":[]}")));
+        subscription(10_000);
+        payouts.planDue();
+        payouts.processDue();
+        assertThat(column("status")).isEqualTo("UNKNOWN");
+        assertThat(attemptColumn("maybe_sent")).isEqualTo("true");
+
+        jdbc.update("update payments.platform_accounts set payout_number_hash = 'ancien' where country = 'SN'");
+        due();
+        payouts.processDue();
+
+        // Retenu : le même ordre n'est pas renvoyé, on le cherche seulement.
+        JEKO.verify(1, postRequestedFor(urlEqualTo(TRANSFERS)));
+        assertThat(column("status")).isEqualTo("UNKNOWN");
+        assertThat(attemptColumn("contact_id")).isEqualTo("contact-butiki");
+    }
+
     private UUID subscription(long price) {
         UUID shopId = UUID.randomUUID();
         UUID id = UUID.randomUUID();
@@ -310,6 +356,14 @@ class PlatformPayoutFlowTest {
     private String column(String name) {
         return jdbc.queryForObject(
                 "select " + name + "::text from payments.platform_payouts where country = 'SN'", String.class);
+    }
+
+    private String attemptColumn(String name) {
+        return jdbc.queryForObject(
+                "select a." + name + "::text from payments.platform_payout_attempts a"
+                        + " join payments.platform_payouts p on p.id = a.payout_id where p.country = 'SN'"
+                        + " order by a.number desc limit 1",
+                String.class);
     }
 
     private String reference() {

@@ -117,7 +117,8 @@ class PlatformPayoutStore {
 
     /**
      * Prépare le virement du jour d'un pays : tous les encaissements pas encore reversés, découpés en parts d'au plus
-     * {@code maxAmount}. Une seule préparation par pays et par jour : les paiements confirmés ensuite attendent demain.
+     * {@code maxAmount}. Une seule préparation par pays et par jour : une fois le jour préparé, les paiements confirmés ensuite
+     * attendent demain.
      *
      * @return les virements créés ; vide si le jour est déjà préparé ou s'il n'y a rien à reverser
      */

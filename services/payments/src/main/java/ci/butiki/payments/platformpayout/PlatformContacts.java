@@ -103,6 +103,9 @@ class PlatformContacts {
         boolean saved = previous == null
                 ? store.insertAccount(platform.country(), contactId, hash)
                 : store.updateAccount(previous, contactId, hash, null);
+        if (saved && previous != null) {
+            LOG.error("Nouveau contact Wave de Butiki ({}) créé : virements repris", platform.country());
+        }
         // Perdu face à une autre instance : on relira son résultat au prochain passage.
         return saved ? new Ready(contactId) : new Unavailable();
     }

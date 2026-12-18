@@ -120,13 +120,45 @@ class ReconciliationTest {
                 values (?, 1, 'B-' || ?::text, 'contact-1', 10000, 'OPEN', true, now() - interval '2 hours')
                 """, stuckId, stuckId);
 
+        // Un virement jamais payé trois jours après sa création, et un payé : seul le premier est en retard.
+        jdbc.update("""
+                insert into payments.platform_payouts (id, country, business_day, chunk, amount, currency, status,
+                    created_at)
+                values (gen_random_uuid(), 'CI', date '2020-01-03', 1, 10000, 'XOF', 'PENDING',
+                    now() - interval '3 days'),
+                       (gen_random_uuid(), 'CI', date '2020-01-04', 1, 10000, 'XOF', 'PAID_OUT',
+                    now() - interval '3 days')
+                """);
+
         ReconciliationReport after = reconciliation.run();
 
+        assertThat(after.platformPayoutsLate() - before.platformPayoutsLate()).isEqualTo(1);
         assertThat(after.platformUnswept() - before.platformUnswept()).isEqualTo(1);
         assertThat(after.platformPayoutsBlocked() - before.platformPayoutsBlocked())
                 .isEqualTo(1);
         assertThat(after.platformPayoutsStuck() - before.platformPayoutsStuck()).isEqualTo(1);
         assertThat(after.anomalies()).isTrue();
+    }
+
+    @Test
+    void aHeldButikiContactIsSeenAtOnceWithoutWaitingForTheDailyRun() {
+        var gauge = meters.find("butiki.payments.reconciliation.platform.contact.held")
+                .gauge();
+        double before = gauge.value();
+        jdbc.update("delete from payments.platform_accounts where country = 'ZZ'");
+        jdbc.update("""
+                insert into payments.platform_accounts (country, payout_contact_id, payout_number_hash,
+                    payouts_hold_until)
+                values ('ZZ', 'contact-zz', 'h', now() + interval '1 day')
+                """);
+        try {
+            assertThat(gauge.value() - before).isEqualTo(1);
+            jdbc.update("update payments.platform_accounts set payouts_hold_until = now() - interval '1 second'"
+                    + " where country = 'ZZ'");
+            assertThat(gauge.value()).isEqualTo(before);
+        } finally {
+            jdbc.update("delete from payments.platform_accounts where country = 'ZZ'");
+        }
     }
 
     @Test
@@ -145,6 +177,8 @@ class ReconciliationTest {
             "platform.unswept",
             "platform.payouts.blocked",
             "platform.payouts.stuck",
+            "platform.payouts.late",
+            "platform.contact.held",
             "last.run"
         }) {
             assertThat(meters.find("butiki.payments.reconciliation." + name).gauge())
