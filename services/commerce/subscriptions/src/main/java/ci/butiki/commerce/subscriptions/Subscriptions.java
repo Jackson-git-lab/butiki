@@ -162,7 +162,8 @@ class Subscriptions {
     /**
      * L'échéance à payer maintenant : celle qui est ouverte, sinon une nouvelle (une seule ouverte par boutique). Dans la
      * transaction de la boutique, abonnement verrouillé. Une échéance ouverte pour une période déjà passée (payée ou
-     * enregistrée hors ligne entre-temps) est annulée et remplacée.
+     * enregistrée hors ligne entre-temps), ou dont le prix, les frais, la devise ou l'offre ont changé, est annulée
+     * et remplacée.
      */
     Charges.Open ensureOpenCharge(Subscription s) {
         Quote quote = quote(s).orElseThrow(() -> new SubscriptionRejectedException(Reason.PAYMENT_UNAVAILABLE));
@@ -173,7 +174,11 @@ class Subscriptions {
         Optional<Charges.Open> open = charges.open(s.shopId);
         if (open.isPresent()) {
             // Après un essai ou une pause, la période commence au paiement : l'échéance ouverte reste valable.
-            if (!continuing || open.get().periodStart().equals(start)) {
+            boolean sameTerms = open.get().planCode().equals(plan.code())
+                    && open.get().currency().equals(quote.currency())
+                    && open.get().merchantAmount() == quote.amount()
+                    && open.get().feeAmount() == quote.charge().feeAmount();
+            if (sameTerms && (!continuing || open.get().periodStart().equals(start))) {
                 return open.get();
             }
             charges.cancel(s.shopId, open.get().id());

@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -208,8 +210,8 @@ class SubscriptionPaymentsTest {
         when(store.lock(shop)).thenReturn(Optional.of(s));
         when(charges.open(shop)).thenReturn(Optional.of(open(chargeId, end)));
 
-        var due = payments.renewalCheckout(new RenewalLinks.Link(shop, end));
-        var paidAlready = payments.renewalCheckout(new RenewalLinks.Link(shop, end.minus(Duration.ofDays(30))));
+        var due = payments.renewalCheckout(new RenewalLinks.Link(shop, end), null);
+        var paidAlready = payments.renewalCheckout(new RenewalLinks.Link(shop, end.minus(Duration.ofDays(30))), null);
 
         assertThat(due).hasValueSatisfying(r -> assertThat(r.chargeId()).isEqualTo(chargeId));
         assertThat(paidAlready).isEmpty();
@@ -227,6 +229,69 @@ class SubscriptionPaymentsTest {
         assertThat(page.periodStart()).isEqualTo(end);
         assertThat(page.grossAmount()).isEqualTo(5153);
         assertThat(page.paymentAvailable()).isTrue();
+    }
+
+    @Test
+    void theRenewalPageShowsTheOpenChargeNotTodaysPrice() {
+        Instant end = NOW.plus(Duration.ofDays(3));
+        when(store.lock(shop)).thenReturn(Optional.of(active(end)));
+        when(plans.price(eq("ESSENTIEL"), eq("XOF"), any())).thenReturn(Optional.of(6000L));
+        when(charges.open(shop)).thenReturn(Optional.of(open(UUID.randomUUID(), end)));
+
+        var page = payments.renewalPage(new RenewalLinks.Link(shop, end)).orElseThrow();
+
+        assertThat(page.grossAmount()).isEqualTo(5153);
+        assertThat(page.feeAmount()).isEqualTo(153);
+        assertThat(page.currency()).isEqualTo("XOF");
+    }
+
+    @Test
+    void aPriceChangedSinceTheOpenChargeCancelsItAndRefusesTheOldAmount() {
+        Instant end = NOW.plus(Duration.ofDays(3));
+        UUID oldId = UUID.randomUUID();
+        when(store.lock(shop)).thenReturn(Optional.of(active(end)));
+        when(plans.price(eq("ESSENTIEL"), eq("XOF"), any())).thenReturn(Optional.of(6000L));
+        when(charges.open(shop))
+                .thenReturn(
+                        Optional.of(open(oldId, end)),
+                        Optional.of(new Open(
+                                UUID.randomUUID(),
+                                end,
+                                Lifecycle.addMonths(end, 1, Country.CI),
+                                6000,
+                                183,
+                                6183,
+                                "XOF",
+                                "ESSENTIEL",
+                                150,
+                                150)));
+
+        assertReason(() -> payments.renewalCheckout(new RenewalLinks.Link(shop, end), 5153L), Reason.AMOUNT_CHANGED);
+
+        verify(charges).cancel(shop, oldId);
+        verify(charges)
+                .insertOpen(
+                        eq(shop),
+                        eq("ESSENTIEL"),
+                        eq(end),
+                        any(),
+                        anyBoolean(),
+                        eq("XOF"),
+                        eq(6000L),
+                        anyLong(),
+                        anyInt(),
+                        anyInt());
+        verify(outbox, never()).publish(any(), anyString(), anyMap(), any());
+    }
+
+    @Test
+    void aWrongExpectedAmountIsRefusedOnTheRenewalLink() {
+        Instant end = NOW.plus(Duration.ofDays(3));
+        when(store.lock(shop)).thenReturn(Optional.of(active(end)));
+        when(charges.open(shop)).thenReturn(Optional.of(open(UUID.randomUUID(), end)));
+
+        assertReason(() -> payments.renewalCheckout(new RenewalLinks.Link(shop, end), 1L), Reason.AMOUNT_CHANGED);
+        verify(outbox, never()).publish(any(), anyString(), anyMap(), any());
     }
 
     private Settlement settlement(UUID chargeId, UUID paymentId) {

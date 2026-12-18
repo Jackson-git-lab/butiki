@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -40,6 +41,9 @@ class PublicRenewalController {
         this.limiter = limiter;
     }
 
+    /** @param expectedGrossAmount total vu sur la page ; s'il a changé depuis, le paiement est refusé (409) */
+    record RenewalCheckoutRequest(Long expectedGrossAmount) {}
+
     @GetMapping("/public/renewals/{token}")
     @Operation(
             summary = "Page du lien de renouvellement",
@@ -60,10 +64,14 @@ class PublicRenewalController {
                             + " Même réponse qu'un paiement lancé depuis le back-office.")
     @ApiResponse(responseCode = "200", description = "L'échéance et le jeton de paiement")
     @ApiResponse(responseCode = "404", description = "Jeton faux ou période qui n'est plus due")
-    @ApiResponse(responseCode = "409", description = "subscription.payment-unavailable")
+    @ApiResponse(responseCode = "409", description = "subscription.payment-unavailable ou subscription.amount-changed")
     @ApiResponse(responseCode = "429", description = "subscription.too-many : réessayer après Retry-After")
-    ResponseEntity<CheckoutResponse> checkout(@PathVariable String token, HttpServletRequest request) {
-        return answer(request, token, link -> payments.renewalCheckout(link));
+    ResponseEntity<CheckoutResponse> checkout(
+            @PathVariable String token,
+            @RequestBody(required = false) RenewalCheckoutRequest body,
+            HttpServletRequest request) {
+        Long expected = body == null ? null : body.expectedGrossAmount();
+        return answer(request, token, link -> payments.renewalCheckout(link, expected));
     }
 
     private <T> ResponseEntity<T> answer(

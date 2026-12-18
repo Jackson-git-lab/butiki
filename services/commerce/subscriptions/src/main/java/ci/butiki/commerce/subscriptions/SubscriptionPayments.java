@@ -93,8 +93,9 @@ class SubscriptionPayments {
      * Paiement par le lien de renouvellement : seulement la période désignée, et seulement tant qu'elle est due.
      * Vide si le lien ne correspond (plus) à aucune période due.
      */
-    Optional<CheckoutResponse> renewalCheckout(RenewalLinks.Link link) {
-        return inShop(link.shopId(), s -> isDue(s, link) ? Optional.of(request(s, null)) : Optional.empty());
+    Optional<CheckoutResponse> renewalCheckout(RenewalLinks.Link link, Long expectedGrossAmount) {
+        return inShop(
+                link.shopId(), s -> isDue(s, link) ? Optional.of(request(s, expectedGrossAmount)) : Optional.empty());
     }
 
     /** Période due désignée par le lien, avec ses montants ; vide si elle n'est plus due. */
@@ -102,6 +103,20 @@ class SubscriptionPayments {
         return inShop(link.shopId(), s -> {
             if (!isDue(s, link)) {
                 return Optional.<RenewalPage>empty();
+            }
+            // Ce qui sera encaissé : l'échéance ouverte (prix du jour où elle a été ouverte), sinon le tarif du jour.
+            Optional<Charges.Open> open = charges.open(s.shopId);
+            if (open.isPresent()) {
+                Charges.Open o = open.get();
+                Plan plan = plans.find(o.planCode()).orElseThrow();
+                return Optional.of(new RenewalPage(
+                        plan.name(),
+                        o.periodStart(),
+                        o.periodEnd(),
+                        true,
+                        o.grossAmount(),
+                        o.feeAmount(),
+                        o.currency()));
             }
             Optional<Subscriptions.Quote> quote = subscriptions.quote(s);
             Plan plan = plans.find(s.planCode).orElseThrow();

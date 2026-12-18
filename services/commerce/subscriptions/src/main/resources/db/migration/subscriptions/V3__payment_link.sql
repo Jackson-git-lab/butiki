@@ -31,7 +31,8 @@ COMMENT ON TABLE subscriptions.processed_events IS
     'Événements déjà traités par chaque file : un événement livré deux fois n''a d''effet qu''une fois';
 
 -- Les abonnements actifs ont maintenant un pas intermédiaire : l'ouverture de l'échéance suivante, 5 jours avant la fin
--- de la période (valeur par défaut de butiki.subscriptions.renewal-lead-days).
+-- de la période (valeur par défaut de butiki.subscriptions.renewal-lead-days). L'intervalle de 5 jours est fixe ici,
+-- alors que renewal-lead-days est réglable : les lignes déjà présentes gardent ces 5 jours.
 UPDATE subscriptions.subscriptions
 SET next_action_at = current_period_end - interval '5 days'
 WHERE status = 'ACTIVE' AND next_action_at = current_period_end;
