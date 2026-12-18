@@ -68,7 +68,7 @@ class SubscriptionStoreTest {
 
     @Test
     void insertWritesEveryColumn() {
-        Subscription s = new Lifecycle(7).start(shop, owner, Country.CI, "ESSENTIEL", true, NOW, 14);
+        Subscription s = new Lifecycle(7, 5).start(shop, owner, Country.CI, "ESSENTIEL", true, NOW, 14);
 
         store.insert(s);
 
@@ -78,7 +78,7 @@ class SubscriptionStoreTest {
 
     @Test
     void updateRefusesAStaleVersion() {
-        Subscription s = new Lifecycle(7).start(shop, owner, Country.CI, "ESSENTIEL", true, NOW, 14);
+        Subscription s = new Lifecycle(7, 5).start(shop, owner, Country.CI, "ESSENTIEL", true, NOW, 14);
 
         store.update(s);
         jdbc.updated = 0;

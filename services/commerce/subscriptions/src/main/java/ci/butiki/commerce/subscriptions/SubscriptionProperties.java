@@ -13,17 +13,26 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *
  * @param trialDays durée de l'essai gratuit
  * @param graceDays jours pendant lesquels une boutique reste en ligne après l'échéance
+ * @param renewalLeadDays jours avant la fin de la période où l'échéance du renouvellement s'ouvre (J-5)
+ * @param paymentLinkKey clé des jetons de paiement : la même que dans Paiements ({@code PAYMENT_LINK_KEY})
+ * @param renewalLinkKey clé de signature des liens de renouvellement ({@code RENEWAL_LINK_KEY})
  * @param payment conditions du paiement d'abonnement par pays ; un pays absent ne peut pas payer en ligne
  */
 @ConfigurationProperties("butiki.subscriptions")
 record SubscriptionProperties(
         @DefaultValue("14") int trialDays,
         @DefaultValue("7") int graceDays,
+        @DefaultValue("5") int renewalLeadDays,
+        @DefaultValue("dev-seulement-a-remplacer") String paymentLinkKey,
+        @DefaultValue("dev-seulement-a-remplacer") String renewalLinkKey,
         @DefaultValue Map<Country, Terms> payment) {
 
     SubscriptionProperties {
-        if (trialDays < 0 || graceDays < 0) {
+        if (trialDays < 0 || graceDays < 0 || renewalLeadDays < 0) {
             throw new IllegalStateException("butiki.subscriptions : durées négatives");
+        }
+        if (paymentLinkKey.isBlank() || renewalLinkKey.isBlank()) {
+            throw new IllegalStateException("butiki.subscriptions : clés de lien vides");
         }
         payment.forEach((country, terms) -> {
             if (!country.currency().getCurrencyCode().equals(terms.currency())) {

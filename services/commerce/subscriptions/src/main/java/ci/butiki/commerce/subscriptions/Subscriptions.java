@@ -8,6 +8,7 @@ import ci.butiki.commerce.tenancy.ShopContext;
 import ci.butiki.commerce.tenancy.ShopCreated;
 import ci.butiki.commerce.tenancy.ShopPause;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -63,7 +64,7 @@ class Subscriptions {
         this.shopPause = shopPause;
         this.clock = clock;
         this.tx = new TransactionTemplate(transactionManager);
-        this.lifecycle = new Lifecycle(properties.graceDays());
+        this.lifecycle = new Lifecycle(properties.graceDays(), properties.renewalLeadDays());
     }
 
     /**
@@ -152,7 +153,69 @@ class Subscriptions {
             from = step.after().status;
         }
         syncShop(initial, current);
+        if (steps.stream().anyMatch(step -> Lifecycle.RENEWAL_OPENED.equals(step.type()))) {
+            ensureOpenCharge(current);
+        }
         return true;
+    }
+
+    /**
+     * L'échéance à payer maintenant : celle qui est ouverte, sinon une nouvelle (une seule ouverte par boutique). Dans la
+     * transaction de la boutique, abonnement verrouillé. Une échéance ouverte pour une période déjà passée (payée ou
+     * enregistrée hors ligne entre-temps), ou dont le prix, les frais, la devise ou l'offre ont changé, est annulée
+     * et remplacée.
+     */
+    Charges.Open ensureOpenCharge(Subscription s) {
+        Quote quote = quote(s).orElseThrow(() -> new SubscriptionRejectedException(Reason.PAYMENT_UNAVAILABLE));
+        Plan plan =
+                plans.find(s.planCode).orElseThrow(() -> new IllegalStateException("Offre inconnue : " + s.planCode));
+        boolean continuing = continuing(s);
+        Instant start = continuing ? s.currentPeriodEnd : clock.instant();
+        Optional<Charges.Open> open = charges.open(s.shopId);
+        if (open.isPresent()) {
+            // Après un essai ou une pause, la période commence au paiement : l'échéance ouverte reste valable.
+            boolean sameTerms = open.get().planCode().equals(plan.code())
+                    && open.get().currency().equals(quote.currency())
+                    && open.get().merchantAmount() == quote.amount()
+                    && open.get().feeAmount() == quote.charge().feeAmount();
+            if (sameTerms && (!continuing || open.get().periodStart().equals(start))) {
+                return open.get();
+            }
+            charges.cancel(s.shopId, open.get().id());
+        }
+        charges.insertOpen(
+                s.shopId,
+                plan.code(),
+                start,
+                Lifecycle.addMonths(start, plan.periodMonths(), s.country),
+                !charges.hasPaid(s.shopId),
+                quote.currency(),
+                quote.amount(),
+                quote.charge().feeAmount(),
+                quote.charge().collectionRateBps(),
+                quote.charge().payoutRateBps());
+        return charges.open(s.shopId).orElseThrow();
+    }
+
+    /** La prochaine période suit la dernière période payée (sinon elle commence au paiement). */
+    static boolean continuing(Subscription s) {
+        return (s.status == SubscriptionStatus.ACTIVE || s.status == SubscriptionStatus.PAST_DUE)
+                && s.currentPeriodEnd != null;
+    }
+
+    /**
+     * Une échéance se paie quand il reste quelque chose à payer : une période payée d'avance ne se paie qu'à l'ouverture
+     * du renouvellement, et pas du tout si un mois en crédit la couvre.
+     */
+    boolean payable(Subscription s) {
+        return switch (s.status) {
+            case TRIALING, TRIAL_ENDED, PAST_DUE, PAUSED -> true;
+            case ACTIVE ->
+                s.creditPeriods == 0
+                        && !clock.instant()
+                                .isBefore(s.currentPeriodEnd.minus(Duration.ofDays(properties.renewalLeadDays())));
+            case CLOSED -> false;
+        };
     }
 
     /**
@@ -198,7 +261,7 @@ class Subscriptions {
     }
 
     /** Pause et reprise de la boutique, dans la transaction de l'abonnement. */
-    private void syncShop(Subscription before, Subscription after) {
+    void syncShop(Subscription before, Subscription after) {
         if (after.status == SubscriptionStatus.PAUSED && before.status != SubscriptionStatus.PAUSED) {
             shopPause.pause(after.shopId, after.pausedAt);
         } else if (before.status == SubscriptionStatus.PAUSED && after.status != SubscriptionStatus.PAUSED) {

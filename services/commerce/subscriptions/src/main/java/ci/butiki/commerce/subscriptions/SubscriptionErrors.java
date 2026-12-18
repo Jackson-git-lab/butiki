@@ -8,7 +8,13 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /** Refus au format RFC 9457 ; le front traduit le {@code code}, jamais le texte. */
 @RestControllerAdvice(
-        assignableTypes = {SubscriptionController.class, PublicPlanController.class, ManualPeriodController.class})
+        assignableTypes = {
+            SubscriptionController.class,
+            PublicPlanController.class,
+            ManualPeriodController.class,
+            SubscriptionCheckoutController.class,
+            PublicRenewalController.class
+        })
 class SubscriptionErrors {
 
     @ExceptionHandler
@@ -19,6 +25,14 @@ class SubscriptionErrors {
             case INVALID_MANUAL_PERIOD ->
                 new Spec(HttpStatus.BAD_REQUEST, "subscription.manual-period-invalid", "Période hors ligne invalide");
             case CLOSED -> new Spec(HttpStatus.CONFLICT, "subscription.closed", "Boutique fermée");
+            case PAYMENT_UNAVAILABLE ->
+                new Spec(HttpStatus.CONFLICT, "subscription.payment-unavailable", "Paiement en ligne indisponible");
+            case NOT_DUE -> new Spec(HttpStatus.CONFLICT, "subscription.not-due", "Rien à payer pour le moment");
+            case AMOUNT_CHANGED ->
+                new Spec(HttpStatus.CONFLICT, "subscription.amount-changed", "Le montant de l'échéance a changé");
+            case CHECKOUT_INVALID ->
+                new Spec(HttpStatus.BAD_REQUEST, "subscription.checkout-invalid", "Demande de paiement invalide");
+            case NO_CHECKOUT -> new Spec(HttpStatus.NOT_FOUND, "subscription.no-checkout", "Aucun paiement demandé");
         };
         ProblemDetail problem = ProblemDetail.forStatus(spec.status());
         problem.setTitle(spec.title());

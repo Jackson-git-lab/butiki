@@ -92,6 +92,11 @@ butiki:
     # boutique reste en ligne, puis passe en pause.
     trial-days: 14
     grace-days: 7
+    # Le renouvellement s'ouvre (échéance créée) 5 jours avant la fin de la période.
+    renewal-lead-days: 5
+    # Clé des jetons de paiement : la même que dans Paiements. Clé de signature des liens de renouvellement.
+    payment-link-key: ${PAYMENT_LINK_KEY:dev-seulement-a-remplacer}
+    renewal-link-key: ${RENEWAL_LINK_KEY:dev-seulement-a-remplacer}
     # Frais du paiement d'abonnement par pays (même formule que les commandes, taux du compte de Butiki). Un pays
     # absent ne peut pas payer en ligne : son essai se prolonge et l'équipe peut enregistrer une période hors ligne.
     payment:
@@ -120,7 +125,7 @@ butiki:
   outbox:
     # Tables outbox des modules, relayées vers l'exchange butiki.commerce.
     exchange: butiki.commerce
-    tables: catalog.outbox_events, orders.outbox_events
+    tables: catalog.outbox_events, orders.outbox_events, subscriptions.outbox_events
   migrations:
     # Un schéma et un historique Flyway par module (ADR 0003)
     modules: shop, catalog, media, orders, subscriptions
