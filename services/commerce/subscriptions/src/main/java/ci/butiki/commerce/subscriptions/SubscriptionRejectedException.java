@@ -11,7 +11,17 @@ public class SubscriptionRejectedException extends RuntimeException {
         /** Période hors ligne refusée : montant ou note invalide. */
         INVALID_MANUAL_PERIOD,
         /** Boutique fermée : plus aucune période ne s'enregistre. */
-        CLOSED
+        CLOSED,
+        /** Paiement en ligne impossible : pas de prix dans la devise de la boutique, ni de compte de paiement du pays. */
+        PAYMENT_UNAVAILABLE,
+        /** Rien à payer pour le moment : période déjà payée d'avance, ou couverte par un mois en crédit. */
+        NOT_DUE,
+        /** Le montant affiché n'est plus celui de l'échéance. */
+        AMOUNT_CHANGED,
+        /** Offre ou montant attendu absent, ou offre qui n'est pas celle de la boutique. */
+        CHECKOUT_INVALID,
+        /** Aucune échéance n'a encore été ouverte. */
+        NO_CHECKOUT
     }
 
     private final Reason reason;

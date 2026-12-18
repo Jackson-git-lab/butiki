@@ -30,14 +30,14 @@ class SubscriptionPropertiesTest {
 
     @Test
     void aCurrencyThatDoesNotMatchTheCountryBlocksTheStartup() {
-        assertThatThrownBy(() ->
-                        new SubscriptionProperties(14, 7, Map.of(Country.CI, new Terms("EUR", 150, 150, 100, 1000))))
+        assertThatThrownBy(() -> new SubscriptionProperties(
+                        14, 7, 5, "k", "k", Map.of(Country.CI, new Terms("EUR", 150, 150, 100, 1000))))
                 .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
     void aCountryWithoutTermsHasNoPaymentAndItsWholeGraceCountsAsAnOutage() {
-        var properties = new SubscriptionProperties(14, 7, Map.of(Country.CI, CI));
+        var properties = new SubscriptionProperties(14, 7, 5, "k", "k", Map.of(Country.CI, CI));
         var outages = new ConfiguredPaymentOutages(properties);
         Instant from = Instant.parse("2026-12-01T00:00:00Z");
         Instant to = from.plus(Duration.ofDays(7));

@@ -17,6 +17,9 @@ import java.util.UUID;
  * ACTIVE --(échéance passée)--> PAST_DUE --(grâce finie)--> PAUSED --(paiement)--> ACTIVE
  * </pre>
  *
+ * Avant l'échéance, un pas intermédiaire (J-5 par défaut) ouvre l'échéance de la période suivante : la date du prochain
+ * pas est alors antérieure à la fin de la période payée.
+ *
  * Une panne du paiement en ligne ne met jamais une boutique en pause : si elle a duré plus d'une heure pendant la
  * grâce, la grâce est prolongée d'autant.
  */
@@ -26,11 +29,19 @@ final class Lifecycle {
     static final Duration OUTAGE_TOLERANCE = Duration.ofHours(1);
     /** Essai terminé mais aucun moyen de payer : on revérifie une fois par jour. */
     static final Duration TRIAL_RECHECK = Duration.ofDays(1);
+    /** Nom du pas qui ouvre l'échéance du renouvellement. */
+    static final String RENEWAL_OPENED = "RENEWAL_OPENED";
 
     private final int graceDays;
+    private final int renewalLeadDays;
 
-    Lifecycle(int graceDays) {
+    /**
+     * @param renewalLeadDays jours avant la fin de la période où l'échéance suivante est ouverte ; 0 : pas de pas
+     *     intermédiaire
+     */
+    Lifecycle(int graceDays, int renewalLeadDays) {
         this.graceDays = graceDays;
+        this.renewalLeadDays = renewalLeadDays;
     }
 
     /** Durée pendant laquelle le paiement d'abonnement a été indisponible dans l'intervalle. */
@@ -95,6 +106,12 @@ final class Lifecycle {
     }
 
     private Transition endPeriod(Subscription s, Context context) {
+        if (renewalPending(s)) {
+            // L'échéance suivante s'ouvre ; la fin de période reste à traiter à sa date.
+            s.nextActionAt = s.currentPeriodEnd;
+            boolean opens = s.creditPeriods == 0 && context.paymentAvailable();
+            return Transition.of(s, opens ? RENEWAL_OPENED : null, opens ? periodDetail(s) : Map.of());
+        }
         if (s.creditPeriods > 0) {
             // Une période déjà payée en double : elle couvre cette échéance.
             s.creditPeriods--;
@@ -134,6 +151,10 @@ final class Lifecycle {
      */
     Transition pay(Subscription current, Instant paidAt, int periodMonths) {
         Subscription s = current.copy();
+        if (s.status == SubscriptionStatus.TRIALING && paidAt.isBefore(s.trialEndsAt)) {
+            // Payer met fin à l'essai.
+            s.trialEndsAt = paidAt;
+        }
         boolean continuing = (s.status == SubscriptionStatus.ACTIVE || s.status == SubscriptionStatus.PAST_DUE)
                 && s.currentPeriodEnd != null;
         s.currentPeriodStart = continuing ? s.currentPeriodEnd : paidAt;
@@ -144,6 +165,11 @@ final class Lifecycle {
         s.pausedAt = null;
         s.nextActionAt = schedule(s);
         return Transition.of(s, "PAID", periodDetail(s));
+    }
+
+    /** Le pas prévu est l'ouverture de l'échéance, pas la fin de la période. */
+    private static boolean renewalPending(Subscription s) {
+        return s.nextActionAt.isBefore(s.currentPeriodEnd);
     }
 
     /** Boutique fermée : plus aucune tâche. */
@@ -164,11 +190,11 @@ final class Lifecycle {
     }
 
     /** Date du prochain pas ; {@code null} quand rien n'est à faire. */
-    static Instant schedule(Subscription s) {
+    Instant schedule(Subscription s) {
         return switch (s.status) {
             case TRIALING -> s.trialEndsAt;
             case TRIAL_ENDED -> null;
-            case ACTIVE -> s.currentPeriodEnd;
+            case ACTIVE -> s.currentPeriodEnd.minus(Duration.ofDays(renewalLeadDays));
             case PAST_DUE -> s.graceEndsAt;
             case PAUSED, CLOSED -> null;
         };

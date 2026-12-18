@@ -13,7 +13,7 @@ class LifecycleTest {
 
     private static final Instant T0 = Instant.parse("2026-12-17T08:00:00Z");
 
-    private final Lifecycle lifecycle = new Lifecycle(7);
+    private final Lifecycle lifecycle = new Lifecycle(7, 5);
     private final UUID shop = UUID.randomUUID();
     private final UUID owner = UUID.randomUUID();
 
@@ -195,7 +195,63 @@ class LifecycleTest {
         assertThat(s.status).isEqualTo(SubscriptionStatus.ACTIVE);
         assertThat(s.currentPeriodStart).isEqualTo(paid);
         assertThat(s.currentPeriodEnd).isEqualTo(Lifecycle.addMonths(paid, 1, Country.CI));
-        assertThat(s.nextActionAt).isEqualTo(s.currentPeriodEnd);
+        assertThat(s.nextActionAt)
+                .as("le renouvellement s'ouvre 5 jours avant la fin")
+                .isEqualTo(s.currentPeriodEnd.minus(Duration.ofDays(5)));
+        assertThat(s.trialEndsAt).as("payer met fin à l'essai").isEqualTo(paid);
+    }
+
+    /** Un abonnement actif tel que le planifie un paiement : le prochain pas est l'ouverture du renouvellement. */
+    private Subscription paidAt(Instant paid) {
+        return lifecycle.pay(trial(), paid, 1).after();
+    }
+
+    @Test
+    void theRenewalOpensFiveDaysBeforeTheEndThenWaitsForTheEnd() {
+        Subscription s = paidAt(T0);
+        Instant opening = s.currentPeriodEnd.minus(Duration.ofDays(5));
+
+        assertThat(lifecycle.advance(s, at(opening.minusSeconds(1)))).isEmpty();
+        Transition t = lifecycle.advance(s, at(opening)).orElseThrow();
+
+        assertThat(t.type()).isEqualTo(Lifecycle.RENEWAL_OPENED);
+        assertThat(t.after().status).isEqualTo(SubscriptionStatus.ACTIVE);
+        assertThat(t.after().nextActionAt).isEqualTo(s.currentPeriodEnd);
+        assertThat(lifecycle.advance(t.after(), at(opening.plus(Duration.ofDays(1)))))
+                .isEmpty();
+        assertThat(lifecycle
+                        .advance(t.after(), at(s.currentPeriodEnd))
+                        .orElseThrow()
+                        .after()
+                        .status)
+                .isEqualTo(SubscriptionStatus.PAST_DUE);
+    }
+
+    @Test
+    void noRenewalIsOpenedWhenACreditedPeriodCoversItOrPaymentIsUnavailable() {
+        Subscription credited = paidAt(T0);
+        credited.creditPeriods = 1;
+        Instant opening = credited.nextActionAt;
+
+        Transition covered = lifecycle.advance(credited, at(opening)).orElseThrow();
+        Transition unavailable =
+                lifecycle.advance(paidAt(T0), at(opening, false, Duration.ZERO)).orElseThrow();
+
+        assertThat(covered.type()).isNull();
+        assertThat(covered.after().nextActionAt).isEqualTo(credited.currentPeriodEnd);
+        assertThat(unavailable.type()).isNull();
+    }
+
+    @Test
+    void aLateRunStillOpensTheRenewalBeforeTheEnd() {
+        Subscription s = paidAt(T0);
+        Context late = at(s.currentPeriodEnd.plus(Duration.ofDays(1)));
+
+        Transition first = lifecycle.advance(s, late).orElseThrow();
+        Transition second = lifecycle.advance(first.after(), late).orElseThrow();
+
+        assertThat(first.type()).isEqualTo(Lifecycle.RENEWAL_OPENED);
+        assertThat(second.after().status).isEqualTo(SubscriptionStatus.PAST_DUE);
     }
 
     @Test

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -42,8 +43,8 @@ class SubscriptionsTest {
     private final ShopPause shopPause = mock(ShopPause.class);
     private final PaymentOutages outages = mock(PaymentOutages.class);
     private final SubscriptionProperties properties = new SubscriptionProperties(
-            14, 7, Map.of(Country.CI, new SubscriptionProperties.Terms("XOF", 150, 150, 100, 2_000_000)));
-    private final Lifecycle lifecycle = new Lifecycle(7);
+            14, 7, 5, "k", "k", Map.of(Country.CI, new SubscriptionProperties.Terms("XOF", 150, 150, 100, 2_000_000)));
+    private final Lifecycle lifecycle = new Lifecycle(7, 5);
     private final UUID shop = UUID.randomUUID();
     private final UUID owner = UUID.randomUUID();
     private Subscriptions subscriptions;
@@ -135,6 +136,71 @@ class SubscriptionsTest {
                         eq(SubscriptionStatus.PAUSED),
                         anyMap(),
                         eq("SYSTEM"));
+    }
+
+    @Test
+    void fiveDaysBeforeTheEndTheRenewalChargeIsOpenedWithoutAnyPaymentRequest() {
+        Instant end = NOW.plus(Duration.ofDays(5));
+        Subscription s = active(end);
+        s.nextActionAt = NOW;
+        when(store.dueShopIds(NOW, 100)).thenReturn(List.of(shop), List.of());
+        when(store.lockIfFree(shop)).thenReturn(Optional.of(s));
+        when(charges.open(shop))
+                .thenReturn(
+                        Optional.empty(),
+                        Optional.of(new Charges.Open(
+                                UUID.randomUUID(),
+                                end,
+                                end.plus(Duration.ofDays(30)),
+                                5000,
+                                153,
+                                5153,
+                                "XOF",
+                                "ESSENTIEL",
+                                150,
+                                150)));
+        when(charges.hasPaid(shop)).thenReturn(true);
+
+        assertThat(subscriptions.processDue(100)).isEqualTo(1);
+
+        var after = org.mockito.ArgumentCaptor.forClass(Subscription.class);
+        verify(store).update(after.capture());
+        assertThat(after.getValue().status).isEqualTo(SubscriptionStatus.ACTIVE);
+        assertThat(after.getValue().nextActionAt).isEqualTo(end);
+        verify(charges)
+                .insertOpen(
+                        eq(shop),
+                        eq("ESSENTIEL"),
+                        eq(end),
+                        any(),
+                        eq(false),
+                        eq("XOF"),
+                        eq(5000L),
+                        eq(153L),
+                        eq(150),
+                        eq(150));
+        verify(store)
+                .appendEvent(
+                        eq(shop),
+                        eq("RENEWAL_OPENED"),
+                        eq(SubscriptionStatus.ACTIVE),
+                        eq(SubscriptionStatus.ACTIVE),
+                        anyMap(),
+                        eq("SYSTEM"));
+    }
+
+    @Test
+    void noRenewalChargeIsOpenedWhenACreditedPeriodCoversTheNextOne() {
+        Subscription s = active(NOW.plus(Duration.ofDays(5)));
+        s.nextActionAt = NOW;
+        s.creditPeriods = 1;
+        when(store.dueShopIds(NOW, 100)).thenReturn(List.of(shop), List.of());
+        when(store.lockIfFree(shop)).thenReturn(Optional.of(s));
+
+        subscriptions.processDue(100);
+
+        verify(charges, never())
+                .insertOpen(any(), any(), any(), any(), anyBoolean(), any(), anyLong(), anyLong(), anyInt(), anyInt());
     }
 
     @Test
@@ -329,8 +395,8 @@ class SubscriptionsTest {
         Subscription s = active(NOW.plus(Duration.ofDays(5)));
         when(store.find(shop)).thenReturn(Optional.of(s));
         when(charges.open(shop))
-                .thenReturn(Optional.of(
-                        new Charges.Open(UUID.randomUUID(), NOW, NOW.plusSeconds(60), 5000, 153, 5153, "XOF")));
+                .thenReturn(Optional.of(new Charges.Open(
+                        UUID.randomUUID(), NOW, NOW.plusSeconds(60), 5000, 153, 5153, "XOF", "ESSENTIEL", 150, 150)));
         CatalogUsage catalog = mock(CatalogUsage.class);
         when(catalog.products(shop)).thenReturn(new CatalogUsage.ProductUsage(1, 200));
         var views = new SubscriptionViews(subscriptions, plans, charges, catalog);
