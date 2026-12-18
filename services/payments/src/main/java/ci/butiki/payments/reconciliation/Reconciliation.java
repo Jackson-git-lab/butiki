@@ -16,7 +16,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Rapprochement quotidien : ce que Jèko a prélevé contre ce qui était prévu, les paiements que Commerce n'a pas
- * appliqués, les reversements et les remboursements qui attendent. Il ne lit que Paiements, ne change rien, et peut
+ * appliqués, les reversements et les remboursements qui attendent, et le virement
+ * quotidien des abonnements vers Butiki. Il ne lit que Paiements, ne change rien, et peut
  * tourner sur toutes les instances. Les résultats sont des jauges ({@code butiki_payments_reconciliation_*}) et, s'il
  * y a une anomalie, une ligne d'erreur dans le journal.
  */
@@ -60,6 +61,28 @@ class Reconciliation implements MeterBinder {
             from payments.refunds
             """;
 
+    /** Encaissements d'abonnement réussis qu'aucun virement quotidien ne couvre, après le délai de grâce. */
+    static final String PLATFORM_UNSWEPT = """
+            select count(*) from payments.payments p
+            where p.status = 'SUCCEEDED' and p.purpose = 'SUBSCRIPTION' and p.merchant_amount > 0 and p.updated_at < ?
+              and not exists (select 1 from payments.platform_payout_items i
+                              where i.shop_id = p.shop_id and i.payment_id = p.id)
+            """;
+
+    static final String PLATFORM_PAYOUTS = """
+            select count(*) filter (where status = 'BLOCKED') as blocked,
+                   count(*) filter (where status in ('SUBMITTING', 'SUBMITTED', 'UNKNOWN')
+                       and exists (select 1 from payments.platform_payout_attempts a
+                                   where a.payout_id = o.id and a.status = 'OPEN' and a.created_at < ?)) as stuck,
+                   count(*) filter (where status <> 'PAID_OUT' and created_at < ?) as late
+            from payments.platform_payouts o
+            """;
+
+    /** Lu à chaque relevé, pas une fois par jour : une retenue du contact doit se voir tout de suite. */
+    static final String PLATFORM_CONTACT_HELD = """
+            select count(*) from payments.platform_accounts where payouts_hold_until > now()
+            """;
+
     private final JdbcTemplate jdbc;
     private final ReconciliationProperties settings;
     private final Clock clock;
@@ -101,8 +124,29 @@ class Reconciliation implements MeterBinder {
         long[] refunds = jdbc.queryForObject(
                 REFUNDS, (rs, row) -> new long[] {rs.getLong("blocked"), rs.getLong("stuck")}, stuck);
 
+        long unswept =
+                jdbc.queryForObject(PLATFORM_UNSWEPT, Long.class, Timestamp.from(now.minus(settings.platformGrace())));
+        long[] platform = jdbc.queryForObject(
+                PLATFORM_PAYOUTS,
+                (rs, row) -> new long[] {rs.getLong("blocked"), rs.getLong("stuck"), rs.getLong("late")},
+                stuck,
+                Timestamp.from(now.minus(settings.platformGrace())));
+
         var report = new ReconciliationReport(
-                now, fees[0], fees[1], fees[2], orphans, mismatches, payouts[0], payouts[1], refunds[0], refunds[1]);
+                now,
+                fees[0],
+                fees[1],
+                fees[2],
+                orphans,
+                mismatches,
+                payouts[0],
+                payouts[1],
+                refunds[0],
+                refunds[1],
+                unswept,
+                platform[0],
+                platform[1],
+                platform[2]);
         last.set(report);
         if (report.anomalies()) {
             LOG.error("Rapprochement : anomalies à traiter {}", report);
@@ -110,6 +154,14 @@ class Reconciliation implements MeterBinder {
             LOG.info("Rapprochement : rien à signaler {}", report);
         }
         return report;
+    }
+
+    private double contactHeld() {
+        try {
+            return jdbc.queryForObject(PLATFORM_CONTACT_HELD, Long.class);
+        } catch (RuntimeException e) {
+            return Double.NaN;
+        }
     }
 
     ReconciliationReport last() {
@@ -131,6 +183,25 @@ class Reconciliation implements MeterBinder {
         gauge(registry, "payouts.stuck", "Reversements sans résultat depuis trop longtemps", r -> r.payoutsStuck());
         gauge(registry, "refunds.blocked", "Remboursements bloqués", r -> r.refundsBlocked());
         gauge(registry, "refunds.stuck", "Remboursements sans résultat depuis trop longtemps", r -> r.refundsStuck());
+        gauge(
+                registry,
+                "platform.unswept",
+                "Encaissements d'abonnement non virés vers Butiki depuis plus de 48 h",
+                r -> r.platformUnswept());
+        gauge(registry, "platform.payouts.blocked", "Virements vers Butiki bloqués", r -> r.platformPayoutsBlocked());
+        gauge(
+                registry,
+                "platform.payouts.stuck",
+                "Virements vers Butiki sans résultat depuis trop longtemps",
+                r -> r.platformPayoutsStuck());
+        gauge(
+                registry,
+                "platform.payouts.late",
+                "Virements vers Butiki pas payés 48 h après leur création",
+                r -> r.platformPayoutsLate());
+        Gauge.builder("butiki.payments.reconciliation.platform.contact.held", this, Reconciliation::contactHeld)
+                .description("Pays dont les virements vers Butiki sont retenus après un changement de numéro")
+                .register(registry);
         gauge(
                 registry,
                 "last.run",

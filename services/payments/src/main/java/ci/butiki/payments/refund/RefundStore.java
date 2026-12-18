@@ -103,7 +103,8 @@ class RefundStore {
             select shop_id, ?::uuid, id, order_id, order_number, ?::bigint, currency, ?::text, ?::text, ?::text, ?::text,
                    ?::date, ?::timestamptz, ?::timestamptz
             from payments.payments
-            where shop_id = ? and id = ? and status = 'SUCCEEDED' and merchant_amount >= ?::bigint
+            where shop_id = ? and id = ? and purpose = 'ORDER' and status = 'SUCCEEDED'
+              and merchant_amount >= ?::bigint
             on conflict do nothing
             """;
 

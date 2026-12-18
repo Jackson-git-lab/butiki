@@ -16,6 +16,11 @@ import java.time.Instant;
  * @param payoutsStuck reversements envoyés ou incertains depuis trop longtemps
  * @param refundsBlocked remboursements bloqués
  * @param refundsStuck remboursements envoyés ou incertains depuis trop longtemps
+ * @param platformUnswept encaissements d'abonnement réussis et non virés vers Butiki après le délai de grâce
+ * @param platformPayoutsBlocked virements quotidiens vers Butiki bloqués
+ * @param platformPayoutsStuck virements quotidiens envoyés ou incertains depuis trop longtemps
+ * @param platformPayoutsLate virements quotidiens pas encore payés bien après leur création (retenus, contact
+ *     indisponible, essais qui n'aboutissent pas)
  */
 record ReconciliationReport(
         Instant at,
@@ -27,10 +32,14 @@ record ReconciliationReport(
         long payoutsBlocked,
         long payoutsStuck,
         long refundsBlocked,
-        long refundsStuck) {
+        long refundsStuck,
+        long platformUnswept,
+        long platformPayoutsBlocked,
+        long platformPayoutsStuck,
+        long platformPayoutsLate) {
 
     static ReconciliationReport none() {
-        return new ReconciliationReport(Instant.EPOCH, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        return new ReconciliationReport(Instant.EPOCH, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
     }
 
     /** Quelque chose demande l'attention de l'équipe. */
@@ -41,6 +50,10 @@ record ReconciliationReport(
                 || payoutsBlocked > 0
                 || payoutsStuck > 0
                 || refundsBlocked > 0
-                || refundsStuck > 0;
+                || refundsStuck > 0
+                || platformUnswept > 0
+                || platformPayoutsBlocked > 0
+                || platformPayoutsStuck > 0
+                || platformPayoutsLate > 0;
     }
 }

@@ -39,7 +39,8 @@ class PayoutStore {
      */
     static final String PAID_PAYMENT = """
             select id, merchant_amount, currency from payments.payments p
-            where shop_id = ? and order_id = ? and (?::uuid is null or id = ?::uuid) and status = 'SUCCEEDED'
+            where shop_id = ? and order_id = ? and purpose = 'ORDER' and (?::uuid is null or id = ?::uuid)
+              and status = 'SUCCEEDED'
               and not exists (select 1 from payments.refunds r
                               where r.shop_id = p.shop_id and r.payment_id = p.id and r.mode = 'TRANSFER_FROM_STORE'
                                 and not (r.cause = 'ORDER_REFUNDED' and r.status = 'BLOCKED'
@@ -69,7 +70,7 @@ class PayoutStore {
             insert into payments.payouts
                 (shop_id, id, payment_id, order_id, order_number, amount, currency, status, next_attempt_at)
             select shop_id, ?, id, order_id, order_number, merchant_amount, currency, 'PENDING', ?
-            from payments.payments p where shop_id = ? and id = ? and status = 'SUCCEEDED'
+            from payments.payments p where shop_id = ? and id = ? and purpose = 'ORDER' and status = 'SUCCEEDED'
               and not exists (select 1 from payments.refunds r
                               where r.shop_id = p.shop_id and r.payment_id = p.id and r.mode = 'TRANSFER_FROM_STORE'
                                 and not (r.cause = 'ORDER_REFUNDED' and r.status = 'BLOCKED'
