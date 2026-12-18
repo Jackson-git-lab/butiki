@@ -93,6 +93,43 @@ class ReconciliationTest {
     }
 
     @Test
+    void subscriptionMoneyNotSweptToButikiIsCountedAfterTwoDays() {
+        ReconciliationReport before = reconciliation.run();
+        UUID shopId = UUID.randomUUID();
+        subscription(shopId, Duration.ofHours(49));
+        subscription(shopId, Duration.ofHours(10));
+        UUID swept = subscription(shopId, Duration.ofHours(49));
+        UUID payoutId = UUID.randomUUID();
+        jdbc.update("""
+                insert into payments.platform_payouts (id, country, business_day, chunk, amount, currency, status,
+                    blocked_reason)
+                values (?, 'CI', date '2020-01-01', 1, 10000, 'XOF', 'BLOCKED', 'COMPLIANCE_REQUIRED')
+                """, payoutId);
+        jdbc.update("""
+                insert into payments.platform_payout_items (payout_id, shop_id, payment_id, amount)
+                values (?, ?, ?, 10000)
+                """, payoutId, shopId, swept);
+        UUID stuckId = UUID.randomUUID();
+        jdbc.update("""
+                insert into payments.platform_payouts (id, country, business_day, chunk, amount, currency, status)
+                values (?, 'CI', date '2020-01-02', 1, 10000, 'XOF', 'UNKNOWN')
+                """, stuckId);
+        jdbc.update("""
+                insert into payments.platform_payout_attempts (payout_id, number, reference, contact_id, amount,
+                    status, maybe_sent, created_at)
+                values (?, 1, 'B-' || ?::text, 'contact-1', 10000, 'OPEN', true, now() - interval '2 hours')
+                """, stuckId, stuckId);
+
+        ReconciliationReport after = reconciliation.run();
+
+        assertThat(after.platformUnswept() - before.platformUnswept()).isEqualTo(1);
+        assertThat(after.platformPayoutsBlocked() - before.platformPayoutsBlocked())
+                .isEqualTo(1);
+        assertThat(after.platformPayoutsStuck() - before.platformPayoutsStuck()).isEqualTo(1);
+        assertThat(after.anomalies()).isTrue();
+    }
+
+    @Test
     void theFiguresAreExposedForGrafana() {
         reconciliation.run();
 
@@ -105,6 +142,9 @@ class ReconciliationTest {
             "payouts.stuck",
             "refunds.blocked",
             "refunds.stuck",
+            "platform.unswept",
+            "platform.payouts.blocked",
+            "platform.payouts.stuck",
             "last.run"
         }) {
             assertThat(meters.find("butiki.payments.reconciliation." + name).gauge())
@@ -130,6 +170,18 @@ class ReconciliationTest {
                 values (?, ?, ?, 'CA-0001', 1, 'WAVE', 'XOF', 10000, 411, 10411, 250, 150, 'chez-awa.butiki.ci',
                     ?, ?, now(), now(), ?, now() - make_interval(secs => ?))
                 """, shopId, id, UUID.randomUUID(), "P" + id, status, providerFee, age.toSeconds());
+        return id;
+    }
+
+    private UUID subscription(UUID shopId, Duration age) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                insert into payments.payments (shop_id, id, purpose, platform_country, order_id, order_number, attempt,
+                    method, currency, merchant_amount, fee_amount, gross_amount, collection_rate_bps, payout_rate_bps,
+                    shop_host, reference, status, deadline_at, expires_at, updated_at)
+                values (?, ?, 'SUBSCRIPTION', 'CI', ?, 'Essentiel', 1, 'WAVE', 'XOF', 10000, 300, 10300, 150, 150,
+                    'pro.butiki.ci', ?, 'SUCCEEDED', now(), now(), now() - make_interval(secs => ?))
+                """, shopId, id, UUID.randomUUID(), "S" + id, age.toSeconds());
         return id;
     }
 }

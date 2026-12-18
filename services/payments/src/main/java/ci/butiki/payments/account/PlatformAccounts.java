@@ -3,6 +3,7 @@ package ci.butiki.payments.account;
 import ci.butiki.payments.jeko.ApiCredentials;
 import ci.butiki.payments.jeko.MerchantKey;
 import java.util.Currency;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
@@ -83,5 +84,24 @@ public class PlatformAccounts {
                 .map(properties.platform()::get)
                 .filter(account -> !account.webhookSecret().isBlank())
                 .map(PlatformProperties.Account::webhookSecret);
+    }
+
+    /** Numéro Wave de Butiki, seule destination du virement quotidien ; vide s'il n'est pas renseigné. */
+    public Optional<String> payoutNumber(String country) {
+        return Optional.ofNullable(country)
+                .map(properties.platform()::get)
+                .filter(account -> !account.absent()
+                        && account.canCollect()
+                        && !account.payoutNumber().isBlank())
+                .map(PlatformProperties.Account::payoutNumber);
+    }
+
+    /** Pays dont le compte peut encaisser et reverser. */
+    public List<String> payoutCountries() {
+        return properties.platform().keySet().stream()
+                .filter(country ->
+                        find(country).isPresent() && payoutNumber(country).isPresent())
+                .sorted()
+                .toList();
     }
 }

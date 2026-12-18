@@ -12,25 +12,35 @@ class ReconciliationReportTest {
     @Test
     void nothingToReportWhenEverythingMatches() {
         // Des frais inconnus ou un écart négatif (moins prélevé que prévu) n'alertent pas.
-        assertThat(new ReconciliationReport(NOW, 0, -25, 2, 0, 0, 0, 0, 0, 0).anomalies())
+        assertThat(new ReconciliationReport(NOW, 0, -25, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0).anomalies())
                 .isFalse();
     }
 
     @Test
     void eachMoneyProblemRaisesTheAlert() {
-        assertThat(new ReconciliationReport(NOW, 1, 0, 0, 0, 0, 0, 0, 0, 0).anomalies())
+        assertThat(new ReconciliationReport(NOW, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0).anomalies())
                 .isTrue();
-        assertThat(new ReconciliationReport(NOW, 0, 0, 0, 1, 0, 0, 0, 0, 0).anomalies())
+        assertThat(new ReconciliationReport(NOW, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0).anomalies())
                 .isTrue();
-        assertThat(new ReconciliationReport(NOW, 0, 0, 0, 0, 1, 0, 0, 0, 0).anomalies())
+        assertThat(new ReconciliationReport(NOW, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0).anomalies())
                 .isTrue();
-        assertThat(new ReconciliationReport(NOW, 0, 0, 0, 0, 0, 1, 0, 0, 0).anomalies())
+        assertThat(new ReconciliationReport(NOW, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0).anomalies())
                 .isTrue();
-        assertThat(new ReconciliationReport(NOW, 0, 0, 0, 0, 0, 0, 1, 0, 0).anomalies())
+        assertThat(new ReconciliationReport(NOW, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0).anomalies())
                 .isTrue();
-        assertThat(new ReconciliationReport(NOW, 0, 0, 0, 0, 0, 0, 0, 1, 0).anomalies())
+        assertThat(new ReconciliationReport(NOW, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0).anomalies())
                 .isTrue();
-        assertThat(new ReconciliationReport(NOW, 0, 0, 0, 0, 0, 0, 0, 0, 1).anomalies())
+        assertThat(new ReconciliationReport(NOW, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0).anomalies())
+                .isTrue();
+    }
+
+    @Test
+    void platformPayoutProblemsRaiseTheAlert() {
+        assertThat(new ReconciliationReport(NOW, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0).anomalies())
+                .isTrue();
+        assertThat(new ReconciliationReport(NOW, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0).anomalies())
+                .isTrue();
+        assertThat(new ReconciliationReport(NOW, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1).anomalies())
                 .isTrue();
     }
 }
