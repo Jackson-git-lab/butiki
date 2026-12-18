@@ -4,11 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import ci.butiki.commerce.shop.ShopOwners;
+import ci.butiki.commerce.tenancy.ShopContext;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +20,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -40,6 +44,9 @@ class SubscriptionFlowTest {
 
     @Autowired
     JdbcTemplate jdbc;
+
+    @Autowired
+    PlatformTransactionManager transactionManager;
 
     @MockitoBean
     ShopOwners owners;
@@ -168,11 +175,18 @@ class SubscriptionFlowTest {
                         .statusCode())
                 .as("un paiement remet la boutique en ligne")
                 .isEqualTo(200);
-        assertThat(jdbc.queryForList(
-                        "select type from subscriptions.subscription_events where shop_id = ? order by position",
-                        String.class,
-                        shop.id()))
-                .containsExactly("TRIAL_STARTED", "PAID", "PAST_DUE", "PAUSED", "PAID");
+        assertThat(events(shop)).containsExactly("TRIAL_STARTED", "PAID", "PAST_DUE", "PAUSED", "PAID");
+    }
+
+    /** Le journal est sous Row-Level Security : on le lit dans le contexte de la boutique. */
+    private List<String> events(Shop shop) {
+        return ShopContext.run(
+                shop.id(),
+                () -> new TransactionTemplate(transactionManager)
+                        .execute(status -> jdbc.queryForList(
+                                "select type from subscriptions.subscription_events where shop_id = ? order by position",
+                                String.class,
+                                shop.id())));
     }
 
     private String status(Shop shop) throws Exception {
