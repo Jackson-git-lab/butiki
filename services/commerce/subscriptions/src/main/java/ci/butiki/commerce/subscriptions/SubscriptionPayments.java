@@ -48,6 +48,7 @@ class SubscriptionPayments {
     private final Plans plans;
     private final Charges charges;
     private final SubscriptionOutbox outbox;
+    private final Invoices invoices;
     private final PaymentTokens tokens;
     private final PlatformTransactionManager transactionManager;
     private final Clock clock;
@@ -59,6 +60,7 @@ class SubscriptionPayments {
             Plans plans,
             Charges charges,
             SubscriptionOutbox outbox,
+            Invoices invoices,
             SubscriptionProperties properties,
             Clock clock,
             PlatformTransactionManager transactionManager) {
@@ -67,6 +69,7 @@ class SubscriptionPayments {
         this.plans = plans;
         this.charges = charges;
         this.outbox = outbox;
+        this.invoices = invoices;
         this.tokens = new PaymentTokens(properties.paymentLinkKey());
         this.transactionManager = transactionManager;
         this.clock = clock;
@@ -257,6 +260,16 @@ class SubscriptionPayments {
                 payment.paidAt(),
                 late);
         store.update(after);
+        invoices.issue(
+                before.shopId,
+                before.country,
+                charge.id(),
+                plan.name(),
+                after.currentPeriodStart,
+                after.currentPeriodEnd,
+                charge.merchantAmount(),
+                charge.feeAmount(),
+                charge.currency());
         Map<String, Object> detail = new LinkedHashMap<>(paid.detail());
         detail.put("method", "ONLINE");
         detail.put("chargeId", charge.id().toString());

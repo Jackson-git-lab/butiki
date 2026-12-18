@@ -258,6 +258,10 @@ Identité émet les jetons ([ADR 0009](adr/0009-authentification-sans-etat-jwt-r
 3. `POST /shops/{id}/media/{mediaId}/complete` vérifie l'arrivée du fichier et lance le traitement en arrière-plan (2 images à la fois au plus).
 4. Le traitement lit les dimensions avant de décoder (refus des « bombes de décompression »), écrit une version WebP par largeur (320, 640, 1080, 1600) sous `…/v<version>/<largeur>.webp` avec `Cache-Control: immutable`, puis passe le média à `READY`. L'API renvoie un `srcset` prêt à l'emploi.
 
+## Factures
+
+Une facture est émise dans la transaction qui règle l'échéance : numéro `BTK-<année>-<6 chiffres>` pris sur un compteur verrouillé jusqu'à la validation (pas de trou ; une émission annulée rend son numéro), ligne en ajout seul (instantané du vendeur, du client et des lignes) et événement `commerce.subscription.invoice-issued`. Les frais de paiement forment une ligne à part. Le PDF (OpenPDF, police embarquée) s'écrit juste après la validation dans le compartiment privé `butiki-invoices` ; la clé, l'empreinte SHA-256 et la taille ne se posent qu'une fois. Si Garage est en panne, une tâche (toutes les 5 min) refait le PDF à partir de l'instantané. Le téléchargement (`GET /shops/{id}/invoices/{id}/pdf`, propriétaire seulement) redirige vers une URL signée de 5 minutes.
+
 ## Cache
 
 Commerce garde dans Valkey (cache-aside, `@Cacheable`) la fiche d'un produit et la configuration d'une boutique.

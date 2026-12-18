@@ -42,6 +42,7 @@ class SubscriptionPaymentsTest {
     private final SubscriptionStore store = mock(SubscriptionStore.class);
     private final Plans plans = mock(Plans.class);
     private final Charges charges = mock(Charges.class);
+    private final Invoices invoices = mock(Invoices.class);
     private final ShopPause shopPause = mock(ShopPause.class);
     private final SubscriptionOutbox outbox = mock(SubscriptionOutbox.class);
     private final SubscriptionProperties properties = new SubscriptionProperties(
@@ -56,9 +57,17 @@ class SubscriptionPaymentsTest {
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
         var transactions = mock(PlatformTransactionManager.class);
         var subscriptions = new Subscriptions(
-                store, plans, charges, properties, mock(PaymentOutages.class), shopPause, clock, transactions);
-        payments =
-                new SubscriptionPayments(subscriptions, store, plans, charges, outbox, properties, clock, transactions);
+                store,
+                plans,
+                charges,
+                invoices,
+                properties,
+                mock(PaymentOutages.class),
+                shopPause,
+                clock,
+                transactions);
+        payments = new SubscriptionPayments(
+                subscriptions, store, plans, charges, outbox, invoices, properties, clock, transactions);
         when(plans.find("ESSENTIEL")).thenReturn(Optional.of(ESSENTIEL));
         when(plans.price(eq("ESSENTIEL"), eq("XOF"), any())).thenReturn(Optional.of(5000L));
     }
@@ -318,6 +327,17 @@ class SubscriptionPaymentsTest {
         assertThat(after.getValue().pausedAt).isNull();
         verify(charges).markPaid(eq(shop), eq(chargeId), eq(false), eq(NOW), any(), eq(paymentId), eq(NOW), eq(true));
         verify(shopPause).resume(shop);
+        verify(invoices)
+                .issue(
+                        eq(shop),
+                        eq(Country.CI),
+                        eq(chargeId),
+                        eq("Essentiel"),
+                        eq(NOW),
+                        any(),
+                        eq(5000L),
+                        eq(153L),
+                        eq("XOF"));
         verify(store)
                 .appendEvent(
                         eq(shop),
@@ -359,6 +379,7 @@ class SubscriptionPaymentsTest {
         assertThat(after.getValue().creditPeriods).isEqualTo(1);
         assertThat(after.getValue().status).isEqualTo(SubscriptionStatus.ACTIVE);
         verify(charges, never()).markPaid(any(), any(), anyBoolean(), any(), any(), any(), any(), anyBoolean());
+        verify(invoices, never()).issue(any(), any(), any(), any(), any(), any(), anyLong(), anyLong(), any());
         verify(store)
                 .appendEvent(
                         eq(shop),

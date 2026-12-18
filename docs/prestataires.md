@@ -59,6 +59,12 @@ Ce compte n'est jamais en base : variables chiffrées (SOPS) par pays, lues sous
 
 Un pays sans ces variables ne peut pas payer d'abonnement en ligne. Hors faux Jèko, un pays à moitié renseigné (ou dont la devise n'est pas celle du pays) empêche le démarrage de Paiements. Les webhooks de ce compte arrivent sur `/webhooks/jeko/platform/<pays>` ; l'adresse de retour du commerçant est `SUBSCRIPTION_RETURN_URL` (HTTPS, avec `{token}`). Le faux Jèko crée au démarrage le magasin de Butiki (valeurs de `infra/dev/.env.example`). Le numéro de destination ne se change que par un déploiement : le nouveau contact Wave n'est créé qu'après 24 h de retenue, avec une alerte. Faute de réponse de Jèko, on compte les appels de ce compte dans la même limite que ceux des commerçants. Le virement quotidien (heure locale du pays) coûte 1,5 % de frais Jèko, déjà compris dans les frais payés par le commerçant.
 
+### Factures d'abonnement
+
+Les PDF sont rangés dans le compartiment Garage **privé** `butiki-invoices`, avec une clé S3 propre à Commerce (`S3_INVOICES_ACCESS_KEY`, `S3_INVOICES_SECRET_KEY`, `S3_INVOICES_BUCKET`), distincte de celle des images. Garage ne permet pas de retirer le droit de suppression d'une clé qui peut écrire : le code ne supprime jamais, et la sauvegarde quotidienne hors serveur doit inclure ce compartiment avec celui des images.
+
+Les mentions du vendeur sont des variables : `INVOICE_SELLER_NAME`, `INVOICE_SELLER_ADDRESS`, `INVOICE_SELLER_RCCM`, `INVOICE_SELLER_NCC`, `INVOICE_SELLER_VAT_NOTE` (régime de TVA, prix TTC ou HT). Tant qu'elles valent « à compléter », la facture le dit, et le démarrage de Commerce avec le profil `prod` est refusé. Elles sont à valider avec un comptable avant la première vraie facture.
+
 ## SMS : routes et Orange Côte d'Ivoire
 
 Les SMS entrent dans le budget mensuel : par défaut deux au plus par commande (`NOTIFICATIONS_REDUCED_SMS`, [ADR 0022](adr/0022-demarrer-sur-un-seul-serveur.md)).
