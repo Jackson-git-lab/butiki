@@ -1,5 +1,6 @@
 package ci.butiki.commerce.orders;
 
+import ci.butiki.commerce.payment.OnlineCharge;
 import ci.butiki.commerce.tenancy.ShopProfile;
 import java.util.Currency;
 import java.util.List;

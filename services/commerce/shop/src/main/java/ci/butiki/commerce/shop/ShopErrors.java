@@ -31,6 +31,8 @@ class ShopErrors {
                 new Spec(HttpStatus.CONFLICT, "shop.legal-incomplete", "Informations légales à compléter");
             case NOT_PUBLISHABLE ->
                 new Spec(HttpStatus.CONFLICT, "shop.not-publishable", "Boutique suspendue ou fermée");
+            case SUBSCRIPTION_REQUIRED ->
+                new Spec(HttpStatus.CONFLICT, "shop.subscription-required", "Abonnement actif requis pour publier");
         };
         ProblemDetail problem = ProblemDetail.forStatus(spec.status());
         problem.setTitle(spec.title());

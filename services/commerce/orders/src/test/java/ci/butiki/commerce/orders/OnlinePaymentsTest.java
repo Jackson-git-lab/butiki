@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import ci.butiki.commerce.payment.OnlineCharge;
 import ci.butiki.commerce.tenancy.Country;
 import ci.butiki.commerce.tenancy.ShopCountries;
 import java.util.List;

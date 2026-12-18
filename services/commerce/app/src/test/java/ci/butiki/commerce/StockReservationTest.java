@@ -162,6 +162,7 @@ class StockReservationTest {
         send("POST", "/shops/" + shopId + "/delivery/zones", """
                 {"name":"Abidjan nord","areas":["Cocody"],"feeAmount":1500,"delay":"2 h"}
                 """, owner, null);
+        TestSubscriptions.activate(jdbc, shopId);
         send("POST", "/shops/" + shopId + "/publish", null, owner, null);
         return new Shop(slug, shopId, owner);
     }

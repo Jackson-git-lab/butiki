@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -34,6 +35,9 @@ class DeliveryTest {
 
     @Autowired
     TestTokens.Issuer tokens;
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     @MockitoBean
     ShopOwners owners;
@@ -96,6 +100,7 @@ class DeliveryTest {
                         owner)
                 .body());
         send("PUT", "/shops/" + shopId + "/legal", LEGAL, owner);
+        TestSubscriptions.activate(jdbc, shopId);
         send("POST", "/shops/" + shopId + "/publish", null, owner);
 
         JsonNode published = json.readTree(

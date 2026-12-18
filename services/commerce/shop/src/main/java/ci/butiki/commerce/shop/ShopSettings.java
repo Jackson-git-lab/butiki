@@ -1,5 +1,7 @@
 package ci.butiki.commerce.shop;
 
+import ci.butiki.commerce.shop.ShopRejectedException.Reason;
+import ci.butiki.commerce.tenancy.PublicationGate;
 import ci.butiki.commerce.tenancy.ShopContext;
 import java.time.Instant;
 import java.util.function.Consumer;
@@ -16,10 +18,12 @@ class ShopSettings {
 
     private final ShopRepository shops;
     private final ApplicationEventPublisher events;
+    private final PublicationGate gate;
 
-    ShopSettings(ShopRepository shops, ApplicationEventPublisher events) {
+    ShopSettings(ShopRepository shops, ApplicationEventPublisher events, PublicationGate gate) {
         this.shops = shops;
         this.events = events;
+        this.gate = gate;
     }
 
     /** L'événement suit la transaction : un écouteur {@code @TransactionalEventListener} ne le voit qu'au commit. */
@@ -38,7 +42,16 @@ class ShopSettings {
 
     @Transactional
     Shop publish() {
-        return update(shop -> shop.publish(Instant.now()));
+        return update(shop -> {
+            // Une boutique en pause est encore PUBLISHED : elle ne compte pas comme en ligne.
+            boolean alreadyOnline = shop.getStatus() == ShopStatus.PUBLISHED && !shop.isPaused();
+            // D'abord les refus propres à la boutique (légal, modération), puis l'abonnement ; le refus annule la
+            // transaction, donc le changement de statut.
+            shop.publish(Instant.now());
+            if (!alreadyOnline && !gate.allowsPublication(shop.getId())) {
+                throw new ShopRejectedException(Reason.SUBSCRIPTION_REQUIRED);
+            }
+        });
     }
 
     @Transactional

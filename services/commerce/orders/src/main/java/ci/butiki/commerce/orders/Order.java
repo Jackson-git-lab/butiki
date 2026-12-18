@@ -1,5 +1,6 @@
 package ci.butiki.commerce.orders;
 
+import ci.butiki.commerce.payment.OnlineCharge;
 import ci.butiki.commerce.tenancy.Ids;
 import ci.butiki.commerce.tenancy.ShopFilter;
 import jakarta.persistence.CollectionTable;

@@ -12,6 +12,9 @@ import static org.mockito.Mockito.when;
 import ci.butiki.commerce.shop.ShopRejectedException.Reason;
 import ci.butiki.commerce.tenancy.Country;
 import ci.butiki.commerce.tenancy.ShopContext;
+import ci.butiki.commerce.tenancy.ShopCreated;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,13 +29,21 @@ class ShopCreationUnitTest {
     private final ShopRepository shops = mock(ShopRepository.class);
     private final ShopSlugRepository slugs = mock(ShopSlugRepository.class);
     private final ShopOwners owners = mock(ShopOwners.class);
+    private final List<Object> events = new ArrayList<>();
     private final ShopCreation creation =
-            new ShopCreation(shops, slugs, owners, mock(PlatformTransactionManager.class));
+            new ShopCreation(shops, slugs, owners, events::add, mock(PlatformTransactionManager.class));
     private final UUID account = UUID.randomUUID();
 
     @BeforeEach
     void saveReturnsTheShop() {
         when(shops.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
+    }
+
+    @Test
+    void announcesTheNewShopToTheOtherModules() {
+        Shop shop = creation.create(account, request("Chez Awa", "chez-awa", null));
+
+        assertThat(events).containsExactly(new ShopCreated(shop.getId(), account, Country.CI));
     }
 
     @Test

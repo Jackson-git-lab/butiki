@@ -1,4 +1,4 @@
-package ci.butiki.commerce.orders;
+package ci.butiki.commerce.payment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

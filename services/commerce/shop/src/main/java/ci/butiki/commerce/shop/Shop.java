@@ -62,6 +62,9 @@ public class Shop {
 
     private Instant publishedAt;
 
+    /** Posé quand l'abonnement est impayé après la grâce ; null : boutique pas en pause. Orthogonal au statut. */
+    private Instant pausedAt;
+
     /** Null tant que la boutique n'est pas enregistrée : Spring Data sait ainsi qu'elle est nouvelle. */
     @Version
     private Long version;
@@ -146,6 +149,22 @@ public class Shop {
         if (status == ShopStatus.PUBLISHED) {
             status = ShopStatus.DRAFT;
         }
+    }
+
+    /** Met la boutique en pause (impayé) ; sans effet si elle l'est déjà. Le statut ne change pas. */
+    public void pause(Instant at) {
+        if (pausedAt == null) {
+            pausedAt = Objects.requireNonNull(at, "at");
+        }
+    }
+
+    /** Lève la pause. */
+    public void resume() {
+        pausedAt = null;
+    }
+
+    public boolean isPaused() {
+        return pausedAt != null;
     }
 
     public Optional<SellerLegalInfo> getLegal() {

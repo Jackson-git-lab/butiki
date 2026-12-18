@@ -15,6 +15,8 @@ record ShopResponse(
         String locale,
         ShopTheme theme,
         ShopStatus status,
+        /** Mise en pause pour impayé : la vitrine, le panier et les commandes sont fermés, rien n'est supprimé. */
+        boolean paused,
         /** Les informations légales obligatoires sont là : la boutique peut être publiée. */
         boolean legalComplete,
         Instant publishedAt,
@@ -32,6 +34,7 @@ record ShopResponse(
                 shop.getCountry().language().getLanguage(),
                 shop.getTheme(),
                 shop.getStatus(),
+                shop.isPaused(),
                 shop.getLegal().map(l -> l.invalidFields().isEmpty()).orElse(false),
                 shop.getPublishedAt().orElse(null),
                 shop.getCreatedAt());

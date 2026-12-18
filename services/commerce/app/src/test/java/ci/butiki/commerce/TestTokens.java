@@ -50,6 +50,11 @@ public class TestTokens {
             return sign(accountId, List.of("CUSTOMER", "SHOP_OWNER"), shopId);
         }
 
+        /** Équipe Butiki, sans boutique. */
+        public String admin(UUID accountId) {
+            return sign(accountId, List.of("CUSTOMER", "ADMIN"), null);
+        }
+
         public String staff(UUID accountId, UUID shopId) {
             return sign(accountId, List.of("CUSTOMER", "SHOP_STAFF"), shopId);
         }

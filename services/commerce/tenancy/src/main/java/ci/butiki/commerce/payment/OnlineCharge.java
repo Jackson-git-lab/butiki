@@ -1,4 +1,4 @@
-package ci.butiki.commerce.orders;
+package ci.butiki.commerce.payment;
 
 /**
  * Ce que paie le client en ligne, avec les taux appliqués, recopiés sur la commande.

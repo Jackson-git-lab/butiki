@@ -87,6 +87,20 @@ butiki:
     link-key: ${PAYMENT_LINK_KEY:dev-seulement-a-remplacer}
     # Domaine des vitrines : une boutique est servie sur <adresse>.<domaine>.
     root-domain: ${ROOT_DOMAIN:butiki.ci}
+  subscriptions:
+    # Essai gratuit à la création de la boutique (un seul par propriétaire), puis grâce après l'échéance : la
+    # boutique reste en ligne, puis passe en pause.
+    trial-days: 14
+    grace-days: 7
+    # Frais du paiement d'abonnement par pays (même formule que les commandes, taux du compte de Butiki). Un pays
+    # absent ne peut pas payer en ligne : son essai se prolonge et l'équipe peut enregistrer une période hors ligne.
+    payment:
+      CI:
+        currency: XOF
+        collection-rate-bps: 150
+        payout-rate-bps: 150
+        min-amount: 100
+        max-amount: 2000000
   cache:
     # Filet de sécurité : les changements vident déjà le cache, le TTL rattrape une invalidation manquée.
     ttl: 10m

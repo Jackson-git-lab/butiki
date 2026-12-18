@@ -5,7 +5,8 @@ import java.util.UUID;
 /**
  * Ce que la vitrine montre d'une boutique, sans connexion : ni propriétaire, ni informations internes.
  *
- * @param published {@code false} : la vitrine affiche « Ouvre bientôt »
+ * @param published {@code false} : la vitrine affiche « Ouvre bientôt », ou « Boutique en pause » si {@code paused}
+ * @param paused boutique en pause pour impayé
  * @param sellerName nom du vendeur, pour les mentions légales en bas de page
  */
 record PublicShopResponse(
@@ -19,6 +20,7 @@ record PublicShopResponse(
         ShopTheme theme,
         ShopStatus status,
         boolean published,
+        boolean paused,
         String sellerName) {
 
     static PublicShopResponse of(ShopResponse shop, String sellerName) {
@@ -32,7 +34,8 @@ record PublicShopResponse(
                 shop.locale(),
                 shop.theme(),
                 shop.status(),
-                shop.status() == ShopStatus.PUBLISHED,
+                shop.status() == ShopStatus.PUBLISHED && !shop.paused(),
+                shop.paused(),
                 sellerName);
     }
 }

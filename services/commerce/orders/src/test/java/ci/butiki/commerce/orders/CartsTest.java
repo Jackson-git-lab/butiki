@@ -14,6 +14,7 @@ import ci.butiki.commerce.catalog.ProductOffers;
 import ci.butiki.commerce.catalog.ProductOffers.Offer;
 import ci.butiki.commerce.catalog.ProductOffers.VariantOffer;
 import ci.butiki.commerce.orders.PricedCart.LineStatus;
+import ci.butiki.commerce.payment.PaymentFees;
 import ci.butiki.commerce.tenancy.Country;
 import ci.butiki.commerce.tenancy.ShopCountries;
 import ci.butiki.commerce.tenancy.ShopDirectory;
