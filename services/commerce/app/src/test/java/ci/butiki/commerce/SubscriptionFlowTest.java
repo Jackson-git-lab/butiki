@@ -63,8 +63,8 @@ class SubscriptionFlowTest {
     void aNewShopStartsItsTrialAndShowsThePriceWithFees() throws Exception {
         Shop shop = createShop(UUID.randomUUID());
 
-        JsonNode subscription = json.readTree(
-                send("GET", "/shops/" + shop.id() + "/subscription", null, shop.owner()).body());
+        JsonNode subscription = json.readTree(send("GET", "/shops/" + shop.id() + "/subscription", null, shop.owner())
+                .body());
 
         assertThat(subscription.get("status").asString()).isEqualTo("TRIALING");
         assertThat(subscription.get("planCode").asString()).isEqualTo("ESSENTIEL");
@@ -74,7 +74,8 @@ class SubscriptionFlowTest {
         assertThat(subscription.get("pricing").get("amount").asLong()).isEqualTo(5000);
         assertThat(subscription.get("pricing").get("feeAmount").asLong()).isEqualTo(153);
         assertThat(subscription.get("pricing").get("grossAmount").asLong()).isEqualTo(5153);
-        assertThat(subscription.get("quotas").get("products").get("max").asInt()).isEqualTo(200);
+        assertThat(subscription.get("quotas").get("products").get("max").asInt())
+                .isEqualTo(200);
     }
 
     @Test
@@ -99,15 +100,19 @@ class SubscriptionFlowTest {
 
     @Test
     void publicPlansListThePricesOfTheCountry() throws Exception {
-        JsonNode ci = json.readTree(send("GET", "/public/plans?country=CI", null, null).body());
+        JsonNode ci = json.readTree(
+                send("GET", "/public/plans?country=CI", null, null).body());
         assertThat(ci.get(0).get("code").asString()).isEqualTo("ESSENTIEL");
         assertThat(ci.get(0).get("available").asBoolean()).isTrue();
         assertThat(ci.get(0).get("currency").asString()).isEqualTo("XOF");
         assertThat(ci.get(0).get("amount").asLong()).isEqualTo(5000);
         assertThat(ci.get(0).get("grossAmount").asLong()).isEqualTo(5153);
 
-        JsonNode uganda = json.readTree(send("GET", "/public/plans?country=UG", null, null).body());
-        assertThat(uganda.get(0).get("available").asBoolean()).as("pas de prix en UGX").isFalse();
+        JsonNode uganda = json.readTree(
+                send("GET", "/public/plans?country=UG", null, null).body());
+        assertThat(uganda.get(0).get("available").asBoolean())
+                .as("pas de prix en UGX")
+                .isFalse();
         assertThat(uganda.get(0).get("amount").isNull()).isTrue();
 
         var unknown = send("GET", "/public/plans?country=XX", null, null);
@@ -142,7 +147,8 @@ class SubscriptionFlowTest {
                 set current_period_end = now() - interval '9 days', next_action_at = now() - interval '9 days'
                 where shop_id = ?
                 """, shop.id());
-        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(status(shop)).isEqualTo("PAUSED"));
+        await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(() -> assertThat(status(shop)).isEqualTo("PAUSED"));
 
         JsonNode pausedShop = json.readTree(
                 send("GET", "/public/shops/" + shop.slug(), null, null).body());

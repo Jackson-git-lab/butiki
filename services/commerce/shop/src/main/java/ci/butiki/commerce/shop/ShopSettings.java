@@ -43,7 +43,8 @@ class ShopSettings {
     @Transactional
     Shop publish() {
         return update(shop -> {
-            boolean alreadyOnline = shop.getStatus() == ShopStatus.PUBLISHED;
+            // Une boutique en pause est encore PUBLISHED : elle ne compte pas comme en ligne.
+            boolean alreadyOnline = shop.getStatus() == ShopStatus.PUBLISHED && !shop.isPaused();
             // D'abord les refus propres à la boutique (légal, modération), puis l'abonnement ; le refus annule la
             // transaction, donc le changement de statut.
             shop.publish(Instant.now());
