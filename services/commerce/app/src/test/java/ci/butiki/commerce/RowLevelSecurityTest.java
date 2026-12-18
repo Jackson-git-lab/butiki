@@ -29,7 +29,8 @@ class RowLevelSecurityTest {
             "orders.outbox_events",
             "orders.order_tracking",
             "catalog.stock_reservations",
-            "subscriptions.subscriptions");
+            "subscriptions.subscriptions",
+            "subscriptions.outbox_events");
 
     @Autowired
     JdbcTemplate jdbc;
