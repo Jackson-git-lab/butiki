@@ -1,0 +1,18 @@
+# Durée des bannissements.
+# Une première alerte bannit 4 h ; une adresse déjà bannie plusieurs fois dans la semaine l'est 48 h.
+name: recidive
+filters:
+  - Alert.Remediation == true && Alert.GetScope() == "Ip"
+  - GetDecisionsCount(Alert.GetValue()) > 2
+decisions:
+  - type: ban
+    duration: 48h
+on_success: break
+---
+name: defaut
+filters:
+  - Alert.Remediation == true && Alert.GetScope() == "Ip"
+decisions:
+  - type: ban
+    duration: 4h
+on_success: break

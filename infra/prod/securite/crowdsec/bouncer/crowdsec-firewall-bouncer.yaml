@@ -1,0 +1,35 @@
+# Bouncer pare-feu nftables, installé sur l'hôte (paquet crowdsec-firewall-bouncer-nftables).
+# Copié dans /etc/crowdsec/bouncers/crowdsec-firewall-bouncer.yaml par installer-bouncer.sh.
+# La clé d'API est lue dans la variable CROWDSEC_BOUNCER_KEY (fichier d'environnement du service systemd,
+# chmod 600, hors du dépôt).
+mode: nftables
+update_frequency: 10s
+log_mode: file
+log_dir: /var/log/
+log_level: info
+api_url: http://127.0.0.1:8081/
+api_key: ${CROWDSEC_BOUNCER_KEY}
+disable_ipv6: false
+deny_action: DROP
+deny_log: false
+supported_decisions_types:
+  - ban
+nftables:
+  ipv4:
+    enabled: true
+    set-only: false
+    table: crowdsec
+    chain: crowdsec-chain
+    priority: -10
+  ipv6:
+    enabled: true
+    set-only: false
+    table: crowdsec6
+    chain: crowdsec6-chain
+    priority: -10
+# Les ports 80 et 443 sont publiés par Docker : le trafic traverse la chaîne « forward », pas « input ».
+nftables_hooks:
+  - input
+  - forward
+prometheus:
+  enabled: false
