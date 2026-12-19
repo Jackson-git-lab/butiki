@@ -16,5 +16,11 @@ export function proxy(request: NextRequest) {
 export const config = {
   // Ni les fichiers de Next, ni l'API de régénération, ni les fichiers statiques. Le jeton d'un lien de paiement
   // contient un point : il ne doit pas passer pour l'extension d'un fichier.
-  matcher: ["/((?!_next/|api/|favicon.ico|robots.txt|.*\\.[a-z0-9]+$).*)", "/paiement/:token*"],
+  // robots.txt et sitemap.xml sont propres à chaque boutique : ils suivent le même chemin que les pages.
+  matcher: [
+    "/((?!_next/|api/|favicon.ico|robots.txt|.*\\.[a-z0-9]+$).*)",
+    "/paiement/:token*",
+    "/robots.txt",
+    "/sitemap.xml",
+  ],
 }

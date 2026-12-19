@@ -7,6 +7,7 @@ import { ComingSoon } from "../../../../components/coming-soon"
 import { ShopFrame } from "../../../../components/shop-frame"
 import { ShopUnavailable } from "../../../../components/shop-states"
 import { shopMarket } from "../../../../lib/market"
+import { pageMetadata } from "../../../../lib/seo"
 import { loadShop } from "../../../../lib/storefront"
 
 type Params = { params: Promise<{ slug: string }> }
@@ -14,13 +15,9 @@ type Params = { params: Promise<{ slug: string }> }
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const shop = await loadShop((await params).slug)
   if (!shop) return {}
-  return {
-    title: shop.name,
-    description: shop.theme?.tagline,
-    openGraph: { title: shop.name, description: shop.theme?.tagline, images: shop.theme?.bannerUrl },
-    // Une boutique pas encore ouverte ne doit pas apparaître dans les moteurs de recherche.
-    robots: shop.published ? undefined : { index: false, follow: false },
-  }
+  // Valeurs par défaut de toutes les pages ; chacune donne son adresse canonique. Une boutique pas encore ouverte,
+  // suspendue ou fermée n'apparaît pas dans les moteurs de recherche.
+  return { ...pageMetadata(shop, ""), alternates: undefined }
 }
 
 /** Cadre commun des pages d'une boutique ; la boutique vient du sous-domaine (voir proxy.ts). */
