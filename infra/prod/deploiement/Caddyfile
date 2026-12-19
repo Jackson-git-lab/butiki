@@ -26,6 +26,15 @@
 	}
 }
 
+# Routes d'administration de la plateforme : seul l'hôte admin, filtré par ADMIN_ALLOWED_IPS, les atteint.
+# Sur les autres hôtes, elles répondent 404 avant toute transmission à la passerelle.
+(sans_plateforme) {
+	@plateforme path /admin/* /api/admin/*
+	handle @plateforme {
+		respond 404
+	}
+}
+
 # Question de Caddy avant d'émettre un certificat : seuls les sous-domaines de boutiques sont acceptés.
 http://127.0.0.1:9123 {
 	bind 127.0.0.1
@@ -42,13 +51,17 @@ http://127.0.0.1:9123 {
 
 api.{$ROOT_DOMAIN} {
 	import entetes
+	import sans_plateforme
 	# Webhooks des prestataires de paiement compris : tout passe par la passerelle.
-	import /etc/caddy/actif/gateway.caddy
+	handle {
+		import /etc/caddy/actif/gateway.caddy
+	}
 }
 
 pro.{$ROOT_DOMAIN} {
 	import entetes
 	header X-Frame-Options DENY
+	import sans_plateforme
 	import api
 	handle {
 		import /etc/caddy/actif/backoffice.caddy
