@@ -1,137 +1,274 @@
-"""Audit de la maquette : axe, débordements, typographie française, cibles tactiles, erreurs console.
+"""Audit d'accessibilité et de mise en page des quatre fronts : vitrine, back-office, console d'administration, site public.
 
-Lancer `pnpm dev`, puis depuis la racine : `pip install playwright && playwright install chromium && npm i --no-save axe-core && python3 tools/qa/audit.py`.
+Pour chaque page, à chaque largeur (320 à 1 440 px) et dans chaque thème proposé par le front :
+- axe-core (WCAG 2.0, 2.1 et 2.2 niveaux A et AA, bonnes pratiques) ;
+- débordement horizontal ;
+- cibles tactiles sous la taille minimale (24 px, WCAG 2.2 AA ; 44 px signalé sans faire échouer) ;
+- erreurs et avertissements de la console, réponses 5xx, images cassées.
+
+Le back-office et la console sont des applications à une page qui appellent l'API : elles sont servies telles quelles et
+leurs appels sont simulés dans le navigateur (voir `fake_api`), aucune pile n'est nécessaire. La vitrine s'appuie sur
+l'API de démonstration de `apps/vitrine/perf`. Le site public est statique.
+
+Usage, depuis la racine, une fois les fronts construits et servis (voir docs/accessibilite.md) :
+
+    pip install playwright && playwright install chromium
+    python3 tools/qa/audit.py [--only backoffice,landing] [--widths 320,1440]
+
+Les adresses se changent par BUTIKI_VITRINE_URL, BUTIKI_BACKOFFICE_URL, BUTIKI_ADMIN_URL et BUTIKI_LANDING_URL.
+Code de sortie : 0 sans violation, 1 sinon. Le détail est écrit dans tools/qa/out/audit.json.
 """
-"""Audit complet du prototype Butiki : toutes les adresses, largeurs, thèmes."""
-import json, os, sys
+
+import argparse
+import json
+import os
+import re
+import sys
+
 from playwright.sync_api import sync_playwright
 
-BASE = os.environ.get("BUTIKI_URL", "http://localhost:5173/")
-AXE = open(os.environ.get("AXE_JS", "node_modules/axe-core/axe.min.js")).read()
-ROUTES = [
-    # Site public
-    "#/site", "#/site/tarifs", "#/site/exemples", "#/site/aide", "#/site/aide/connecter-wave", "#/site/aide/zz", "#/site/cgu", "#/site/confidentialite", "#/site/mentions",
-    # Création de boutique
-    "#/bienvenue", "#/inscription", "#/connexion",
-    # Espace commerçant
-    "#/", "#/commandes", "#/commandes?vue=a_traiter", "#/commandes/1048", "#/commandes/1046", "#/commandes/1043", "#/commandes/1041",
-    "#/produits", "#/produits/nouveau", "#/produits/p1", "#/produits/p4", "#/produits/p5",
-    "#/commandes/nouvelle", "#/clients", "#/statistiques", "#/marketing", "#/apparence", "#/messages", "#/livraison", "#/parametres",
-    "#/paiements", "#/offres", "#/composants", "#/inconnu", "#/commandes/9999",
-    # Administration et support
-    "#/admin", "#/admin/boutiques", "#/admin/boutiques/b6", "#/admin/boutiques/b1", "#/admin/moderation", "#/admin/verifications", "#/admin/paiements",
-    "#/admin/offres", "#/admin/equipe", "#/admin/journal", "#/support", "#/support/boutiques/b4",
-    # Boutique côté client
-    "#/boutique", "#/boutique/collection", "#/boutique/collection/Mode", "#/boutique/produit/p1", "#/boutique/produit/p4",
-    "#/boutique/produit/p11", "#/boutique/panier", "#/boutique/commande", "#/boutique/commande/paiement",
-    "#/boutique/paiement?etat=attente", "#/boutique/suivi/exemple", "#/boutique/bientot", "#/boutique/a-propos",
-    "#/boutique/contact", "#/boutique/livraison-retours", "#/boutique/compte", "#/boutique/produit/zz", "#/boutique/favoris", "#/boutique/signaler", "#/boutique/conditions",
-    # Les deux autres modèles de boutique (« @modèle » = réglage appliqué avant la page)
-    "#/boutique@alimentation", "#/boutique/collection@alimentation", "#/boutique/produit/p4@alimentation", "#/boutique/favoris@alimentation",
-    "#/boutique@general", "#/boutique/collection/Mode@general", "#/boutique/produit/p1@general",
-    # Boutique en anglais (Ouganda) et pages d'erreur
-    # Espace commerçant en anglais (pays anglophone)
-    "#/@en", "#/commandes@en", "#/commandes/1048@en", "#/produits/p1@en", "#/parametres@en", "#/paiements@en", "#/messages@en", "#/offres@en", "#/connexion@en",
-    "#/boutique@en", "#/boutique/produit/p4@en", "#/boutique/conditions@en", "#/boutique/xyz", "#/boutique/indisponible",
-    # Imprimés et hors connexion
-    "#/commandes/1047/bon", "#/affiche", "#/hors-ligne",
-]
-if len(sys.argv) > 1:
-    ROUTES = [r for r in ROUTES if any(k in r for k in sys.argv[1].split(","))]
+AXE = open(os.environ.get("AXE_JS", "node_modules/axe-core/axe.min.js"), encoding="utf-8").read()
 WIDTHS = [320, 390, 768, 1024, 1440]
+MIN_TARGET = 24  # WCAG 2.2, critère 2.5.8 (niveau AA) : en dessous, l'audit échoue
+COMFORT_TARGET = 44  # taille recommandée au doigt : signalée, sans faire échouer
+OUT = "tools/qa/out"
 
-TYPO_JS = r"""() => {
-  if (document.documentElement.lang === 'en') return [];
-  const out = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  let n; while ((n = w.nextNode())) {
-    const p = n.parentElement; if (!p || p.closest('script,style,svg,[aria-hidden=true],[data-sms]')) continue;
-    const t = n.textContent; if (!t.trim()) continue;
-    const bad = [
-      [/[^\s  ] [:;!?»%]/, 'espace normale avant ponctuation'],
-      [/[A-Za-zÀ-ÿ)][;!?»](?=\s|$)/, 'pas d’espace avant ponctuation'],
-      [/[A-Za-zÀ-ÿ)]:(?=\s|$)/, 'pas d’espace avant deux-points'],
-      [/« /, 'espace normale après «'],
-      [/n° /, 'espace normale après n°'],
-      [/\d \d{3}\b(?! ?FCFA)/, 'nombre coupé par une espace normale'],
-      [/\.\.\./, 'trois points au lieu de …'],
-      [/ - /, 'tiret court entre espaces'],
-      [/'/, 'apostrophe droite'],
-      [/\\u[0-9a-fA-F]{4}/, 'séquence \\u affichée telle quelle'],
-    ];
-    for (const [re, why] of bad) if (re.test(t)) { out.push(why + ' | ' + t.trim().slice(0, 70)); }
-  }
-  return [...new Set(out)].slice(0, 12);
-}"""
+SHOP_ID = "0193a8f2-7c1e-7d4a-9b1c-aaaaaaaaaaaa"
+ORDER_ID = "0193a8f2-7c1e-7d4a-9b1c-dddddddddddd"
+PRODUCT_ID = "0193a8f2-7c1e-7d4a-9b1c-cccccccccccc"
+DEMO_PRODUCT = "10000000-0000-4000-8000-000000000002"
+RENEWAL_TOKEN = "A" * 32 + "." + "B" * 22
 
-TARGETS_JS = """() => [...document.querySelectorAll('a[href], button, input:not([type=hidden]), select, textarea, [role=checkbox], [role=switch], [role=radio], [role=tab], [role=combobox], summary')]
+# --------------------------------------------------------------------------------------------------------------------
+# API simulée du back-office et de la console : un jeu de données minimal, suffisant pour afficher chaque écran.
+# --------------------------------------------------------------------------------------------------------------------
+
+
+def _page(items):
+    return {"items": items, "page": 0, "size": 20, "totalItems": len(items), "totalPages": 1 if items else 0}
+
+
+_ORDER = {
+    "id": ORDER_ID, "number": "BK-1042", "status": "PAID", "paymentMethod": "WAVE", "createdAt": "2026-12-10T09:30:00Z",
+    "customerName": "Awa Traoré", "customerPhone": "+2250712345678", "itemCount": 3, "totalAmount": 25000, "currency": "XOF",
+}
+_PRODUCT = {
+    "id": PRODUCT_ID, "name": "Robe en wax", "description": "Coton imprimé.", "priceAmount": 15000, "currency": "XOF",
+    "status": "ACTIVE", "stockQuantity": 2, "lowStock": True, "lowStockThreshold": 3, "attributes": {"Matière": "Wax"},
+    "variants": [
+        {"id": "v1", "options": {"Taille": "M"}, "stockQuantity": 1},
+        {"id": "v2", "options": {"Taille": "L"}, "priceAmount": 16000, "stockQuantity": 1},
+    ],
+    "images": [], "version": 4,
+}
+_SALES = {"since": "2026-12-10T00:00:00Z", "orderCount": 2, "revenue": 15000}
+DATA = {
+    "/me": {"accountId": "a", "roles": ["CUSTOMER", "SHOP_OWNER"], "shopId": SHOP_ID},
+    f"/shops/{SHOP_ID}": {
+        "id": SHOP_ID, "slug": "chez-awa", "name": "Chez Awa", "status": "DRAFT", "country": "CI", "currency": "XOF",
+        "template": "GENERAL", "theme": {"revision": 1, "primaryColor": "#3a2fa8"}, "legalComplete": True,
+    },
+    f"/shops/{SHOP_ID}/legal": {"sellerName": "Awa", "address": "Cocody Riviera 2", "email": "a@b.ci", "phone": "+2250712345678"},
+    f"/shops/{SHOP_ID}/dashboard": {
+        "currency": "XOF", "timeZone": "Africa/Abidjan", "generatedAt": "2026-12-10T10:00:00Z", "today": _SALES,
+        "week": {**_SALES, "orderCount": 7, "revenue": 98500},
+        "toHandle": {"total": 3, "awaitingCashOnDelivery": 1, "paid": 1, "preparing": 1},
+        "lowStock": {"total": 1, "items": [{"id": "p1", "name": "Sandales", "stockQuantity": 0, "threshold": 5}]},
+    },
+    f"/shops/{SHOP_ID}/orders": _page([
+        _ORDER,
+        {**_ORDER, "id": "o2", "number": "BK-1041", "status": "PENDING_PAYMENT", "paymentMethod": "CASH_ON_DELIVERY"},
+    ]),
+    f"/shops/{SHOP_ID}/orders/{ORDER_ID}": {
+        **_ORDER, "customer": {"name": "Awa Traoré", "phone": "+2250712345678"},
+        "delivery": {"method": "HOME", "area": "Koumassi", "landmark": "Près de la pharmacie", "feeAmount": 1500, "free": False},
+        "lines": [{"productId": "p1", "name": "Robe wax", "variantLabel": "M", "quantity": 2, "unitPriceAmount": 10000, "totalAmount": 20000}],
+        "subtotalAmount": 23500, "deliveryAmount": 1500,
+        "history": [
+            {"to": "PENDING_PAYMENT", "actor": "CUSTOMER", "changedAt": "2026-12-10T09:30:00Z"},
+            {"from": "PENDING_PAYMENT", "to": "PAID", "actor": "SYSTEM", "changedAt": "2026-12-10T09:31:00Z"},
+        ],
+        "nextStatuses": ["PREPARING"],
+    },
+    f"/shops/{SHOP_ID}/refunds": [],
+    f"/shops/{SHOP_ID}/products": _page([
+        _PRODUCT,
+        {**_PRODUCT, "id": "p2", "name": "Pagne kita", "status": "DRAFT", "lowStock": False, "stockQuantity": 20},
+    ]),
+    f"/shops/{SHOP_ID}/products/{PRODUCT_ID}": _PRODUCT,
+    f"/shops/{SHOP_ID}/categories": [{"id": "c1", "name": "Robes", "position": 0}],
+    f"/shops/{SHOP_ID}/delivery": {
+        "pickup": True, "cashOnDelivery": True, "paymentMethods": ["CASH_ON_DELIVERY"], "onlinePayments": [],
+        "zones": [{"id": "z1", "name": "Abidjan sud", "areas": ["Koumassi", "Port-Bouët"], "feeAmount": 1500, "delay": "24 h"}],
+    },
+    f"/shops/{SHOP_ID}/payment-account": {"status": "READY", "payoutNumberMasked": "+225 07 ** ** 34 56"},
+    f"/shops/{SHOP_ID}/payment-account/options": {
+        "cities": [{"id": "abidjan", "name": "Abidjan", "municipalities": [{"id": "cocody", "name": "Cocody"}]}],
+        "categories": [{"id": "retail", "name": "Commerce", "activities": [{"id": "clothing", "name": "Vêtements"}]}],
+    },
+    f"/shops/{SHOP_ID}/subscription": {
+        "status": "TRIALING", "planCode": "ESSENTIEL", "planName": "Essentiel", "trialEndsAt": "2027-01-01T00:00:00Z",
+        "paymentAvailable": True, "publishable": True,
+        "pricing": {"currency": "XOF", "amount": 5000, "feeAmount": 153, "grossAmount": 5153},
+        "quotas": {"products": {"used": 4, "max": 50}, "maxStaff": 1},
+    },
+    f"/shops/{SHOP_ID}/invoices": [{
+        "id": "i1", "number": "BTK-2027-000001", "totalAmount": 5000, "currency": "XOF", "pdfAvailable": True,
+        "issuedAt": "2027-01-01T00:00:00Z", "periodStart": "2027-01-01T00:00:00Z", "periodEnd": "2027-02-01T00:00:00Z",
+    }],
+}
+
+
+def fake_api(session):
+    """Réponses simulées pour une session : « owner » (boutique ouverte), « noshop » (compte sans boutique), « none »."""
+
+    def handle(route):
+        req = route.request
+        path = re.sub(r"^https?://[^/]+/api", "", req.url).split("?")[0]
+        problem = json.dumps({"status": 401, "code": "auth.required"})
+        if path == "/auth/csrf":
+            return route.fulfill(status=204)
+        if path in ("/me", "/auth/refresh") and session == "none":
+            return route.fulfill(status=401, content_type="application/json", body=problem)
+        if path == "/me" and session == "noshop":
+            return route.fulfill(json={"accountId": "a", "roles": ["CUSTOMER"]})
+        if req.method == "GET" and path in DATA:
+            return route.fulfill(json=DATA[path])
+        if path == "/auth/refresh":
+            return route.fulfill(status=204)
+        route.fulfill(status=404, content_type="application/json", body=json.dumps({"status": 404, "code": "not-found"}))
+
+    return handle
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# Pages auditées. Pour les fronts à API simulée, chaque route porte sa session (voir fake_api). `themes` : thèmes
+# réellement proposés par le front (seul le site public a un thème sombre).
+# --------------------------------------------------------------------------------------------------------------------
+
+LANDING_PAGES = ["", "tarifs", "exemples", "aide", "aide/paiement-wave", "cgu", "confidentialite", "mentions"]
+LANDING_ROUTES = [f"/{p}/" if p else "/" for p in LANDING_PAGES] + [f"/en/{p}/" if p else "/en/" for p in LANDING_PAGES]
+
+TARGETS = {
+    "vitrine": {
+        "env": "BUTIKI_VITRINE_URL", "default": "http://demo.localhost:3000", "themes": ["light"],
+        "routes": [
+            "/", "/produits", f"/produits/{DEMO_PRODUCT}", "/panier", "/commande", "/a-propos", "/contact",
+            "/suivi/inconnu", "/introuvable",
+        ],
+    },
+    "backoffice": {
+        "env": "BUTIKI_BACKOFFICE_URL", "default": "http://localhost:4174", "themes": ["light"],
+        "routes": [
+            ("/connexion", "none"), ("/bienvenue", "none"), ("/bienvenue/boutique", "noshop"), (f"/r/{RENEWAL_TOKEN}", "none"),
+            ("/", "owner"), ("/commandes", "owner"), (f"/commandes/{ORDER_ID}", "owner"), (f"/commandes/{ORDER_ID}/bon", "owner"),
+            ("/produits", "owner"), ("/produits/nouveau", "owner"), (f"/produits/{PRODUCT_ID}", "owner"),
+            ("/apparence", "owner"), ("/livraison", "owner"), ("/paiements", "owner"), ("/offres", "owner"),
+            ("/parametres", "owner"), ("/introuvable", "owner"),
+        ],
+    },
+    "admin": {
+        "env": "BUTIKI_ADMIN_URL", "default": "http://localhost:4175", "themes": ["light"],
+        "routes": [("/", "owner")],
+    },
+    "landing": {
+        "env": "BUTIKI_LANDING_URL", "default": "http://localhost:3002", "themes": ["light", "dark"],
+        "routes": LANDING_ROUTES,
+    },
+}
+
+TARGETS_JS = """([min, comfort]) => [...document.querySelectorAll('a[href], button, input:not([type=hidden]), select, textarea, [role=checkbox], [role=switch], [role=radio], [role=tab], [role=combobox], summary')]
   .filter(e => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && !e.closest('[aria-hidden=true]') && !e.closest('.sr-only') })
   .filter(e => !(e.tagName === 'A' && getComputedStyle(e).display === 'inline' && e.closest('p,li,dd,span')))
   .map(e => { const r = e.getBoundingClientRect(); const host = e.closest('label') || e; const h = host.getBoundingClientRect();
      const a = getComputedStyle(e, '::after'); const ext = a.content !== 'none' && a.position === 'absolute' ? 10 : 0;
-     return { w: Math.max(r.width, h.width) + ext, h: Math.max(r.height, h.height) + ext, t: (e.getAttribute('aria-label') || e.textContent || e.id || e.getAttribute('role') || '').trim().slice(0,30) } })
-  .filter(x => x.w < 24 || x.h < 24)"""
+     return { w: Math.round(Math.max(r.width, h.width) + ext), h: Math.round(Math.max(r.height, h.height) + ext), t: (e.getAttribute('aria-label') || e.textContent || e.id || e.getAttribute('role') || '').trim().slice(0, 30) } })
+  .filter(x => x.w < comfort || x.h < comfort)
+  .map(x => ({ ...x, strict: x.w < min || x.h < min }))"""
 
-R = {"overflow": [], "axe": [], "typo": {}, "targets": [], "titles": {}, "console": [], "imgs": []}
-with sync_playwright() as p:
-    b = p.chromium.launch(**({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}))
+AXE_JS = """async () => (await axe.run(document, {runOnly: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}))
+  .violations.map(v => v.id + ' x' + v.nodes.length + ' ' + v.nodes.slice(0, 2).map(n => n.target.join(' ')).join(' | '))"""
 
-    def ctx_for(w, scheme="light"):
-        mobile = w < 768
-        c = b.new_context(viewport={"width": w, "height": 820}, is_mobile=mobile, has_touch=mobile, color_scheme=scheme)
-        c.add_init_script(f"localStorage.setItem('butiki-theme','{scheme}')")
-        pg = c.new_page()
-        pg.on("console", lambda m: R["console"].append(f"[{w}/{scheme}] {m.type}: {m.text[:160]}") if m.type in ("error", "warning") else None)
-        pg.on("pageerror", lambda e: R["console"].append(f"pageerror {e}"))
-        return c, pg
 
-    def go(pg, r):
-        path, _, tpl = r.partition("@")
-        pg.goto(BASE + path); pg.wait_for_timeout(250)
-        if path.startswith("#/boutique"):
-            if tpl == "en":
-                pg.evaluate("window.__butiki && window.__butiki.setProto({country: 'UG', template: 'general'})")
-            else:
-                pg.evaluate(f"window.__butiki && window.__butiki.setProto({{country: 'CI', template: '{tpl or 'mode'}'}})")
-            # fait apparaître les sections révélées au défilement
-            pg.evaluate("window.scrollTo(0, document.body.scrollHeight)"); pg.wait_for_timeout(150)
-            pg.evaluate("window.scrollTo(0, 0)")
-        else:
-            pg.evaluate(f"window.__butiki && window.__butiki.setProto({{country: '{'UG' if tpl == 'en' else 'CI'}'}})")
-        pg.wait_for_timeout(250)
-        # Le site public a une seule animation d'ouverture (1,6 s) : on attend qu'elle soit finie.
-        if path in ("#/site", "#/site/tarifs", "#/site/aide"): pg.wait_for_timeout(1500)
+def file_name(s):
+    return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-") or "accueil"
 
-    for w in WIDTHS:
-        c, pg = ctx_for(w)
-        for r in ROUTES:
-            go(pg, r)
-            ov = pg.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
-            if ov > 0: R["overflow"].append((w, r, ov))
-            if w == 1440:
-                R["titles"][r] = pg.title()
-                t = pg.evaluate(TYPO_JS)
-                if t: R["typo"][r] = t
-                bad = pg.evaluate("[...document.images].filter(i => i.complete && i.naturalWidth === 0).map(i => i.src)")
-                if bad: R["imgs"].append((r, bad))
-            if w in (320, 390):
-                t = pg.evaluate(TARGETS_JS)
-                if t: R["targets"].append((w, r, t[:6]))
-        c.close()
 
-    for scheme in ("light", "dark"):
-        for w in (390, 1440):
-            c, pg = ctx_for(w, scheme)
-            for r in ROUTES:
-                go(pg, r)
-                pg.add_script_tag(content=AXE)
-                v = pg.evaluate("async () => (await axe.run(document, {runOnly: ['wcag2a','wcag2aa','wcag21aa','wcag22aa','best-practice']})).violations.map(v => v.id + ' x' + v.nodes.length + ' ' + v.nodes.slice(0,2).map(n => n.target.join(' ')).join(' | '))")
-                if v: R["axe"].append((scheme, w, r, v))
-                if w == 1440:
-                    os.makedirs("tools/qa/out", exist_ok=True); pg.screenshot(path=f"tools/qa/out/{scheme}-{r.replace('#/','').replace('/','_').replace('?','_').replace('@','_') or 'accueil'}.png")
-            c.close()
-    b.close()
+def audit_target(browser, name, cfg, widths, report):
+    base = os.environ.get(cfg["env"], cfg["default"]).rstrip("/")
+    for theme in cfg["themes"]:
+        for w in widths:
+            mobile = w < 768
+            ctx = browser.new_context(
+                viewport={"width": w, "height": 820}, is_mobile=mobile, has_touch=mobile,
+                color_scheme=theme, reduced_motion="reduce",
+            )
+            ctx.add_init_script(f"try{{localStorage.setItem('butiki-theme','{theme}')}}catch(e){{}}")
+            ctx.add_cookies([{"name": "XSRF-TOKEN", "value": "jeton", "url": base}])
+            page = ctx.new_page()
+            here = {"label": ""}
 
-os.makedirs("tools/qa/out", exist_ok=True)
-json.dump(R, open("tools/qa/out/audit.json", "w"), indent=1, ensure_ascii=False)
-for k, v in R.items():
-    if k != "titles": print(k, len(v))
+            def note(text):
+                report["console"].append(f"{here['label']} : {text}")
+
+            # Le navigateur journalise tout refus HTTP ; les 401 et 404 sont ici voulus (session fermée, adresse inconnue).
+            expected = re.compile(r"Failed to load resource.*\b(401|404)\b")
+            page.on("console", lambda m: note(f"{m.type}: {m.text[:160]}") if m.type in ("error", "warning") and not expected.search(m.text) else None)
+            page.on("pageerror", lambda e: note(f"pageerror: {str(e)[:160]}"))
+            page.on("response", lambda r: note(f"HTTP {r.status} {r.url[:100]}") if r.status >= 500 else None)
+            for entry in cfg["routes"]:
+                route, session = entry if isinstance(entry, tuple) else (entry, None)
+                here["label"] = f"{name} {route} ({w} px, {theme})"
+                if session:
+                    page.unroute_all()
+                    page.route(re.compile(r"/api/"), fake_api(session))
+                page.goto(base + route, wait_until="networkidle")
+                # Fait apparaître les sections révélées au défilement, puis revient en haut.
+                page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+                page.wait_for_timeout(150)
+                page.evaluate("window.scrollTo(0, 0)")
+                page.wait_for_timeout(250)
+                over = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+                if over > 0:
+                    report["overflow"].append(f"{here['label']} : {over} px")
+                for t in page.evaluate(TARGETS_JS, [MIN_TARGET, COMFORT_TARGET])[:6]:
+                    key = "targets" if t["strict"] else "targets_comfort"
+                    report[key].append(f"{here['label']} : {t['t']!r} {t['w']}x{t['h']}")
+                bad = page.evaluate("[...document.images].filter(i => i.complete && i.naturalWidth === 0).map(i => i.src)")
+                if bad:
+                    report["images"].append(f"{here['label']} : {bad[:3]}")
+                page.add_script_tag(content=AXE)
+                for v in page.evaluate(AXE_JS):
+                    report["axe"].append(f"{here['label']} : {v}")
+                if os.environ.get("BUTIKI_SHOTS") and w in (320, 1440):
+                    page.screenshot(path=f"{OUT}/{name}-{theme}-{w}-{file_name(route)}.png")
+            ctx.close()
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Audit d'accessibilité des fronts Butiki.")
+    ap.add_argument("--only", default=",".join(TARGETS), help="fronts à auditer, séparés par des virgules")
+    ap.add_argument("--widths", default=",".join(map(str, WIDTHS)), help="largeurs en pixels")
+    args = ap.parse_args()
+    widths = [int(x) for x in args.widths.split(",")]
+    report = {"axe": [], "overflow": [], "targets": [], "images": [], "console": [], "targets_comfort": []}
+    os.makedirs(OUT, exist_ok=True)
+    with sync_playwright() as p:
+        browser = p.chromium.launch(**({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}))
+        for name in args.only.split(","):
+            audit_target(browser, name, TARGETS[name], widths, report)
+        browser.close()
+    failures = 0
+    for key, items in report.items():
+        items[:] = sorted(set(items))
+        print(f"{key} : {len(items)}")
+        for line in items[:40]:
+            print("  ", line)
+        if key != "targets_comfort":
+            failures += len(items)
+    json.dump(report, open(f"{OUT}/audit.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    sys.exit(1 if failures else 0)
+
+
+if __name__ == "__main__":
+    main()

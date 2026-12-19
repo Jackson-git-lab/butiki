@@ -62,7 +62,7 @@ export function ProductCard({
         >
           {product.name}
         </a>
-        <p className="flex items-baseline gap-2 text-sm tabular-nums">
+        <p className="flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums">
           <span className="font-medium">{formatMoney(product.priceAmount ?? 0, currency)}</span>
           {onSale && (
             <s className="text-[0.8125rem] text-muted-foreground">
