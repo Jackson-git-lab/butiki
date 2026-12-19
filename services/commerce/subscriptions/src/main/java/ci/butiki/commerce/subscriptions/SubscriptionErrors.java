@@ -13,7 +13,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
             PublicPlanController.class,
             ManualPeriodController.class,
             SubscriptionCheckoutController.class,
-            PublicRenewalController.class
+            PublicRenewalController.class,
+            InvoiceController.class
         })
 class SubscriptionErrors {
 
@@ -33,6 +34,9 @@ class SubscriptionErrors {
             case CHECKOUT_INVALID ->
                 new Spec(HttpStatus.BAD_REQUEST, "subscription.checkout-invalid", "Demande de paiement invalide");
             case NO_CHECKOUT -> new Spec(HttpStatus.NOT_FOUND, "subscription.no-checkout", "Aucun paiement demandé");
+            case INVOICE_NOT_FOUND -> new Spec(HttpStatus.NOT_FOUND, "invoice.not-found", "Facture introuvable");
+            case INVOICE_PENDING ->
+                new Spec(HttpStatus.CONFLICT, "invoice.pdf-pending", "Le PDF de la facture n'est pas encore prêt");
         };
         ProblemDetail problem = ProblemDetail.forStatus(spec.status());
         problem.setTitle(spec.title());

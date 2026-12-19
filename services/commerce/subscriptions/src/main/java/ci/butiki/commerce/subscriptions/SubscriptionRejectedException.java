@@ -21,7 +21,11 @@ public class SubscriptionRejectedException extends RuntimeException {
         /** Offre ou montant attendu absent, ou offre qui n'est pas celle de la boutique. */
         CHECKOUT_INVALID,
         /** Aucune échéance n'a encore été ouverte. */
-        NO_CHECKOUT
+        NO_CHECKOUT,
+        /** Facture inconnue pour cette boutique. */
+        INVOICE_NOT_FOUND,
+        /** Facture émise dont le PDF n'est pas encore rangé : réessayer dans quelques minutes. */
+        INVOICE_PENDING
     }
 
     private final Reason reason;

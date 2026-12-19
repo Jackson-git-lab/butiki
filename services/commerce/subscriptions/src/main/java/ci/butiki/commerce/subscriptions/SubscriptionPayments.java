@@ -48,6 +48,7 @@ class SubscriptionPayments {
     private final Plans plans;
     private final Charges charges;
     private final SubscriptionOutbox outbox;
+    private final Invoices invoices;
     private final PaymentTokens tokens;
     private final PlatformTransactionManager transactionManager;
     private final Clock clock;
@@ -59,6 +60,7 @@ class SubscriptionPayments {
             Plans plans,
             Charges charges,
             SubscriptionOutbox outbox,
+            Invoices invoices,
             SubscriptionProperties properties,
             Clock clock,
             PlatformTransactionManager transactionManager) {
@@ -67,6 +69,7 @@ class SubscriptionPayments {
         this.plans = plans;
         this.charges = charges;
         this.outbox = outbox;
+        this.invoices = invoices;
         this.tokens = new PaymentTokens(properties.paymentLinkKey());
         this.transactionManager = transactionManager;
         this.clock = clock;
@@ -238,7 +241,7 @@ class SubscriptionPayments {
         if (covers) {
             pay(before, charge, payment);
         } else {
-            credit(before, payment);
+            credit(before, charge, payment);
         }
     }
 
@@ -257,6 +260,18 @@ class SubscriptionPayments {
                 payment.paidAt(),
                 late);
         store.update(after);
+        invoices.issue(
+                before.shopId,
+                before.country,
+                charge.id(),
+                payment.paymentId(),
+                false,
+                plan.name(),
+                after.currentPeriodStart,
+                after.currentPeriodEnd,
+                charge.merchantAmount(),
+                charge.feeAmount(),
+                charge.currency());
         Map<String, Object> detail = new LinkedHashMap<>(paid.detail());
         detail.put("method", "ONLINE");
         detail.put("chargeId", charge.id().toString());
@@ -266,10 +281,22 @@ class SubscriptionPayments {
     }
 
     /** Double paiement : la période en trop sert à la prochaine échéance. */
-    private void credit(Subscription before, Settlement payment) {
+    private void credit(Subscription before, Charge charge, Settlement payment) {
         Subscription credited = before.copy();
         credited.creditPeriods++;
         store.update(credited);
+        invoices.issue(
+                before.shopId,
+                before.country,
+                charge.id(),
+                payment.paymentId(),
+                true,
+                plans.find(before.planCode).orElseThrow().name(),
+                null,
+                null,
+                charge.merchantAmount(),
+                charge.feeAmount(),
+                charge.currency());
         Map<String, Object> detail = new LinkedHashMap<>();
         detail.put("chargeId", payment.chargeId().toString());
         detail.put("paymentId", payment.paymentId().toString());

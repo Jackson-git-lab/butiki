@@ -31,7 +31,7 @@ ps: ## État et santé des conteneurs
 logs: ## Suit les journaux (make logs s=postgres pour un seul service)
 	$(COMPOSE) logs -f $(s)
 
-garage-init: ## (Re)crée la clé S3 et le bucket des médias
+garage-init: ## (Re)crée les clés S3 et les buckets (médias, factures)
 	@./garage/init.sh
 
 psql: ## Ouvre psql sur une base (make psql db=identity)

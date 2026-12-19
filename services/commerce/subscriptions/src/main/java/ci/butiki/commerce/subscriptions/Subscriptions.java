@@ -40,6 +40,7 @@ class Subscriptions {
     private final SubscriptionStore store;
     private final Plans plans;
     private final Charges charges;
+    private final Invoices invoices;
     private final SubscriptionProperties properties;
     private final PaymentOutages outages;
     private final ShopPause shopPause;
@@ -51,6 +52,7 @@ class Subscriptions {
             SubscriptionStore store,
             Plans plans,
             Charges charges,
+            Invoices invoices,
             SubscriptionProperties properties,
             PaymentOutages outages,
             ShopPause shopPause,
@@ -59,6 +61,7 @@ class Subscriptions {
         this.store = store;
         this.plans = plans;
         this.charges = charges;
+        this.invoices = invoices;
         this.properties = properties;
         this.outages = outages;
         this.shopPause = shopPause;
@@ -251,6 +254,18 @@ class Subscriptions {
                             now,
                             cleaned.isEmpty() ? null : cleaned);
                     store.update(after);
+                    invoices.issue(
+                            shopId,
+                            before.country,
+                            chargeId,
+                            null,
+                            false,
+                            plan.name(),
+                            after.currentPeriodStart,
+                            after.currentPeriodEnd,
+                            amount,
+                            0,
+                            before.country.currency().getCurrencyCode());
                     Map<String, Object> detail = new LinkedHashMap<>(paid.detail());
                     detail.put("method", "MANUAL");
                     detail.put("chargeId", chargeId.toString());

@@ -20,7 +20,8 @@ class RowLevelSecurityTest {
     /**
      * Tables sans Row-Level Security, assumées comme telles : lues pour toutes les boutiques par le relais outbox
      * ou par l'expiration des réservations ; {@code subscriptions.subscriptions} est parcourue par la tâche planifiée pour
-     * toutes les boutiques ; {@code orders.order_tracking} est lue par l'empreinte du jeton de suivi,
+     * toutes les boutiques, tout comme {@code subscriptions.invoice_pdf_backlog} (factures dont le PDF reste à ranger) ;
+     * {@code orders.order_tracking} est lue par l'empreinte du jeton de suivi,
      * avant de connaître la boutique (elle ne contient aucune donnée de la commande).
      */
     private static final List<String> SHARED_TABLES = List.of(
@@ -30,6 +31,7 @@ class RowLevelSecurityTest {
             "orders.order_tracking",
             "catalog.stock_reservations",
             "subscriptions.subscriptions",
+            "subscriptions.invoice_pdf_backlog",
             "subscriptions.outbox_events");
 
     @Autowired
