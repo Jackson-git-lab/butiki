@@ -1176,8 +1176,8 @@
               }
             }
           },
-          "409": {
-            "description": "Panier vide ou à corriger",
+          "404": {
+            "description": "Boutique inconnue ou pas encore en ligne",
             "content": {
               "*/*": {
                 "schema": {
@@ -1186,8 +1186,8 @@
               }
             }
           },
-          "404": {
-            "description": "Boutique inconnue ou pas encore en ligne",
+          "409": {
+            "description": "Panier vide ou à corriger",
             "content": {
               "*/*": {
                 "schema": {
@@ -1729,8 +1729,8 @@
           "required": true
         },
         "responses": {
-          "201": {
-            "description": "Commande créée",
+          "200": {
+            "description": "Commande déjà créée avec cette clé (en-tête Idempotent-Replayed: true)",
             "content": {
               "*/*": {
                 "schema": {
@@ -1739,8 +1739,8 @@
               }
             }
           },
-          "200": {
-            "description": "Commande déjà créée avec cette clé (en-tête Idempotent-Replayed: true)",
+          "201": {
+            "description": "Commande créée",
             "content": {
               "*/*": {
                 "schema": {
@@ -2157,6 +2157,342 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/subscription": {
+      "get": {
+        "tags": [
+          "Abonnement"
+        ],
+        "summary": "Abonnement de la boutique",
+        "description": "Statut, offre, dates, échéance ouverte, possibilité de payer en ligne, produits utilisés et plafonds. Lisible par le propriétaire et les employés.",
+        "operationId": "get_1",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "L'abonnement",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden : le jeton ne donne pas accès à cette boutique"
+          },
+          "404": {
+            "description": "subscription.not-found"
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/subscription/checkout": {
+      "get": {
+        "tags": [
+          "Abonnement"
+        ],
+        "summary": "État de la dernière échéance",
+        "description": "La dernière échéance de la boutique : à payer, payée ou remplacée, avec le jeton de paiement. Réservé au propriétaire.",
+        "operationId": "latest",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "L'échéance",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "subscription.no-checkout ou subscription.not-found"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Abonnement"
+        ],
+        "summary": "Payer l'abonnement",
+        "description": "Ouvre l'échéance à payer (ou rend celle qui est ouverte : une seule par boutique) et demande le paiement à Paiements. Le jeton rendu ouvre la page de paiement de Paiements. Chaque appel est sans danger : un paiement ouvert ou déjà fait n'est pas recréé. Réservé au propriétaire.",
+        "operationId": "checkout",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "L'échéance et le jeton de paiement",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "subscription.checkout-invalid"
+          },
+          "404": {
+            "description": "subscription.not-found"
+          },
+          "409": {
+            "description": "subscription.amount-changed, subscription.payment-unavailable, subscription.not-due ou subscription.closed"
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/invoices": {
+      "get": {
+        "tags": [
+          "Abonnement"
+        ],
+        "summary": "Factures de la boutique",
+        "description": "Les factures d'abonnement, les plus récentes d'abord. pdfAvailable est faux tant que le PDF n'est pas rangé (quelques minutes au plus). Réservé au propriétaire.",
+        "operationId": "listInvoices",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La liste",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InvoiceSummary"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden : réservé au propriétaire"
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/invoices/{invoiceId}/pdf": {
+      "get": {
+        "tags": [
+          "Abonnement"
+        ],
+        "summary": "Télécharger une facture",
+        "description": "Redirige (302) vers une URL signée du compartiment privé, valable 5 minutes, qui force le téléchargement. Réservé au propriétaire.",
+        "operationId": "downloadInvoice",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "invoiceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "URL signée dans Location"
+          },
+          "403": {
+            "description": "auth.forbidden : réservé au propriétaire"
+          },
+          "404": {
+            "description": "invoice.not-found"
+          },
+          "409": {
+            "description": "invoice.pdf-pending : le PDF n'est pas encore prêt"
+          }
+        }
+      }
+    },
+    "/public/plans": {
+      "get": {
+        "tags": [
+          "Abonnement"
+        ],
+        "summary": "Offres et prix d'un pays",
+        "description": "Prix dans la devise du pays, sans conversion. available vaut false pour une offre sans prix dans cette devise ; les frais ne sont donnés que si le pays peut payer en ligne.",
+        "operationId": "plans",
+        "parameters": [
+          {
+            "name": "country",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Les offres proposées",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PublicPlan"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "plans.country-invalid"
+          }
+        }
+      }
+    },
+    "/public/renewals/{token}": {
+      "get": {
+        "tags": [
+          "Abonnement"
+        ],
+        "summary": "Page du lien de renouvellement",
+        "description": "L'offre, la période due et le prix avec les frais. Rien d'autre : ni facture, ni donnée personnelle, ni changement d'offre.",
+        "operationId": "page",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "description": "Jeton du lien de renouvellement (32 caractères, un point, 22 caractères)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La période à payer",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenewalPage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Jeton faux ou période qui n'est plus due"
+          },
+          "429": {
+            "description": "subscription.too-many : réessayer après Retry-After"
+          }
+        }
+      }
+    },
+    "/public/renewals/{token}/checkout": {
+      "post": {
+        "tags": [
+          "Abonnement"
+        ],
+        "summary": "Payer la période du lien",
+        "description": "Ouvre l'échéance de cette seule période (ou rend celle qui est ouverte) et demande le paiement. Même réponse qu'un paiement lancé depuis le back-office.",
+        "operationId": "checkout_1",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "description": "Jeton du lien de renouvellement (32 caractères, un point, 22 caractères)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenewalCheckoutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "L'échéance et le jeton de paiement",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Jeton faux ou période qui n'est plus due"
+          },
+          "409": {
+            "description": "subscription.payment-unavailable ou subscription.amount-changed"
+          },
+          "429": {
+            "description": "subscription.too-many : réessayer après Retry-After"
           }
         }
       }
@@ -4172,6 +4508,378 @@
         "required": [
           "mode"
         ]
+      },
+      "Pricing": {
+        "type": "object",
+        "description": "Montants en unités mineures de la devise de la boutique.",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "feeAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "grossAmount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "amount",
+          "currency",
+          "feeAmount",
+          "grossAmount"
+        ]
+      },
+      "OpenCharge": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "grossAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "feeAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "currency",
+          "feeAmount",
+          "grossAmount",
+          "id",
+          "periodEnd",
+          "periodStart"
+        ]
+      },
+      "Usage": {
+        "type": "object",
+        "properties": {
+          "used": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "max": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "max",
+          "used"
+        ]
+      },
+      "Quotas": {
+        "type": "object",
+        "properties": {
+          "products": {
+            "$ref": "#/components/schemas/Usage"
+          },
+          "maxStaff": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Absent : pas de plafond"
+          }
+        },
+        "required": [
+          "products"
+        ]
+      },
+      "SubscriptionResponse": {
+        "type": "object",
+        "description": "Abonnement d'une boutique pour le back-office.",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "TRIALING",
+              "TRIAL_ENDED",
+              "ACTIVE",
+              "PAST_DUE",
+              "PAUSED",
+              "CLOSED"
+            ]
+          },
+          "planCode": {
+            "type": "string"
+          },
+          "planName": {
+            "type": "string"
+          },
+          "trialEndsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "currentPeriodStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "currentPeriodEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "graceEndsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pausedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paymentAvailable": {
+            "type": "boolean",
+            "description": "La boutique peut payer en ligne ; sinon son essai se prolonge et l'équipe peut enregistrer une période payée hors ligne"
+          },
+          "publishable": {
+            "type": "boolean",
+            "description": "L'abonnement permet de publier la boutique"
+          },
+          "pricing": {
+            "$ref": "#/components/schemas/Pricing"
+          },
+          "openCharge": {
+            "$ref": "#/components/schemas/OpenCharge"
+          },
+          "quotas": {
+            "$ref": "#/components/schemas/Quotas"
+          }
+        },
+        "required": [
+          "paymentAvailable",
+          "planCode",
+          "planName",
+          "publishable",
+          "quotas",
+          "status"
+        ]
+      },
+      "CheckoutRequest": {
+        "type": "object",
+        "properties": {
+          "planCode": {
+            "type": "string",
+            "description": "Offre affichée ; doit être celle de la boutique"
+          },
+          "expectedGrossAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Montant affiché au commerçant, frais compris"
+          }
+        }
+      },
+      "CheckoutResponse": {
+        "type": "object",
+        "description": "Échéance à payer en ligne. Le jeton ouvre la page de paiement de Paiements, qui donne l'état de la demande et la page de Wave ; les montants sont en unités mineures de la devise.",
+        "properties": {
+          "chargeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "description": "OPEN (à payer), PAID ou CANCELLED (remplacée par une période plus récente)"
+          },
+          "paymentToken": {
+            "type": "string"
+          },
+          "grossAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "feeAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Absent tant que l'échéance n'est pas payée"
+          }
+        },
+        "required": [
+          "chargeId",
+          "currency",
+          "feeAmount",
+          "grossAmount",
+          "paymentToken",
+          "periodEnd",
+          "periodStart",
+          "status"
+        ]
+      },
+      "PublicPlan": {
+        "type": "object",
+        "description": "Une offre pour un pays, en unités mineures de sa devise.",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "maxProducts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxStaff": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "periodMonths": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "available": {
+            "type": "boolean",
+            "description": "false : pas de prix dans la devise de ce pays"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "feeAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "grossAmount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "available",
+          "code",
+          "currency",
+          "maxProducts",
+          "name",
+          "periodMonths"
+        ]
+      },
+      "RenewalPage": {
+        "type": "object",
+        "description": "Ce que montre la page du lien : la période et le prix, rien de la boutique.",
+        "properties": {
+          "planName": {
+            "type": "string"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paymentAvailable": {
+            "type": "boolean"
+          },
+          "grossAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "feeAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "paymentAvailable",
+          "periodEnd",
+          "periodStart",
+          "planName"
+        ]
+      },
+      "RenewalCheckoutRequest": {
+        "type": "object",
+        "properties": {
+          "expectedGrossAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Total vu sur la page ; s'il a changé depuis, le paiement est refusé (409)"
+          }
+        }
+      },
+      "InvoiceSummary": {
+        "type": "object",
+        "description": "Facture d'abonnement telle qu'elle se liste.",
+        "required": [
+          "id",
+          "number",
+          "issuedAt",
+          "periodStart",
+          "periodEnd",
+          "totalAmount",
+          "currency",
+          "pdfAvailable"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "totalAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "pdfAvailable": {
+            "type": "boolean"
+          }
+        }
       }
     }
   }

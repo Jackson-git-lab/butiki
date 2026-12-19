@@ -2,6 +2,7 @@ import { Logo } from "@butiki/ui/components/logo"
 import { useTranslation } from "react-i18next"
 import { Link, Outlet } from "react-router"
 import { LanguageSwitch } from "./language-switch"
+import { SubscriptionNotice } from "./subscription/notice"
 
 export function Layout() {
   const { t } = useTranslation()
@@ -28,6 +29,9 @@ export function Layout() {
             <Link to="/paiements" className="text-sm text-muted-foreground hover:text-foreground">
               {t("backoffice.payments.nav")}
             </Link>
+            <Link to="/offres" className="text-sm text-muted-foreground hover:text-foreground">
+              {t("backoffice.plans.nav")}
+            </Link>
             <Link to="/parametres" className="text-sm text-muted-foreground hover:text-foreground">
               {t("backoffice.settings.nav")}
             </Link>
@@ -38,6 +42,7 @@ export function Layout() {
           </div>
         </div>
       </header>
+      <SubscriptionNotice />
       <main className="mx-auto max-w-5xl px-4 py-10">
         <Outlet />
       </main>

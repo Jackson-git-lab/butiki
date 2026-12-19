@@ -352,12 +352,16 @@
         "publishedToast": "Shop published",
         "unpublishedToast": "Shop unpublished",
         "statusPublished": "Live",
-        "statusDraft": "Draft"
+        "statusDraft": "Draft",
+        "paused": "Your shop is paused: customers can no longer see it. Pay for your plan to reopen it.",
+        "statusPaused": "Paused",
+        "payToReopen": "Pay to reopen"
       },
       "errors": {
         "generic": "The service is not responding right now. Try again in a moment.",
         "legalIncomplete": "Complete the legal information first.",
-        "notPublishable": "A suspended or closed shop cannot be published."
+        "notPublishable": "A suspended or closed shop cannot be published.",
+        "subscriptionRequired": "A subscription is required to publish the shop: pay for your plan in “Plan and billing”."
       }
     },
     "appearance": {
@@ -797,6 +801,144 @@
         "generic": "Something went wrong. Please try again in a moment.",
         "conflict": "This product was changed elsewhere in the meantime. Reload the page to see the latest version.",
         "quota": "You have reached your plan’s product limit. Archive one or change plan."
+      }
+    },
+    "plans": {
+      "nav": "Plan",
+      "title": "Plan and billing",
+      "loading": "Loading your plan…",
+      "unavailable": "Plan unavailable",
+      "retry": "Try again",
+      "noShop": "You don’t have a shop yet.",
+      "createShop": "Create my shop",
+      "status": {
+        "TRIALING": "Free trial",
+        "TRIAL_ENDED": "Trial ended",
+        "ACTIVE": "Plan active",
+        "PAST_DUE": "Payment overdue",
+        "PAUSED": "Paused",
+        "CLOSED": "Closed"
+      },
+      "intro": {
+        "TRIALING": "Your free trial ends on {date}. Pay for your plan to open the shop to the public. Nothing you have prepared is lost.",
+        "TRIAL_ENDED": "Your trial is over. Pay for your plan to publish the shop: nothing you have prepared is lost.",
+        "ACTIVE": "Your shop is live. The current period ends on {date}.",
+        "PAST_DUE": "Your payment is overdue. Your shop stays online until {date}: pay before then to avoid the pause.",
+        "PAUSED": "Your shop is paused: customers can no longer order. Your data is kept, pay to reopen it.",
+        "CLOSED": "This shop is closed."
+      },
+      "plan": {
+        "title": "Your plan",
+        "name": "Plan",
+        "price": "Price for the period",
+        "fee": "Wave payment fee",
+        "total": "Total to pay",
+        "trialEnds": "Trial ends",
+        "periodEnd": "Next payment due",
+        "graceEnds": "Grace period ends",
+        "openCharge": "Period to pay"
+      },
+      "invoices": {
+        "title": "Invoices",
+        "loading": "Loading invoices…",
+        "error": "Invoices cannot be loaded right now.",
+        "retry": "Try again",
+        "empty": "No invoices yet. Each subscription payment produces an invoice.",
+        "download": "Download",
+        "downloadNumber": "Download invoice {number}",
+        "pending": "PDF being prepared"
+      },
+      "pay": "Pay {amount} with Wave",
+      "ownerOnly": "Only the shop owner can pay or change plan. Here you can see the subscription status.",
+      "paymentUnavailable": "Online payment is not yet possible for your shop. Your trial is extended until it is.",
+      "quotas": {
+        "title": "What your plan includes",
+        "products": "Products: {used} of {max}",
+        "staff": "Staff: up to {count}",
+        "noStaffLimit": "Staff: no limit"
+      },
+      "errors": {
+        "generic": "The payment could not be started. Try again in a moment.",
+        "offline": "You are offline. Check your network and try again.",
+        "unavailable": "The server is not responding. Try again in a moment.",
+        "ownerOnly": "Only the shop owner can pay.",
+        "amountChanged": "The amount has changed since it was displayed. Check the new total, then pay.",
+        "paymentUnavailable": "Online payment is not available right now. Try again later.",
+        "notDue": "There is nothing to pay at the moment.",
+        "closed": "This shop is closed: payment is no longer possible.",
+        "invalid": "The payment request is invalid. Reload the page and try again."
+      },
+      "payment": {
+        "openWave": "Open Wave",
+        "retry": "Try again",
+        "opening": {
+          "title": "Preparing the payment…",
+          "description": "We are opening the request with Wave. This takes a few seconds."
+        },
+        "waiting": {
+          "title": "Confirm in Wave",
+          "description": "Open the Wave app and approve the payment. This page updates by itself."
+        },
+        "success": {
+          "title": "Payment received",
+          "description": "Thank you. Your subscription is updated in a moment."
+        },
+        "failed": {
+          "title": "Payment unsuccessful",
+          "description": "Nothing has been charged. Check your Wave balance and try again."
+        },
+        "timeout": {
+          "title": "Payment time exceeded",
+          "description": "The payment was not confirmed in time. If you paid, the confirmation may still arrive; otherwise, start again."
+        },
+        "unavailable": {
+          "title": "Wave unavailable",
+          "description": "Wave is not responding right now. Try again later: nothing has been charged."
+        },
+        "mismatch": {
+          "title": "Different amount",
+          "description": "The amount received does not match the amount requested. Contact support: we will sort it out with you."
+        }
+      },
+      "notice": {
+        "TRIALING": "Free trial: {count, plural, =0 {last day} one {# day left} other {# days left}}. Your shop is not published yet.",
+        "TRIAL_ENDED": "Your trial is over. Pay for your plan to publish the shop.",
+        "PAST_DUE": "Your payment is overdue. The shop stays online until {date}, then it will be paused.",
+        "PAUSED": "Your shop is paused: customers cannot order. Pay to reopen it.",
+        "action": "See plan"
+      }
+    },
+    "renewal": {
+      "title": "Renew the subscription",
+      "description": "Pay your shop’s period with Wave, without signing in.",
+      "loading": "Loading the link…",
+      "plan": "{name} plan",
+      "period": "From {start} to {end}",
+      "price": "Price for the period",
+      "fee": "Wave payment fee",
+      "total": "Total to pay",
+      "pay": "Pay {amount} with Wave",
+      "paying": "Opening the payment…",
+      "unavailable": "Online payment is not available right now.",
+      "notFound": {
+        "title": "This link is no longer valid",
+        "description": "It is wrong, expired, or the period is already paid. Sign in to your space to see the state of your subscription."
+      },
+      "busy": {
+        "title": "Too many attempts",
+        "description": "Wait a minute, then open the link again."
+      },
+      "error": {
+        "title": "Page unavailable",
+        "description": "The service is not responding right now. Try again in a moment."
+      },
+      "amountChanged": "The amount has changed since it was displayed. Check the new total, then pay.",
+      "checkoutError": "The payment could not be started. Try again in a moment.",
+      "paymentUnavailable": "Online payment is not available right now. Try again later.",
+      "backToApp": "Go to my space",
+      "return": {
+        "title": "Subscription payment",
+        "missing": "This return link is invalid. Open your space to see the state of your subscription."
       }
     }
   },

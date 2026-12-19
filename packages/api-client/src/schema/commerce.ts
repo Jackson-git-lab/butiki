@@ -654,6 +654,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shops/{shopId}/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Abonnement de la boutique
+         * @description Statut, offre, dates, échéance ouverte, possibilité de payer en ligne, produits utilisés et plafonds. Lisible par le propriétaire et les employés.
+         */
+        get: operations["get_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/subscription/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * État de la dernière échéance
+         * @description La dernière échéance de la boutique : à payer, payée ou remplacée, avec le jeton de paiement. Réservé au propriétaire.
+         */
+        get: operations["latest"];
+        put?: never;
+        /**
+         * Payer l'abonnement
+         * @description Ouvre l'échéance à payer (ou rend celle qui est ouverte : une seule par boutique) et demande le paiement à Paiements. Le jeton rendu ouvre la page de paiement de Paiements. Chaque appel est sans danger : un paiement ouvert ou déjà fait n'est pas recréé. Réservé au propriétaire.
+         */
+        post: operations["checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Factures de la boutique
+         * @description Les factures d'abonnement, les plus récentes d'abord. pdfAvailable est faux tant que le PDF n'est pas rangé (quelques minutes au plus). Réservé au propriétaire.
+         */
+        get: operations["listInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/invoices/{invoiceId}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Télécharger une facture
+         * @description Redirige (302) vers une URL signée du compartiment privé, valable 5 minutes, qui force le téléchargement. Réservé au propriétaire.
+         */
+        get: operations["downloadInvoice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Offres et prix d'un pays
+         * @description Prix dans la devise du pays, sans conversion. available vaut false pour une offre sans prix dans cette devise ; les frais ne sont donnés que si le pays peut payer en ligne.
+         */
+        get: operations["plans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/renewals/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Page du lien de renouvellement
+         * @description L'offre, la période due et le prix avec les frais. Rien d'autre : ni facture, ni donnée personnelle, ni changement d'offre.
+         */
+        get: operations["page"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/renewals/{token}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Payer la période du lien
+         * @description Ouvre l'échéance de cette seule période (ou rend celle qui est ouverte) et demande le paiement. Même réponse qu'un paiement lancé depuis le back-office.
+         */
+        post: operations["checkout_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1384,6 +1528,155 @@ export interface components {
              * @description Obligatoire pour DECLARED_BY_MERCHANT, absent sinon
              */
             declaredOn?: string | null;
+        };
+        /** @description Montants en unités mineures de la devise de la boutique. */
+        Pricing: {
+            currency: string;
+            /** Format: int64 */
+            amount: number;
+            /** Format: int64 */
+            feeAmount: number;
+            /** Format: int64 */
+            grossAmount: number;
+        };
+        OpenCharge: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            periodStart: string;
+            /** Format: date-time */
+            periodEnd: string;
+            /** Format: int64 */
+            grossAmount: number;
+            /** Format: int64 */
+            feeAmount: number;
+            currency: string;
+        };
+        Usage: {
+            /** Format: int64 */
+            used: number;
+            /** Format: int32 */
+            max: number;
+        };
+        Quotas: {
+            products: components["schemas"]["Usage"];
+            /**
+             * Format: int32
+             * @description Absent : pas de plafond
+             */
+            maxStaff?: number;
+        };
+        /** @description Abonnement d'une boutique pour le back-office. */
+        SubscriptionResponse: {
+            /** @enum {string} */
+            status: "TRIALING" | "TRIAL_ENDED" | "ACTIVE" | "PAST_DUE" | "PAUSED" | "CLOSED";
+            planCode: string;
+            planName: string;
+            /** Format: date-time */
+            trialEndsAt?: string;
+            /** Format: date-time */
+            currentPeriodStart?: string;
+            /** Format: date-time */
+            currentPeriodEnd?: string;
+            /** Format: date-time */
+            graceEndsAt?: string;
+            /** Format: date-time */
+            pausedAt?: string;
+            /** @description La boutique peut payer en ligne ; sinon son essai se prolonge et l'équipe peut enregistrer une période payée hors ligne */
+            paymentAvailable: boolean;
+            /** @description L'abonnement permet de publier la boutique */
+            publishable: boolean;
+            pricing?: components["schemas"]["Pricing"];
+            openCharge?: components["schemas"]["OpenCharge"];
+            quotas: components["schemas"]["Quotas"];
+        };
+        CheckoutRequest: {
+            /** @description Offre affichée ; doit être celle de la boutique */
+            planCode?: string;
+            /**
+             * Format: int64
+             * @description Montant affiché au commerçant, frais compris
+             */
+            expectedGrossAmount?: number;
+        };
+        /** @description Échéance à payer en ligne. Le jeton ouvre la page de paiement de Paiements, qui donne l'état de la demande et la page de Wave ; les montants sont en unités mineures de la devise. */
+        CheckoutResponse: {
+            /** Format: uuid */
+            chargeId: string;
+            /** @description OPEN (à payer), PAID ou CANCELLED (remplacée par une période plus récente) */
+            status: string;
+            paymentToken: string;
+            /** Format: int64 */
+            grossAmount: number;
+            /** Format: int64 */
+            feeAmount: number;
+            currency: string;
+            /** Format: date-time */
+            periodStart: string;
+            /** Format: date-time */
+            periodEnd: string;
+            /**
+             * Format: date-time
+             * @description Absent tant que l'échéance n'est pas payée
+             */
+            paidAt?: string;
+        };
+        /** @description Une offre pour un pays, en unités mineures de sa devise. */
+        PublicPlan: {
+            code: string;
+            name: string;
+            /** Format: int32 */
+            maxProducts: number;
+            /** Format: int32 */
+            maxStaff?: number;
+            /** Format: int32 */
+            periodMonths: number;
+            /** @description false : pas de prix dans la devise de ce pays */
+            available: boolean;
+            currency: string;
+            /** Format: int64 */
+            amount?: number;
+            /** Format: int64 */
+            feeAmount?: number;
+            /** Format: int64 */
+            grossAmount?: number;
+        };
+        /** @description Ce que montre la page du lien : la période et le prix, rien de la boutique. */
+        RenewalPage: {
+            planName: string;
+            /** Format: date-time */
+            periodStart: string;
+            /** Format: date-time */
+            periodEnd: string;
+            paymentAvailable: boolean;
+            /** Format: int64 */
+            grossAmount?: number;
+            /** Format: int64 */
+            feeAmount?: number;
+            currency?: string;
+        };
+        RenewalCheckoutRequest: {
+            /**
+             * Format: int64
+             * @description Total vu sur la page ; s'il a changé depuis, le paiement est refusé (409)
+             */
+            expectedGrossAmount?: number;
+        };
+        /** @description Facture d'abonnement telle qu'elle se liste. */
+        InvoiceSummary: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            /** Format: date-time */
+            issuedAt: string;
+            /** Format: date-time */
+            periodStart: string;
+            /** Format: date-time */
+            periodEnd: string;
+            /** Format: int64 */
+            totalAmount: number;
+            currency: string;
+            pdfAvailable: boolean;
         };
     };
     responses: never;
@@ -2765,6 +3058,303 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["OrderDetail"];
                 };
+            };
+        };
+    };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description L'abonnement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubscriptionResponse"];
+                };
+            };
+            /** @description auth.forbidden : le jeton ne donne pas accès à cette boutique */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description subscription.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    latest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description L'échéance */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CheckoutResponse"];
+                };
+            };
+            /** @description subscription.no-checkout ou subscription.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    checkout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutRequest"];
+            };
+        };
+        responses: {
+            /** @description L'échéance et le jeton de paiement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CheckoutResponse"];
+                };
+            };
+            /** @description subscription.checkout-invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description subscription.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description subscription.amount-changed, subscription.payment-unavailable, subscription.not-due ou subscription.closed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listInvoices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La liste */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InvoiceSummary"][];
+                };
+            };
+            /** @description auth.forbidden : réservé au propriétaire */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    downloadInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                invoiceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description URL signée dans Location */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.forbidden : réservé au propriétaire */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description invoice.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description invoice.pdf-pending : le PDF n'est pas encore prêt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    plans: {
+        parameters: {
+            query: {
+                country: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Les offres proposées */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicPlan"][];
+                };
+            };
+            /** @description plans.country-invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    page: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Jeton du lien de renouvellement (32 caractères, un point, 22 caractères) */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La période à payer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RenewalPage"];
+                };
+            };
+            /** @description Jeton faux ou période qui n'est plus due */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description subscription.too-many : réessayer après Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    checkout_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Jeton du lien de renouvellement (32 caractères, un point, 22 caractères) */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RenewalCheckoutRequest"];
+            };
+        };
+        responses: {
+            /** @description L'échéance et le jeton de paiement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CheckoutResponse"];
+                };
+            };
+            /** @description Jeton faux ou période qui n'est plus due */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description subscription.payment-unavailable ou subscription.amount-changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description subscription.too-many : réessayer après Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
