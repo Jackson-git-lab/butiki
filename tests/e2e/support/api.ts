@@ -73,7 +73,10 @@ export async function publicApi() {
     dispose: () => context.dispose(),
     get: async <T>(path: string) => read<T>(await context.get(path), `GET ${path}`),
     send: async <T>(method: "POST" | "PUT", path: string, data: Json, headers: Record<string, string> = {}) =>
-      read<T>(await context.fetch(path, { method, data, headers }), `${method} ${path}`),
+      read<T>(
+        await context.fetch(path, { method, data, headers: { "Content-Type": "application/json", ...headers } }),
+        `${method} ${path}`,
+      ),
     newKey: () => randomUUID(),
   }
 }

@@ -18,7 +18,7 @@ export async function placeWaveOrder(shop: SeededShop, quantity = 1): Promise<Pl
   try {
     const product = shop.products[0]!
     const cartId = randomUUID()
-    const line = { productId: product.id, quantity, seenPriceAmount: product.priceAmount }
+    const line = { productId: product.id, variantId: null, quantity, seenPriceAmount: product.priceAmount }
     await client.send("PUT", `/public/shops/${shop.slug}/carts/${cartId}?pickup=true`, { lines: [line] })
     // Les moyens de paiement et leurs frais ne sont rendus qu'à la validation du panier, livraison choisie.
     const cart = await client.send<{ paymentOptions?: { method: string; payableAmount: number }[] }>(
@@ -41,6 +41,7 @@ export async function placeWaveOrder(shop: SeededShop, quantity = 1): Promise<Pl
         delivery: { method: "PICKUP" },
         paymentMethod: "WAVE",
         expectedPayableAmount: wave.payableAmount,
+        smsMarketingConsent: false,
       },
       { "Idempotency-Key": randomUUID() },
     )
