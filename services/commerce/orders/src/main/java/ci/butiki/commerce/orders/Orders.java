@@ -43,18 +43,21 @@ public class Orders {
     private final StockReservations stock;
     private final Clock clock;
     private final OnlinePaymentProperties payments;
+    private final PromoRedemptions promos;
 
     Orders(
             OrderRepository orders,
             OrderEventRepository outbox,
             StockReservations stock,
             Clock clock,
-            OnlinePaymentProperties payments) {
+            OnlinePaymentProperties payments,
+            PromoRedemptions promos) {
         this.orders = orders;
         this.outbox = outbox;
         this.stock = stock;
         this.clock = clock;
         this.payments = payments;
+        this.promos = promos;
     }
 
     @Transactional
@@ -71,6 +74,8 @@ public class Orders {
                 request.smsMarketingConsent(),
                 request.idempotencyKey(),
                 request.requestHash(),
+                request.discountAmount(),
+                request.promoCode(),
                 clock.instant());
         if (request.charge() != null) {
             order.charge(request.charge());
@@ -140,6 +145,8 @@ public class Orders {
         order.changeStatus(OrderStatus.CANCELLED, actor, reason.name(), clock.instant());
         // Dans la même transaction : la commande n'est pas annulée sans que son stock soit rendu.
         stock.release(orderId);
+        // Le code promo de la commande est rendu au même moment ; sans effet si la commande n'en avait pas.
+        promos.release(orderId);
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("orderId", order.getId().toString());
         data.put("reason", reason.name());
@@ -244,6 +251,7 @@ public class Orders {
             changeStatus(orderId, OrderStatus.PAID, Actor.SYSTEM);
         } else if (retake && order.isCancelledForLackOfPayment()) {
             stock.retake(orderId);
+            promos.resume(orderId);
             order.resume(clock.instant());
             order.recordPayment(payment.paymentId(), true);
             publish(order, ORDER_PAID, paid(order));
@@ -303,6 +311,10 @@ public class Orders {
         data.put("orderNumber", order.getNumber());
         data.put("lines", lines);
         data.put("totalAmount", order.getTotalAmount());
+        if (order.getPromoCode() != null) {
+            data.put("discountAmount", order.getDiscountAmount());
+            data.put("promoCode", order.getPromoCode());
+        }
         data.put("currency", order.getCurrency());
         data.put("paymentMethod", order.getPaymentMethod().name());
         data.put("customer", buyer);

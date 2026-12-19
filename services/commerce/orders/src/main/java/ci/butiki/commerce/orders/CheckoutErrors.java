@@ -41,12 +41,20 @@ class CheckoutErrors {
                         "Clé d'idempotence déjà utilisée pour une autre commande");
             case TOO_MANY ->
                 new Spec(HttpStatus.TOO_MANY_REQUESTS, "order.too-many", "Trop de commandes avec ce numéro");
+            case PROMO_REJECTED ->
+                new Spec(HttpStatus.CONFLICT, "promo.rejected", "Le code promo n'est pas applicable");
         };
         ProblemDetail problem = ProblemDetail.forStatus(spec.status());
         problem.setTitle(spec.title());
         problem.setProperty("code", spec.code());
         if (!e.fields().isEmpty()) {
             problem.setProperty("fields", e.fields());
+        }
+        if (e.promoProblem() != null) {
+            problem.setProperty("reason", e.promoProblem().reason());
+            if (e.promoProblem().minOrderAmount() != null) {
+                problem.setProperty("minOrderAmount", e.promoProblem().minOrderAmount());
+            }
         }
         if (e.cart() != null) {
             problem.setProperty("cart", e.cart());

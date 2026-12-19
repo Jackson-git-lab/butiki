@@ -33,10 +33,11 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Création d'une commande à partir de ce que le client envoie. Le navigateur ne décide d'aucun montant : prix,
  * frais de livraison et frais de paiement sont recalculés ici, et la commande est refusée si le client n'a pas vu les mêmes.
  *
- * <p>Les lectures (prix, livraison) se font avant la transaction, qui ne contient que ce qui doit être
+ * <p>Les lectures (prix, code promo, livraison) se font avant la transaction, qui ne contient que ce qui doit être
  * indivisible : retrouver une commande déjà passée avec la même clé, prendre le numéro, écrire la commande et
- * son événement, et la réservation du stock. Un stock pris par une autre commande entre-temps annule tout (numéro
- * compris) et le client reçoit son panier à jour.
+ * son événement, la réservation du stock, puis l'utilisation du code promo (toujours dans cet ordre). Un stock pris
+ * par une autre commande, ou un code épuisé entre-temps, annule tout (numéro compris) et le client reçoit son panier
+ * à jour.
  */
 @Service
 public class Checkout {
@@ -55,6 +56,8 @@ public class Checkout {
     private final OrderNumbers numbers;
     private final OrderRateLimiter limiter;
     private final OrderTracking tracking;
+    private final PromoPricing promoPricing;
+    private final PromoRedemptions redemptions;
     private final TransactionTemplate transaction;
     private final TransactionTemplate readOnly;
 
@@ -70,6 +73,8 @@ public class Checkout {
             OrderNumbers numbers,
             OrderRateLimiter limiter,
             OrderTracking tracking,
+            PromoPricing promoPricing,
+            PromoRedemptions redemptions,
             PlatformTransactionManager transactionManager) {
         this.directory = directory;
         this.carts = carts;
@@ -82,6 +87,8 @@ public class Checkout {
         this.numbers = numbers;
         this.limiter = limiter;
         this.tracking = tracking;
+        this.promoPricing = promoPricing;
+        this.redemptions = redemptions;
         this.transaction = new TransactionTemplate(transactionManager);
         this.readOnly = new TransactionTemplate(transactionManager);
         this.readOnly.setReadOnly(true);
@@ -129,21 +136,29 @@ public class Checkout {
         }
 
         PricedCart cart = carts.price(shopId, request.cartId(), input.lines());
+        PromoEvaluation promo = promoPricing.evaluate(input.promo(), cart.totalAmount(), cart.currency());
+        long discount = promo.isApplied() ? promo.discountAmount() : 0;
+        // Les frais de livraison se calculent sur les articles après remise (livraison offerte comprise).
         DeliveryQuote quote = null;
         DeliveryRejectedException refusedDelivery = null;
         try {
-            quote = delivery.quote(cart.totalAmount(), input.delivery().area());
+            quote = delivery.quote(
+                    cart.totalAmount() - discount, input.delivery().area());
         } catch (DeliveryRejectedException e) {
             refusedDelivery = e;
         }
         if (!cart.ready()) {
-            throw OrderRejectedException.cartChanged(quote == null ? cart : cart.withDelivery(quote));
+            PricedCart discounted = cart.withPromo(promo);
+            throw OrderRejectedException.cartChanged(quote == null ? discounted : discounted.withDelivery(quote));
         }
         if (refusedDelivery != null) {
             throw refusedDelivery;
         }
+        if (promo.isRejected()) {
+            throw promoRejected(promo.problem(), cart, input);
+        }
         DeliveryQuote fee = quote;
-        long price = cart.totalAmount() + fee.feeAmount();
+        long price = cart.totalAmount() - discount + fee.feeAmount();
         // Hors des montants acceptés par le prestataire, le moyen de paiement n'est pas proposé.
         OnlineCharge charge = terms.map(t ->
                         t.charge(price).orElseThrow(() -> OrderRejectedException.of(Reason.PAYMENT_METHOD_UNAVAILABLE)))
@@ -198,7 +213,9 @@ public class Checkout {
                         idempotencyKey,
                         hash,
                         profile,
-                        charge));
+                        charge,
+                        discount,
+                        promo.isApplied() ? promo.code().getCode() : null));
                 // Seul le paiement en ligne garde le stock un temps limité : le paiement à la livraison, non.
                 Duration hold = online ? stock.onlinePaymentHold() : null;
                 Instant expiresAt = stock.reserve(
@@ -208,6 +225,9 @@ public class Checkout {
                                         new StockReservations.Line(l.getProductId(), l.getVariantId(), l.getQuantity()))
                                 .toList(),
                         hold);
+                if (promo.isApplied()) {
+                    redemptions.redeem(order.getId(), promo.code().getId(), input.phone(), discount);
+                }
                 if (online) {
                     orders.awaitPayment(order, expiresAt, profile);
                 }
@@ -221,6 +241,9 @@ public class Checkout {
                 throw e;
             }
             return replay(winner.get(), hash);
+        } catch (PromoRejectedException e) {
+            // Code épuisé, terminé ou plafond du client atteint entre-temps : tout est annulé avec la transaction.
+            throw promoRejected(e.problem(), carts.price(shopId, request.cartId(), input.lines()), input);
         } catch (StockUnavailableException e) {
             // La commande, son numéro et les réservations ont été annulés avec la transaction. Le panier est
             // recalculé hors transaction : il montre ce qui reste.
@@ -231,6 +254,15 @@ public class Checkout {
             clearCart(shopId, request.cartId());
         }
         return placement;
+    }
+
+    /** Refus du code promo : 409 avec le motif et le panier recalculé sans remise, que le client peut valider tel quel. */
+    private OrderRejectedException promoRejected(PromoProblem problem, PricedCart cart, Input input) {
+        PricedCart undiscounted = cart.withPromo(PromoEvaluation.none());
+        return OrderRejectedException.promoRejected(
+                problem,
+                undiscounted.withDelivery(delivery.quote(
+                        undiscounted.totalAmount(), input.delivery().area())));
     }
 
     /**
@@ -267,6 +299,7 @@ public class Checkout {
             String phone,
             Address delivery,
             List<CartLine> lines,
+            String promo,
             PlaceOrderRequest request) {
 
         record Address(DeliveryQuote.Method method, String area, String district, String landmark) {}
@@ -315,6 +348,7 @@ public class Checkout {
                     phone,
                     new Address(raw.method(), area, district, landmark),
                     lines,
+                    PromoPricing.normalize(request.promoCode()).orElse(null),
                     request);
         }
 
@@ -350,6 +384,11 @@ public class Checkout {
             part(canonical, request.paymentMethod());
             part(canonical, request.expectedPayableAmount());
             part(canonical, request.smsMarketingConsent());
+            if (promo != null) {
+                // Seulement avec un code : l'empreinte d'une commande sans code reste celle d'avant les codes promo.
+                part(canonical, "promo");
+                part(canonical, promo);
+            }
             try {
                 byte[] digest = MessageDigest.getInstance("SHA-256")
                         .digest(canonical.toString().getBytes(StandardCharsets.UTF_8));

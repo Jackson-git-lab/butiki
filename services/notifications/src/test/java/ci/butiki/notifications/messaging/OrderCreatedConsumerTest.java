@@ -35,6 +35,24 @@ class OrderCreatedConsumerTest extends RabbitTestSupport {
     }
 
     @Test
+    void aDiscountInTheEventIsIgnoredWithoutError() {
+        UUID orderId = UUID.randomUUID();
+        double processed = count("processed");
+        String body =
+                envelope(UUID.randomUUID(), "commerce.order.created", 1, shopId).formatted("""
+                        {"orderId":"%s","orderNumber":"1049","totalAmount":9000,"currency":"XOF",\
+                        "paymentMethod":"CASH_ON_DELIVERY","customer":{"phone":"+2250712345678"},\
+                        "discountAmount":1000,"promoCode":"BIENVENUE10"}""".formatted(orderId));
+
+        publish(body);
+
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+            assertThat(contacts.find(shopId, orderId)).isPresent();
+            assertThat(count("processed")).isEqualTo(processed + 1);
+        });
+    }
+
+    @Test
     void languageFollowsTheCountryOfThePhone() {
         UUID orderId = UUID.randomUUID();
 

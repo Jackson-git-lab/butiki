@@ -17,7 +17,9 @@ import java.util.UUID;
  * que le client a vu les mêmes que ceux que le serveur recalcule.
  *
  * @param cartId panier à vider une fois la commande passée
- * @param expectedPayableAmount montant à payer que le client a vu (articles, livraison et frais de paiement)
+ * @param expectedPayableAmount montant à payer que le client a vu (articles après remise, livraison et frais de
+ *     paiement)
+ * @param promoCode code promo saisi par le client ; facultatif
  */
 public record PlaceOrderRequest(
         @NotBlank @Size(max = 63) String shopSlug,
@@ -27,7 +29,29 @@ public record PlaceOrderRequest(
         @NotNull @Valid OrderDeliveryRequest delivery,
         @NotNull PaymentMethod paymentMethod,
         @NotNull @PositiveOrZero Long expectedPayableAmount,
-        boolean smsMarketingConsent) {
+        boolean smsMarketingConsent,
+        @Size(max = 64) String promoCode) {
+
+    public PlaceOrderRequest(
+            String shopSlug,
+            UUID cartId,
+            List<OrderItemRequest> lines,
+            OrderBuyerRequest customer,
+            OrderDeliveryRequest delivery,
+            PaymentMethod paymentMethod,
+            Long expectedPayableAmount,
+            boolean smsMarketingConsent) {
+        this(
+                shopSlug,
+                cartId,
+                lines,
+                customer,
+                delivery,
+                paymentMethod,
+                expectedPayableAmount,
+                smsMarketingConsent,
+                null);
+    }
 
     /**
      * @param variantId déclinaison choisie ; null pour un produit simple

@@ -60,6 +60,16 @@
       "minimum": 0,
       "description": "Montant en unités mineures de la devise indiquée par currency, entier"
     },
+    "discountAmount": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Remise du code promo, déjà déduite de totalAmount, en unités mineures de currency ; absent sans code promo"
+    },
+    "promoCode": {
+      "type": "string",
+      "pattern": "^[A-Z0-9-]{3,32}$",
+      "description": "Code promo utilisé ; absent sans code promo"
+    },
     "currency": {
       "type": "string",
       "pattern": "^[A-Z]{3}$"

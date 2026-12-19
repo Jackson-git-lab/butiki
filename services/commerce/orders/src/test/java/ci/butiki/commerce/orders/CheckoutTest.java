@@ -3,6 +3,7 @@ package ci.butiki.commerce.orders;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
@@ -58,6 +59,8 @@ class CheckoutTest {
     private final OrderNumbers numbers = mock(OrderNumbers.class);
     private final OrderRateLimiter limiter = mock(OrderRateLimiter.class);
     private final OrderTracking tracking = mock(OrderTracking.class);
+    private final PromoPricing promoPricing = mock(PromoPricing.class);
+    private final PromoRedemptions redemptions = mock(PromoRedemptions.class);
     private final Checkout checkout = new Checkout(
             directory,
             carts,
@@ -70,6 +73,8 @@ class CheckoutTest {
             numbers,
             limiter,
             tracking,
+            promoPricing,
+            redemptions,
             mock(PlatformTransactionManager.class));
 
     private DeliverySettings settings;
@@ -89,6 +94,7 @@ class CheckoutTest {
         when(delivery.quote(10_000, null))
                 .thenReturn(new DeliveryQuote(DeliveryQuote.Method.PICKUP, null, null, 0, false, null));
         when(limiter.acquire(any(), any())).thenReturn(Optional.empty());
+        when(promoPricing.evaluate(any(), anyLong(), any())).thenReturn(PromoEvaluation.none());
         when(numbers.next(shopId)).thenReturn("1001");
         when(repository.findByIdempotencyKey(key)).thenReturn(Optional.empty());
         when(orders.place(any())).thenAnswer(call -> stored(call.getArgument(0)));
@@ -423,6 +429,8 @@ class CheckoutTest {
                 numbers,
                 limiter,
                 tracking,
+                promoPricing,
+                redemptions,
                 transactions);
         Order[] committed = new Order[1];
         doAnswer(call -> {
@@ -455,6 +463,138 @@ class CheckoutTest {
                     assertThat(e.retryAfter()).isEqualTo(Duration.ofMinutes(20));
                 });
         verify(orders, never()).place(any());
+    }
+
+    @Test
+    void aPromoCodeLowersTheItemsAndIsStoredWithTheOrder() {
+        PromoCode code = percentCode(10);
+        when(promoPricing.evaluate("PROMO10", 10_000, "XOF")).thenReturn(PromoEvaluation.applied(code, 1_000));
+        when(delivery.quote(9_000, "Cocody"))
+                .thenReturn(
+                        new DeliveryQuote(DeliveryQuote.Method.HOME, "Cocody", "Abidjan Nord", 1_500, false, "2 h"));
+
+        var placement = checkout.place(withPromo(10_500, " promo10 "), key, null);
+
+        NewOrder saved = savedOrder();
+        assertThat(saved.discountAmount()).isEqualTo(1_000);
+        assertThat(saved.promoCode()).isEqualTo("PROMO10");
+        assertThat(saved.deliveryAmount()).isEqualTo(1_500);
+        verify(redemptions).redeem(placement.order().getId(), code.getId(), "+2250712345678", 1_000);
+    }
+
+    @Test
+    void theDeliveryIsQuotedOnTheItemsAfterTheDiscount() {
+        PromoCode code = percentCode(10);
+        when(promoPricing.evaluate("PROMO10", 10_000, "XOF")).thenReturn(PromoEvaluation.applied(code, 1_000));
+        when(delivery.quote(9_000, "Cocody"))
+                .thenReturn(new DeliveryQuote(DeliveryQuote.Method.HOME, "Cocody", "Abidjan Nord", 0, true, "2 h"));
+
+        checkout.place(withPromo(9_000, "PROMO10"), key, null);
+
+        assertThat(savedOrder().deliveryAmount()).isZero();
+        verify(delivery, never()).quote(10_000, "Cocody");
+    }
+
+    @Test
+    void thePaymentFeeIsComputedOnThePriceAfterTheDiscount() {
+        offerWave(100, 1_000_000);
+        PromoCode code = percentCode(10);
+        when(promoPricing.evaluate("PROMO10", 10_000, "XOF")).thenReturn(PromoEvaluation.applied(code, 1_000));
+        when(delivery.quote(9_000, "Cocody"))
+                .thenReturn(
+                        new DeliveryQuote(DeliveryQuote.Method.HOME, "Cocody", "Abidjan Nord", 1_500, false, "2 h"));
+        long payable = onlinePayments
+                .terms(shopId)
+                .orElseThrow()
+                .charge(10_500)
+                .orElseThrow()
+                .payableAmount();
+        var cash = withPromo(payable, "PROMO10");
+        var wave = new PlaceOrderRequest(
+                cash.shopSlug(),
+                cash.cartId(),
+                cash.lines(),
+                cash.customer(),
+                cash.delivery(),
+                PaymentMethod.WAVE,
+                payable,
+                false,
+                "PROMO10");
+
+        checkout.place(wave, key, null);
+
+        assertThat(savedOrder().charge().payableAmount()).isEqualTo(payable);
+        assertThat(savedOrder().charge().payableAmount() - savedOrder().charge().feeAmount())
+                .isEqualTo(10_500);
+    }
+
+    @Test
+    void aRefusedCodeGivesTheCartWithoutDiscountAndNoOrder() {
+        when(promoPricing.evaluate("PROMO10", 10_000, "XOF"))
+                .thenReturn(PromoEvaluation.rejected(new PromoProblem(PromoProblem.Reason.MIN_NOT_REACHED, 20_000L)));
+
+        assertThatThrownBy(() -> checkout.place(withPromo(11_500, "PROMO10"), key, null))
+                .isInstanceOfSatisfying(OrderRejectedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(OrderRejectedException.Reason.PROMO_REJECTED);
+                    assertThat(e.promoProblem().reason()).isEqualTo(PromoProblem.Reason.MIN_NOT_REACHED);
+                    assertThat(e.promoProblem().minOrderAmount()).isEqualTo(20_000);
+                    assertThat(e.cart().discountAmount()).isZero();
+                    assertThat(e.cart().discount()).isNull();
+                    assertThat(e.cart().payableAmount()).isEqualTo(11_500);
+                });
+        verify(orders, never()).place(any());
+    }
+
+    @Test
+    void aCodeTakenByAnotherOrderMeanwhileCancelsTheWholeOrder() {
+        PromoCode code = percentCode(10);
+        when(promoPricing.evaluate("PROMO10", 10_000, "XOF")).thenReturn(PromoEvaluation.applied(code, 1_000));
+        when(delivery.quote(9_000, "Cocody"))
+                .thenReturn(
+                        new DeliveryQuote(DeliveryQuote.Method.HOME, "Cocody", "Abidjan Nord", 1_500, false, "2 h"));
+        doThrow(new PromoRejectedException(PromoProblem.of(PromoProblem.Reason.EXHAUSTED)))
+                .when(redemptions)
+                .redeem(any(), any(), any(), anyLong());
+
+        assertThatThrownBy(() -> checkout.place(withPromo(10_500, "PROMO10"), key, null))
+                .isInstanceOfSatisfying(OrderRejectedException.class, e -> {
+                    assertThat(e.reason()).isEqualTo(OrderRejectedException.Reason.PROMO_REJECTED);
+                    assertThat(e.promoProblem().reason()).isEqualTo(PromoProblem.Reason.EXHAUSTED);
+                    assertThat(e.cart().payableAmount()).isEqualTo(11_500);
+                });
+        verify(cartStore, never()).save(any(), any(), any());
+    }
+
+    @Test
+    void anOrderWithoutCodeKeepsTheFingerprintItHadBeforePromoCodes() throws Exception {
+        PlaceOrderRequest body = request(11_500);
+        // Empreinte d'avant les codes promo : les mêmes éléments, dans le même ordre, séparés par un caractère nul.
+        var canonical = new StringBuilder();
+        for (Object part : List.of(
+                "chez-awa",
+                cartId,
+                productId,
+                "null",
+                2,
+                5_000L,
+                "Awa K.",
+                "+2250712345678",
+                "HOME",
+                "Cocody",
+                "Riviera 2",
+                "portail bleu",
+                "CASH_ON_DELIVERY",
+                11_500L,
+                false)) {
+            canonical.append(part).append('\u0000');
+        }
+        String expected = java.util.HexFormat.of()
+                .formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                        .digest(canonical.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+
+        assertThat(hashOf(body)).isEqualTo(expected);
+        assertThat(hashOf(withPromo(11_500, "PROMO10"))).isNotEqualTo(expected);
+        assertThat(hashOf(withPromo(11_500, " promo10 "))).isEqualTo(hashOf(withPromo(11_500, "PROMO10")));
     }
 
     @Test
@@ -552,6 +692,29 @@ class CheckoutTest {
                 request.idempotencyKey(),
                 request.requestHash(),
                 Instant.parse("2026-12-11T10:00:00Z"));
+    }
+
+    private PlaceOrderRequest withPromo(long expected, String promoCode) {
+        var base = request(expected);
+        return new PlaceOrderRequest(
+                base.shopSlug(),
+                base.cartId(),
+                base.lines(),
+                base.customer(),
+                base.delivery(),
+                base.paymentMethod(),
+                expected,
+                false,
+                promoCode);
+    }
+
+    private PromoCode percentCode(int percent) {
+        return new PromoCode(
+                shopId,
+                "XOF",
+                new PromoCode.Terms(
+                        "PROMO10", PromoKind.PERCENT, percent, null, null, 0, Instant.EPOCH, null, null, null),
+                true);
     }
 
     private String hashOf(PlaceOrderRequest body) {

@@ -443,7 +443,7 @@
           "Vitrine"
         ],
         "summary": "Panier",
-        "description": "Recalculé avec les prix et le stock du moment ; vide s'il n'existe pas.",
+        "description": "Recalculé avec les prix et le stock du moment ; vide s'il n'existe pas. Avec promo, la remise du code est déduite des articles ; un code refusé n'empêche pas le panier : il est rendu sans remise, avec promoProblem.",
         "operationId": "getCart",
         "parameters": [
           {
@@ -481,6 +481,15 @@
               "type": "boolean",
               "default": false
             }
+          },
+          {
+            "name": "promo",
+            "in": "query",
+            "description": "Code promo saisi (sans état, comme la commune) : remise sur les articles, ou promoProblem s'il est refusé",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -496,6 +505,16 @@
           },
           "404": {
             "description": "Boutique inconnue ou pas encore en ligne",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricedCart"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "promo.too-many : trop de codes différents essayés, réessayer après Retry-After",
             "content": {
               "*/*": {
                 "schema": {
@@ -711,7 +730,7 @@
             }
           },
           "409": {
-            "description": "shop.legal-incomplete (informations légales à compléter) ou shop.not-publishable (boutique suspendue ou fermée)",
+            "description": "shop.legal-incomplete (informations légales à compléter), shop.not-publishable (boutique suspendue ou fermée) ou shop.subscription-required (abonnement pas actif)",
             "content": {
               "*/*": {
                 "schema": {
@@ -1163,6 +1182,15 @@
               "type": "boolean",
               "default": false
             }
+          },
+          {
+            "name": "promo",
+            "in": "query",
+            "description": "Code promo saisi (sans état, comme la commune) : remise sur les articles, ou promoProblem s'il est refusé",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -1188,6 +1216,16 @@
           },
           "409": {
             "description": "Panier vide ou à corriger",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricedCart"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "promo.too-many : trop de codes différents essayés, réessayer après Retry-After",
             "content": {
               "*/*": {
                 "schema": {
@@ -1705,7 +1743,7 @@
           "Vitrine"
         ],
         "summary": "Passer commande",
-        "description": "Prix, frais de livraison et frais de paiement sont recalculés par le serveur. Le client envoie le montant qu'il a vu : s'il diffère, la commande est refusée. Avec la même clé d'idempotence et le même contenu, un nouvel envoi renvoie la commande déjà créée, sans le jeton de suivi (donné une seule fois, à la création : la base n'en garde que l'empreinte).",
+        "description": "Prix, frais de livraison et frais de paiement sont recalculés par le serveur. Le client envoie le montant qu'il a vu : s'il diffère, la commande est refusée. Avec la même clé d'idempotence et le même contenu, un nouvel envoi renvoie la commande déjà créée, sans le jeton de suivi (donné une seule fois, à la création : la base n'en garde que l'empreinte). Avec promoCode, la remise est déduite des articles ; un code refusé rend 409 promo.rejected, sans commande.",
         "operationId": "placeOrder",
         "parameters": [
           {
@@ -1780,7 +1818,7 @@
             }
           },
           "409": {
-            "description": "order.cart-changed (panier recalculé dans cart, y compris quand une autre commande a pris le stock entre-temps) ou order.total-changed (total actuel dans payableAmount)",
+            "description": "order.cart-changed (panier recalculé dans cart, y compris quand une autre commande a pris le stock entre-temps), order.total-changed (total actuel dans payableAmount) ou promo.rejected (reason, minOrderAmount si le minimum n'est pas atteint, et le panier sans remise dans cart)",
             "content": {
               "*/*": {
                 "schema": {
@@ -1800,7 +1838,7 @@
             }
           },
           "429": {
-            "description": "order.too-many : réessayer après Retry-After",
+            "description": "order.too-many ou promo.too-many (trop de codes différents essayés) : réessayer après Retry-After",
             "content": {
               "*/*": {
                 "schema": {
@@ -1879,16 +1917,6 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrderPage"
-                }
-              }
-            }
-          },
           "400": {
             "description": "order.invalid : statut inconnu",
             "content": {
@@ -1931,16 +1959,6 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrderDetail"
-                }
-              }
-            }
-          },
           "404": {
             "description": "order.not-found",
             "content": {
@@ -1993,16 +2011,6 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrderDetail"
-                }
-              }
-            }
-          },
           "400": {
             "description": "order.invalid (champs dans fields)",
             "content": {
@@ -2108,16 +2116,6 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrderDetail"
-                }
-              }
-            }
-          },
           "400": {
             "description": "order.invalid (champs dans fields)",
             "content": {
@@ -2192,10 +2190,24 @@
             }
           },
           "403": {
-            "description": "auth.forbidden : le jeton ne donne pas accès à cette boutique"
+            "description": "auth.forbidden : le jeton ne donne pas accès à cette boutique",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionResponse"
+                }
+              }
+            }
           },
           "404": {
-            "description": "subscription.not-found"
+            "description": "subscription.not-found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -2231,7 +2243,14 @@
             }
           },
           "404": {
-            "description": "subscription.no-checkout ou subscription.not-found"
+            "description": "subscription.no-checkout ou subscription.not-found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutResponse"
+                }
+              }
+            }
           }
         }
       },
@@ -2275,13 +2294,34 @@
             }
           },
           "400": {
-            "description": "subscription.checkout-invalid"
+            "description": "subscription.checkout-invalid",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutResponse"
+                }
+              }
+            }
           },
           "404": {
-            "description": "subscription.not-found"
+            "description": "subscription.not-found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutResponse"
+                }
+              }
+            }
           },
           "409": {
-            "description": "subscription.amount-changed, subscription.payment-unavailable, subscription.not-due ou subscription.closed"
+            "description": "subscription.amount-changed, subscription.payment-unavailable, subscription.not-due ou subscription.closed",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -2293,7 +2333,7 @@
         ],
         "summary": "Factures de la boutique",
         "description": "Les factures d'abonnement, les plus récentes d'abord. pdfAvailable est faux tant que le PDF n'est pas rangé (quelques minutes au plus). Réservé au propriétaire.",
-        "operationId": "listInvoices",
+        "operationId": "list",
         "parameters": [
           {
             "name": "shopId",
@@ -2313,14 +2353,24 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/InvoiceSummary"
+                    "$ref": "#/components/schemas/Summary"
                   }
                 }
               }
             }
           },
           "403": {
-            "description": "auth.forbidden : réservé au propriétaire"
+            "description": "auth.forbidden : réservé au propriétaire",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Summary"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -2332,7 +2382,7 @@
         ],
         "summary": "Télécharger une facture",
         "description": "Redirige (302) vers une URL signée du compartiment privé, valable 5 minutes, qui force le téléchargement. Réservé au propriétaire.",
-        "operationId": "downloadInvoice",
+        "operationId": "download",
         "parameters": [
           {
             "name": "shopId",
@@ -2402,7 +2452,17 @@
             }
           },
           "400": {
-            "description": "plans.country-invalid"
+            "description": "plans.country-invalid",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PublicPlan"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -2419,7 +2479,6 @@
           {
             "name": "token",
             "in": "path",
-            "description": "Jeton du lien de renouvellement (32 caractères, un point, 22 caractères)",
             "required": true,
             "schema": {
               "type": "string"
@@ -2438,10 +2497,24 @@
             }
           },
           "404": {
-            "description": "Jeton faux ou période qui n'est plus due"
+            "description": "Jeton faux ou période qui n'est plus due",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenewalPage"
+                }
+              }
+            }
           },
           "429": {
-            "description": "subscription.too-many : réessayer après Retry-After"
+            "description": "subscription.too-many : réessayer après Retry-After",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenewalPage"
+                }
+              }
+            }
           }
         }
       }
@@ -2458,7 +2531,6 @@
           {
             "name": "token",
             "in": "path",
-            "description": "Jeton du lien de renouvellement (32 caractères, un point, 22 caractères)",
             "required": true,
             "schema": {
               "type": "string"
@@ -2486,13 +2558,416 @@
             }
           },
           "404": {
-            "description": "Jeton faux ou période qui n'est plus due"
+            "description": "Jeton faux ou période qui n'est plus due",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutResponse"
+                }
+              }
+            }
           },
           "409": {
-            "description": "subscription.payment-unavailable ou subscription.amount-changed"
+            "description": "subscription.payment-unavailable ou subscription.amount-changed",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutResponse"
+                }
+              }
+            }
           },
           "429": {
-            "description": "subscription.too-many : réessayer après Retry-After"
+            "description": "subscription.too-many : réessayer après Retry-After",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/promo-codes/{promoCodeId}": {
+      "put": {
+        "tags": [
+          "Codes promo"
+        ],
+        "summary": "Modifier un code promo",
+        "description": "Remplace les réglages. If-Match porte la version lue (version du code) : refusé si le code a changé depuis. Le code et sa nature ne changent plus une fois le code utilisé.",
+        "operationId": "updatePromoCode",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "promoCodeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromoCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "promo.invalid (champs dans fields, dont If-Match absent)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromoCodeResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "promo.not-found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromoCodeResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "promo.conflict, promo.code-taken ou promo.in-use",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromoCodeResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Codes promo"
+        ],
+        "summary": "Supprimer un code promo",
+        "description": "Seulement s'il n'a jamais servi ; sinon le désactiver.",
+        "operationId": "deletePromoCode",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "promoCodeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Code supprimé"
+          },
+          "404": {
+            "description": "promo.not-found"
+          },
+          "409": {
+            "description": "promo.in-use : le code a déjà servi"
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/promo-codes": {
+      "get": {
+        "tags": [
+          "Codes promo"
+        ],
+        "summary": "Lister les codes promo",
+        "description": "Les plus récents d'abord, avec leur nombre d'utilisations (usedCount). Le filtre status garde les codes ACTIVE (en cours), SCHEDULED (pas encore commencés), EXPIRED (fin passée) ou INACTIVE (désactivés).",
+        "operationId": "listPromoCodes",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "active, scheduled, expired ou inactive",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "promo.invalid : statut inconnu",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PromoCodeResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Codes promo"
+        ],
+        "summary": "Créer un code promo",
+        "description": "La devise est celle de la boutique : elle n'est jamais lue dans la demande.",
+        "operationId": "createPromoCode",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromoCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Code créé",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromoCodeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "promo.invalid (champs dans fields)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromoCodeResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "promo.code-taken",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromoCodeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/promo-codes/{promoCodeId}/deactivate": {
+      "post": {
+        "tags": [
+          "Codes promo"
+        ],
+        "summary": "Désactiver un code promo",
+        "description": "Le code n'est plus accepté ; les commandes déjà passées gardent leur remise.",
+        "operationId": "deactivatePromoCode",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "promoCodeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "promo.not-found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromoCodeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/promo-codes/{promoCodeId}/activate": {
+      "post": {
+        "tags": [
+          "Codes promo"
+        ],
+        "summary": "Activer un code promo",
+        "description": "Sans effet s'il est déjà actif.",
+        "operationId": "activatePromoCode",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "promoCodeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "promo.not-found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromoCodeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/shops/{shopId}/subscription/manual-period": {
+      "post": {
+        "tags": [
+          "Abonnement"
+        ],
+        "summary": "Enregistrer une période payée hors ligne",
+        "description": "Réservé à l'équipe Butiki : pays sans paiement en ligne, ou incident. La période est payée tout de suite, sans frais de paiement ; la boutique redevient publiable et sa pause est levée.",
+        "operationId": "activate",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualPeriodRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Nouvelle période",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualPeriodResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "subscription.manual-period-invalid",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualPeriodResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "subscription.not-found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualPeriodResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "subscription.closed",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualPeriodResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -2590,8 +3065,7 @@
             ]
           },
           "country": {
-            "type": "string",
-            "description": "Code ISO du pays ; la devise et la langue de la vitrine en découlent."
+            "type": "string"
           },
           "currency": {
             "type": "string"
@@ -2621,6 +3095,9 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "paused": {
+            "type": "boolean"
           }
         }
       },
@@ -3033,23 +3510,19 @@
           },
           "collectionRateBps": {
             "type": "integer",
-            "format": "int32",
-            "description": "Taux d'encaissement, en points de base (1 % = 100)"
+            "format": "int32"
           },
           "payoutRateBps": {
             "type": "integer",
-            "format": "int32",
-            "description": "Taux du reversement, en points de base"
+            "format": "int32"
           },
           "minAmount": {
             "type": "integer",
-            "format": "int64",
-            "description": "Plus petit montant payable, frais compris"
+            "format": "int64"
           },
           "maxAmount": {
             "type": "integer",
-            "format": "int64",
-            "description": "Plus grand montant payable, frais compris"
+            "format": "int64"
           }
         },
         "required": [
@@ -3058,8 +3531,7 @@
           "method",
           "minAmount",
           "payoutRateBps"
-        ],
-        "description": "Les frais d'un panier sont donnés par sa validation : ces taux ne servent qu'à les annoncer."
+        ]
       },
       "CartLine": {
         "type": "object",
@@ -3165,6 +3637,16 @@
             "items": {
               "$ref": "#/components/schemas/PaymentQuote"
             }
+          },
+          "discount": {
+            "$ref": "#/components/schemas/PromoDiscount"
+          },
+          "discountAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "promoProblem": {
+            "$ref": "#/components/schemas/PromoProblem"
           }
         }
       },
@@ -3473,6 +3955,9 @@
           },
           "sellerName": {
             "type": "string"
+          },
+          "paused": {
+            "type": "boolean"
           }
         }
       },
@@ -3605,8 +4090,7 @@
           },
           "variantId": {
             "type": "string",
-            "format": "uuid",
-            "description": "Déclinaison choisie ; null pour un produit simple"
+            "format": "uuid"
           },
           "quantity": {
             "type": "integer",
@@ -3617,13 +4101,11 @@
           "seenPriceAmount": {
             "type": "integer",
             "format": "int64",
-            "description": "Prix unitaire que le client a vu",
             "minimum": 0
           }
         },
         "required": [
           "productId",
-          "quantity",
           "seenPriceAmount"
         ]
       },
@@ -3633,12 +4115,12 @@
           "name": {
             "type": "string",
             "maxLength": 200,
-            "minLength": 1
+            "minLength": 0
           },
           "phone": {
             "type": "string",
             "maxLength": 40,
-            "minLength": 1
+            "minLength": 0
           }
         },
         "required": [
@@ -3658,18 +4140,19 @@
           },
           "area": {
             "type": "string",
-            "description": "Commune, la même clé que area du panier ; obligatoire à domicile",
-            "maxLength": 200
+            "maxLength": 200,
+            "minLength": 0
           },
           "district": {
             "type": "string",
-            "description": "Quartier, obligatoire à domicile",
-            "maxLength": 200
+            "maxLength": 200,
+            "minLength": 0
           },
           "landmark": {
             "type": "string",
             "description": "Repère pour le livreur",
-            "maxLength": 400
+            "maxLength": 400,
+            "minLength": 0
           }
         },
         "required": [
@@ -3700,22 +4183,19 @@
           "feeAmount",
           "method",
           "payableAmount"
-        ],
-        "description": "Ce que le client paierait avec un moyen de paiement."
+        ]
       },
       "PlaceOrderRequest": {
         "type": "object",
-        "description": "Commande telle que la vitrine l'envoie. Aucun prix n'est lu ici : les montants du corps ne servent qu'à vérifier que le client a vu les mêmes que ceux que le serveur recalcule.",
         "properties": {
           "shopSlug": {
             "type": "string",
             "maxLength": 63,
-            "minLength": 1
+            "minLength": 0
           },
           "cartId": {
             "type": "string",
-            "format": "uuid",
-            "description": "Panier à vider une fois la commande passée"
+            "format": "uuid"
           },
           "lines": {
             "type": "array",
@@ -3723,7 +4203,7 @@
               "$ref": "#/components/schemas/OrderItemRequest"
             },
             "maxItems": 50,
-            "minItems": 1
+            "minItems": 0
           },
           "customer": {
             "$ref": "#/components/schemas/OrderBuyerRequest"
@@ -3742,11 +4222,15 @@
           "expectedPayableAmount": {
             "type": "integer",
             "format": "int64",
-            "description": "Montant à payer que le client a vu (articles, livraison et frais de paiement)",
             "minimum": 0
           },
           "smsMarketingConsent": {
             "type": "boolean"
+          },
+          "promoCode": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 0
           }
         },
         "required": [
@@ -3853,7 +4337,6 @@
       },
       "PlacedOrderResponse": {
         "type": "object",
-        "description": "La commande créée, telle que la vitrine l'affiche sur l'accusé de réception.",
         "properties": {
           "id": {
             "type": "string",
@@ -3908,8 +4391,7 @@
           },
           "totalAmount": {
             "type": "integer",
-            "format": "int64",
-            "description": "Articles et livraison, ce que reçoit le commerçant"
+            "format": "int64"
           },
           "paymentFeeAmount": {
             "type": "integer",
@@ -3917,27 +4399,30 @@
           },
           "payableAmount": {
             "type": "integer",
-            "format": "int64",
-            "description": "Ce que paie le client : total et frais de paiement"
+            "format": "int64"
           },
           "currency": {
             "type": "string"
           },
           "nextAction": {
             "type": "string",
-            "description": "Ce que le client doit faire ensuite : rien pour le paiement à la livraison",
             "enum": [
               "NONE",
               "PAY"
             ]
           },
           "trackingToken": {
-            "type": "string",
-            "description": "Jeton du lien de suivi (/suivi/{jeton} sur le domaine de la boutique). Donné une seule fois, à la création : la base n'en garde que l'empreinte, un renvoi de la même clé d'idempotence ne le redonne pas (absent)"
+            "type": "string"
           },
           "paymentToken": {
-            "type": "string",
-            "description": "Jeton de la page de paiement, seulement pour un paiement en ligne"
+            "type": "string"
+          },
+          "discountAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "promoCode": {
+            "type": "string"
           }
         },
         "required": [
@@ -3946,6 +4431,7 @@
           "customer",
           "delivery",
           "deliveryAmount",
+          "discountAmount",
           "id",
           "lines",
           "nextAction",
@@ -3960,7 +4446,6 @@
       },
       "OrderSummary": {
         "type": "object",
-        "description": "Une commande dans la liste du commerçant.",
         "properties": {
           "id": {
             "type": "string",
@@ -4009,12 +4494,20 @@
           },
           "currency": {
             "type": "string"
+          },
+          "discountAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "promoCode": {
+            "type": "string"
           }
         },
         "required": [
           "createdAt",
           "currency",
           "customerPhone",
+          "discountAmount",
           "id",
           "itemCount",
           "number",
@@ -4025,7 +4518,6 @@
       },
       "OrderPage": {
         "type": "object",
-        "description": "Une page de commandes : le contrat de l'API ne dépend pas de la classe Page de Spring.",
         "properties": {
           "items": {
             "type": "array",
@@ -4060,7 +4552,6 @@
       },
       "Change": {
         "type": "object",
-        "description": "Une ligne de l'historique ; from est absent pour la création.",
         "properties": {
           "from": {
             "type": "string",
@@ -4110,7 +4601,6 @@
       },
       "OrderDetail": {
         "type": "object",
-        "description": "Une commande vue par le commerçant : contenu, client, livraison et historique des statuts.",
         "properties": {
           "id": {
             "type": "string",
@@ -4178,7 +4668,6 @@
           },
           "nextStatuses": {
             "type": "array",
-            "description": "Statuts que le commerçant peut donner maintenant à la commande",
             "items": {
               "type": "string",
               "enum": [
@@ -4192,6 +4681,13 @@
               ]
             },
             "uniqueItems": true
+          },
+          "discountAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "promoCode": {
+            "type": "string"
           }
         },
         "required": [
@@ -4200,6 +4696,7 @@
           "customer",
           "delivery",
           "deliveryAmount",
+          "discountAmount",
           "history",
           "id",
           "lines",
@@ -4213,7 +4710,6 @@
       },
       "OrderStatusRequest": {
         "type": "object",
-        "description": "Le statut que le commerçant donne à la commande : PREPARING, SHIPPED, DELIVERED ou CANCELLED.",
         "properties": {
           "status": {
             "type": "string",
@@ -4234,7 +4730,6 @@
       },
       "TrackingView": {
         "type": "object",
-        "description": "Ce que le lien de suivi montre : l'avancement de la commande, sans aucune donnée personnelle. Ni nom, ni téléphone, ni adresse, ni repère du client ; ni identifiants internes, ni moyen de paiement, ni motif d'annulation.",
         "properties": {
           "number": {
             "type": "string"
@@ -4261,13 +4756,11 @@
             "type": "string"
           },
           "shopSlug": {
-            "type": "string",
-            "description": "Adresse de la boutique : la vitrine vérifie que le lien est ouvert sur le domaine de la boutique"
+            "type": "string"
           },
           "itemCount": {
             "type": "integer",
-            "format": "int32",
-            "description": "Nombre d'articles (somme des quantités)"
+            "format": "int32"
           },
           "items": {
             "type": "array",
@@ -4303,7 +4796,6 @@
       },
       "TrackingStep": {
         "type": "object",
-        "description": "Un changement de statut et sa date.",
         "properties": {
           "status": {
             "type": "string",
@@ -4478,7 +4970,6 @@
       },
       "RefundRequest": {
         "type": "object",
-        "description": "Remboursement demandé par le commerçant.",
         "properties": {
           "mode": {
             "type": "string",
@@ -4494,7 +4985,7 @@
             ],
             "format": "int64",
             "description": "Obligatoire pour DECLARED_BY_MERCHANT, absent sinon",
-            "minimum": 1
+            "exclusiveMinimum": 0
           },
           "declaredOn": {
             "type": [
@@ -4511,7 +5002,6 @@
       },
       "Pricing": {
         "type": "object",
-        "description": "Montants en unités mineures de la devise de la boutique.",
         "properties": {
           "currency": {
             "type": "string"
@@ -4528,13 +5018,7 @@
             "type": "integer",
             "format": "int64"
           }
-        },
-        "required": [
-          "amount",
-          "currency",
-          "feeAmount",
-          "grossAmount"
-        ]
+        }
       },
       "OpenCharge": {
         "type": "object",
@@ -4562,15 +5046,7 @@
           "currency": {
             "type": "string"
           }
-        },
-        "required": [
-          "currency",
-          "feeAmount",
-          "grossAmount",
-          "id",
-          "periodEnd",
-          "periodStart"
-        ]
+        }
       },
       "Usage": {
         "type": "object",
@@ -4583,11 +5059,7 @@
             "type": "integer",
             "format": "int32"
           }
-        },
-        "required": [
-          "max",
-          "used"
-        ]
+        }
       },
       "Quotas": {
         "type": "object",
@@ -4597,17 +5069,12 @@
           },
           "maxStaff": {
             "type": "integer",
-            "format": "int32",
-            "description": "Absent : pas de plafond"
+            "format": "int32"
           }
-        },
-        "required": [
-          "products"
-        ]
+        }
       },
       "SubscriptionResponse": {
         "type": "object",
-        "description": "Abonnement d'une boutique pour le back-office.",
         "properties": {
           "status": {
             "type": "string",
@@ -4647,12 +5114,10 @@
             "format": "date-time"
           },
           "paymentAvailable": {
-            "type": "boolean",
-            "description": "La boutique peut payer en ligne ; sinon son essai se prolonge et l'équipe peut enregistrer une période payée hors ligne"
+            "type": "boolean"
           },
           "publishable": {
-            "type": "boolean",
-            "description": "L'abonnement permet de publier la boutique"
+            "type": "boolean"
           },
           "pricing": {
             "$ref": "#/components/schemas/Pricing"
@@ -4663,41 +5128,29 @@
           "quotas": {
             "$ref": "#/components/schemas/Quotas"
           }
-        },
-        "required": [
-          "paymentAvailable",
-          "planCode",
-          "planName",
-          "publishable",
-          "quotas",
-          "status"
-        ]
+        }
       },
       "CheckoutRequest": {
         "type": "object",
         "properties": {
           "planCode": {
-            "type": "string",
-            "description": "Offre affichée ; doit être celle de la boutique"
+            "type": "string"
           },
           "expectedGrossAmount": {
             "type": "integer",
-            "format": "int64",
-            "description": "Montant affiché au commerçant, frais compris"
+            "format": "int64"
           }
         }
       },
       "CheckoutResponse": {
         "type": "object",
-        "description": "Échéance à payer en ligne. Le jeton ouvre la page de paiement de Paiements, qui donne l'état de la demande et la page de Wave ; les montants sont en unités mineures de la devise.",
         "properties": {
           "chargeId": {
             "type": "string",
             "format": "uuid"
           },
           "status": {
-            "type": "string",
-            "description": "OPEN (à payer), PAID ou CANCELLED (remplacée par une période plus récente)"
+            "type": "string"
           },
           "paymentToken": {
             "type": "string"
@@ -4723,24 +5176,12 @@
           },
           "paidAt": {
             "type": "string",
-            "format": "date-time",
-            "description": "Absent tant que l'échéance n'est pas payée"
+            "format": "date-time"
           }
-        },
-        "required": [
-          "chargeId",
-          "currency",
-          "feeAmount",
-          "grossAmount",
-          "paymentToken",
-          "periodEnd",
-          "periodStart",
-          "status"
-        ]
+        }
       },
       "PublicPlan": {
         "type": "object",
-        "description": "Une offre pour un pays, en unités mineures de sa devise.",
         "properties": {
           "code": {
             "type": "string"
@@ -4761,8 +5202,7 @@
             "format": "int32"
           },
           "available": {
-            "type": "boolean",
-            "description": "false : pas de prix dans la devise de ce pays"
+            "type": "boolean"
           },
           "currency": {
             "type": "string"
@@ -4779,19 +5219,10 @@
             "type": "integer",
             "format": "int64"
           }
-        },
-        "required": [
-          "available",
-          "code",
-          "currency",
-          "maxProducts",
-          "name",
-          "periodMonths"
-        ]
+        }
       },
       "RenewalPage": {
         "type": "object",
-        "description": "Ce que montre la page du lien : la période et le prix, rien de la boutique.",
         "properties": {
           "planName": {
             "type": "string"
@@ -4818,37 +5249,244 @@
           "currency": {
             "type": "string"
           }
-        },
-        "required": [
-          "paymentAvailable",
-          "periodEnd",
-          "periodStart",
-          "planName"
-        ]
+        }
       },
       "RenewalCheckoutRequest": {
         "type": "object",
         "properties": {
           "expectedGrossAmount": {
             "type": "integer",
-            "format": "int64",
-            "description": "Total vu sur la page ; s'il a changé depuis, le paiement est refusé (409)"
+            "format": "int64"
           }
         }
       },
-      "InvoiceSummary": {
+      "PromoCodeRequest": {
         "type": "object",
-        "description": "Facture d'abonnement telle qu'elle se liste.",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PERCENT",
+              "FIXED"
+            ]
+          },
+          "percentOff": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amountOff": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maxDiscountAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "minOrderAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "maxUses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxUsesPerCustomer": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Actif dès la création ; true par défaut"
+          }
+        }
+      },
+      "PromoCodeResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PERCENT",
+              "FIXED"
+            ]
+          },
+          "percentOff": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amountOff": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "maxDiscountAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "minOrderAmount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "maxUses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxUsesPerCustomer": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "usedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "SCHEDULED",
+              "EXPIRED",
+              "INACTIVE"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
         "required": [
-          "id",
-          "number",
-          "issuedAt",
-          "periodStart",
-          "periodEnd",
-          "totalAmount",
+          "active",
+          "code",
+          "createdAt",
           "currency",
-          "pdfAvailable"
-        ],
+          "id",
+          "kind",
+          "minOrderAmount",
+          "startsAt",
+          "status",
+          "usedCount",
+          "version"
+        ]
+      },
+      "PromoDiscount": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PERCENT",
+              "FIXED"
+            ]
+          },
+          "percentOff": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amountOff": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "code",
+          "kind"
+        ]
+      },
+      "PromoProblem": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "invalid",
+              "not-started",
+              "expired",
+              "min-not-reached",
+              "exhausted",
+              "customer-limit"
+            ]
+          },
+          "minOrderAmount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ManualPeriodRequest": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "ManualPeriodResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "TRIALING",
+              "TRIAL_ENDED",
+              "ACTIVE",
+              "PAST_DUE",
+              "PAUSED",
+              "CLOSED"
+            ]
+          },
+          "currentPeriodStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "currentPeriodEnd": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Summary": {
+        "type": "object",
         "properties": {
           "id": {
             "type": "string",

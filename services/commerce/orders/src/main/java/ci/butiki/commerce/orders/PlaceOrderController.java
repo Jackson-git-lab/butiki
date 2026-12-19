@@ -5,8 +5,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -32,10 +34,12 @@ class PlaceOrderController {
 
     private final Checkout checkout;
     private final PaymentTokens paymentTokens;
+    private final PromoRateLimiter promoLimiter;
 
-    PlaceOrderController(Checkout checkout, PaymentTokens paymentTokens) {
+    PlaceOrderController(Checkout checkout, PaymentTokens paymentTokens, PromoRateLimiter promoLimiter) {
         this.checkout = checkout;
         this.paymentTokens = paymentTokens;
+        this.promoLimiter = promoLimiter;
     }
 
     @PostMapping("/orders")
@@ -44,7 +48,8 @@ class PlaceOrderController {
             description = "Prix, frais de livraison et frais de paiement sont recalculés par le serveur. Le client"
                     + " envoie le montant qu'il a vu : s'il diffère, la commande est refusée. Avec la même clé d'idempotence et le même"
                     + " contenu, un nouvel envoi renvoie la commande déjà créée, sans le jeton de suivi (donné une seule"
-                    + " fois, à la création : la base n'en garde que l'empreinte).")
+                    + " fois, à la création : la base n'en garde que l'empreinte). Avec promoCode, la remise est déduite"
+                    + " des articles ; un code refusé rend 409 promo.rejected, sans commande.")
     @ApiResponse(responseCode = "201", description = "Commande créée")
     @ApiResponse(
             responseCode = "200",
@@ -58,9 +63,13 @@ class PlaceOrderController {
     @ApiResponse(
             responseCode = "409",
             description = "order.cart-changed (panier recalculé dans cart, y compris quand une autre commande a pris le"
-                    + " stock entre-temps) ou order.total-changed (total actuel dans payableAmount)")
+                    + " stock entre-temps), order.total-changed (total actuel dans payableAmount) ou promo.rejected (reason,"
+                    + " minOrderAmount si le minimum n'est pas atteint, et le panier sans remise dans cart)")
     @ApiResponse(responseCode = "422", description = "order.payment-method-unavailable ou order.idempotency-key-reused")
-    @ApiResponse(responseCode = "429", description = "order.too-many : réessayer après Retry-After")
+    @ApiResponse(
+            responseCode = "429",
+            description = "order.too-many ou promo.too-many (trop de codes différents essayés) : réessayer après"
+                    + " Retry-After")
     @ApiResponse(
             responseCode = "503",
             description = "order.stock-busy : article très demandé, réessayer après Retry-After (1 s)")
@@ -69,7 +78,17 @@ class PlaceOrderController {
                     @RequestHeader(name = IDEMPOTENCY_KEY, required = false)
                     String idempotencyKey,
             @AuthenticationPrincipal Jwt jwt,
-            @Valid @RequestBody PlaceOrderRequest request) {
+            @Valid @RequestBody PlaceOrderRequest request,
+            HttpServletRequest http) {
+        PromoPricing.normalize(request.promoCode())
+                .ifPresent(code -> promoLimiter
+                        .acquire(
+                                request.shopSlug().strip().toLowerCase(Locale.ROOT),
+                                PublicTrackingController.clientIp(http),
+                                code)
+                        .ifPresent(wait -> {
+                            throw PromoRateLimiter.tooMany(wait);
+                        }));
         Checkout.Placement placement = checkout.place(request, parseKey(idempotencyKey), accountOf(jwt));
         var response = ResponseEntity.status(placement.replayed() ? HttpStatus.OK : HttpStatus.CREATED)
                 .cacheControl(CacheControl.noStore());
