@@ -1,5 +1,6 @@
 package ci.butiki.commerce.subscriptions;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.net.URI;
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -40,13 +41,16 @@ record InvoiceProperties(
      * comptable : ils restent à {@link #TO_COMPLETE} tant qu'ils ne sont pas connus.
      *
      * @param vatNote mention de TVA imprimée sous le total (régime, taux, prix TTC ou HT)
+     * @param placeholderAllowed accepte « à compléter » au démarrage (développement et tests seulement) ; faux par
+     *     défaut : des mentions incomplètes empêchent le démarrage. Hors de l'instantané enregistré dans la facture.
      */
     record Seller(
             @DefaultValue(TO_COMPLETE) String legalName,
             @DefaultValue(TO_COMPLETE) String address,
             @DefaultValue(TO_COMPLETE) String rccm,
             @DefaultValue(TO_COMPLETE) String ncc,
-            @DefaultValue(TO_COMPLETE) String vatNote) {
+            @DefaultValue(TO_COMPLETE) String vatNote,
+            @JsonIgnore @DefaultValue("false") boolean placeholderAllowed) {
 
         boolean complete() {
             return !isMissing(legalName)

@@ -91,6 +91,8 @@ class InvoicesDatabaseTest {
                                 c.shop(),
                                 Country.CI,
                                 c.charge(),
+                                UUID.randomUUID(),
+                                false,
                                 "Essentiel",
                                 START,
                                 START.plusSeconds(86_400L * 30),
@@ -141,6 +143,8 @@ class InvoicesDatabaseTest {
                             second.shop(),
                             Country.CI,
                             second.charge(),
+                            null,
+                            false,
                             "Essentiel",
                             START,
                             START.plusSeconds(60),
@@ -166,6 +170,8 @@ class InvoicesDatabaseTest {
                                 c.shop(),
                                 Country.CI,
                                 c.charge(),
+                                null,
+                                false,
                                 "Essentiel",
                                 START,
                                 START.plusSeconds(60),
@@ -190,6 +196,16 @@ class InvoicesDatabaseTest {
         assertRefused(c, "update subscriptions.invoices set number = 'BTK-2000-000001' where id = ?", id);
         assertRefused(c, "update subscriptions.invoices set seller = '{}'::jsonb where id = ?", id);
         assertRefused(c, "delete from subscriptions.invoices where id = ?", id);
+        assertThatThrownBy(() -> jdbc.execute("truncate subscriptions.invoices cascade"))
+                .isInstanceOf(DataAccessException.class);
+        assertRefused(
+                c,
+                "update subscriptions.invoices set pdf_key = 'k', pdf_sha256 = 'pas-une-empreinte', pdf_size = 3 where id = ?",
+                id);
+        assertRefused(
+                c,
+                "update subscriptions.invoices set pdf_key = 'k', pdf_sha256 = repeat('a', 64), pdf_size = 0 where id = ?",
+                id);
         assertRefused(
                 c,
                 "update subscriptions.invoices set pdf_key = 'k', pdf_sha256 = repeat('a', 64), pdf_size = 3,"
@@ -227,6 +243,112 @@ class InvoicesDatabaseTest {
         assertThat(inShop(mine.shop(), () -> invoices.list(mine.shop()))).hasSize(1);
         assertThatThrownBy(() -> inShop(other.shop(), () -> invoices.downloadUrl(other.shop(), invoiceId(mine))))
                 .isInstanceOf(RuntimeException.class);
+    }
+
+    @Test
+    void aDoublePaymentGetsASecondConsecutiveInvoiceAndAReplayAddsNothing() {
+        Charged c = chargedShop();
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+
+        String paid = issueFor(c, first, false);
+        String credit = issueFor(c, second, true);
+
+        assertThat(Integer.parseInt(credit.substring(9))).isEqualTo(Integer.parseInt(paid.substring(9)) + 1);
+        assertThat(inShop(c.shop(), () -> invoices.list(c.shop()))).hasSize(2);
+        assertThat(inShop(
+                        c.shop(),
+                        () -> jdbc.queryForObject(
+                                "select count(*) from subscriptions.invoices where shop_id = ? and credit and period_start is null",
+                                Long.class,
+                                c.shop())))
+                .isEqualTo(1L);
+        assertThat(inShop(
+                        c.shop(),
+                        () -> invoices.issue(
+                                c.shop(),
+                                Country.CI,
+                                c.charge(),
+                                second,
+                                true,
+                                "Essentiel",
+                                null,
+                                null,
+                                5000,
+                                153,
+                                "XOF")))
+                .as("même paiement rejoué")
+                .isEmpty();
+        assertThat(inShop(
+                        c.shop(),
+                        () -> invoices.issue(
+                                c.shop(),
+                                Country.CI,
+                                c.charge(),
+                                first,
+                                false,
+                                "Essentiel",
+                                START,
+                                START.plusSeconds(60),
+                                5000,
+                                153,
+                                "XOF")))
+                .isEmpty();
+        assertThat(inShop(
+                        c.shop(),
+                        () -> invoices.issue(
+                                c.shop(),
+                                Country.CI,
+                                c.charge(),
+                                null,
+                                false,
+                                "Essentiel",
+                                START,
+                                START.plusSeconds(60),
+                                0,
+                                0,
+                                "XOF")))
+                .as("rien à facturer")
+                .isEmpty();
+    }
+
+    private String issueFor(Charged c, UUID payment, boolean credit) {
+        return inShop(
+                c.shop(),
+                () -> invoices.issue(
+                                c.shop(),
+                                Country.CI,
+                                c.charge(),
+                                payment,
+                                credit,
+                                "Essentiel",
+                                credit ? null : START,
+                                credit ? null : START.plusSeconds(86_400L * 30),
+                                5000,
+                                153,
+                                "XOF")
+                        .orElseThrow());
+    }
+
+    @Test
+    void theCatchUpClaimsEachInvoiceOnceAndWritesItsPdfOnceGarageIsBack() {
+        Charged c = chargedShop();
+        issue(c);
+        UUID id = invoiceId(c);
+        verify(storage, timeout(10_000).atLeastOnce()).write(anyString(), any());
+        jdbc.update(
+                "update subscriptions.invoice_pdf_backlog set created_at = now() - interval '10 minutes' where invoice_id = ?",
+                id);
+        reset(storage);
+        doNothing().when(storage).write(anyString(), any());
+
+        assertThat(invoices.catchUp(100)).isGreaterThanOrEqualTo(1);
+
+        assertThat(pdfKey(c)).startsWith("invoices/").endsWith(".pdf");
+        assertThat(backlog(id)).isZero();
+        assertThat(invoices.catchUp(100))
+                .as("plus rien à reprendre pour cette facture")
+                .isGreaterThanOrEqualTo(0);
     }
 
     @Test

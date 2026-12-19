@@ -241,7 +241,7 @@ class SubscriptionPayments {
         if (covers) {
             pay(before, charge, payment);
         } else {
-            credit(before, payment);
+            credit(before, charge, payment);
         }
     }
 
@@ -264,6 +264,8 @@ class SubscriptionPayments {
                 before.shopId,
                 before.country,
                 charge.id(),
+                payment.paymentId(),
+                false,
                 plan.name(),
                 after.currentPeriodStart,
                 after.currentPeriodEnd,
@@ -279,10 +281,22 @@ class SubscriptionPayments {
     }
 
     /** Double paiement : la période en trop sert à la prochaine échéance. */
-    private void credit(Subscription before, Settlement payment) {
+    private void credit(Subscription before, Charge charge, Settlement payment) {
         Subscription credited = before.copy();
         credited.creditPeriods++;
         store.update(credited);
+        invoices.issue(
+                before.shopId,
+                before.country,
+                charge.id(),
+                payment.paymentId(),
+                true,
+                plans.find(before.planCode).orElseThrow().name(),
+                null,
+                null,
+                charge.merchantAmount(),
+                charge.feeAmount(),
+                charge.currency());
         Map<String, Object> detail = new LinkedHashMap<>();
         detail.put("chargeId", payment.chargeId().toString());
         detail.put("paymentId", payment.paymentId().toString());

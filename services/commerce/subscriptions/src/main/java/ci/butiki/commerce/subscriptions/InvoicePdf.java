@@ -60,10 +60,12 @@ final class InvoicePdf {
             document.add(new Paragraph("Facture", title));
             document.add(new Paragraph("N° " + invoice.number(), strong));
             document.add(new Paragraph("Émise le " + date.format(invoice.issuedAt()), body));
-            document.add(new Paragraph(
-                    "Période : " + date.format(invoice.periodStart()) + " au "
-                            + date.format(invoice.periodEnd().minus(java.time.Duration.ofDays(1))),
-                    body));
+            if (invoice.periodStart() != null && invoice.periodEnd() != null) {
+                document.add(new Paragraph(
+                        "Période : " + date.format(invoice.periodStart()) + " au "
+                                + date.format(invoice.periodEnd().minus(java.time.Duration.ofDays(1))),
+                        body));
+            }
             document.add(new Paragraph(" "));
 
             var parties = new PdfPTable(2);

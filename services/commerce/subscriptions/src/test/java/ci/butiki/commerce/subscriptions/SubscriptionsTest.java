@@ -268,6 +268,8 @@ class SubscriptionsTest {
                         eq(shop),
                         eq(Country.CI),
                         eq(chargeId),
+                        eq(null),
+                        eq(false),
                         eq("Essentiel"),
                         eq(NOW),
                         any(),

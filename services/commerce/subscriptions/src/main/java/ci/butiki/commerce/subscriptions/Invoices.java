@@ -8,6 +8,7 @@ import ci.butiki.commerce.tenancy.Ids;
 import ci.butiki.commerce.tenancy.ShopContext;
 import ci.butiki.commerce.tenancy.ShopDirectory;
 import ci.butiki.commerce.tenancy.ShopProfile;
+import jakarta.annotation.PreDestroy;
 import java.net.URI;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -16,6 +17,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,7 +25,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -33,6 +38,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -70,7 +76,18 @@ class Invoices {
     private final Clock clock;
     private final TransactionTemplate tx;
     private final InvoicePdf pdf = new InvoicePdf();
-    private final JsonMapper json = JsonMapper.builder().build();
+    /** Écriture des PDF juste après la validation : deux fils au plus, file bornée ; le reste va au rattrapage. */
+    private final ThreadPoolExecutor pdfWriter =
+            new ThreadPoolExecutor(2, 2, 30, TimeUnit.SECONDS, new ArrayBlockingQueue<>(100), runnable -> {
+                Thread thread = new Thread(runnable, "invoice-pdf");
+                thread.setDaemon(true);
+                return thread;
+            });
+
+    /** L'indicateur placeholderAllowed du vendeur est hors de l'instantané : absent à la relecture, donc faux. */
+    private final JsonMapper json = JsonMapper.builder()
+            .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+            .build();
 
     Invoices(
             JdbcTemplate jdbc,
@@ -87,56 +104,74 @@ class Invoices {
         this.shops = shops;
         this.clock = clock;
         this.tx = new TransactionTemplate(transactionManager);
+        this.pdfWriter.allowCoreThreadTimeOut(true);
+    }
+
+    @PreDestroy
+    void stop() {
+        pdfWriter.shutdown();
     }
 
     /**
-     * Émet la facture d'une échéance réglée. À appeler dans la transaction et la boutique du règlement. Rend le
-     * numéro attribué ; une échéance déjà facturée ne l'est pas deux fois (rend vide).
+     * Émet la facture d'un règlement. À appeler dans la transaction et la boutique du règlement. Rend le numéro
+     * attribué ; rend vide si rien n'est à facturer (montant nul) ou si la facture existe déjà (échéance, ou paiement
+     * rejoué).
      *
+     * @param paymentId paiement en ligne qui règle l'échéance ; {@code null} pour une période enregistrée hors ligne
+     * @param credit période payée d'avance (double paiement) : facturée à part, sans période propre
+     * @param periodStart début de la période ; {@code null} si {@code credit}
      * @param merchantAmount prix de l'offre ; les frais de paiement, éventuels, forment une ligne à part
      */
     Optional<String> issue(
             UUID shopId,
             Country country,
             UUID chargeId,
+            UUID paymentId,
+            boolean credit,
             String planName,
             Instant periodStart,
             Instant periodEnd,
             long merchantAmount,
             long feeAmount,
             String currency) {
-        if (exists(shopId, chargeId)) {
+        long total = merchantAmount + feeAmount;
+        if (total == 0 || exists(shopId, chargeId, paymentId, credit)) {
             return Optional.empty();
         }
         Instant now = clock.instant();
         UUID id = Ids.next();
-        String number = nextNumber(now);
         ShopProfile profile = shops.profileOf(shopId).orElse(null);
         Buyer buyer = new Buyer(
                 profile == null ? "Boutique" : profile.name(),
                 country.code(),
                 profile == null ? null : profile.contactPhone(),
                 profile == null ? null : profile.contactEmail());
-        List<Line> lines = new java.util.ArrayList<>();
-        lines.add(new Line(label(planName, periodStart, periodEnd, country), merchantAmount));
+        List<Line> lines = new ArrayList<>();
+        String label = credit
+                ? "Abonnement " + planName + ", une période payée d'avance"
+                : label(planName, periodStart, periodEnd, country);
+        lines.add(new Line(label, merchantAmount));
         if (feeAmount > 0) {
             lines.add(new Line(PAYMENT_FEES, feeAmount));
         }
-        long total = merchantAmount + feeAmount;
+        // Le numéro se prend le plus tard possible : la ligne du compteur reste verrouillée jusqu'à la validation.
+        String number = nextNumber(now);
         jdbc.update(
                 """
                 insert into subscriptions.invoices
-                    (shop_id, id, number, charge_id, issued_at, period_start, period_end, seller, buyer, lines,
-                     total_amount, currency)
-                values (?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb, ?::jsonb, ?, ?)
+                    (shop_id, id, number, charge_id, payment_id, credit, issued_at, period_start, period_end, seller,
+                     buyer, lines, total_amount, currency)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb, ?::jsonb, ?, ?)
                 """,
                 shopId,
                 id,
                 number,
                 chargeId,
+                paymentId,
+                credit,
                 Timestamp.from(now),
-                Timestamp.from(periodStart),
-                Timestamp.from(periodEnd),
+                periodStart == null ? null : Timestamp.from(periodStart),
+                periodEnd == null ? null : Timestamp.from(periodEnd),
                 json.writeValueAsString(properties.seller()),
                 json.writeValueAsString(buyer),
                 json.writeValueAsString(lines),
@@ -155,13 +190,17 @@ class Invoices {
         data.put("number", number);
         data.put("totalAmount", total);
         data.put("currency", currency);
-        data.put("periodStart", start.toString());
-        data.put("periodEnd", end.toString());
+        if (start != null && end != null) {
+            data.put("periodStart", start.toString());
+            data.put("periodEnd", end.toString());
+        }
         data.put("country", buyer.country());
         data.put("shopName", buyer.name());
-        if (buyer.phone() != null) {
+        if (buyer.phone() != null || buyer.email() != null) {
             Map<String, Object> merchant = new LinkedHashMap<>();
-            merchant.put("phone", buyer.phone());
+            if (buyer.phone() != null) {
+                merchant.put("phone", buyer.phone());
+            }
             if (buyer.email() != null) {
                 merchant.put("email", buyer.email());
             }
@@ -177,12 +216,13 @@ class Invoices {
                 + DAY.format(end.minus(java.time.Duration.ofDays(1)).atZone(zone));
     }
 
-    private boolean exists(UUID shopId, UUID chargeId) {
-        Boolean found = jdbc.queryForObject(
-                "select exists (select 1 from subscriptions.invoices where shop_id = ? and charge_id = ?)",
-                Boolean.class,
-                shopId,
-                chargeId);
+    /** Une facture par échéance (hors crédit) et par paiement : un règlement rejoué ne refacture pas. */
+    private boolean exists(UUID shopId, UUID chargeId, UUID paymentId, boolean credit) {
+        Boolean found = jdbc.queryForObject("""
+                select exists (select 1 from subscriptions.invoices
+                               where shop_id = ? and ((not ? and charge_id = ? and not credit)
+                                                      or (?::uuid is not null and payment_id = ?::uuid)))
+                """, Boolean.class, shopId, credit, chargeId, paymentId, paymentId);
         return Boolean.TRUE.equals(found);
     }
 
@@ -209,16 +249,21 @@ class Invoices {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                CompletableFuture.runAsync(() -> {
-                    try {
-                        storePdf(shopId, invoiceId);
-                    } catch (RuntimeException e) {
-                        LOG.warn(
-                                "PDF de la facture {} non rangé, la tâche de rattrapage reprendra : {}",
-                                invoiceId,
-                                e.toString());
-                    }
-                });
+                try {
+                    pdfWriter.execute(() -> {
+                        try {
+                            storePdf(shopId, invoiceId);
+                        } catch (RuntimeException e) {
+                            LOG.warn(
+                                    "PDF de la facture {} non rangé, la tâche de rattrapage reprendra : {}",
+                                    invoiceId,
+                                    e.toString());
+                        }
+                    });
+                } catch (RejectedExecutionException e) {
+                    LOG.warn(
+                            "File d'écriture des PDF pleine : la facture {} sera reprise par le rattrapage", invoiceId);
+                }
             }
         });
     }
@@ -290,31 +335,57 @@ class Invoices {
     }
 
     /**
-     * Rattrapage : reprend les factures sans PDF depuis au moins {@code catchUpMinAge}.
+     * Rattrapage : reprend les factures sans PDF depuis au moins {@code catchUpMinAge}. Chaque facture est réservée
+     * ({@code FOR UPDATE SKIP LOCKED}) en repoussant sa prochaine reprise : deux instances ne prennent pas la même, et
+     * une facture qui échoue est reprise de moins en moins souvent (5 min par essai, 1 h au plus).
      *
      * @return le nombre de PDF rangés
      */
     int catchUp(int batch) {
-        Instant cutoff = clock.instant().minus(properties.catchUpMinAge());
-        var pending = jdbc.query(
+        Instant now = clock.instant();
+        var pending = tx.execute(status -> jdbc.query(
                 """
-                select shop_id, invoice_id from subscriptions.invoice_pdf_backlog
-                where created_at <= ? order by created_at limit ?
+                update subscriptions.invoice_pdf_backlog b
+                set attempts = b.attempts + 1,
+                    next_attempt_at = ? + least(b.attempts + 1, 12) * interval '5 minutes'
+                where b.invoice_id in (
+                    select invoice_id from subscriptions.invoice_pdf_backlog
+                    where created_at <= ? and next_attempt_at <= ?
+                    order by created_at limit ?
+                    for update skip locked)
+                returning b.shop_id, b.invoice_id, b.attempts
                 """,
-                (rs, row) -> Map.entry(rs.getObject("shop_id", UUID.class), rs.getObject("invoice_id", UUID.class)),
-                Timestamp.from(cutoff),
-                batch);
+                (rs, row) -> new Claimed(rs.getObject("shop_id", UUID.class), rs.getObject("invoice_id", UUID.class)),
+                Timestamp.from(now),
+                Timestamp.from(now.minus(properties.catchUpMinAge())),
+                Timestamp.from(now),
+                batch));
         int stored = 0;
-        for (var entry : pending) {
+        for (Claimed claimed : pending == null ? List.<Claimed>of() : pending) {
             try {
-                if (storePdf(entry.getKey(), entry.getValue())) {
+                if (storePdf(claimed.shopId(), claimed.invoiceId())) {
                     stored++;
                 }
             } catch (RuntimeException e) {
-                LOG.warn("PDF de la facture {} toujours impossible : {}", entry.getValue(), e.toString());
+                LOG.warn("PDF de la facture {} toujours impossible : {}", claimed.invoiceId(), e.toString());
             }
         }
+        long stuck = stuckForMoreThanAnHour(now);
+        if (stuck > 0) {
+            LOG.warn("{} facture(s) sans PDF depuis plus d'1 h : vérifier Garage et la clé du compartiment", stuck);
+        }
         return stored;
+    }
+
+    private record Claimed(UUID shopId, UUID invoiceId) {}
+
+    /** Factures sans PDF depuis plus d'1 h : à surveiller (alerte sur ce journal ou jauge). */
+    long stuckForMoreThanAnHour(Instant now) {
+        Long count = jdbc.queryForObject(
+                "select count(*) from subscriptions.invoice_pdf_backlog where created_at <= ?",
+                Long.class,
+                Timestamp.from(now.minus(java.time.Duration.ofHours(1))));
+        return count == null ? 0 : count;
     }
 
     /** Factures de la boutique courante, les plus récentes d'abord. À lire dans une transaction (Row-Level Security). */
@@ -328,12 +399,16 @@ class Invoices {
                         rs.getObject("id", UUID.class),
                         rs.getString("number"),
                         rs.getTimestamp("issued_at").toInstant(),
-                        rs.getTimestamp("period_start").toInstant(),
-                        rs.getTimestamp("period_end").toInstant(),
+                        instant(rs.getTimestamp("period_start")),
+                        instant(rs.getTimestamp("period_end")),
                         rs.getLong("total_amount"),
                         rs.getString("currency"),
                         rs.getBoolean("ready")),
                 shopId);
+    }
+
+    private static Instant instant(Timestamp stamp) {
+        return stamp == null ? null : stamp.toInstant();
     }
 
     /** URL signée de téléchargement. À appeler dans une transaction de la boutique. */

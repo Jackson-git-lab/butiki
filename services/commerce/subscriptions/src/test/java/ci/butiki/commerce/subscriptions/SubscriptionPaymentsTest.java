@@ -332,6 +332,8 @@ class SubscriptionPaymentsTest {
                         eq(shop),
                         eq(Country.CI),
                         eq(chargeId),
+                        eq(paymentId),
+                        eq(false),
                         eq("Essentiel"),
                         eq(NOW),
                         any(),
@@ -379,7 +381,19 @@ class SubscriptionPaymentsTest {
         assertThat(after.getValue().creditPeriods).isEqualTo(1);
         assertThat(after.getValue().status).isEqualTo(SubscriptionStatus.ACTIVE);
         verify(charges, never()).markPaid(any(), any(), anyBoolean(), any(), any(), any(), any(), anyBoolean());
-        verify(invoices, never()).issue(any(), any(), any(), any(), any(), any(), anyLong(), anyLong(), any());
+        verify(invoices)
+                .issue(
+                        eq(shop),
+                        eq(Country.CI),
+                        eq(chargeId),
+                        any(),
+                        eq(true),
+                        eq("Essentiel"),
+                        eq(null),
+                        eq(null),
+                        eq(5000L),
+                        eq(153L),
+                        eq("XOF"));
         verify(store)
                 .appendEvent(
                         eq(shop),

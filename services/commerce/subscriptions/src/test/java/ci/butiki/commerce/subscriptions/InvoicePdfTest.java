@@ -14,7 +14,7 @@ import org.openpdf.text.pdf.parser.PdfTextExtractor;
 class InvoicePdfTest {
 
     private static final InvoiceProperties.Seller SELLER = new InvoiceProperties.Seller(
-            "Butiki SARL", "Abidjan, Plateau", "CI-ABJ-2026-B-00000", "0000000A", "TVA non applicable");
+            "Butiki SARL", "Abidjan, Plateau", "CI-ABJ-2026-B-00000", "0000000A", "TVA non applicable", false);
 
     private InvoiceDocument invoice() {
         return new InvoiceDocument(
@@ -56,5 +56,24 @@ class InvoicePdfTest {
         assertThat(InvoicePdf.money(5000, "XOF")).isEqualTo("5\u00a0000\u00a0FCFA");
         assertThat(InvoicePdf.money(1250, "UGX")).isEqualTo("1\u00a0250\u00a0UGX");
         assertThat(InvoicePdf.money(1999, "EUR")).isEqualTo("19,99\u00a0EUR");
+    }
+
+    @Test
+    void aPrepaidPeriodInvoiceHasNoPeriodLine() throws Exception {
+        var base = invoice();
+        var credit = new InvoiceDocument(
+                base.number(),
+                base.issuedAt(),
+                null,
+                null,
+                "XOF",
+                5000,
+                base.seller(),
+                base.buyer(),
+                List.of(new Line("Abonnement Essentiel, une période payée d'avance", 5000)));
+
+        String text = new PdfTextExtractor(new PdfReader(new InvoicePdf().render(credit))).getTextFromPage(1);
+
+        assertThat(text).contains("une période payée d'avance").doesNotContain("Période :");
     }
 }

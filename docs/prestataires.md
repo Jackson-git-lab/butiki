@@ -63,7 +63,7 @@ Un pays sans ces variables ne peut pas payer d'abonnement en ligne. Hors faux J�
 
 Les PDF sont rangés dans le compartiment Garage **privé** `butiki-invoices`, avec une clé S3 propre à Commerce (`S3_INVOICES_ACCESS_KEY`, `S3_INVOICES_SECRET_KEY`, `S3_INVOICES_BUCKET`), distincte de celle des images. Garage ne permet pas de retirer le droit de suppression d'une clé qui peut écrire : le code ne supprime jamais, et la sauvegarde quotidienne hors serveur doit inclure ce compartiment avec celui des images.
 
-Les mentions du vendeur sont des variables : `INVOICE_SELLER_NAME`, `INVOICE_SELLER_ADDRESS`, `INVOICE_SELLER_RCCM`, `INVOICE_SELLER_NCC`, `INVOICE_SELLER_VAT_NOTE` (régime de TVA, prix TTC ou HT). Tant qu'elles valent « à compléter », la facture le dit, et le démarrage de Commerce avec le profil `prod` est refusé. Elles sont à valider avec un comptable avant la première vraie facture.
+Les mentions du vendeur sont des variables : `INVOICE_SELLER_NAME`, `INVOICE_SELLER_ADDRESS`, `INVOICE_SELLER_RCCM`, `INVOICE_SELLER_NCC`, `INVOICE_SELLER_VAT_NOTE` (régime de TVA, prix TTC ou HT). Tant qu'elles valent « à compléter », Commerce refuse de démarrer, sauf `INVOICE_SELLER_PLACEHOLDER_ALLOWED=true` (développement seulement : la facture porte alors « à compléter »). Elles sont à valider avec un comptable avant la première vraie facture.
 
 ## SMS : routes et Orange Côte d'Ivoire
 

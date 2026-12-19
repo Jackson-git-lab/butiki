@@ -6,6 +6,7 @@ import software.amazon.awssdk.auth.credentials.AnonymousCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -30,7 +31,13 @@ class S3InvoiceStorage implements InvoiceStorage {
                                 AwsBasicCredentials.create(properties.accessKey(), properties.secretKey()));
         var pathStyle = S3Configuration.builder().pathStyleAccessEnabled(true).build();
         Region region = Region.of(properties.region());
+        // Garage lent ou muet : le règlement et la tâche de rattrapage ne doivent pas rester bloqués.
+        var timeouts = ClientOverrideConfiguration.builder()
+                .apiCallTimeout(Duration.ofSeconds(30))
+                .apiCallAttemptTimeout(Duration.ofSeconds(10))
+                .build();
         this.client = S3Client.builder()
+                .overrideConfiguration(timeouts)
                 .endpointOverride(properties.endpoint())
                 .region(region)
                 .credentialsProvider(credentials)

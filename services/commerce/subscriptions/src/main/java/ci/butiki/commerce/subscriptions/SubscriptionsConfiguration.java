@@ -4,7 +4,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProp
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 @Configuration(proxyBeanMethods = false)
@@ -23,8 +22,8 @@ class SubscriptionsConfiguration {
     }
 
     @Bean
-    InvoiceSettingsCheck invoiceSettingsCheck(InvoiceProperties properties, Environment environment) {
-        return new InvoiceSettingsCheck(properties, environment);
+    InvoiceSettingsCheck invoiceSettingsCheck(InvoiceProperties properties) {
+        return new InvoiceSettingsCheck(properties);
     }
 
     /** {@code butiki.invoices.catch-up.enabled=false} coupe le rattrapage des PDF (tests, service lancé seul). */

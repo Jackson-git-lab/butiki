@@ -258,6 +258,8 @@ class Subscriptions {
                             shopId,
                             before.country,
                             chargeId,
+                            null,
+                            false,
                             plan.name(),
                             after.currentPeriodStart,
                             after.currentPeriodEnd,

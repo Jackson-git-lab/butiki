@@ -34,7 +34,7 @@ class InvoicesTest {
 
     private static final Instant NOW = Instant.parse("2026-12-17T08:00:00Z");
     private static final InvoiceProperties.Seller SELLER = new InvoiceProperties.Seller(
-            "Butiki SARL", "Abidjan, Plateau", "CI-ABJ-2026-B-00000", "0000000A", "TVA non applicable");
+            "Butiki SARL", "Abidjan, Plateau", "CI-ABJ-2026-B-00000", "0000000A", "TVA non applicable", false);
 
     /** Le compteur rend 142 ; aucune facture n'existe encore pour l'échéance. */
     private static class CounterJdbc extends FakeJdbc {
@@ -63,6 +63,7 @@ class InvoicesTest {
             SELLER);
     private final UUID shop = UUID.randomUUID();
     private final UUID charge = UUID.randomUUID();
+    private final UUID payment = UUID.randomUUID();
     private final Invoices invoices = new Invoices(
             jdbc,
             storage,
@@ -77,6 +78,8 @@ class InvoicesTest {
                 shop,
                 Country.CI,
                 charge,
+                payment,
+                false,
                 "Essentiel",
                 Instant.parse("2026-12-03T09:00:00Z"),
                 Instant.parse("2027-01-03T09:00:00Z"),
@@ -107,13 +110,15 @@ class InvoicesTest {
         List<Object> args = jdbc.arguments.get(insert);
         assertThat(args.get(2)).isEqualTo("BTK-2026-000142");
         assertThat(args.get(3)).isEqualTo(charge);
-        assertThat(args.get(8).toString()).contains("Chez Awa").contains("+2250712345678");
-        assertThat(args.get(9).toString())
+        assertThat(args.get(4)).isEqualTo(payment);
+        assertThat(args.get(5)).isEqualTo(false);
+        assertThat(args.get(10).toString()).contains("Chez Awa").contains("+2250712345678");
+        assertThat(args.get(11).toString())
                 .contains("Abonnement Essentiel, 3 déc. – 2 janv.")
                 .contains("5000")
                 .contains("Frais du prestataire de paiement")
                 .contains("153");
-        assertThat(args.get(10)).isEqualTo(5153L);
+        assertThat(args.get(12)).isEqualTo(5153L);
         assertThat(jdbc.sql).anyMatch(q -> q.contains("insert into subscriptions.invoice_pdf_backlog"));
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Map<String, Object>> data = ArgumentCaptor.forClass(Map.class);
@@ -132,10 +137,10 @@ class InvoicesTest {
         issue(0);
 
         String lines = jdbc.arguments.stream()
-                .filter(a -> a.size() > 10 && a.get(2) instanceof String s && s.startsWith("BTK-"))
+                .filter(a -> a.size() > 11 && a.get(2) instanceof String s && s.startsWith("BTK-"))
                 .findFirst()
                 .orElseThrow()
-                .get(9)
+                .get(11)
                 .toString();
         assertThat(lines).doesNotContain("Frais");
         @SuppressWarnings("unchecked")
@@ -148,11 +153,63 @@ class InvoicesTest {
     void aChargeAlreadyInvoicedIsNotInvoicedTwice() {
         jdbc.alreadyInvoiced = true;
 
-        assertThat(invoices.issue(shop, Country.CI, charge, "Essentiel", NOW, NOW.plusSeconds(60), 5000, 0, "XOF"))
+        assertThat(invoices.issue(
+                        shop,
+                        Country.CI,
+                        charge,
+                        payment,
+                        false,
+                        "Essentiel",
+                        NOW,
+                        NOW.plusSeconds(60),
+                        5000,
+                        0,
+                        "XOF"))
                 .isEmpty();
 
         verifyNoInteractions(outbox);
         assertThat(jdbc.sql).noneMatch(q -> q.contains("insert into"));
+    }
+
+    @Test
+    void aPrepaidPeriodGetsItsOwnInvoiceWithoutPeriod() {
+        invoices.issue(shop, Country.CI, charge, payment, true, "Essentiel", null, null, 5000, 153, "XOF");
+
+        var args = jdbc.arguments.stream()
+                .filter(a -> a.size() > 11 && a.get(2) instanceof String s && s.startsWith("BTK-"))
+                .findFirst()
+                .orElseThrow();
+        assertThat(args.get(5)).isEqualTo(true);
+        assertThat(args.get(7)).isNull();
+        assertThat(args.get(8)).isNull();
+        assertThat(args.get(11).toString()).contains("une période payée d'avance");
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> data = ArgumentCaptor.forClass(Map.class);
+        verify(outbox).publish(eq(shop), anyString(), data.capture(), any());
+        assertThat(data.getValue()).doesNotContainKeys("periodStart", "periodEnd");
+    }
+
+    @Test
+    void nothingIsInvoicedForAZeroAmount() {
+        assertThat(invoices.issue(
+                        shop, Country.CI, charge, null, false, "Essentiel", NOW, NOW.plusSeconds(60), 0, 0, "XOF"))
+                .isEmpty();
+
+        verifyNoInteractions(outbox);
+        assertThat(jdbc.sql).noneMatch(q -> q.contains("insert into"));
+    }
+
+    @Test
+    void anEmailAloneStillReachesTheMerchantBlock() {
+        when(directory.profileOf(shop))
+                .thenReturn(Optional.of(new ShopProfile("Chez Awa", "chez-awa", Country.CI, null, "awa@example.com")));
+
+        issue(0);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> data = ArgumentCaptor.forClass(Map.class);
+        verify(outbox).publish(eq(shop), anyString(), data.capture(), any());
+        assertThat(data.getValue().get("merchant")).isEqualTo(Map.of("email", "awa@example.com"));
     }
 
     private Map<String, Object> pendingRow() {
