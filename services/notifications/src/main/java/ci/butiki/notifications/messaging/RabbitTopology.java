@@ -39,6 +39,9 @@ class RabbitTopology {
     static final String PAYMENT_READY_QUEUE = "notifications.payment-ready";
     static final String PAYMENT_READY_KEY = "commerce.shop.payment-ready";
 
+    static final String SUBSCRIPTION_QUEUE = "notifications.subscriptions";
+    static final String INVOICE_ISSUED_KEY = "commerce.subscription.invoice-issued";
+
     @Bean
     TopicExchange commerceExchange() {
         return new TopicExchange(COMMERCE_EXCHANGE, true, false);
@@ -79,5 +82,10 @@ class RabbitTopology {
     @Bean
     Declarables paymentReadyQueues(TopicExchange commerceExchange, DirectExchange deadLetterExchange) {
         return ConsumerQueues.declare(PAYMENT_READY_QUEUE, commerceExchange, deadLetterExchange, PAYMENT_READY_KEY);
+    }
+
+    @Bean
+    Declarables subscriptionQueues(TopicExchange commerceExchange, DirectExchange deadLetterExchange) {
+        return ConsumerQueues.declare(SUBSCRIPTION_QUEUE, commerceExchange, deadLetterExchange, INVOICE_ISSUED_KEY);
     }
 }

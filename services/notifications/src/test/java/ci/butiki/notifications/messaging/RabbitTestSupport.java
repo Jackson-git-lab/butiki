@@ -41,6 +41,9 @@ abstract class RabbitTestSupport {
     static final String READY_QUEUE = "notifications.payment-ready";
     static final String READY_DEAD_QUEUE = "notifications.payment-ready.dlq";
 
+    static final String INVOICE_QUEUE = "notifications.subscriptions";
+    static final String INVOICE_DEAD_QUEUE = "notifications.subscriptions.dlq";
+
     @Autowired
     RabbitTemplate rabbit;
 
@@ -69,6 +72,8 @@ abstract class RabbitTestSupport {
         admin.purgeQueue(REFUND_DEAD_QUEUE);
         admin.purgeQueue(READY_QUEUE);
         admin.purgeQueue(READY_DEAD_QUEUE);
+        admin.purgeQueue(INVOICE_QUEUE);
+        admin.purgeQueue(INVOICE_DEAD_QUEUE);
         jdbc.update("delete from notifications.merchant_contacts");
         jdbc.update("delete from notifications.outgoing_messages");
         jdbc.update("delete from notifications.order_contacts");

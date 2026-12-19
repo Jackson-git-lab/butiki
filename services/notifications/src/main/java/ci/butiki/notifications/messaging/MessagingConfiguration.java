@@ -133,6 +133,25 @@ class MessagingConfiguration {
                 json, new TransactionTemplate(transactionManager), processedEvents, merchants, messages, metrics);
     }
 
+    @Bean
+    InvoiceIssuedConsumer invoiceIssuedConsumer(
+            JsonMapper json,
+            PlatformTransactionManager transactionManager,
+            ProcessedEvents processedEvents,
+            MerchantContacts merchants,
+            OrderMessages messages,
+            NotificationsProperties properties,
+            NotificationsMetrics metrics) {
+        return new InvoiceIssuedConsumer(
+                json,
+                new TransactionTemplate(transactionManager),
+                processedEvents,
+                merchants,
+                messages,
+                properties.links().merchantOffers(),
+                metrics);
+    }
+
     /** Un rejet demandé par le consommateur (message inutilisable) n'est pas réessayé : file morte tout de suite. */
     @Bean
     RabbitListenerRetrySettingsCustomizer noRetryOnRejection() {

@@ -29,12 +29,14 @@ public record NotificationsProperties(
      * @param tracking lien de suivi court ; {@code {slug}} est l'adresse de la boutique, {@code {code}} le code
      * @param merchantOrders page des commandes du commerçant
      * @param merchantPayments page des paiements du commerçant
+     * @param merchantOffers écran des offres du commerçant
      * @param codeKey clé du code de suivi : la même que {@code butiki.tracking.code-key} de Commerce
      */
     public record Links(
             @DefaultValue("{slug}.butiki.ci/s/{code}") String tracking,
             @DefaultValue("pro.butiki.ci/commandes") String merchantOrders,
             @DefaultValue("pro.butiki.ci/paiements") String merchantPayments,
+            @DefaultValue("pro.butiki.ci/#/offres") String merchantOffers,
             @DefaultValue("dev-seulement-a-remplacer") String codeKey) {}
 
     /** @param enabled faux : aucun événement n'est consommé (service lancé sans RabbitMQ) */
