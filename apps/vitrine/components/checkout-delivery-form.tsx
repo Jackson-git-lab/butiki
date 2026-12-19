@@ -298,7 +298,7 @@ function Mode({
 export function EmptyCart({ labels }: { labels: CheckoutLabels }) {
   return (
     <div className="flex flex-col items-start gap-4 py-10">
-      <p className="text-lg">{labels.emptyCart}</p>
+      <h1 className="text-lg">{labels.emptyCart}</h1>
       <a href="/produits" className="underline underline-offset-4">
         {labels.seeProducts}
       </a>

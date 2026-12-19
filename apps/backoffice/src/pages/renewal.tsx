@@ -138,7 +138,7 @@ export function RenewalLinkPage() {
 function Notice({ title, description, children }: { title: string; description: string; children?: ReactNode }) {
   return (
     <Card role="alert" className="items-start gap-3 px-5">
-      <CardTitle>{title}</CardTitle>
+      <h1 className="text-[15px] leading-tight font-semibold tracking-[-0.01em]">{title}</h1>
       <p className="text-sm text-muted-foreground">{description}</p>
       {children}
     </Card>

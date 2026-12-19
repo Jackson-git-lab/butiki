@@ -181,7 +181,10 @@ function Editor({ shopId, product, categories }: { shopId: string; product?: Pro
   return (
     <form className="flex flex-col gap-5" noValidate onSubmit={submit}>
       <div className="flex flex-col gap-2">
-        <Link to="/produits" className="text-sm text-muted-foreground hover:text-foreground">
+        <Link
+          to="/produits"
+          className="inline-flex min-h-11 items-center self-start text-sm text-muted-foreground hover:text-foreground"
+        >
           {t("form.back")}
         </Link>
         <div className="flex flex-wrap items-center gap-3">

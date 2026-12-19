@@ -9,34 +9,58 @@ export function Layout() {
   return (
     <div className="min-h-svh bg-background text-foreground">
       <header className="border-b border-border/60 bg-card">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4">
+        <div className="mx-auto flex min-h-14 max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4">
           <Link to="/" aria-label={t("common.homeLink")}>
             <Logo className="h-6" />
           </Link>
-          <div className="flex items-center gap-4">
-            <Link to="/commandes" className="text-sm text-muted-foreground hover:text-foreground">
+          <div className="flex flex-wrap items-center gap-x-4">
+            <Link
+              to="/commandes"
+              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
+            >
               {t("backoffice.orders.nav")}
             </Link>
-            <Link to="/produits" className="text-sm text-muted-foreground hover:text-foreground">
+            <Link
+              to="/produits"
+              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
+            >
               {t("backoffice.products.nav")}
             </Link>
-            <Link to="/apparence" className="text-sm text-muted-foreground hover:text-foreground">
+            <Link
+              to="/apparence"
+              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
+            >
               {t("backoffice.appearance.nav")}
             </Link>
-            <Link to="/livraison" className="text-sm text-muted-foreground hover:text-foreground">
+            <Link
+              to="/livraison"
+              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
+            >
               {t("backoffice.delivery.nav")}
             </Link>
-            <Link to="/paiements" className="text-sm text-muted-foreground hover:text-foreground">
+            <Link
+              to="/paiements"
+              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
+            >
               {t("backoffice.payments.nav")}
             </Link>
-            <Link to="/offres" className="text-sm text-muted-foreground hover:text-foreground">
+            <Link
+              to="/offres"
+              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
+            >
               {t("backoffice.plans.nav")}
             </Link>
-            <Link to="/parametres" className="text-sm text-muted-foreground hover:text-foreground">
+            <Link
+              to="/parametres"
+              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
+            >
               {t("backoffice.settings.nav")}
             </Link>
             <LanguageSwitch />
-            <Link to="/connexion" className="text-sm text-muted-foreground hover:text-foreground">
+            <Link
+              to="/connexion"
+              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
+            >
               {t("backoffice.header.signIn")}
             </Link>
           </div>
