@@ -4,6 +4,7 @@ import { createI18n, storedLocale } from "@butiki/i18n/react"
 import { Toaster } from "@butiki/ui/components/ui/sonner"
 import { I18nextProvider } from "react-i18next"
 import { createBrowserRouter, RouterProvider } from "react-router"
+import { PwaShell } from "./pwa"
 import { routes } from "./routes"
 
 const queryClient = new QueryClient({
@@ -19,6 +20,7 @@ export function App() {
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={createBrowserRouter(routes)} />
         <Toaster />
+        <PwaShell />
       </QueryClientProvider>
     </I18nextProvider>
   )
