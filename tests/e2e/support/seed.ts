@@ -22,6 +22,15 @@ const PRODUCTS = [
 /** Un identifiant court, unique à chaque exécution : les scénarios ne se marchent pas dessus. */
 const unique = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
+/** Numéro mobile ivoirien (07 + 8 chiffres) unique : le faux Jèko garde un seul compte par numéro. */
+const uniquePhone = () => {
+  for (;;) {
+    const digits = String(Math.floor(Math.random() * 1e8)).padStart(8, "0")
+    // Les numéros qui finissent par 0409 sont réservés aux comptes déjà existants du faux Jèko.
+    if (!digits.endsWith("0409")) return `+22507${digits}`
+  }
+}
+
 /**
  * Prépare un commerçant de test : compte, boutique, informations légales, 5 produits en vente, publication.
  * Avec `onlinePayments`, il active aussi le paiement en ligne chez le faux Jèko (vérification d'identité validée).
@@ -29,6 +38,8 @@ const unique = () => `${Date.now().toString(36)}${Math.random().toString(36).sli
 export async function seedShop({ onlinePayments = false } = {}): Promise<SeededShop> {
   const id = unique()
   const email = `marchand-${id}@example.org`
+  const ownerPhone = uniquePhone()
+  const payoutNumber = uniquePhone()
   const slug = `recette-${id}`
   const api = await Api.create()
 
@@ -46,7 +57,7 @@ export async function seedShop({ onlinePayments = false } = {}): Promise<SeededS
     sellerName: "Awa Kouassi",
     address: "Rue des Jardins, Cocody, Abidjan",
     email,
-    phone: "+2250700000001",
+    phone: ownerPhone,
     taxesIncluded: true,
   })
 
@@ -63,7 +74,7 @@ export async function seedShop({ onlinePayments = false } = {}): Promise<SeededS
   await activateSubscription(api, shop.id)
   await api.send("POST", `/shops/${shop.id}/publish`)
 
-  if (onlinePayments) await activateOnlinePayments(api, shop.id)
+  if (onlinePayments) await activateOnlinePayments(api, shop.id, ownerPhone, payoutNumber)
   return { api, email, shopId: shop.id, slug, products }
 }
 
@@ -73,7 +84,7 @@ interface Options {
 }
 
 /** Inscription chez le faux Jèko, puis validation de la vérification d'identité sur sa page. */
-async function activateOnlinePayments(api: Api, shopId: string) {
+async function activateOnlinePayments(api: Api, shopId: string, ownerPhone: string, payoutNumber: string) {
   const path = `/shops/${shopId}/payment-account`
   const options = await api.get<Options>(`${path}/options`)
   const city = options.cities[0]
@@ -81,9 +92,9 @@ async function activateOnlinePayments(api: Api, shopId: string) {
   if (!city?.municipalities[0] || !category?.activities[0]) throw new Error("Listes d'inscription vides")
 
   const account = await api.send<{ complianceUrl?: string }>("POST", path, {
-    payoutNumber: "+2250700000002",
+    payoutNumber,
     owner: {
-      phone: "+2250700000001",
+      phone: ownerPhone,
       firstName: "Awa",
       lastName: "Kouassi",
       sex: "F",
