@@ -7,6 +7,8 @@ import { OrderSlipPage } from "./pages/order-slip"
 import { OrdersPage } from "./pages/orders"
 import { NotFoundPage } from "./pages/not-found"
 import { PaymentsPage } from "./pages/payments"
+import { PlansPage } from "./pages/plans"
+import { RenewalLinkPage, RenewalReturnPage } from "./pages/renewal"
 import { AppearancePage } from "./pages/appearance"
 import { DeliveryPage } from "./pages/delivery"
 import { ProductEditPage } from "./pages/product-edit"
@@ -21,6 +23,9 @@ export const routes: RouteObject[] = [
   { path: "/bienvenue/boutique", element: <ShopWizardPage /> },
   // Imprimé pleine page : sans l'en-tête du back-office.
   { path: "/commandes/:orderId/bon", element: <OrderSlipPage /> },
+  // Pages publiques du lien de renouvellement : sans connexion, sans en-tête du back-office.
+  { path: "/r/retour", element: <RenewalReturnPage /> },
+  { path: "/r/:token", element: <RenewalLinkPage /> },
   {
     element: <Layout />,
     children: [
@@ -33,6 +38,7 @@ export const routes: RouteObject[] = [
       { path: "/apparence", element: <AppearancePage /> },
       { path: "/livraison", element: <DeliveryPage /> },
       { path: "/paiements", element: <PaymentsPage /> },
+      { path: "/offres", element: <PlansPage /> },
       { path: "/parametres", element: <SettingsPage /> },
       { path: "*", element: <NotFoundPage /> },
     ],

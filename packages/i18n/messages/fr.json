@@ -352,12 +352,16 @@
         "publishedToast": "Boutique publiée",
         "unpublishedToast": "Boutique dépubliée",
         "statusPublished": "En ligne",
-        "statusDraft": "Brouillon"
+        "statusDraft": "Brouillon",
+        "paused": "Votre boutique est en pause : elle n’est plus visible par vos clients. Payez votre offre pour la rouvrir.",
+        "statusPaused": "En pause",
+        "payToReopen": "Payer pour rouvrir"
       },
       "errors": {
         "generic": "Le service ne répond pas pour le moment. Réessayez dans un instant.",
         "legalIncomplete": "Complétez d’abord les informations légales.",
-        "notPublishable": "Une boutique suspendue ou fermée ne peut pas être publiée."
+        "notPublishable": "Une boutique suspendue ou fermée ne peut pas être publiée.",
+        "subscriptionRequired": "Un abonnement est nécessaire pour publier la boutique : payez votre offre dans « Offre et facturation »."
       }
     },
     "appearance": {
@@ -797,6 +801,144 @@
         "generic": "Une erreur est survenue. Réessayez dans un instant.",
         "conflict": "Ce produit a été modifié ailleurs entre-temps. Rechargez la page pour voir la dernière version.",
         "quota": "Vous avez atteint le nombre de produits de votre offre. Archivez-en un ou changez d’offre."
+      }
+    },
+    "plans": {
+      "nav": "Offre",
+      "title": "Offre et facturation",
+      "loading": "Chargement de l’offre…",
+      "unavailable": "Offre indisponible",
+      "retry": "Réessayer",
+      "noShop": "Vous n’avez pas encore de boutique.",
+      "createShop": "Créer ma boutique",
+      "status": {
+        "TRIALING": "Essai gratuit",
+        "TRIAL_ENDED": "Essai terminé",
+        "ACTIVE": "Offre active",
+        "PAST_DUE": "Échéance dépassée",
+        "PAUSED": "En pause",
+        "CLOSED": "Fermée"
+      },
+      "intro": {
+        "TRIALING": "Votre essai gratuit se termine le {date}. Payez votre offre pour ouvrir la boutique au public. Rien de ce que vous avez préparé n’est perdu.",
+        "TRIAL_ENDED": "Votre essai est terminé. Payez votre offre pour publier la boutique : rien de ce que vous avez préparé n’est perdu.",
+        "ACTIVE": "Votre boutique est en ligne. La période en cours se termine le {date}.",
+        "PAST_DUE": "L’échéance est passée. Votre boutique reste en ligne jusqu’au {date} : payez avant cette date pour éviter la pause.",
+        "PAUSED": "Votre boutique est en pause : vos clients ne peuvent plus commander. Vos données sont conservées, payez pour la rouvrir.",
+        "CLOSED": "Cette boutique est fermée."
+      },
+      "plan": {
+        "title": "Votre offre",
+        "name": "Offre",
+        "price": "Prix de la période",
+        "fee": "Frais de paiement Wave",
+        "total": "Total à payer",
+        "trialEnds": "Fin de l’essai",
+        "periodEnd": "Prochaine échéance",
+        "graceEnds": "Fin du délai de grâce",
+        "openCharge": "Période à payer"
+      },
+      "invoices": {
+        "title": "Factures",
+        "loading": "Chargement des factures…",
+        "error": "Les factures ne peuvent pas être chargées pour le moment.",
+        "retry": "Réessayer",
+        "empty": "Aucune facture pour l’instant. Chaque paiement d’abonnement génère une facture.",
+        "download": "Télécharger",
+        "downloadNumber": "Télécharger la facture {number}",
+        "pending": "PDF en préparation"
+      },
+      "pay": "Payer {amount} par Wave",
+      "ownerOnly": "Seul le propriétaire de la boutique peut payer ou changer d’offre. Vous voyez ici l’état de l’abonnement.",
+      "paymentUnavailable": "Le paiement en ligne n’est pas encore possible pour votre boutique. Votre essai est prolongé tant que ce n’est pas le cas.",
+      "quotas": {
+        "title": "Ce que comprend votre offre",
+        "products": "Produits : {used} sur {max}",
+        "staff": "Employés : jusqu’à {count}",
+        "noStaffLimit": "Employés : sans limite"
+      },
+      "errors": {
+        "generic": "Le paiement n’a pas pu être lancé. Réessayez dans un instant.",
+        "offline": "Vous êtes hors connexion. Vérifiez votre réseau puis réessayez.",
+        "unavailable": "Le serveur ne répond pas. Réessayez dans un instant.",
+        "ownerOnly": "Seul le propriétaire de la boutique peut payer.",
+        "amountChanged": "Le montant a changé depuis l’affichage. Vérifiez le nouveau total, puis payez.",
+        "paymentUnavailable": "Le paiement en ligne n’est pas disponible pour le moment. Réessayez plus tard.",
+        "notDue": "Il n’y a rien à payer pour le moment.",
+        "closed": "Cette boutique est fermée : le paiement n’est plus possible.",
+        "invalid": "La demande de paiement est invalide. Rechargez la page puis réessayez."
+      },
+      "payment": {
+        "openWave": "Ouvrir Wave",
+        "retry": "Réessayer",
+        "opening": {
+          "title": "Préparation du paiement…",
+          "description": "Nous ouvrons la demande chez Wave. Cela prend quelques secondes."
+        },
+        "waiting": {
+          "title": "Confirmez dans Wave",
+          "description": "Ouvrez l’application Wave et validez le paiement. Cette page se met à jour toute seule."
+        },
+        "success": {
+          "title": "Paiement reçu",
+          "description": "Merci. Votre abonnement est mis à jour dans un instant."
+        },
+        "failed": {
+          "title": "Paiement non abouti",
+          "description": "Aucune somme n’a été prélevée. Vérifiez votre solde Wave puis réessayez."
+        },
+        "timeout": {
+          "title": "Délai de paiement dépassé",
+          "description": "Le paiement n’a pas été confirmé à temps. Si vous avez payé, la confirmation peut encore arriver ; sinon, recommencez."
+        },
+        "unavailable": {
+          "title": "Wave indisponible",
+          "description": "Wave ne répond pas pour le moment. Réessayez plus tard : rien n’a été prélevé."
+        },
+        "mismatch": {
+          "title": "Montant différent",
+          "description": "Le montant reçu ne correspond pas à celui demandé. Contactez l’assistance : nous réglons cela avec vous."
+        }
+      },
+      "notice": {
+        "TRIALING": "Essai gratuit : {count, plural, =0 {dernier jour} one {# jour restant} other {# jours restants}}. Votre boutique n’est pas encore publiée.",
+        "TRIAL_ENDED": "Votre essai est terminé. Payez votre offre pour publier la boutique.",
+        "PAST_DUE": "Votre échéance est passée. La boutique reste en ligne jusqu’au {date}, puis sera mise en pause.",
+        "PAUSED": "Votre boutique est en pause : vos clients ne peuvent pas commander. Payez pour la rouvrir.",
+        "action": "Voir l’offre"
+      }
+    },
+    "renewal": {
+      "title": "Renouveler l’abonnement",
+      "description": "Payez la période de votre boutique par Wave, sans vous connecter.",
+      "loading": "Chargement du lien…",
+      "plan": "Offre {name}",
+      "period": "Du {start} au {end}",
+      "price": "Prix de la période",
+      "fee": "Frais de paiement Wave",
+      "total": "Total à payer",
+      "pay": "Payer {amount} par Wave",
+      "paying": "Ouverture du paiement…",
+      "unavailable": "Le paiement en ligne n’est pas disponible pour le moment.",
+      "notFound": {
+        "title": "Ce lien n’est plus valable",
+        "description": "Il est incorrect, expiré, ou la période est déjà payée. Connectez-vous à votre espace pour voir l’état de votre abonnement."
+      },
+      "busy": {
+        "title": "Trop de tentatives",
+        "description": "Attendez une minute, puis rouvrez le lien."
+      },
+      "error": {
+        "title": "Page indisponible",
+        "description": "Le service ne répond pas pour le moment. Réessayez dans un instant."
+      },
+      "amountChanged": "Le montant a changé depuis l’affichage. Vérifiez le nouveau total, puis payez.",
+      "checkoutError": "Le paiement n’a pas pu être lancé. Réessayez dans un instant.",
+      "paymentUnavailable": "Le paiement en ligne n’est pas disponible pour le moment. Réessayez plus tard.",
+      "backToApp": "Aller à mon espace",
+      "return": {
+        "title": "Paiement de l’abonnement",
+        "missing": "Ce lien de retour est invalide. Ouvrez votre espace pour voir l’état de votre abonnement."
       }
     }
   },
