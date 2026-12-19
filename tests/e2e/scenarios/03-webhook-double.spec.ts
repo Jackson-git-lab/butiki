@@ -14,7 +14,7 @@ test.beforeAll(async () => {
 })
 
 test.afterAll(async () => {
-  await shop.api.dispose()
+  await shop?.api.dispose()
 })
 
 test("un webhook reçu en double ne paie ni ne notifie deux fois", async () => {

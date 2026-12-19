@@ -60,6 +60,7 @@ export async function seedShop({ onlinePayments = false } = {}): Promise<SeededS
     })
     products.push({ id: created.id, ...product })
   }
+  await activateSubscription(api, shop.id)
   await api.send("POST", `/shops/${shop.id}/publish`)
 
   if (onlinePayments) await activateOnlinePayments(api, shop.id)
@@ -118,6 +119,35 @@ async function activateOnlinePayments(api: Api, shopId: string) {
   await eventually(
     async () => (await api.get<{ status: string }>(path)).status === "READY",
     "le compte de paiement prêt",
+    { timeoutMs: 90_000 },
+  )
+}
+
+/**
+ * La publication exige un abonnement actif : on paie la première période comme le ferait le commerçant, sur la page
+ * du faux Jèko (compte de Butiki simulé), puis on attend que l'abonnement soit publiable.
+ */
+async function activateSubscription(api: Api, shopId: string) {
+  const subscription = await api.get<{ planCode: string; pricing?: { grossAmount: number } }>(
+    `/shops/${shopId}/subscription`,
+  )
+  if (!subscription.pricing) throw new Error("Le paiement en ligne de l'abonnement n'est pas disponible")
+  const charge = await api.send<{ paymentToken: string }>("POST", `/shops/${shopId}/subscription/checkout`, {
+    planCode: subscription.planCode,
+    expectedGrossAmount: subscription.pricing.grossAmount,
+  })
+
+  const paymentUrl = await eventually(async () => {
+    const response = await fetch(`${env.api}/payments/public/${charge.paymentToken}`)
+    if (!response.ok) return undefined
+    return ((await response.json()) as { redirectUrl?: string }).redirectUrl
+  }, "la page de paiement de l'abonnement")
+  const paid = await fetch(`${env.jeko}${new URL(paymentUrl).pathname}/pay`, { method: "POST", redirect: "manual" })
+  if (paid.status >= 400) throw new Error(`Paiement de l'abonnement : HTTP ${paid.status}`)
+
+  await eventually(
+    async () => (await api.get<{ publishable: boolean }>(`/shops/${shopId}/subscription`)).publishable,
+    "l'abonnement actif",
     { timeoutMs: 90_000 },
   )
 }

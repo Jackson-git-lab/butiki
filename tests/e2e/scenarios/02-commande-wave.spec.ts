@@ -12,7 +12,7 @@ test.beforeAll(async () => {
 })
 
 test.afterAll(async () => {
-  await shop.api.dispose()
+  await shop?.api.dispose()
 })
 
 test("une commande payée par Wave passe à « payée » et le commerçant est prévenu", async ({ page }) => {

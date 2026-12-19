@@ -9,7 +9,7 @@ test.beforeAll(async () => {
 })
 
 test.afterAll(async () => {
-  await shop.api.dispose()
+  await shop?.api.dispose()
 })
 
 test("la boutique publiée montre ses cinq produits", async ({ page }) => {
