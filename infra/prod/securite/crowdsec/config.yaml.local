@@ -1,0 +1,7 @@
+# Surcharges de la configuration par défaut de l'image
+prometheus:
+  enabled: true
+  level: full
+  # Lu par Prometheus depuis le réseau Docker « butiki » : crowdsec:6060 (non publié sur l'hôte)
+  listen_addr: 0.0.0.0
+  listen_port: 6060
