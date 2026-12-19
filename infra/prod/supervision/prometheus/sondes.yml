@@ -1,0 +1,7 @@
+# URL publiques sondées depuis le serveur. À adapter aux domaines réels.
+# Une URL de plus : une ligne. Prometheus relit le fichier tout seul.
+- targets:
+    - https://butiki.ci
+    - https://app.butiki.ci
+    - https://admin.butiki.ci
+    - https://api.butiki.ci/actuator/health/liveness

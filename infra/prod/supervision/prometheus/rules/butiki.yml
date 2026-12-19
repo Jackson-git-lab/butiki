@@ -1,0 +1,178 @@
+# Règles d'alerte de production. Chaque alerte a un « for » pour éviter les faux positifs,
+# et une annotation « action » reprise dans docs/exploitation/supervision.md.
+groups:
+  - name: disponibilite
+    rules:
+      - alert: ServiceArrete
+        expr: up{job=~"services|postgres|valkey|rabbitmq"} == 0
+        for: 2m
+        labels: {severity: critique}
+        annotations:
+          resume: "{{ $labels.job }} {{ $labels.instance }} ne répond plus"
+          action: "docker compose ps puis docker logs du conteneur ; le relancer."
+
+      - alert: SiteInjoignable
+        expr: probe_success{job="sondes"} == 0
+        for: 3m
+        labels: {severity: critique}
+        annotations:
+          resume: "{{ $labels.instance }} injoignable depuis le serveur"
+          action: "Vérifier Caddy, le DNS et le CDN ; tester l'URL à la main."
+
+      - alert: CertificatProcheExpiration
+        expr: probe_ssl_earliest_cert_expiry{job="sondes"} - time() < 14 * 86400
+        for: 1h
+        labels: {severity: avertissement}
+        annotations:
+          resume: "Certificat de {{ $labels.instance }} expire dans {{ $value | humanizeDuration }}"
+          action: "Lire les journaux de Caddy : le renouvellement automatique échoue (port 80/443, DNS)."
+
+  - name: applications
+    rules:
+      - alert: TauxErreurs5xx
+        expr: |
+          sum by (application) (rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+            / sum by (application) (rate(http_server_requests_seconds_count[5m])) > 0.05
+          and sum by (application) (rate(http_server_requests_seconds_count[5m])) > 0.1
+        for: 10m
+        labels: {severity: critique}
+        annotations:
+          resume: "{{ $labels.application }} : {{ $value | humanizePercentage }} d'erreurs 5xx"
+          action: "Lire les journaux du service à l'heure de l'alerte ; regarder la base et les dépendances."
+
+      - alert: LatenceElevee
+        expr: |
+          histogram_quantile(0.95, sum by (application, le) (rate(http_server_requests_seconds_bucket{uri!~"/actuator.*"}[5m]))) > 2
+          and sum by (application) (rate(http_server_requests_seconds_count[5m])) > 0.1
+        for: 10m
+        labels: {severity: avertissement}
+        annotations:
+          resume: "{{ $labels.application }} : p95 à {{ $value | humanizeDuration }}"
+          action: "Voir CPU, mémoire et connexions PostgreSQL ; chercher une requête lente."
+
+      - alert: MemoireJvmSaturee
+        expr: |
+          sum by (application) (jvm_memory_used_bytes{area="heap"})
+            / sum by (application) (jvm_memory_max_bytes{area="heap"}) > 0.9
+        for: 15m
+        labels: {severity: avertissement}
+        annotations:
+          resume: "{{ $labels.application }} : tas JVM à {{ $value | humanizePercentage }}"
+          action: "Redémarrer le service s'il ralentit ; relever -Xmx si cela se répète."
+
+  - name: serveur
+    rules:
+      - alert: DisqueAPlus80Pourcent
+        expr: |
+          1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"}
+            / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"} > 0.8
+        for: 15m
+        labels: {severity: avertissement}
+        annotations:
+          resume: "Disque {{ $labels.mountpoint }} à {{ $value | humanizePercentage }}"
+          action: "docker system df ; purger images et journaux, vérifier la taille des WAL PostgreSQL."
+
+      - alert: MemoireServeurSaturee
+        expr: 1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes > 0.9
+        for: 15m
+        labels: {severity: avertissement}
+        annotations:
+          resume: "Mémoire du serveur utilisée à {{ $value | humanizePercentage }}"
+          action: "docker stats pour trouver le gros consommateur ; envisager le second serveur (ADR 0022)."
+
+      - alert: ProcesseurSature
+        expr: 1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) > 0.9
+        for: 20m
+        labels: {severity: avertissement}
+        annotations:
+          resume: "Processeur à {{ $value | humanizePercentage }} depuis 20 minutes"
+          action: "docker stats ; regarder si une tâche (sauvegarde, rapprochement) boucle."
+
+  - name: donnees
+    rules:
+      - alert: SauvegardePostgresTropAncienne
+        expr: time() - butiki_backup_postgres_last_success_timestamp_seconds > 26 * 3600
+        for: 10m
+        labels: {severity: critique}
+        annotations:
+          resume: "Dernière sauvegarde PostgreSQL réussie il y a {{ $value | humanizeDuration }}"
+          action: "Lancer la sauvegarde à la main et lire son journal ; le RPO de 15 minutes n'est plus tenu."
+
+      - alert: SauvegardeAbsente
+        expr: absent(butiki_backup_postgres_last_success_timestamp_seconds)
+        for: 1h
+        labels: {severity: critique}
+        annotations:
+          resume: "Aucune métrique de sauvegarde PostgreSQL"
+          action: "Vérifier que le script de sauvegarde écrit dans TEXTFILE_DIR (sauvegarde-metrique.sh)."
+
+      - alert: RabbitmqFileAccumulee
+        expr: sum(rabbitmq_queue_messages_ready) > 500
+        for: 15m
+        labels: {severity: avertissement}
+        annotations:
+          resume: "{{ $value }} messages en attente dans RabbitMQ"
+          action: "Un consommateur est arrêté ou bloqué : lire les journaux du service concerné."
+
+      - alert: FileMorte
+        expr: sum(butiki_payments_dlq) + sum(butiki_notifications_dlq) > 0
+        for: 5m
+        labels: {severity: critique}
+        annotations:
+          resume: "{{ $value }} message(s) en file morte"
+          action: "Ouvrir la console RabbitMQ, lire le message, corriger la cause puis le rejouer."
+
+      - alert: PostgresSaturee
+        expr: sum(pg_stat_activity_count) / max(pg_settings_max_connections) > 0.8
+        for: 10m
+        labels: {severity: avertissement}
+        annotations:
+          resume: "Connexions PostgreSQL à {{ $value | humanizePercentage }} du maximum"
+          action: "Chercher les connexions inactives (pg_stat_activity) et redémarrer le service qui fuit."
+
+  - name: paiements
+    rules:
+      - alert: ReversementEnRetard
+        expr: |
+          max(butiki_payments_reconciliation_platform_payouts_late) > 0
+          or max(butiki_payments_reconciliation_payouts_stuck) > 0
+          or max(butiki_payments_reconciliation_payouts_blocked) > 0
+        for: 30m
+        labels: {severity: critique}
+        annotations:
+          resume: "Reversement en retard, coincé ou bloqué"
+          action: "Ouvrir le tableau Commandes et paiements ; rapprocher avec Jèko avant toute relance."
+
+      - alert: NumeroButikiRetenu
+        expr: max(butiki_payments_reconciliation_platform_contact_held) > 0
+        for: 30m
+        labels: {severity: critique}
+        annotations:
+          resume: "Virements vers Butiki retenus après un changement de numéro"
+          action: "Confirmer le nouveau numéro côté administration, puis lever la retenue."
+
+      - alert: RapprochementAbsent
+        expr: time() - max(butiki_payments_reconciliation_last_run) > 36 * 3600
+        for: 10m
+        labels: {severity: critique}
+        annotations:
+          resume: "Pas de rapprochement des paiements depuis plus de 36 h"
+          action: "Lire les journaux de payments ; relancer le service si le planificateur est bloqué."
+
+      - alert: PaiementsAnormaux
+        expr: |
+          max(butiki_payments_reconciliation_payments_orphan) > 0
+          or max(butiki_payments_reconciliation_payments_mismatch) > 0
+        for: 30m
+        labels: {severity: avertissement}
+        annotations:
+          resume: "Paiement sans commande ou pour un autre montant"
+          action: "Retrouver le paiement dans le tableau Commandes et paiements, puis le traiter à la main (remboursement)."
+
+      - alert: OutboxBloquee
+        expr: max(butiki_outbox_pending) > 100
+        for: 15m
+        labels: {severity: avertissement}
+        annotations:
+          resume: "{{ $value }} événements en attente dans l'outbox"
+          action: "Vérifier RabbitMQ et le service concerné : les événements ne partent plus."

@@ -1,0 +1,32 @@
+rule_files:
+  - ../rules/butiki.yml
+
+evaluation_interval: 30s
+
+tests:
+  - interval: 30s
+    input_series:
+      - series: 'up{job="services", instance="payments:8083"}'
+        values: '1 1 0x20'
+      - series: 'butiki_payments_reconciliation_platform_payouts_late'
+        values: '0 0 2x80'
+      - series: 'butiki_backup_postgres_last_success_timestamp_seconds'
+        values: '0x100'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: ServiceArrete
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: ServiceArrete
+        exp_alerts:
+          - exp_labels: {severity: critique, job: services, instance: "payments:8083"}
+            exp_annotations:
+              resume: "services payments:8083 ne répond plus"
+              action: "docker compose ps puis docker logs du conteneur ; le relancer."
+      - eval_time: 40m
+        alertname: ReversementEnRetard
+        exp_alerts:
+          - exp_labels: {severity: critique}
+            exp_annotations:
+              resume: "Reversement en retard, coincé ou bloqué"
+              action: "Ouvrir le tableau Commandes et paiements ; rapprocher avec Jèko avant toute relance."
