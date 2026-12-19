@@ -347,7 +347,7 @@ class Invoices {
                 """
                 update subscriptions.invoice_pdf_backlog b
                 set attempts = b.attempts + 1,
-                    next_attempt_at = ? + least(b.attempts + 1, 12) * interval '5 minutes'
+                    next_attempt_at = ?::timestamptz + least(b.attempts + 1, 12) * interval '5 minutes'
                 where b.invoice_id in (
                     select invoice_id from subscriptions.invoice_pdf_backlog
                     where created_at <= ? and next_attempt_at <= ?
