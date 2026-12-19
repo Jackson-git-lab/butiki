@@ -54,6 +54,13 @@ Le code (entités, API) est en anglais ; les commentaires SQL (`COMMENT ON`) et 
 - Une table sans boutique (comme l'annuaire public `shop.shop_slugs` ou les tables outbox, lues par le relais pour toutes les boutiques) se déclare dans `RowLevelSecurityTest`, qui vérifie toutes les autres.
 - Une migration qui modifie des données de boutiques doit poser `app.shop_id` elle-même : la RLS s'applique aussi à Flyway.
 
+## Identité : validation en deux étapes
+
+- `identity.totp_credentials` : un secret TOTP par compte, chiffré (AES-256-GCM : nonce 12 octets, secret 20, étiquette 16, donc toujours 48 octets) avec la version de la clé qui l'a chiffré. `confirmed_at` vide = activation commencée (elle expire à `setup_expires_at`, 10 min). `last_used_step` retient le dernier pas de 30 s accepté : un code rejoué est refusé par une mise à jour conditionnelle.
+- `identity.recovery_codes` : empreinte HMAC-SHA256 des 10 codes de secours (jamais le code), `used_at` renseigné quand il a servi. Un nouveau lot remplace l'ancien dans la même transaction.
+- `identity.security_events` : journal en ajout seul (déclencheur : ni `UPDATE`, ni `DELETE` avant un an). Il garde le type d'événement, la session, le navigateur et une empreinte HMAC de l'adresse IP, jamais l'adresse. Pas de clé étrangère vers `accounts` : le journal survit à la suppression d'un compte.
+- `identity.sessions.amr` et `authenticated_at` : méthodes d'authentification de la session et date de la dernière. Colonnes préparées, pas encore lues.
+
 ## Types
 
 | Donnée                 | Type                       | Règle                                                                                                                                                                                                                    |
