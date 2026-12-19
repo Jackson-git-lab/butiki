@@ -1,0 +1,123 @@
+import { request } from "@playwright/test"
+import { Api } from "./api"
+import { env } from "./env"
+import { eventually } from "./wait"
+
+export interface SeededShop {
+  api: Api
+  email: string
+  shopId: string
+  slug: string
+  products: { id: string; name: string; priceAmount: number }[]
+}
+
+const PRODUCTS = [
+  { name: "Pagne wax bleu", priceAmount: 5000 },
+  { name: "Sac en raphia", priceAmount: 7500 },
+  { name: "Sandales en cuir", priceAmount: 12000 },
+  { name: "Boubou brodé", priceAmount: 25000 },
+  { name: "Bracelet perlé", priceAmount: 2500 },
+]
+
+/** Un identifiant court, unique à chaque exécution : les scénarios ne se marchent pas dessus. */
+const unique = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+
+/**
+ * Prépare un commerçant de test : compte, boutique, informations légales, 5 produits en vente, publication.
+ * Avec `onlinePayments`, il active aussi le paiement en ligne chez le faux Jèko (vérification d'identité validée).
+ */
+export async function seedShop({ onlinePayments = false } = {}): Promise<SeededShop> {
+  const id = unique()
+  const email = `marchand-${id}@example.org`
+  const slug = `recette-${id}`
+  const api = await Api.create()
+
+  await api.signInWithEmail(email)
+  const shop = await api.send<{ id: string }>("POST", "/shops", {
+    name: `Boutique de recette ${id}`,
+    slug,
+    category: "FASHION_BEAUTY",
+    template: "FASHION",
+    country: "CI",
+  })
+  await api.refreshSession()
+
+  await api.send("PUT", `/shops/${shop.id}/legal`, {
+    sellerName: "Awa Kouassi",
+    address: "Rue des Jardins, Cocody, Abidjan",
+    email,
+    phone: "+2250700000001",
+    taxesIncluded: true,
+  })
+
+  const products = []
+  for (const product of PRODUCTS) {
+    const created = await api.send<{ id: string }>("POST", `/shops/${shop.id}/products`, {
+      ...product,
+      description: `${product.name}, fait main.`,
+      status: "ACTIVE",
+      stockQuantity: 20,
+    })
+    products.push({ id: created.id, ...product })
+  }
+  await api.send("POST", `/shops/${shop.id}/publish`)
+
+  if (onlinePayments) await activateOnlinePayments(api, shop.id)
+  return { api, email, shopId: shop.id, slug, products }
+}
+
+interface Options {
+  cities: { id: string; municipalities: { id: string }[] }[]
+  categories: { id: string; activities: { id: string }[] }[]
+}
+
+/** Inscription chez le faux Jèko, puis validation de la vérification d'identité sur sa page. */
+async function activateOnlinePayments(api: Api, shopId: string) {
+  const path = `/shops/${shopId}/payment-account`
+  const options = await api.get<Options>(`${path}/options`)
+  const city = options.cities[0]
+  const category = options.categories[0]
+  if (!city?.municipalities[0] || !category?.activities[0]) throw new Error("Listes d'inscription vides")
+
+  const account = await api.send<{ complianceUrl?: string }>("POST", path, {
+    payoutNumber: "+2250700000002",
+    owner: {
+      phone: "+2250700000001",
+      firstName: "Awa",
+      lastName: "Kouassi",
+      sex: "F",
+      birthDate: "1990-05-12",
+      birthPlace: "Abidjan",
+      nationality: "CIV",
+      countryOfResidence: "CIV",
+      city: "Abidjan",
+      municipality: "Cocody",
+      address: "Rue des Jardins",
+    },
+    business: {
+      name: "Boutique de recette",
+      category: category.id,
+      categoryActivity: category.activities[0].id,
+      address: "Rue des Jardins",
+      city: city.id,
+      municipality: city.municipalities[0].id,
+      estimatedRevenueLow: 100_000,
+      estimatedRevenueHigh: 500_000,
+    },
+  })
+  if (!account.complianceUrl) throw new Error("Pas de page de vérification d'identité")
+
+  // Le faux Jèko renvoie ensuite vers l'adresse de retour (HTTPS, hors de la pile) : on ne la suit pas.
+  const sim = await request.newContext()
+  const decision = await sim.post(`${env.jeko}${new URL(account.complianceUrl).pathname}/approve`, {
+    maxRedirects: 0,
+  })
+  await sim.dispose()
+  if (decision.status() >= 400) throw new Error(`Validation de l'identité : HTTP ${decision.status()}`)
+
+  await eventually(
+    async () => (await api.get<{ status: string }>(path)).status === "READY",
+    "le compte de paiement prêt",
+    { timeoutMs: 90_000 },
+  )
+}

@@ -44,3 +44,6 @@ __pycache__/
 *.pyc
 .venv/
 tools/qa/out/
+
+# Tests de bout en bout : journaux et PID de la pile locale
+tests/e2e/.stack/
