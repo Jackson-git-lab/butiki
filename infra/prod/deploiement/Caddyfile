@@ -1,0 +1,98 @@
+# Point d'entrée de production : TLS automatique, routage par nom d'hôte.
+# Le jeu actif (bleu ou vert) est désigné par les fichiers de /etc/caddy/actif, réécrits par deployer.sh
+# puis rechargés sans coupure : chaque fichier contient la directive reverse_proxy du service.
+{
+	email {$ACME_EMAIL}
+	# Certificats des sous-domaines de boutiques créés à la demande, après l'accord du site interne plus bas.
+	on_demand_tls {
+		ask http://127.0.0.1:9123/accord
+	}
+}
+
+(entetes) {
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+	encode zstd gzip
+}
+
+# Chemin /api/* du back-office et de l'administration : même origine, vers la passerelle.
+(api) {
+	handle_path /api/* {
+		import /etc/caddy/actif/gateway.caddy
+	}
+}
+
+# Routes d'administration de la plateforme : seul l'hôte admin, filtré par ADMIN_ALLOWED_IPS, les atteint.
+# Sur les autres hôtes, elles répondent 404 avant toute transmission à la passerelle.
+(sans_plateforme) {
+	@plateforme path /admin/* /api/admin/*
+	handle @plateforme {
+		respond 404
+	}
+}
+
+# Question de Caddy avant d'émettre un certificat : seuls les sous-domaines de boutiques sont acceptés.
+http://127.0.0.1:9123 {
+	bind 127.0.0.1
+	@boutique query domain=*.{$ROOT_DOMAIN}
+	respond @boutique 200
+	respond 403
+}
+
+{$ROOT_DOMAIN} {
+	import entetes
+	header X-Frame-Options DENY
+	import /etc/caddy/actif/landing.caddy
+}
+
+api.{$ROOT_DOMAIN} {
+	import entetes
+	import sans_plateforme
+	# Webhooks des prestataires de paiement compris : tout passe par la passerelle.
+	handle {
+		import /etc/caddy/actif/gateway.caddy
+	}
+}
+
+pro.{$ROOT_DOMAIN} {
+	import entetes
+	header X-Frame-Options DENY
+	import sans_plateforme
+	import api
+	handle {
+		import /etc/caddy/actif/backoffice.caddy
+	}
+}
+
+# Administration : réservée aux adresses du VPN (ADMIN_ALLOWED_IPS), hors du CDN.
+admin.{$ROOT_DOMAIN} {
+	import entetes
+	header X-Frame-Options DENY
+	@interdit not remote_ip {$ADMIN_ALLOWED_IPS}
+	respond @interdit 403
+	import api
+	handle {
+		import /etc/caddy/actif/admin.caddy
+	}
+}
+
+# Images des boutiques (site web de Garage, bucket public).
+media.{$ROOT_DOMAIN} {
+	import entetes
+	reverse_proxy garage:3902 {
+		header_up Host butiki-media.web.butiki.internal
+	}
+}
+
+# Vitrines : un sous-domaine par boutique.
+*.{$ROOT_DOMAIN} {
+	import entetes
+	tls {
+		on_demand
+	}
+	import /etc/caddy/actif/vitrine.caddy
+}

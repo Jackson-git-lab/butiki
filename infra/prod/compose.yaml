@@ -1,0 +1,382 @@
+# Production de Butiki sur un seul serveur (ADR 0022).
+# Les services sans état existent en deux jeux, « bleu » et « vert » : un seul reçoit le trafic,
+# l'autre sert au déploiement suivant (infra/prod/deploiement/deployer.sh).
+# Les services nommés *-bleu et *-vert ne démarrent que par leur profil ; les données et Caddy, toujours.
+#
+# Variables : le fichier de secrets (BUTIKI_ENV_FILE, hors dépôt, droits 600) fournit les valeurs
+# lues par les services ; deployer.sh le passe aussi à `docker compose --env-file`.
+name: butiki
+
+x-journaux: &journaux
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+x-service: &service
+  restart: unless-stopped
+  networks: [interne]
+  logging: *journaux
+  env_file:
+    - path: ${BUTIKI_ENV_FILE:-/etc/butiki/butiki.env}
+      required: false
+  stop_grace_period: 40s
+
+# Java : le tas suit la limite de mémoire du conteneur (MaxRAMPercentage=75 dans l'image).
+x-java: &java
+  <<: *service
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
+x-statique: &statique
+  <<: *service
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  mem_limit: 48m
+  cpus: 0.25
+
+x-donnees-java: &donnees-java
+  DB_HOST: postgres
+  VALKEY_HOST: valkey
+  RABBITMQ_HOST: rabbitmq
+  MAIL_PROVIDER: ${MAIL_PROVIDER:-smtp}
+  JWT_ISSUER: https://api.${ROOT_DOMAIN:-butiki.ci}
+  ROOT_DOMAIN: ${ROOT_DOMAIN:-butiki.ci}
+
+services:
+  # --- Données : jamais publiées sur le réseau du serveur ------------------------------------
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    networks: [interne]
+    logging: *journaux
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER manquant}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant}
+      POSTGRES_DB: postgres
+      BUTIKI_DATABASES: identity commerce payments notifications
+      BUTIKI_DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD manquant}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ../dev/postgres/init-databases.sh:/docker-entrypoint-initdb.d/10-init-databases.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d postgres"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+    shm_size: 128m
+    mem_limit: 1280m
+    cpus: 1.5
+    stop_grace_period: 60s
+
+  valkey:
+    image: valkey/valkey:9-alpine
+    restart: unless-stopped
+    networks: [interne]
+    logging: *journaux
+    command: ["valkey-server", "--appendonly", "yes", "--requirepass", "${VALKEY_PASSWORD:?VALKEY_PASSWORD manquant}", "--maxmemory", "96mb", "--maxmemory-policy", "noeviction"]
+    environment:
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD}
+    volumes:
+      - valkey-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli -a \"$$VALKEY_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+    mem_limit: 160m
+    cpus: 0.5
+
+  rabbitmq:
+    image: rabbitmq:4.4-management-alpine
+    hostname: rabbitmq
+    restart: unless-stopped
+    networks: [interne]
+    logging: *journaux
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?RABBITMQ_USER manquant}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD manquant}
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "-rabbit vm_memory_high_watermark_paging_ratio 0.5"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "su-exec", "rabbitmq", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+    mem_limit: 512m
+    cpus: 1
+    stop_grace_period: 60s
+
+  garage:
+    image: dxflrs/garage:v2.6.0
+    restart: unless-stopped
+    networks: [interne]
+    logging: *journaux
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?GARAGE_RPC_SECRET manquant}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:?GARAGE_ADMIN_TOKEN manquant}
+    volumes:
+      - ./deploiement/garage.toml:/etc/garage.toml:ro
+      - garage-meta:/var/lib/garage/meta
+      - garage-data:/var/lib/garage/data
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+    mem_limit: 256m
+    cpus: 0.5
+
+  # --- Point d'entrée : TLS, routage, bascule bleu-vert --------------------------------------
+
+  caddy:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    networks: [interne]
+    logging: *journaux
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      ROOT_DOMAIN: ${ROOT_DOMAIN:-butiki.ci}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL manquant}
+      ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS:-10.0.0.0/8}
+    volumes:
+      - ./deploiement/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Un fragment par service, réécrit par deployer.sh : il désigne le jeu actif.
+      - ${BUTIKI_ETAT:-/var/lib/butiki}/actif:/etc/caddy/actif:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    mem_limit: 128m
+    cpus: 0.5
+
+  # --- Jeu bleu --------------------------------------------------------------------------------
+
+  gateway-bleu:
+    <<: *java
+    image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-gateway:${VERSION_BLEU:-main}
+    profiles: [bleu]
+    environment:
+      <<: *donnees-java
+      PORT: "8080"
+      DB_USER: gateway
+      IDENTITY_URL: http://identity-bleu:8081
+      COMMERCE_URL: http://commerce-bleu:8082
+      PAYMENTS_URL: http://payments-bleu:8083
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-2}
+      ALLOWED_ORIGINS: https://pro.${ROOT_DOMAIN:-butiki.ci},https://admin.${ROOT_DOMAIN:-butiki.ci}
+    mem_limit: 320m
+    cpus: 1
+
+  identity-bleu:
+    <<: *java
+    image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-identity:${VERSION_BLEU:-main}
+    profiles: [bleu]
+    environment:
+      <<: *donnees-java
+      PORT: "8081"
+      DB_USER: identity
+      IDENTITY_URL: http://identity-bleu:8081
+      COMMERCE_URL: http://commerce-bleu:8082
+      PAYMENTS_URL: http://payments-bleu:8083
+      COOKIE_SECURE: "true"
+    mem_limit: 384m
+    cpus: 1
+
+  commerce-bleu:
+    <<: *java
+    image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-commerce:${VERSION_BLEU:-main}
+    profiles: [bleu]
+    environment:
+      <<: *donnees-java
+      PORT: "8082"
+      DB_USER: commerce
+      IDENTITY_URL: http://identity-bleu:8081
+      COMMERCE_URL: http://commerce-bleu:8082
+      PAYMENTS_URL: http://payments-bleu:8083
+      S3_ENDPOINT: http://garage:3900
+      MEDIA_PUBLIC_URL: ${MEDIA_PUBLIC_URL:?MEDIA_PUBLIC_URL manquant}
+      VITRINE_URL: http://vitrine-bleu:3000
+    mem_limit: 640m
+    cpus: 1.5
+
+  payments-bleu:
+    <<: *java
+    image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-payments:${VERSION_BLEU:-main}
+    profiles: [bleu]
+    environment:
+      <<: *donnees-java
+      PORT: "8083"
+      DB_USER: payments
+      IDENTITY_URL: http://identity-bleu:8081
+      COMMERCE_URL: http://commerce-bleu:8082
+      PAYMENTS_URL: http://payments-bleu:8083
+      PAYMENTS_INSTANCES: "1"
+    mem_limit: 384m
+    cpus: 1
+
+  notifications-bleu:
+    <<: *java
+    image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-notifications:${VERSION_BLEU:-main}
+    profiles: [bleu]
+    environment:
+      <<: *donnees-java
+      PORT: "8084"
+      DB_USER: notifications
+      IDENTITY_URL: http://identity-bleu:8081
+      COMMERCE_URL: http://commerce-bleu:8082
+      PAYMENTS_URL: http://payments-bleu:8083
+      NOTIFICATIONS_REDUCED_SMS: ${NOTIFICATIONS_REDUCED_SMS:-true}
+    mem_limit: 288m
+    cpus: 0.75
+
+  vitrine-bleu:
+    <<: *service
+    image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-vitrine:${VERSION_BLEU:-main}
+    profiles: [bleu]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    environment:
+      API_URL: http://gateway-bleu:8080
+      JEKO_SIMULATOR: "false"
+    mem_limit: 320m
+    cpus: 0.75
+
+  backoffice-bleu:
+    <<: *statique
+    image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-backoffice:${VERSION_BLEU:-main}
+    profiles: [bleu]
+
+  admin-bleu:
+    <<: *statique
+    image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-admin:${VERSION_BLEU:-main}
+    profiles: [bleu]
+
+  landing-bleu:
+    <<: *statique
+    image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-landing:${VERSION_BLEU:-main}
+    profiles: [bleu]
+
+  # --- Jeu vert --------------------------------------------------------------------------------
+
+  gateway-vert:
+    <<: *java
+    image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-gateway:${VERSION_VERT:-main}
+    profiles: [vert]
+    environment:
+      <<: *donnees-java
+      PORT: "8080"
+      DB_USER: gateway
+      IDENTITY_URL: http://identity-vert:8081
+      COMMERCE_URL: http://commerce-vert:8082
+      PAYMENTS_URL: http://payments-vert:8083
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-2}
+      ALLOWED_ORIGINS: https://pro.${ROOT_DOMAIN:-butiki.ci},https://admin.${ROOT_DOMAIN:-butiki.ci}
+    mem_limit: 320m
+    cpus: 1
+
+  identity-vert:
+    <<: *java
+    image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-identity:${VERSION_VERT:-main}
+    profiles: [vert]
+    environment:
+      <<: *donnees-java
+      PORT: "8081"
+      DB_USER: identity
+      IDENTITY_URL: http://identity-vert:8081
+      COMMERCE_URL: http://commerce-vert:8082
+      PAYMENTS_URL: http://payments-vert:8083
+      COOKIE_SECURE: "true"
+    mem_limit: 384m
+    cpus: 1
+
+  commerce-vert:
+    <<: *java
+    image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-commerce:${VERSION_VERT:-main}
+    profiles: [vert]
+    environment:
+      <<: *donnees-java
+      PORT: "8082"
+      DB_USER: commerce
+      IDENTITY_URL: http://identity-vert:8081
+      COMMERCE_URL: http://commerce-vert:8082
+      PAYMENTS_URL: http://payments-vert:8083
+      S3_ENDPOINT: http://garage:3900
+      MEDIA_PUBLIC_URL: ${MEDIA_PUBLIC_URL:?MEDIA_PUBLIC_URL manquant}
+      VITRINE_URL: http://vitrine-vert:3000
+    mem_limit: 640m
+    cpus: 1.5
+
+  payments-vert:
+    <<: *java
+    image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-payments:${VERSION_VERT:-main}
+    profiles: [vert]
+    environment:
+      <<: *donnees-java
+      PORT: "8083"
+      DB_USER: payments
+      IDENTITY_URL: http://identity-vert:8081
+      COMMERCE_URL: http://commerce-vert:8082
+      PAYMENTS_URL: http://payments-vert:8083
+      PAYMENTS_INSTANCES: "1"
+    mem_limit: 384m
+    cpus: 1
+
+  notifications-vert:
+    <<: *java
+    image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-notifications:${VERSION_VERT:-main}
+    profiles: [vert]
+    environment:
+      <<: *donnees-java
+      PORT: "8084"
+      DB_USER: notifications
+      IDENTITY_URL: http://identity-vert:8081
+      COMMERCE_URL: http://commerce-vert:8082
+      PAYMENTS_URL: http://payments-vert:8083
+      NOTIFICATIONS_REDUCED_SMS: ${NOTIFICATIONS_REDUCED_SMS:-true}
+    mem_limit: 288m
+    cpus: 0.75
+
+  vitrine-vert:
+    <<: *service
+    image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-vitrine:${VERSION_VERT:-main}
+    profiles: [vert]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    environment:
+      API_URL: http://gateway-vert:8080
+      JEKO_SIMULATOR: "false"
+    mem_limit: 320m
+    cpus: 0.75
+
+  backoffice-vert:
+    <<: *statique
+    image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-backoffice:${VERSION_VERT:-main}
+    profiles: [vert]
+
+  admin-vert:
+    <<: *statique
+    image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-admin:${VERSION_VERT:-main}
+    profiles: [vert]
+
+  landing-vert:
+    <<: *statique
+    image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-landing:${VERSION_VERT:-main}
+    profiles: [vert]
+
+networks:
+  interne: {}
+
+volumes:
+  postgres-data:
+  valkey-data:
+  rabbitmq-data:
+  garage-meta:
+  garage-data:
+  caddy-data:
+  caddy-config:

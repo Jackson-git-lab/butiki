@@ -1,0 +1,196 @@
+#!/usr/bin/env bash
+# Fonctions communes à deployer.sh et retour-arriere.sh. À charger avec `source`, pas à lancer.
+
+DOSSIER=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+COMPOSE_FILE="$DOSSIER/compose.yaml"
+ETAT=${BUTIKI_ETAT:-/var/lib/butiki}
+ENV_FILE=${BUTIKI_ENV_FILE:-/etc/butiki/butiki.env}
+JOURNAL_FILE=${BUTIKI_JOURNAL:-$ETAT/deploiements.log}
+# Délai maximal pour que tout un jeu soit prêt (démarrage Java + migrations Flyway).
+DELAI_SANTE=${BUTIKI_DELAI_SANTE:-240}
+# Temps pendant lequel l'ancien jeu reste en marche après la bascule (retour instantané possible).
+DELAI_ANCIEN=${BUTIKI_DELAI_ANCIEN:-120}
+# Image qui sert aux sondes : celle de Caddy, déjà présente sur le serveur (wget et nc de busybox).
+IMAGE_SONDE=caddy:2.11-alpine
+RESEAU=butiki_interne
+
+SERVICES_JAVA=(gateway identity commerce payments notifications)
+SERVICES_TOUS=(gateway identity commerce payments notifications vitrine backoffice admin landing)
+# Services joints par Caddy, avec leur port : un fichier de /actif chacun.
+SERVICES_CADDY=(gateway:8080 vitrine:3000 backoffice:8080 admin:8080 landing:8080)
+
+journal() {
+  local ligne
+  ligne="$(date -Is) [$$] $*"
+  echo "$ligne"
+  echo "$ligne" >>"$JOURNAL_FILE" 2>/dev/null || true
+}
+
+echec() {
+  journal "ERREUR : $*"
+  exit 1
+}
+
+autre_couleur() {
+  [[ $1 == bleu ]] && echo vert || echo bleu
+}
+
+lire_etat() { # nom -> contenu ou rien
+  [[ -f "$ETAT/$1" ]] && cat "$ETAT/$1" || true
+}
+
+ecrire_etat() { # nom valeur
+  printf '%s\n' "$2" >"$ETAT/$1.tmp"
+  mv "$ETAT/$1.tmp" "$ETAT/$1"
+}
+
+preparer() {
+  command -v docker >/dev/null || { echo "docker est introuvable" >&2; exit 1; }
+  [[ -r $ENV_FILE ]] || { echo "Fichier de secrets illisible : $ENV_FILE (BUTIKI_ENV_FILE)" >&2; exit 1; }
+  mkdir -p "$ETAT/actif"
+  # Un seul déploiement ou retour arrière à la fois.
+  exec 9>"$ETAT/verrou"
+  flock -n 9 || { echo "Un autre déploiement est en cours." >&2; exit 1; }
+}
+
+compose() {
+  VERSION_BLEU=$(lire_etat version-bleu) VERSION_VERT=$(lire_etat version-vert) \
+    BUTIKI_ENV_FILE="$ENV_FILE" BUTIKI_ETAT="$ETAT" \
+    docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" "$@"
+}
+
+noms_couleur() { # couleur -> noms des services Compose du jeu
+  local s
+  for s in "${SERVICES_TOUS[@]}"; do echo "$s-$1"; done
+}
+
+demarrer_jeu() { # couleur [--pull]
+  local couleur=$1 noms
+  mapfile -t noms < <(noms_couleur "$couleur")
+  if [[ ${2:-} == --pull ]]; then
+    journal "Téléchargement des images du jeu $couleur"
+    compose --profile "$couleur" pull --quiet "${noms[@]}" || return 1
+  fi
+  journal "Démarrage du jeu $couleur (version $(lire_etat "version-$couleur"))"
+  compose --profile "$couleur" up -d --force-recreate --pull never "${noms[@]}"
+}
+
+arreter_jeu() { # couleur
+  local noms
+  mapfile -t noms < <(noms_couleur "$1")
+  journal "Arrêt du jeu $1"
+  compose --profile "$1" stop "${noms[@]}" >/dev/null 2>&1 || true
+}
+
+# Une passe de sondes sur tout le jeu, dans un conteneur éphémère du réseau interne.
+# Affiche les services qui ne répondent pas.
+sonder_jeu() { # couleur
+  local couleur=$1 s script=""
+  for s in "${SERVICES_JAVA[@]}"; do
+    script+="wget -qO- -T 3 http://$s-$couleur:\$(port $s)/actuator/health/readiness 2>/dev/null | grep -q '\"status\":\"UP\"' || echo $s-$couleur;"
+  done
+  script+="nc -z -w 3 vitrine-$couleur 3000 || echo vitrine-$couleur;"
+  for s in backoffice admin landing; do
+    script+="wget -qO /dev/null -T 3 http://$s-$couleur:8080/ 2>/dev/null || echo $s-$couleur;"
+  done
+  docker run --rm --network "$RESEAU" --entrypoint sh "$IMAGE_SONDE" -c '
+    port() { case $1 in gateway) echo 8080;; identity) echo 8081;; commerce) echo 8082;; payments) echo 8083;; notifications) echo 8084;; esac; }
+    '"$script"
+}
+
+attendre_jeu() { # couleur
+  local couleur=$1 debut manquants
+  debut=$(date +%s)
+  journal "Attente de la santé du jeu $couleur (au plus ${DELAI_SANTE} s, migrations comprises)"
+  while true; do
+    manquants=$(sonder_jeu "$couleur" 2>/dev/null | tr '\n' ' ') || manquants="sonde indisponible"
+    if [[ -z ${manquants// /} ]]; then
+      journal "Jeu $couleur en bonne santé"
+      return 0
+    fi
+    if (($(date +%s) - debut > DELAI_SANTE)); then
+      journal "Jeu $couleur non prêt après ${DELAI_SANTE} s : $manquants"
+      return 1
+    fi
+    sleep 5
+  done
+}
+
+journaux_jeu() { # couleur : dernières lignes, pour comprendre un échec
+  local noms
+  mapfile -t noms < <(noms_couleur "$1")
+  compose --profile "$1" logs --no-color --tail 40 "${noms[@]}" 2>&1 | tail -n 200 >>"$JOURNAL_FILE" || true
+  journal "Dernières lignes des conteneurs du jeu $1 ajoutées à $JOURNAL_FILE"
+}
+
+# Réécrit les fichiers lus par Caddy pour qu'ils désignent le jeu donné (écriture atomique).
+ecrire_actif() { # couleur
+  local couleur=$1 entree service port
+  for entree in "${SERVICES_CADDY[@]}"; do
+    service=${entree%%:*}
+    port=${entree##*:}
+    cat >"$ETAT/actif/$service.caddy.tmp" <<CADDY
+reverse_proxy $service-$couleur:$port {
+	transport http {
+		dial_timeout 3s
+	}
+}
+CADDY
+    mv "$ETAT/actif/$service.caddy.tmp" "$ETAT/actif/$service.caddy"
+  done
+}
+
+actif_present() {
+  local entree
+  for entree in "${SERVICES_CADDY[@]}"; do
+    [[ -f "$ETAT/actif/${entree%%:*}.caddy" ]] || return 1
+  done
+}
+
+# Donne à Caddy la configuration courante, sans couper les connexions en cours.
+# Au premier déploiement, Caddy n'existe pas encore : on le démarre.
+recharger_caddy() {
+  if [[ -n $(compose ps --status running --quiet caddy 2>/dev/null) ]]; then
+    compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --force
+  else
+    compose up -d caddy
+  fi
+}
+
+demarrer_donnees() {
+  journal "Vérification des services de données"
+  # Sans recréation : une modification de leur configuration ne s'applique pas pendant un déploiement.
+  compose up -d --no-recreate --wait postgres valkey rabbitmq garage
+}
+
+# Bascule le trafic vers $1 ; en cas d'échec, remet $2 (couleur précédente, éventuellement vide).
+basculer() { # nouvelle précédente
+  local nouvelle=$1 precedente=${2:-}
+  journal "Bascule de Caddy vers le jeu $nouvelle"
+  ecrire_actif "$nouvelle"
+  if ! recharger_caddy; then
+    journal "Rechargement de Caddy refusé"
+    [[ -n $precedente ]] && { ecrire_actif "$precedente"; recharger_caddy || true; }
+    return 1
+  fi
+  sleep 3
+  if [[ -n $(sonder_jeu "$nouvelle" 2>/dev/null | tr -d ' \n') ]]; then
+    journal "Le jeu $nouvelle ne répond plus après la bascule"
+    [[ -n $precedente ]] && { ecrire_actif "$precedente"; recharger_caddy || true; }
+    return 1
+  fi
+  return 0
+}
+
+# Surveille le jeu actif pendant le délai de grâce ; renvoie 1 s'il tombe.
+surveiller() { # couleur
+  local fin=$(($(date +%s) + DELAI_ANCIEN))
+  journal "Ancien jeu conservé ${DELAI_ANCIEN} s, surveillance du nouveau"
+  while (($(date +%s) < fin)); do
+    sleep 10
+    if [[ -n $(sonder_jeu "$1" 2>/dev/null | tr -d ' \n') ]]; then
+      journal "Le jeu $1 est devenu malsain pendant la surveillance"
+      return 1
+    fi
+  done
+}
