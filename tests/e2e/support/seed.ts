@@ -34,8 +34,9 @@ const uniquePhone = () => {
 /**
  * Prépare un commerçant de test : compte, boutique, informations légales, 5 produits en vente, publication.
  * Avec `onlinePayments`, il active aussi le paiement en ligne chez le faux Jèko (vérification d'identité validée).
+ * `stockQuantity` fixe le stock de chaque produit (élevé pour le test de charge, qui réserve du stock en continu).
  */
-export async function seedShop({ onlinePayments = false } = {}): Promise<SeededShop> {
+export async function seedShop({ onlinePayments = false, stockQuantity = 20 } = {}): Promise<SeededShop> {
   const id = unique()
   const email = `marchand-${id}@example.org`
   const ownerPhone = uniquePhone()
@@ -67,7 +68,7 @@ export async function seedShop({ onlinePayments = false } = {}): Promise<SeededS
       ...product,
       description: `${product.name}, fait main.`,
       status: "ACTIVE",
-      stockQuantity: 20,
+      stockQuantity,
     })
     products.push({ id: created.id, ...product })
   }

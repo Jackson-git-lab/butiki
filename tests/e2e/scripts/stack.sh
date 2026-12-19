@@ -56,8 +56,8 @@ up() {
   fi
 
   echo "Services"
-  # Cookies sans « Secure » : la pile tourne en HTTP. Limite de débit relevée : les scénarios enchaînent les appels.
-  export COOKIE_SECURE=false RATE_LIMIT_PER_SECOND=200 RATE_LIMIT_BURST=400
+  # Cookies sans « Secure » : la pile tourne en HTTP. Limite de débit relevée (modifiable par l'environnement) : les scénarios enchaînent les appels.
+  export COOKIE_SECURE=false RATE_LIMIT_PER_SECOND="${RATE_LIMIT_PER_SECOND:-200}" RATE_LIMIT_BURST="${RATE_LIMIT_BURST:-400}"
   export MAIL_PROVIDER=smtp ALLOWED_ORIGINS="http://localhost:3000"
   export JEKO_SIMULATOR=true JEKO_BASE_URL="http://localhost:${JEKO_SIM_PORT:-8090}"
   export JEKO_API_KEY_ID="$JEKO_SIM_PARTNER_KEY_ID" JEKO_API_KEY="$JEKO_SIM_PARTNER_KEY"
