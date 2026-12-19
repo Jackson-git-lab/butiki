@@ -1,0 +1,78 @@
+name: Test de charge
+
+# Jamais à chaque PR : un test de charge est long et chargé sur un runner partagé. Lancé à la main.
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: Scénario
+        type: choice
+        options: [mix, navigation, panier, commande]
+        default: mix
+      target_rps:
+        description: Requêtes par seconde visées
+        default: "150"
+      duration:
+        description: Durée du palier (ex. 2m)
+        default: 2m
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  K6_VERSION: 1.8.3
+
+jobs:
+  charge:
+    name: Charge de la vitrine et de l'API publique
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: |
+            services/**/pom.xml
+
+      - uses: grafana/setup-k6-action@v1
+        with:
+          k6-version: ${{ env.K6_VERSION }}
+
+      - name: Lancer le test
+        env:
+          TARGET_RPS: ${{ inputs.target_rps }}
+          DURATION: ${{ inputs.duration }}
+          SCENARIO: ${{ inputs.scenario }}
+        run: tests/charge/run.sh "$SCENARIO"
+
+      - name: Résumé
+        if: always()
+        run: cat tests/charge/resultats/resume.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Journaux de la pile
+        if: failure()
+        run: tail -n 200 tests/e2e/.stack/*.log
+
+      - name: Publier les résultats
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: charge
+          path: tests/charge/resultats/
+          retention-days: 14

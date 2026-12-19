@@ -47,3 +47,7 @@ tools/qa/out/
 
 # Tests de bout en bout : journaux et PID de la pile locale
 tests/e2e/.stack/
+
+# Test de charge : données de test et résultats
+tests/charge/.donnees/
+tests/charge/resultats/
