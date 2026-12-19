@@ -16,7 +16,7 @@ function flatten(tree: Tree, prefix = ""): Record<string, string> {
 
 const fr = flatten(all.fr as unknown as Tree)
 const en = flatten(all.en as unknown as Tree)
-const variables = (text: string) => [...text.matchAll(/\{(\w+)/g)].map((m) => m[1]).sort()
+const variables = (text: string) => [...text.matchAll(/\{(\w+)(?=[,}])/g)].map((m) => m[1]).sort()
 
 describe("dictionnaires", () => {
   it("ont les mêmes clés en français et en anglais", () => {
