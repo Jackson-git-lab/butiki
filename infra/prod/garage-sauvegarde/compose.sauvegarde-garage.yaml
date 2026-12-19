@@ -1,0 +1,36 @@
+# Sauvegarde de Garage vers un dépôt distant chiffré. Fichier autonome, à lancer par le cron de l'hôte :
+#   docker compose -f compose.sauvegarde-garage.yaml run --rm sauvegarde ./sauvegarder.sh factures
+# Variables : fichier .env.sauvegarde-garage (voir docs/exploitation/sauvegarde-garage.md).
+name: butiki-sauvegarde-garage
+
+services:
+  sauvegarde:
+    build: .
+    image: butiki/sauvegarde-garage:1
+    env_file: .env.sauvegarde-garage
+    environment:
+      SAUVEGARDE_METRIQUES_DIR: /metriques
+      SAUVEGARDE_VERROU_DIR: /verrou
+    volumes:
+      - ${SAUVEGARDE_METRIQUES_HOTE:-/var/lib/node-exporter/textfile}:/metriques
+      - verrou:/verrou
+    networks: [garage]
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.5
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    logging:
+      driver: json-file
+      options: { max-size: 5m, max-file: "3" }
+
+networks:
+  garage:
+    # Réseau Docker où Garage répond sur GARAGE_S3_ENDPOINT (nom fixé dans le fichier Compose de production).
+    name: ${GARAGE_RESEAU:-butiki_default}
+    external: true
+
+volumes:
+  verrou:
