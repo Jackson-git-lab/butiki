@@ -46,6 +46,8 @@ butiki:
   security:
     # Connexion, renouvellement et clés publiques : sans jeton.
     public-paths: /auth/**, /.well-known/**
+    # La validation en deux étapes est sous /auth mais réservée à une personne connectée : le jeton y est lu.
+    optional-auth-paths: /auth/2fa/**
   internal:
     # Secret partagé des appels entre services (/internal/**, que la passerelle ne route pas).
     # Valeur de développement : à remplacer partout ailleurs, la même dans chaque service.
@@ -76,6 +78,32 @@ butiki:
     signing-key: ${JWT_SIGNING_KEY:}
     # Pendant une rotation de clé, l'ancienne clé publique (PEM) reste publiée ici 15 min au moins.
     retired-public-keys: []
+  mfa:
+    # Nom affiché dans l'application d'authentification
+    issuer: Butiki
+    # Délai pour confirmer une activation commencée
+    setup-ttl: 10m
+    # Ancienneté maximale de la connexion pour activer, désactiver ou renouveler les codes de secours
+    recent-login: 10m
+    # 5 codes faux (TOTP et secours confondus) : plus d'essai possible pendant 15 min, puis 30 min, 1 h… jusqu'à 24 h
+    max-attempts: 5
+    lock-duration: 15m
+    max-lock-duration: 24h
+    # Rechiffrement des secrets dont la clé n'est plus la clé active
+    reencrypt-cron: "0 37 3 * * *"
+    # Clé HMAC des codes de secours et des empreintes d'adresses IP, distincte de OTP_HMAC_KEY.
+    # Valeur de développement : le service refuse de démarrer avec elle sous le profil prod.
+    recovery-hmac-key: ${IDENTITY_RECOVERY_HMAC_KEY:dev-seulement-a-remplacer}
+  identity:
+    secrets:
+      active-version: ${IDENTITY_SECRETS_ACTIVE_VERSION:1}
+      keys:
+        # 32 octets en base64 (openssl rand -base64 32). Pour changer de clé : ajouter la version suivante, la rendre
+        # active, attendre le rechiffrement nocturne, puis retirer l'ancienne. Valeur de développement pour la
+        # version 1 (clé nulle) : refusée sous le profil prod.
+        1: ${IDENTITY_SECRETS_KEY_1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=}
+        2: ${IDENTITY_SECRETS_KEY_2:}
+        3: ${IDENTITY_SECRETS_KEY_3:}
   session:
     # Recompté à chaque renouvellement : 30 jours sans ouvrir l'application = reconnexion
     refresh-token-ttl: 30d
