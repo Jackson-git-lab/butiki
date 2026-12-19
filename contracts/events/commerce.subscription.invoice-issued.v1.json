@@ -6,7 +6,7 @@
   "x-producer": "Commerce (abonnements)",
   "type": "object",
   "additionalProperties": false,
-  "required": ["invoiceId", "number", "totalAmount", "currency", "periodStart", "periodEnd", "country", "shopName"],
+  "required": ["invoiceId", "number", "totalAmount", "currency", "country", "shopName"],
   "properties": {
     "invoiceId": {
       "type": "string",
@@ -27,7 +27,8 @@
     },
     "periodStart": {
       "type": "string",
-      "format": "date-time"
+      "format": "date-time",
+      "description": "Absent pour une période payée d'avance (double paiement)"
     },
     "periodEnd": {
       "type": "string",
@@ -43,7 +44,7 @@
     "merchant": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["phone"],
+      "description": "Contacts du commerçant ; au moins l'un des deux quand le bloc est présent",
       "properties": {
         "phone": {
           "type": "string",

@@ -40,6 +40,7 @@ class SubscriptionsTest {
     private final SubscriptionStore store = mock(SubscriptionStore.class);
     private final Plans plans = mock(Plans.class);
     private final Charges charges = mock(Charges.class);
+    private final Invoices invoices = mock(Invoices.class);
     private final ShopPause shopPause = mock(ShopPause.class);
     private final PaymentOutages outages = mock(PaymentOutages.class);
     private final SubscriptionProperties properties = new SubscriptionProperties(
@@ -55,6 +56,7 @@ class SubscriptionsTest {
                 store,
                 plans,
                 charges,
+                invoices,
                 properties,
                 outages,
                 shopPause,
@@ -261,6 +263,19 @@ class SubscriptionsTest {
         assertThat(result.status).isEqualTo(SubscriptionStatus.ACTIVE);
         assertThat(result.currentPeriodStart).isEqualTo(NOW);
         verify(shopPause).resume(shop);
+        verify(invoices)
+                .issue(
+                        eq(shop),
+                        eq(Country.CI),
+                        eq(chargeId),
+                        eq(null),
+                        eq(false),
+                        eq("Essentiel"),
+                        eq(NOW),
+                        any(),
+                        eq(5000L),
+                        eq(0L),
+                        eq("XOF"));
         verify(charges)
                 .insertManualPaid(
                         eq(shop),

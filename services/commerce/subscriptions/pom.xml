@@ -14,7 +14,7 @@
     <artifactId>commerce-subscriptions</artifactId>
     <packaging>jar</packaging>
     <name>Butiki : commerce, abonnements</name>
-    <description>Offres, essais, périodes, quotas</description>
+    <description>Offres, essais, périodes, quotas, factures</description>
 
     <dependencies>
         <dependency>
@@ -34,6 +34,14 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-rabbitmq</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.github.librepdf</groupId>
+            <artifactId>openpdf</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springdoc</groupId>

@@ -122,6 +122,23 @@ butiki:
     secret-key: ${S3_SECRET_KEY:}
     # Adresse publique des images (site web de Garage en dev, CDN en production).
     public-base-url: ${MEDIA_PUBLIC_URL:http://localhost:3902}
+  invoices:
+    # Compartiment Garage privé des factures, avec sa propre clé (make garage-init). Pas de CDN, pas de site web.
+    endpoint: ${S3_ENDPOINT:http://localhost:3900}
+    region: ${S3_REGION:garage}
+    bucket: ${S3_INVOICES_BUCKET:butiki-invoices}
+    access-key: ${S3_INVOICES_ACCESS_KEY:}
+    secret-key: ${S3_INVOICES_SECRET_KEY:}
+    download-url-ttl: 5m
+    # Mentions légales du vendeur, à valider avec un comptable : « à compléter » est refusé au démarrage, sauf si
+    # placeholder-allowed est vrai (développement seulement).
+    seller:
+      legal-name: ${INVOICE_SELLER_NAME:à compléter}
+      address: ${INVOICE_SELLER_ADDRESS:à compléter}
+      rccm: ${INVOICE_SELLER_RCCM:à compléter}
+      ncc: ${INVOICE_SELLER_NCC:à compléter}
+      vat-note: ${INVOICE_SELLER_VAT_NOTE:à compléter}
+      placeholder-allowed: ${INVOICE_SELLER_PLACEHOLDER_ALLOWED:false}
   outbox:
     # Tables outbox des modules, relayées vers l'exchange butiki.commerce.
     exchange: butiki.commerce

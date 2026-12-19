@@ -2,8 +2,14 @@ package ci.butiki.commerce;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.startsWith;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import ci.butiki.commerce.shop.ShopOwners;
+import ci.butiki.commerce.subscriptions.InvoiceStorage;
 import ci.butiki.commerce.tenancy.ShopContext;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -71,6 +77,9 @@ class SubscriptionPaymentFlowTest {
     @MockitoBean
     ShopOwners owners;
 
+    @MockitoBean
+    InvoiceStorage invoiceStorage;
+
     private final HttpClient http = HttpClient.newHttpClient();
     private final JsonMapper json = JsonMapper.builder().build();
 
@@ -133,6 +142,7 @@ class SubscriptionPaymentFlowTest {
         String confirmed = confirmed(shop, chargeId, payment);
         publish(confirmed);
         awaitStatus(shop, "ACTIVE");
+        assertInvoice(shop, payment);
 
         JsonNode subscription = json.readTree(send("GET", "/shops/" + shop.id() + "/subscription", null, shop.owner())
                 .body());
@@ -261,6 +271,54 @@ class SubscriptionPaymentFlowTest {
         assertThat(send("GET", "/public/renewals/" + link, null, null).statusCode())
                 .as("période payée : le lien ne mène plus nulle part")
                 .isEqualTo(404);
+    }
+
+    /** La facture de la période payée : listée, annoncée, téléchargeable par le seul propriétaire. */
+    private void assertInvoice(Shop shop, UUID payment) throws Exception {
+        String path = "/shops/" + shop.id() + "/invoices";
+        JsonNode invoice =
+                json.readTree(send("GET", path, null, shop.owner()).body()).get(0);
+        assertThat(invoice.get("number").asString()).matches("BTK-\\d{4}-\\d{6}");
+        assertThat(invoice.get("totalAmount").asLong()).isEqualTo(5153);
+        assertThat(invoice.get("currency").asString()).isEqualTo("XOF");
+        String pdf = path + "/" + invoice.get("id").asString() + "/pdf";
+
+        assertThat(send("GET", path, null, tokens.owner(UUID.randomUUID(), UUID.randomUUID()))
+                        .statusCode())
+                .isEqualTo(403);
+        assertThat(send("GET", pdf, null, tokens.owner(UUID.randomUUID(), UUID.randomUUID()))
+                        .statusCode())
+                .isEqualTo(403);
+        assertThat(send("GET", path + "/" + UUID.randomUUID() + "/pdf", null, shop.owner())
+                        .statusCode())
+                .isEqualTo(404);
+
+        // Le PDF est rangé juste après la validation ; le téléchargement redirige vers l'URL signée.
+        when(invoiceStorage.presignDownload(anyString(), anyString(), any()))
+                .thenReturn(URI.create("http://localhost:3900/butiki-invoices/signed"));
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+            var download = send("GET", pdf, null, shop.owner());
+            assertThat(download.statusCode()).as(download.body()).isEqualTo(302);
+            assertThat(download.headers().firstValue("Location"))
+                    .contains("http://localhost:3900/butiki-invoices/signed");
+        });
+        verify(invoiceStorage).write(startsWith("invoices/"), any());
+
+        List<JsonNode> announced = jdbc
+                .queryForList(
+                        "select payload::text from subscriptions.outbox_events where shop_id = ?"
+                                + " and type = 'commerce.subscription.invoice-issued'",
+                        String.class,
+                        shop.id())
+                .stream()
+                .map(json::readTree)
+                .toList();
+        assertThat(announced).hasSize(1);
+        assertThat(announced.getFirst().get("number").asString())
+                .isEqualTo(invoice.get("number").asString());
+        assertThat(announced.getFirst().get("shopName").asString()).isEqualTo("Chez Awa");
+        assertThat(announced.getFirst().get("merchant").get("phone").asString()).isEqualTo("+2250712345678");
+        assertThat(announced.getFirst().has("pdfUrl")).isFalse();
     }
 
     private UUID checkout(Shop shop) throws Exception {

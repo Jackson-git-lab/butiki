@@ -21,6 +21,9 @@ public class TestcontainersConfiguration {
 
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16-alpine")
             .withInitScript("postgres/utilisateur-application.sql")
+            // Chaque contexte Spring gardé en cache par les tests ouvre son propre pool : au-delà de 100 connexions
+            // (valeur par défaut), les contextes suivants ne démarrent plus.
+            .withCommand("postgres", "-c", "max_connections=400")
             .withStartupTimeout(Duration.ofMinutes(3));
 
     /** Valkey parle le protocole de Redis : Spring s'y connecte comme à un Redis. */
@@ -54,6 +57,8 @@ public class TestcontainersConfiguration {
             registry.add("spring.datasource.url", postgres::getJdbcUrl);
             registry.add("spring.datasource.username", () -> "commerce");
             registry.add("spring.datasource.password", () -> "commerce");
+            // Les mentions légales du vendeur ne sont pas connues : « à compléter » est accepté en test.
+            registry.add("butiki.invoices.seller.placeholder-allowed", () -> "true");
         };
     }
 }
