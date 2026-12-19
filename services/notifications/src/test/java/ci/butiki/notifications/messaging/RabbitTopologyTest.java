@@ -83,6 +83,18 @@ class RabbitTopologyTest {
     }
 
     @Test
+    void subscriptionQueueReceivesInvoicesAndHasItsDeadLetterQueue() {
+        assertThat(get("/api/queues/%2F/notifications.subscriptions")
+                        .get("type")
+                        .asString())
+                .isEqualTo("quorum");
+        assertThat(bindings("notifications.subscriptions"))
+                .containsExactly("butiki.commerce:commerce.subscription.invoice-issued");
+        assertThat(bindings("notifications.subscriptions.dlq"))
+                .containsExactly("butiki.dlx:notifications.subscriptions");
+    }
+
+    @Test
     void exchangesAreDurable() {
         assertThat(get("/api/exchanges/%2F/butiki.commerce").get("type").asString())
                 .isEqualTo("topic");

@@ -106,7 +106,7 @@ RabbitMQ indisponible : rien n'est marqué, le relais réessaie après 1 s, 2 s,
 | `notifications.payouts`       | `payments.payout.completed`, `payments.payout.blocked`                  | reversement fait ou bloqué, au commerçant                       |
 | `notifications.payment-ready` | `commerce.shop.payment-ready`                                           | compte de paiement prêt, au commerçant                          |
 | `notifications.refunds`       | `payments.refund.completed`, `payments.refund.blocked`                  | remboursement fait, au payeur ; à faire soi-même, au commerçant |
-| `notifications.subscriptions` | `commerce.subscription.changed`, `commerce.subscription.invoice-issued` | essai, échéance, grâce, pause, facture, au commerçant           |
+| `notifications.subscriptions` | `commerce.subscription.invoice-issued`                                  | facture disponible, au commerçant, par e-mail                   |
 
 Les messages de paiement vont à l'adresse du commerçant s'il y en a une, sinon à son numéro, pris du dernier `commerce.order.created` de la boutique (ou de `commerce.shop.payment-ready`). En mode économe, un reversement fait ne donne jamais de SMS. Sans contact connu, rien n'est envoyé.
 
