@@ -20,10 +20,13 @@ export async function placeWaveOrder(shop: SeededShop, quantity = 1): Promise<Pl
     const cartId = randomUUID()
     const line = { productId: product.id, quantity, seenPriceAmount: product.priceAmount }
     await client.send("PUT", `/public/shops/${shop.slug}/carts/${cartId}?pickup=true`, { lines: [line] })
-    const cart = await client.get<{ paymentOptions: { method: string; payableAmount: number }[] }>(
-      `/public/shops/${shop.slug}/carts/${cartId}?pickup=true`,
+    // Les moyens de paiement et leurs frais ne sont rendus qu'à la validation du panier, livraison choisie.
+    const cart = await client.send<{ paymentOptions?: { method: string; payableAmount: number }[] }>(
+      "POST",
+      `/public/shops/${shop.slug}/carts/${cartId}/validate?pickup=true`,
+      {},
     )
-    const wave = cart.paymentOptions.find((option) => option.method === "WAVE")
+    const wave = cart.paymentOptions?.find((option) => option.method === "WAVE")
     if (!wave) throw new Error("Wave n'est pas proposé : le paiement en ligne n'est pas prêt")
 
     const customerPhone = "+2250700000099"
