@@ -1,0 +1,9 @@
+apiVersion: 1
+
+providers:
+  - name: Butiki
+    folder: Butiki
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards
