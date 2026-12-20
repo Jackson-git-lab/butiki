@@ -1,5 +1,6 @@
 package ci.butiki.identity.web;
 
+import ci.butiki.identity.mfa.MfaService;
 import ci.butiki.identity.otp.Channel;
 import ci.butiki.identity.otp.OtpService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -38,16 +39,23 @@ class MePhoneController {
             String code) {}
 
     private final OtpService otp;
+    private final MfaService mfa;
 
-    MePhoneController(OtpService otp) {
+    MePhoneController(OtpService otp, MfaService mfa) {
         this.otp = otp;
+        this.mfa = mfa;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.ACCEPTED)
     @PreAuthorize("hasRole('CUSTOMER')")
     @Operation(summary = "Envoyer un code au numéro à ajouter", description = "Mêmes limites que /auth/otp.")
-    PhoneRequested requestPhoneCode(@Valid @RequestBody PhoneRequest body, HttpServletRequest request, Locale locale) {
+    PhoneRequested requestPhoneCode(
+            @Valid @RequestBody PhoneRequest body,
+            @AuthenticationPrincipal Jwt jwt,
+            HttpServletRequest request,
+            Locale locale) {
+        mfa.requireVerified(UUID.fromString(jwt.getSubject()), jwt.getClaimAsStringList("amr"));
         var sent = otp.requestCode(Channel.SMS, body.phone(), ClientIp.of(request), locale);
         return new PhoneRequested(sent.expiresIn().toSeconds(), sent.resendIn().toSeconds());
     }
@@ -60,6 +68,7 @@ class MePhoneController {
             description = "409 phone.taken si le numéro appartient déjà à un autre compte.")
     void verifyPhone(
             @Valid @RequestBody PhoneVerification body, @AuthenticationPrincipal Jwt jwt, HttpServletRequest request) {
+        mfa.requireVerified(UUID.fromString(jwt.getSubject()), jwt.getClaimAsStringList("amr"));
         otp.verifyPhoneForAccount(UUID.fromString(jwt.getSubject()), body.phone(), body.code(), ClientIp.of(request));
     }
 }

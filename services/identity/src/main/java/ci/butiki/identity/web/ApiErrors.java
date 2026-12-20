@@ -84,6 +84,9 @@ class ApiErrors {
             case LOCKED -> new Spec(HttpStatus.TOO_MANY_REQUESTS, "mfa.locked", "Trop de codes incorrects");
             case REAUTHENTICATION_REQUIRED ->
                 new Spec(HttpStatus.FORBIDDEN, "auth.reauthentication-required", "Reconnectez-vous pour continuer");
+            case MFA_REQUIRED ->
+                new Spec(
+                        HttpStatus.FORBIDDEN, "mfa.required", "Saisissez d'abord le code de validation en deux étapes");
             case UNAVAILABLE ->
                 new Spec(HttpStatus.SERVICE_UNAVAILABLE, "mfa.unavailable", "Vérification momentanément impossible");
         };

@@ -13,6 +13,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -180,6 +181,30 @@ class GoogleFlowTest {
         assertThat(accounts.findById(existing.id()))
                 .get()
                 .satisfies(a -> assertThat(a.isEmailVerified()).isTrue());
+    }
+
+    @Test
+    void accountWithSecondFactorGetsARestrictedSession() throws Exception {
+        Account existing = accounts.save(Account.withEmail("awa.kone@gmail.com"));
+        jdbc.update(
+                "insert into identity.totp_credentials (account_id, secret_ciphertext, key_version, confirmed_at)"
+                        + " values (?, decode(repeat('00', 48), 'hex'), 1, now())",
+                existing.id());
+        String[] started = start(null);
+        GOOGLE.nextIdToken(claims -> claims.claim("nonce", started[1]));
+
+        var back = callback(started[0]);
+
+        String access = back.headers().allValues("Set-Cookie").stream()
+                .filter(c -> c.startsWith("butiki_access="))
+                .findFirst()
+                .orElseThrow()
+                .split(";")[0]
+                .substring("butiki_access=".length());
+        String payload = new String(Base64.getUrlDecoder().decode(access.split("\\.")[1]), StandardCharsets.UTF_8);
+        assertThat(payload).contains("\"roles\":[\"CUSTOMER\"]").contains("\"amr\":[\"google\"]");
+        assertThat(jdbc.queryForObject("select amr::text from identity.sessions", String.class))
+                .isEqualTo("{google}");
     }
 
     @Test

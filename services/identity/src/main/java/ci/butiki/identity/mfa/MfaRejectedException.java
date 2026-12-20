@@ -19,6 +19,8 @@ public class MfaRejectedException extends RuntimeException {
         LOCKED,
         /** Connexion trop ancienne pour une opération sensible. */
         REAUTHENTICATION_REQUIRED,
+        /** La session n'a pas encore saisi le second facteur du compte : opération de sécurité refusée. */
+        MFA_REQUIRED,
         /** Compteurs indisponibles : dans le doute, on refuse. */
         UNAVAILABLE
     }

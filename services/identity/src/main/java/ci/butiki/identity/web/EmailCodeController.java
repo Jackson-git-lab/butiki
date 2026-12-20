@@ -61,6 +61,7 @@ class EmailCodeController {
                     + " cookies butiki_access et butiki_refresh. 5 codes faux bloquent l'adresse 15 minutes, puis de"
                     + " plus en plus longtemps.")
     ResponseEntity<SignedIn> verify(@Valid @RequestBody EmailCodeVerification body, HttpServletRequest request) {
-        return signIns.open(otp.verifyCode(Channel.EMAIL, body.email(), body.code(), ClientIp.of(request)), request);
+        return signIns.open(
+                otp.verifyCode(Channel.EMAIL, body.email(), body.code(), ClientIp.of(request)), request, "email");
     }
 }

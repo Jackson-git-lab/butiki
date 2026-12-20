@@ -9,6 +9,7 @@ import ci.butiki.identity.mfa.SecurityEvents.Type;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -46,6 +47,12 @@ public class MfaService {
             return "RecoveryCodeBatch[count=" + codes.size() + "]";
         }
     }
+
+    /**
+     * Second facteur accepté : {@code factor} est la valeur d'{@code amr} correspondante ({@code otp} ou
+     * {@code recovery}).
+     */
+    public record Verification(String factor, int recoveryCodesRemaining) {}
 
     public record Status(boolean enabled, Instant confirmedAt, int recoveryCodesRemaining) {}
 
@@ -89,6 +96,51 @@ public class MfaService {
                 .filter(Credentials::confirmed)
                 .map(c -> new Status(true, c.confirmedAt(), store.remainingRecoveryCodes(accountId)))
                 .orElse(new Status(false, null, 0));
+    }
+
+    public boolean isEnabled(UUID accountId) {
+        return store.find(accountId).filter(Credentials::confirmed).isPresent();
+    }
+
+    /**
+     * Refuse une opération de sécurité à une session qui n'a pas saisi le second facteur de son compte (403
+     * {@code mfa.required}). Un compte sans validation active n'est pas concerné.
+     */
+    public void requireVerified(UUID accountId, Collection<String> amr) {
+        if ((amr == null || !amr.contains("mfa")) && isEnabled(accountId)) {
+            throw MfaRejectedException.of(Reason.MFA_REQUIRED);
+        }
+    }
+
+    /**
+     * Second facteur d'une connexion (ou d'une réauthentification si {@code stepUp}) : un code de l'application ou,
+     * à défaut, un code de secours. Les essais comptent dans le blocage progressif ; un code ne sert qu'une fois.
+     */
+    public Verification verify(Caller caller, String code, String recoveryCode, boolean stepUp) {
+        UUID id = caller.accountId();
+        boolean withRecovery = recoveryCode != null && !recoveryCode.isBlank();
+        boolean withCode = code != null && !code.isBlank();
+        if (withRecovery == withCode) {
+            throw MfaRejectedException.invalidCode(0);
+        }
+        lockouts.requireOpen(id);
+        Credentials credentials = requireEnabled(id);
+        BooleanSupplier proof = proof(caller, credentials, code, recoveryCode, withRecovery);
+        boolean done = Boolean.TRUE.equals(transaction.execute(status -> {
+            if (!proof.getAsBoolean()) {
+                return false;
+            }
+            events.record(stepUp ? Type.STEP_UP : Type.MFA_VERIFIED, caller);
+            return true;
+        }));
+        if (!done) {
+            throw failed(caller);
+        }
+        lockouts.clearAttempts(id);
+        if (withRecovery) {
+            notices.send(id, Kind.RECOVERY_CODE_USED);
+        }
+        return new Verification(withRecovery ? "recovery" : "otp", store.remainingRecoveryCodes(id));
     }
 
     /** Nouveau secret ; remplace celui d'une activation commencée et jamais confirmée. */
@@ -177,31 +229,13 @@ public class MfaService {
         lockouts.requireOpen(id);
         Credentials credentials = requireEnabled(id);
 
-        BooleanSupplier proof;
-        if (withRecovery) {
-            String normalized = RecoveryCodes.normalize(recoveryCode);
-            if (normalized.isEmpty()) {
-                throw failed(caller);
-            }
-            proof = () -> {
-                if (!store.consumeRecoveryCode(id, recoveryCodes.hash(id, normalized))) {
-                    return false;
-                }
-                events.record(Type.RECOVERY_CODE_USED, caller);
-                return true;
-            };
-        } else {
-            OptionalLong step = Totp.verify(cipher.decrypt(credentials.secret(), id), code, clock.instant());
-            if (step.isEmpty()) {
-                throw failed(caller);
-            }
-            proof = () -> store.advanceStep(id, step.getAsLong());
-        }
+        BooleanSupplier proof = proof(caller, credentials, code, recoveryCode, withRecovery);
         boolean done = Boolean.TRUE.equals(transaction.execute(status -> {
             if (!proof.getAsBoolean()) {
                 return false;
             }
             store.delete(id);
+            store.forgetSecondFactorInSessions(id);
             events.record(Type.MFA_DISABLED, caller);
             return true;
         }));
@@ -213,6 +247,33 @@ public class MfaService {
             notices.send(id, Kind.RECOVERY_CODE_USED);
         }
         notices.send(id, Kind.DISABLED);
+    }
+
+    /**
+     * La preuve à exécuter dans la transaction qui décide : pas de code TOTP déjà utilisé, ou un code de secours
+     * encore valable (consommé du même coup). Un code illisible compte comme un essai raté.
+     */
+    private BooleanSupplier proof(
+            Caller caller, Credentials credentials, String code, String recoveryCode, boolean withRecovery) {
+        UUID id = caller.accountId();
+        if (withRecovery) {
+            String normalized = RecoveryCodes.normalize(recoveryCode);
+            if (normalized.isEmpty()) {
+                throw failed(caller);
+            }
+            return () -> {
+                if (!store.consumeRecoveryCode(id, recoveryCodes.hash(id, normalized))) {
+                    return false;
+                }
+                events.record(Type.RECOVERY_CODE_USED, caller);
+                return true;
+            };
+        }
+        OptionalLong step = Totp.verify(cipher.decrypt(credentials.secret(), id), code, clock.instant());
+        if (step.isEmpty()) {
+            throw failed(caller);
+        }
+        return () -> store.advanceStep(id, step.getAsLong());
     }
 
     private Credentials requireEnabled(UUID accountId) {

@@ -14,7 +14,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 
-/** Fin commune des connexions (code, Google) : ouvre la session et pose les cookies. */
+/**
+ * Fin commune des connexions (code, Google) : ouvre la session et pose les cookies. Si le compte a une validation en
+ * deux étapes, la session reste restreinte jusqu'à {@code /auth/2fa/verify}.
+ */
 @Component
 class SignIns {
 
@@ -31,9 +34,9 @@ class SignIns {
         this.clock = clock;
     }
 
-    ResponseEntity<SignedIn> open(OtpVerified verified, HttpServletRequest request) {
+    ResponseEntity<SignedIn> open(OtpVerified verified, HttpServletRequest request, String amr) {
         var headers = new HttpHeaders();
-        var tokens = openSession(verified.accountId(), request, headers);
+        var tokens = openSession(verified.accountId(), request, headers, amr);
         long expiresIn = Duration.between(clock.instant(), tokens.accessToken().expiresAt())
                 .toSeconds();
         return ResponseEntity.ok()
@@ -42,16 +45,16 @@ class SignIns {
     }
 
     /** Connexion terminée par une navigation (retour de Google) : cookies posés, puis redirection vers le site. */
-    ResponseEntity<Void> openAndRedirect(UUID accountId, HttpServletRequest request, URI location) {
+    ResponseEntity<Void> openAndRedirect(UUID accountId, HttpServletRequest request, URI location, String amr) {
         var headers = new HttpHeaders();
-        openSession(accountId, request, headers);
+        openSession(accountId, request, headers, amr);
         headers.setLocation(location);
         headers.setCacheControl(CacheControl.noStore());
         return ResponseEntity.status(HttpStatus.FOUND).headers(headers).build();
     }
 
-    private Tokens openSession(UUID accountId, HttpServletRequest request, HttpHeaders headers) {
-        var tokens = sessions.open(accountId, request.getHeader(HttpHeaders.USER_AGENT));
+    private Tokens openSession(UUID accountId, HttpServletRequest request, HttpHeaders headers, String amr) {
+        var tokens = sessions.open(accountId, request.getHeader(HttpHeaders.USER_AGENT), amr);
         cookies.write(headers, tokens);
         return tokens;
     }
