@@ -77,7 +77,7 @@ export function UpdateNotice({ labels, workerUrl = "/sw.js", enabled }: { labels
 export function OfflineNotice({ message }: { message: string }) {
   const online = useOnline()
   return (
-    <div role="status" aria-live="polite">
+    <div aria-live="polite">
       {!online && <p className="bg-muted px-4 py-2 text-center text-sm text-foreground">{message}</p>}
     </div>
   )
