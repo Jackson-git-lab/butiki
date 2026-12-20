@@ -7,6 +7,7 @@ import java.util.UUID;
 
 record ProductResponse(
         UUID id,
+        String sku,
         String name,
         String description,
         long priceAmount,
@@ -29,6 +30,7 @@ record ProductResponse(
     static ProductResponse of(Product p) {
         return new ProductResponse(
                 p.getId(),
+                p.getSku(),
                 p.getName(),
                 p.getDescription(),
                 p.getPriceAmount(),

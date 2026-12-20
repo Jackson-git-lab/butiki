@@ -130,9 +130,21 @@ class ProductCatalog implements CatalogUsage {
         return new ProductUsage(products.countByStatusIn(COUNTED), maxProducts(shopId));
     }
 
+    /** Nombre de produits que la boutique peut encore créer avant le plafond de son offre. */
+    @Transactional(readOnly = true)
+    int remainingProducts() {
+        return Math.max(0, maxProducts(ShopContext.require()) - (int) products.countByStatusIn(COUNTED));
+    }
+
     /** Refusé au-delà du plafond de l'offre ; les produits archivés ne comptent pas. */
     @Transactional
     Product create(ProductRequest content, Currency currency) {
+        return create(null, content, currency);
+    }
+
+    /** Comme {@link #create(ProductRequest, Currency)}, avec la référence (SKU) que l'import CSV a utilisée. */
+    @Transactional
+    Product create(String sku, ProductRequest content, Currency currency) {
         List<String> invalid = content.invalidFields();
         if (!invalid.isEmpty()) {
             throw new CatalogRejectedException(Reason.INVALID_PRODUCT, invalid);
@@ -142,7 +154,7 @@ class ProductCatalog implements CatalogUsage {
             throw new CatalogRejectedException(Reason.QUOTA_REACHED);
         }
         requireCategory(content.categoryId());
-        Product product = products.saveAndFlush(Product.create(ShopContext.require(), content, currency));
+        Product product = products.saveAndFlush(Product.create(ShopContext.require(), content, currency, sku));
         publish(product, "CREATED");
         return product;
     }

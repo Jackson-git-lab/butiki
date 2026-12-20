@@ -14,6 +14,10 @@ interface ProductRepository extends JpaRepository<Product, ShopScopedId>, JpaSpe
 
     long countByStatusIn(Collection<ProductStatus> statuses);
 
+    /** Produits portant ces références ({@code skus} en minuscules : la référence ne distingue pas la casse). */
+    @Query("select p from Product p where lower(p.sku) in :skus")
+    List<Product> findAllBySkuLowerIn(@Param("skus") Collection<String> skus);
+
     /** Produits en vente au niveau d'alerte ou en dessous ({@code fallback} quand le commerçant n'en a pas fixé). */
     @Query("""
             select count(p) from Product p

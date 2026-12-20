@@ -267,6 +267,18 @@ Identité émet les jetons ([ADR 0009](adr/0009-authentification-sans-etat-jwt-r
 3. `POST /shops/{id}/media/{mediaId}/complete` vérifie l'arrivée du fichier et lance le traitement en arrière-plan (2 images à la fois au plus).
 4. Le traitement lit les dimensions avant de décoder (refus des « bombes de décompression »), écrit une version WebP par largeur (320, 640, 1080, 1600) sous `…/v<version>/<largeur>.webp` avec `Cache-Control: immutable`, puis passe le média à `READY`. L'API renvoie un `srcset` prêt à l'emploi.
 
+## Import de produits (CSV)
+
+Réservé au propriétaire de la boutique, pour les offres qui incluent l'import (`plans.csv_import`, lu par le catalogue via `PlanLimits` ; pendant l'essai, pas d'import). Sinon : 403 `plan.feature-unavailable`.
+
+- `POST /shops/{id}/products/import` (multipart, 2 Mo et 2 000 lignes au plus ; `?dryRun=true` pour simuler) et `GET …/import/template.csv`.
+- Le fichier est lu en mémoire avec ses bornes (UTF-8 avec ou sans BOM, `;` ou `,` deviné sur l'en-tête, 30 colonnes, 5 000 caractères par cellule), puis vérifié ligne par ligne sans toucher à la base. Les lignes d'un même SKU forment un produit (une ligne par variante : colonnes option et valeur).
+- La **référence (SKU)** rattache la ligne au produit (`products.sku`, unique par boutique sans tenir compte de la casse) : un SKU connu est mis à jour, un nouveau est créé en brouillon. Réimporter le même fichier ne change rien. Le fichier ne parle ni des photos, ni du statut, ni du prix barré : un produit existant les garde, et une cellule vide laisse la valeur existante.
+- Les prix sont lus dans la devise de la boutique, avec ses décimales (`Country.currencyExponent`) ; `,` et `.` sont acceptés. Une cellule qui commencerait par `= + - @` est refusée (injection de formule dans un tableur) ; le modèle téléchargeable neutralise ces caractères à l'écriture.
+- Le plafond de produits de l'offre est vérifié avant toute écriture : 409 `catalog.quota-reached` avec `remaining` (produits encore acceptés) et `requested`.
+- L'import réel écrit par groupes de 100 produits, une transaction chacun : un groupe en échec n'écrit rien, les autres restent, et rejouer le fichier les retrouve par leur SKU. Chaque produit écrit publie son événement habituel.
+- Les images du fichier ne sont **pas** importées dans cette version (avertissement par ligne) : un téléchargement d'URL distante demanderait une défense contre le SSRF (schémas, adresses privées, redirections) qui mérite sa propre livraison.
+
 ## Factures
 
 Une facture est émise dans la transaction qui règle l'échéance : numéro `BTK-<année>-<6 chiffres>` pris sur un compteur verrouillé jusqu'à la validation (pas de trou ; une émission annulée rend son numéro), ligne en ajout seul (instantané du vendeur, du client et des lignes) et événement `commerce.subscription.invoice-issued`. Les frais de paiement forment une ligne à part. Un double paiement d'une échéance donne sa propre facture (« une période payée d'avance », sans période), identifiée par le paiement ; une facture n'est jamais émise pour un montant nul. Le PDF (OpenPDF, police embarquée) s'écrit juste après la validation dans le compartiment privé `butiki-invoices` ; la clé, l'empreinte SHA-256 et la taille ne se posent qu'une fois. Si Garage est en panne, une tâche (toutes les 5 min) refait le PDF à partir de l'instantané. Le téléchargement (`GET /shops/{id}/invoices/{id}/pdf`, propriétaire seulement) redirige vers une URL signée de 5 minutes.

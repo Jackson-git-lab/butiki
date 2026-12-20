@@ -46,6 +46,7 @@ public class Product {
     private UUID id;
 
     private String name;
+    private String sku;
     private String description;
     private long priceAmount;
     private Long compareAtAmount;
@@ -94,9 +95,15 @@ public class Product {
 
     /** Nouveau produit de la boutique, dans la devise de son pays ; refusé si le contenu est invalide. */
     static Product create(UUID shopId, ProductRequest content, Currency currency) {
+        return create(shopId, content, currency, null);
+    }
+
+    /** Nouveau produit repéré par sa référence (SKU), unique dans la boutique ; {@code null} : sans référence. */
+    static Product create(UUID shopId, ProductRequest content, Currency currency, String sku) {
         Product product = new Product();
         product.shopId = Objects.requireNonNull(shopId, "shopId");
         product.id = Ids.next();
+        product.sku = sku;
         product.apply(content, currency);
         return product;
     }
@@ -159,6 +166,10 @@ public class Product {
 
     public String getName() {
         return name;
+    }
+
+    public String getSku() {
+        return sku;
     }
 
     public String getDescription() {

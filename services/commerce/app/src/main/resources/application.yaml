@@ -14,6 +14,11 @@ spring:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/commerce
     username: ${DB_USER:commerce}
     password: ${DB_PASSWORD:butiki-dev}
+  servlet:
+    multipart:
+      # Import CSV (2 Mo au plus, vérifié par le catalogue avec un code d'erreur propre) : cette borne arrête le reste.
+      max-file-size: 3MB
+      max-request-size: 3MB
   mvc:
     problemdetails:
       # Erreurs au format RFC 9457 (application/problem+json)
