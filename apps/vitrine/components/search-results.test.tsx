@@ -125,7 +125,7 @@ it("explique l'absence de résultat pour une recherche", () => {
 it("explique l'absence de résultat pour des filtres seuls", () => {
   renderResults({ stock: "1" }, { items: [], totalItems: 0 })
 
-  expect(screen.getByText("Aucun produit ne correspond à ces filtres. Essayez d'en retirer.")).toBeInTheDocument()
+  expect(screen.getByText("Aucun produit ne correspond à ces filtres. Essayez d’en retirer.")).toBeInTheDocument()
 })
 
 it("annonce une boutique encore vide", () => {
