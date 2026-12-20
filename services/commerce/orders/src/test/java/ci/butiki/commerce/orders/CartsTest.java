@@ -18,6 +18,7 @@ import ci.butiki.commerce.payment.PaymentFees;
 import ci.butiki.commerce.tenancy.Country;
 import ci.butiki.commerce.tenancy.ShopCountries;
 import ci.butiki.commerce.tenancy.ShopDirectory;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -149,7 +150,11 @@ class CartsTest {
         when(delivery.quote(anyLong(), eq("Koumassi")))
                 .thenReturn(new DeliveryQuote(DeliveryQuote.Method.HOME, "Koumassi", "Sud", 1_500, false, "24 h"));
         OnlinePayments onlinePayments = mock(OnlinePayments.class);
-        var controller = new PublicCartController(directory, carts, delivery, onlinePayments);
+        PromoPricing promoPricing = mock(PromoPricing.class);
+        when(promoPricing.evaluate(any(), anyLong(), any())).thenReturn(PromoEvaluation.none());
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        var controller = new PublicCartController(
+                directory, carts, delivery, onlinePayments, promoPricing, mock(PromoRateLimiter.class));
         var settings = DeliverySettings.defaults(shopId);
         settings.apply(new DeliveryOptionsRequest(true, true, null));
         when(delivery.currentSettings()).thenReturn(settings);
@@ -158,11 +163,18 @@ class CartsTest {
                         List.of(PaymentMethod.WAVE), "XOF", 250, 150, 100, 2_000_000)));
         when(store.load(shopId, cartId)).thenReturn(List.of());
 
-        assertThat(controller.getCart("chez-awa", cartId, null, false).getBody().lines())
+        assertThat(controller
+                        .getCart("chez-awa", cartId, null, false, null, request)
+                        .getBody()
+                        .lines())
                 .isEmpty();
-        assertThat(controller.validateCart("chez-awa", cartId, null, false).getStatusCode())
+        assertThat(controller
+                        .validateCart("chez-awa", cartId, null, false, null, request)
+                        .getStatusCode())
                 .isEqualTo(HttpStatus.CONFLICT);
-        assertThat(controller.getCart("inconnue", cartId, null, false).getStatusCode())
+        assertThat(controller
+                        .getCart("inconnue", cartId, null, false, null, request)
+                        .getStatusCode())
                 .isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(controller
                         .replaceCart(
@@ -175,28 +187,122 @@ class CartsTest {
                         .ready())
                 .isTrue();
         when(store.load(shopId, cartId)).thenReturn(List.of(new CartLine(attieke, null, 1, null)));
-        assertThat(controller.validateCart("chez-awa", cartId, null, false).getStatusCode())
+        assertThat(controller
+                        .validateCart("chez-awa", cartId, null, false, null, request)
+                        .getStatusCode())
                 .isEqualTo(HttpStatus.OK);
-        PricedCart delivered =
-                controller.getCart("chez-awa", cartId, "Koumassi", false).getBody();
+        PricedCart delivered = controller
+                .getCart("chez-awa", cartId, "Koumassi", false, null, request)
+                .getBody();
         assertThat(delivered.delivery().feeAmount()).isEqualTo(1_500);
         assertThat(delivered.payableAmount()).isEqualTo(delivered.totalAmount() + 1_500);
         assertThat(delivered.paymentOptions()).isNull();
         long price = delivered.payableAmount();
         long gross = PaymentFees.gross(price, 250, 150);
         assertThat(controller
-                        .validateCart("chez-awa", cartId, "Koumassi", false)
+                        .validateCart("chez-awa", cartId, "Koumassi", false, null, request)
                         .getBody()
                         .paymentOptions())
                 .containsExactly(
                         new PaymentQuote(PaymentMethod.CASH_ON_DELIVERY, 0, price),
                         new PaymentQuote(PaymentMethod.WAVE, gross - price, gross));
-        assertThat(controller.getCart("chez-awa", cartId, " ", false).getBody().delivery())
+        assertThat(controller
+                        .getCart("chez-awa", cartId, " ", false, null, request)
+                        .getBody()
+                        .delivery())
                 .isNull();
         assertThat(controller
                         .invalid(new Carts.InvalidCartException())
                         .getBody()
                         .getProperties())
                 .containsEntry("code", "cart.invalid");
+    }
+
+    @Test
+    void aPromoCodeLowersTheItemsAndTheDeliveryIsQuotedOnWhatIsLeft() {
+        var directory = directoryOfTheShop();
+        Delivery delivery = mock(Delivery.class);
+        PromoPricing promoPricing = mock(PromoPricing.class);
+        PromoRateLimiter limiter = mock(PromoRateLimiter.class);
+        var controller =
+                new PublicCartController(directory, carts, delivery, mock(OnlinePayments.class), promoPricing, limiter);
+        when(store.load(shopId, cartId)).thenReturn(List.of(new CartLine(attieke, null, 2, null)));
+        long subtotal = carts.get(shopId, cartId).totalAmount();
+        PromoCode code = new PromoCode(
+                shopId,
+                "XOF",
+                new PromoCode.Terms(
+                        "DIX", PromoKind.PERCENT, 10, null, null, 0, java.time.Instant.EPOCH, null, null, null),
+                true);
+        when(promoPricing.evaluate("dix", subtotal, "XOF")).thenReturn(PromoEvaluation.applied(code, 1_000));
+        when(limiter.acquire(any(), any(), any())).thenReturn(Optional.empty());
+        when(delivery.quote(subtotal - 1_000, "Koumassi"))
+                .thenReturn(new DeliveryQuote(DeliveryQuote.Method.HOME, "Koumassi", "Sud", 0, true, "24 h"));
+
+        PricedCart cart = controller
+                .getCart("chez-awa", cartId, "Koumassi", false, "dix", mock(HttpServletRequest.class))
+                .getBody();
+
+        assertThat(cart.totalAmount()).isEqualTo(subtotal);
+        assertThat(cart.discountAmount()).isEqualTo(1_000);
+        assertThat(cart.discount().code()).isEqualTo("DIX");
+        assertThat(cart.delivery().free()).isTrue();
+        assertThat(cart.payableAmount()).isEqualTo(subtotal - 1_000);
+        assertThat(cart.promoProblem()).isNull();
+    }
+
+    @Test
+    void aRefusedCodeKeepsTheCartAndSaysWhy() {
+        var directory = directoryOfTheShop();
+        PromoPricing promoPricing = mock(PromoPricing.class);
+        PromoRateLimiter limiter = mock(PromoRateLimiter.class);
+        var controller = new PublicCartController(
+                directory, carts, mock(Delivery.class), mock(OnlinePayments.class), promoPricing, limiter);
+        when(store.load(shopId, cartId)).thenReturn(List.of(new CartLine(attieke, null, 2, null)));
+        long subtotal = carts.get(shopId, cartId).totalAmount();
+        var problem = new PromoProblem(PromoProblem.Reason.MIN_NOT_REACHED, 50_000L);
+        when(promoPricing.evaluate("GROS", subtotal, "XOF")).thenReturn(PromoEvaluation.rejected(problem));
+        when(limiter.acquire(any(), any(), any())).thenReturn(Optional.empty());
+
+        var response = controller.getCart("chez-awa", cartId, null, false, "GROS", mock(HttpServletRequest.class));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().promoProblem()).isEqualTo(problem);
+        assertThat(response.getBody().discount()).isNull();
+        assertThat(response.getBody().payableAmount()).isEqualTo(subtotal);
+    }
+
+    @Test
+    void tooManyDifferentCodesAreRefusedWithRetryAfter() {
+        var directory = directoryOfTheShop();
+        PromoRateLimiter limiter = mock(PromoRateLimiter.class);
+        var controller = new PublicCartController(
+                directory, carts, mock(Delivery.class), mock(OnlinePayments.class), mock(PromoPricing.class), limiter);
+        when(store.load(shopId, cartId)).thenReturn(List.of(new CartLine(attieke, null, 1, null)));
+        when(limiter.acquire("chez-awa", "203.0.113.9", "ESSAI-11"))
+                .thenReturn(Optional.of(java.time.Duration.ofSeconds(42)));
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getHeader("X-Client-Ip")).thenReturn("203.0.113.9");
+
+        assertThatThrownBy(() -> controller.getCart("chez-awa", cartId, null, false, "essai-11", request))
+                .isInstanceOfSatisfying(org.springframework.web.ErrorResponseException.class, e -> {
+                    assertThat(e.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+                    assertThat(e.getHeaders().getFirst("Retry-After")).isEqualTo("42");
+                    assertThat(e.getBody().getProperties()).containsEntry("code", "promo.too-many");
+                });
+    }
+
+    private ShopDirectory directoryOfTheShop() {
+        return new ShopDirectory() {
+            @Override
+            public Optional<UUID> publishedShopId(String slug) {
+                return "chez-awa".equals(slug) ? Optional.of(shopId) : Optional.empty();
+            }
+
+            @Override
+            public Optional<String> slugOf(UUID id) {
+                return Optional.empty();
+            }
+        };
     }
 }

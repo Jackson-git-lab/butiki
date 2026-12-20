@@ -13,7 +13,9 @@ import java.util.UUID;
  * @param trackingToken jeton du lien de suivi ({@code /suivi/{jeton}} sur le domaine de la boutique). Donné une seule
  *     fois, à la création : la base n'en garde que l'empreinte, un renvoi de la même clé d'idempotence ne le redonne
  *     pas (null)
- * @param totalAmount articles et livraison, ce que reçoit le commerçant
+ * @param discountAmount remise du code promo, déduite des articles ; 0 sans code
+ * @param promoCode code promo utilisé ; absent sans code
+ * @param totalAmount articles après remise et livraison, ce que reçoit le commerçant
  * @param payableAmount ce que paie le client : total et frais de paiement
  * @param paymentToken jeton de la page de paiement, seulement pour un paiement en ligne
  */
@@ -28,6 +30,8 @@ public record PlacedOrderResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<PlacedOrderLine> lines,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long subtotalAmount,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long deliveryAmount,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long discountAmount,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String promoCode,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long totalAmount,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long paymentFeeAmount,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long payableAmount,
@@ -119,6 +123,8 @@ public record PlacedOrderResponse(
                         .toList(),
                 order.getSubtotalAmount(),
                 order.getDeliveryAmount(),
+                order.getDiscountAmount(),
+                order.getPromoCode(),
                 order.getTotalAmount(),
                 order.getPaymentFeeAmount(),
                 order.getPayableAmount(),

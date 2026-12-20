@@ -54,6 +54,48 @@ class OrderTest {
     }
 
     @Test
+    void theDiscountComesOffTheItemsAndNeverOffTheDelivery() {
+        var lines = List.of(new OrderLine(UUID.randomUUID(), null, "Pagne wax", null, 2, 5_000));
+
+        Order order = discounted(lines, 1_500, 1_000);
+
+        assertThat(order.getSubtotalAmount()).isEqualTo(10_000);
+        assertThat(order.getDiscountAmount()).isEqualTo(1_000);
+        assertThat(order.getPromoCode()).isEqualTo("DIX");
+        assertThat(order.getDeliveryAmount()).isEqualTo(1_500);
+        assertThat(order.getTotalAmount()).isEqualTo(10_500);
+        assertThat(order.getPayableAmount()).isEqualTo(10_500);
+        // Une remise égale aux articles laisse la livraison à payer.
+        assertThat(discounted(lines, 1_500, 10_000).getTotalAmount()).isEqualTo(1_500);
+    }
+
+    @Test
+    void aDiscountBeyondTheItemsIsRefused() {
+        var lines = List.of(new OrderLine(UUID.randomUUID(), null, "Pagne wax", null, 2, 5_000));
+
+        assertThatThrownBy(() -> discounted(lines, 1_500, 10_001)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> discounted(lines, 1_500, -1)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private static Order discounted(List<OrderLine> lines, long delivery, long discount) {
+        return new Order(
+                UUID.randomUUID(),
+                "1001",
+                PaymentMethod.CASH_ON_DELIVERY,
+                CUSTOMER,
+                lines,
+                delivery,
+                XOF,
+                null,
+                false,
+                null,
+                null,
+                discount,
+                "DIX",
+                NOW);
+    }
+
+    @Test
     void eachStatusChangeIsAppendedToTheHistory() {
         Order order = order(PaymentMethod.WAVE);
 

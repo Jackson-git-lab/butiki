@@ -15,7 +15,9 @@ public record OrderSummary(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String customerPhone,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int itemCount,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long totalAmount,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String currency) {
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String currency,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long discountAmount,
+        String promoCode) {
 
     static OrderSummary of(Order order) {
         Customer customer = order.getCustomer();
@@ -29,6 +31,8 @@ public record OrderSummary(
                 customer.phone(),
                 order.getLines().stream().mapToInt(OrderLine::getQuantity).sum(),
                 order.getTotalAmount(),
-                order.getCurrency());
+                order.getCurrency(),
+                order.getDiscountAmount(),
+                order.getPromoCode());
     }
 }

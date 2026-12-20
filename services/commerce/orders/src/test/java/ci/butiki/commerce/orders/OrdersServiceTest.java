@@ -32,12 +32,14 @@ class OrdersServiceTest {
     private final OrderRepository repository = mock(OrderRepository.class);
     private final OrderEventRepository outbox = mock(OrderEventRepository.class);
     private final StockReservations stock = mock(StockReservations.class);
+    private final PromoRedemptions promos = mock(PromoRedemptions.class);
     private final Orders orders = new Orders(
             repository,
             outbox,
             stock,
             Clock.fixed(Instant.parse("2026-12-10T10:00:00Z"), ZoneOffset.UTC),
-            new OnlinePaymentProperties(Map.of(), "cle", "butiki.ci"));
+            new OnlinePaymentProperties(Map.of(), "cle", "butiki.ci"),
+            promos);
     private final UUID shopId = UUID.randomUUID();
     private final UUID accountId = UUID.randomUUID();
     private final UUID variantId = UUID.randomUUID();
@@ -161,6 +163,62 @@ class OrdersServiceTest {
         ShopContext.run(shopId, () -> orders.cancel(order.getId(), CancellationReason.CUSTOMER, Actor.CUSTOMER));
 
         verify(stock).release(order.getId());
+    }
+
+    @Test
+    void cancellingGivesThePromoCodeUseBack() {
+        Order order = stored(PaymentMethod.CASH_ON_DELIVERY);
+
+        ShopContext.run(shopId, () -> orders.cancel(order.getId(), CancellationReason.PAYMENT_EXPIRED, Actor.SYSTEM));
+
+        verify(promos).release(order.getId());
+    }
+
+    @Test
+    void aPaymentThatCannotBeAppliedDoesNotTakeTheUseBack() {
+        declines(cancelled(CancellationReason.PAYMENT_EXPIRED), false, "STOCK_INSUFFICIENT");
+
+        verify(promos, never()).resume(any());
+    }
+
+    @Test
+    void aLatePaymentTakesThePromoCodeUseBack() {
+        Order order = cancelled(CancellationReason.PAYMENT_EXPIRED);
+
+        confirm(payment(order, UUID.randomUUID()), true);
+
+        verify(promos).resume(order.getId());
+    }
+
+    @Test
+    void anOrderWithADiscountPublishesItAndNeverDiscountsTheDelivery() {
+        var request = new NewOrder(
+                "1002",
+                PaymentMethod.CASH_ON_DELIVERY,
+                new Customer(null, "+2250700000001", "Awa"),
+                List.of(new OrderLine(UUID.randomUUID(), null, "Pagne wax", null, 2, 5_000)),
+                1_500,
+                Currency.getInstance("XOF"),
+                null,
+                false,
+                null,
+                null,
+                null,
+                null,
+                1_000,
+                "DIX");
+
+        Order order = ShopContext.run(shopId, () -> orders.place(request));
+
+        assertThat(order.getSubtotalAmount()).isEqualTo(10_000);
+        assertThat(order.getDiscountAmount()).isEqualTo(1_000);
+        assertThat(order.getDeliveryAmount()).isEqualTo(1_500);
+        assertThat(order.getTotalAmount()).isEqualTo(10_500);
+        assertThat(order.getPayableAmount()).isEqualTo(10_500);
+        assertThat(savedEvent().getPayload())
+                .containsEntry("totalAmount", 10_500L)
+                .containsEntry("discountAmount", 1_000L)
+                .containsEntry("promoCode", "DIX");
     }
 
     @Test

@@ -6,8 +6,11 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import org.springframework.http.CacheControl;
@@ -33,6 +36,8 @@ class PublicCartController {
 
     private static final String DELIVERY_AREA =
             "Commune de livraison : ajoute les frais de sa zone (400 delivery.unknown-area si aucune zone ne la livre)";
+    private static final String PROMO =
+            "Code promo saisi (sans état, comme la commune) : remise sur les articles, ou promoProblem s'il est refusé";
     private static final String PICKUP =
             "Retrait à la boutique, sans frais (400 delivery.pickup-unavailable si la boutique ne le propose pas)";
 
@@ -40,12 +45,22 @@ class PublicCartController {
     private final Carts carts;
     private final Delivery delivery;
     private final OnlinePayments onlinePayments;
+    private final PromoPricing promoPricing;
+    private final PromoRateLimiter promoLimiter;
 
-    PublicCartController(ShopDirectory directory, Carts carts, Delivery delivery, OnlinePayments onlinePayments) {
+    PublicCartController(
+            ShopDirectory directory,
+            Carts carts,
+            Delivery delivery,
+            OnlinePayments onlinePayments,
+            PromoPricing promoPricing,
+            PromoRateLimiter promoLimiter) {
         this.directory = directory;
         this.carts = carts;
         this.delivery = delivery;
         this.onlinePayments = onlinePayments;
+        this.promoPricing = promoPricing;
+        this.promoLimiter = promoLimiter;
     }
 
     @GetMapping("/public/shops/{slug}/delivery")
@@ -66,15 +81,23 @@ class PublicCartController {
     @GetMapping("/public/shops/{slug}/carts/{cartId}")
     @Operation(
             summary = "Panier",
-            description = "Recalculé avec les prix et le stock du moment ; vide s'il n'existe pas.")
+            description = "Recalculé avec les prix et le stock du moment ; vide s'il n'existe pas. Avec promo, la"
+                    + " remise du code est déduite des articles ; un code refusé n'empêche pas le panier : il est"
+                    + " rendu sans remise, avec promoProblem.")
     @ApiResponse(responseCode = "200", description = "Le panier")
     @ApiResponse(responseCode = "404", description = "Boutique inconnue ou pas encore en ligne")
+    @ApiResponse(
+            responseCode = "429",
+            description = "promo.too-many : trop de codes différents essayés, réessayer après Retry-After")
     ResponseEntity<PricedCart> getCart(
             @PathVariable String slug,
             @PathVariable UUID cartId,
             @Parameter(description = DELIVERY_AREA) @RequestParam(required = false) String area,
-            @Parameter(description = PICKUP) @RequestParam(defaultValue = "false") boolean pickup) {
-        return inShop(slug, shopId -> withDelivery(carts.get(shopId, cartId), area, pickup));
+            @Parameter(description = PICKUP) @RequestParam(defaultValue = "false") boolean pickup,
+            @Parameter(description = PROMO) @RequestParam(required = false) String promo,
+            HttpServletRequest request) {
+        String ip = PublicTrackingController.clientIp(request);
+        return inShop(slug, shopId -> priced(slug, shopId, carts.get(shopId, cartId), area, pickup, promo, ip));
     }
 
     @PutMapping("/public/shops/{slug}/carts/{cartId}")
@@ -102,13 +125,21 @@ class PublicCartController {
     @ApiResponse(responseCode = "200", description = "Panier prêt pour la commande")
     @ApiResponse(responseCode = "409", description = "Panier vide ou à corriger")
     @ApiResponse(responseCode = "404", description = "Boutique inconnue ou pas encore en ligne")
+    @ApiResponse(
+            responseCode = "429",
+            description = "promo.too-many : trop de codes différents essayés, réessayer après Retry-After")
     ResponseEntity<PricedCart> validateCart(
             @PathVariable String slug,
             @PathVariable UUID cartId,
             @Parameter(description = DELIVERY_AREA) @RequestParam(required = false) String area,
-            @Parameter(description = PICKUP) @RequestParam(defaultValue = "false") boolean pickup) {
+            @Parameter(description = PICKUP) @RequestParam(defaultValue = "false") boolean pickup,
+            @Parameter(description = PROMO) @RequestParam(required = false) String promo,
+            HttpServletRequest request) {
+        String ip = PublicTrackingController.clientIp(request);
         var response = inShop(
-                slug, shopId -> withPaymentOptions(shopId, withDelivery(carts.get(shopId, cartId), area, pickup)));
+                slug,
+                shopId -> withPaymentOptions(
+                        shopId, priced(slug, shopId, carts.get(shopId, cartId), area, pickup, promo, ip)));
         if (response.getBody() == null || response.getBody().ready()) {
             return response;
         }
@@ -125,13 +156,29 @@ class PublicCartController {
         return ResponseEntity.badRequest().body(problem);
     }
 
+    /**
+     * La remise du code promo, puis la livraison : ses frais se calculent sur les articles après remise (une remise
+     * peut faire perdre la livraison offerte, ou la faire gagner si le seuil est mesuré avant).
+     */
+    private PricedCart priced(
+            String slug, UUID shopId, PricedCart cart, String area, boolean pickup, String promo, String ip) {
+        Optional<String> code = PromoPricing.normalize(promo);
+        if (code.isPresent() && cart.totalAmount() > 0) {
+            promoLimiter.acquire(slug.toLowerCase(Locale.ROOT), ip, code.get()).ifPresent(wait -> {
+                throw PromoRateLimiter.tooMany(wait);
+            });
+        }
+        PromoEvaluation evaluation = promoPricing.evaluate(promo, cart.totalAmount(), cart.currency());
+        return withDelivery(cart.withPromo(evaluation), area, pickup);
+    }
+
     /** Frais de livraison ajoutés si le client a choisi sa commune ou le retrait ; sinon le panier seul. */
     private PricedCart withDelivery(PricedCart cart, String area, boolean pickup) {
         if (pickup) {
-            return cart.withDelivery(delivery.quote(cart.totalAmount(), null));
+            return cart.withDelivery(delivery.quote(cart.discountedAmount(), null));
         }
         if (area != null && !area.isBlank()) {
-            return cart.withDelivery(delivery.quote(cart.totalAmount(), area));
+            return cart.withDelivery(delivery.quote(cart.discountedAmount(), area));
         }
         return cart;
     }

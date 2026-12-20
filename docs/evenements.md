@@ -57,7 +57,7 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 
 Quand le compte de paiement passe `READY`, Commerce publie `commerce.shop.payment-ready` avec le pays de la boutique et le contact du commerçant (téléphone, e-mail) : une boutique sans commande est ainsi prévenue, sans que Paiements publie de numéro.
 
-`commerce.order.created` porte, en plus des lignes et du client, la boutique (`shopName`, `shopSlug`, `shopCountry`), le contact du commerçant (`merchant.phone` et `merchant.email`, pris des informations légales), le mode de réception (`delivery` : mode, commune, quartier, frais) et `createdAt`, tous facultatifs. Le repère donné au livreur reste dans la commande : il n'est pas publié.
+`commerce.order.created` porte, en plus des lignes et du client, la boutique (`shopName`, `shopSlug`, `shopCountry`), le contact du commerçant (`merchant.phone` et `merchant.email`, pris des informations légales), le mode de réception (`delivery` : mode, commune, quartier, frais) et `createdAt`, tous facultatifs. Le repère donné au livreur reste dans la commande : il n'est pas publié. Avec un code promo, `discountAmount` (la remise, déjà déduite de `totalAmount`) et `promoCode` s'y ajoutent, facultatifs : le consommateur de Notifications ne lit que les champs dont il a besoin et ignore les autres.
 
 `commerce.order.awaiting-payment` accompagne une commande à payer en ligne : montants (prix, frais, total), taux appliqués, fin de la réservation du stock et domaine de la boutique. Elle porte la même transaction que la commande et sa réservation.
 

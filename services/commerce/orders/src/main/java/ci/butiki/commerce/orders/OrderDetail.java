@@ -9,6 +9,8 @@ import java.util.UUID;
 /**
  * Une commande vue par le commerçant : contenu, client, livraison et historique des statuts.
  *
+ * @param discountAmount remise du code promo ; 0 sans code
+ * @param promoCode code promo utilisé ; null sans code
  * @param nextStatuses statuts que le commerçant peut donner maintenant à la commande
  */
 public record OrderDetail(
@@ -22,6 +24,8 @@ public record OrderDetail(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<PlacedOrderResponse.PlacedOrderLine> lines,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long subtotalAmount,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long deliveryAmount,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long discountAmount,
+        String promoCode,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long totalAmount,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String currency,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<Change> history,
@@ -56,6 +60,8 @@ public record OrderDetail(
                 base.lines(),
                 base.subtotalAmount(),
                 base.deliveryAmount(),
+                base.discountAmount(),
+                base.promoCode(),
                 base.totalAmount(),
                 base.currency(),
                 order.getHistory().stream()

@@ -69,6 +69,8 @@ public class Order {
 
     private long subtotalAmount;
     private long deliveryAmount;
+    private long discountAmount;
+    private String promoCode;
     private long totalAmount;
     private long paymentFeeAmount;
     private long payableAmount;
@@ -141,6 +143,42 @@ public class Order {
             UUID idempotencyKey,
             String requestHash,
             Instant now) {
+        this(
+                shopId,
+                number,
+                paymentMethod,
+                customer,
+                lines,
+                deliveryAmount,
+                currency,
+                delivery,
+                smsMarketingConsent,
+                idempotencyKey,
+                requestHash,
+                0,
+                null,
+                now);
+    }
+
+    /**
+     * @param discountAmount remise du code promo, déduite du sous-total (jamais de la livraison) ; 0 sans code
+     * @param promoCode code promo utilisé ; null sans code
+     */
+    public Order(
+            UUID shopId,
+            String number,
+            PaymentMethod paymentMethod,
+            Customer customer,
+            List<OrderLine> lines,
+            long deliveryAmount,
+            Currency currency,
+            DeliveryAddress delivery,
+            boolean smsMarketingConsent,
+            UUID idempotencyKey,
+            String requestHash,
+            long discountAmount,
+            String promoCode,
+            Instant now) {
         if (lines.isEmpty()) {
             throw new IllegalArgumentException("Une commande a au moins une ligne");
         }
@@ -160,8 +198,13 @@ public class Order {
         this.requestHash = requestHash;
         this.lines = new ArrayList<>(lines);
         this.subtotalAmount = lines.stream().mapToLong(OrderLine::amount).sum();
+        if (discountAmount < 0 || discountAmount > subtotalAmount) {
+            throw new IllegalArgumentException("Remise hors de 0 et du sous-total");
+        }
         this.deliveryAmount = deliveryAmount;
-        this.totalAmount = subtotalAmount + deliveryAmount;
+        this.discountAmount = discountAmount;
+        this.promoCode = promoCode;
+        this.totalAmount = subtotalAmount - discountAmount + deliveryAmount;
         this.payableAmount = totalAmount;
         this.currency = currency.getCurrencyCode();
         this.status = OrderStatus.PENDING_PAYMENT;
@@ -278,6 +321,16 @@ public class Order {
 
     public long getDeliveryAmount() {
         return deliveryAmount;
+    }
+
+    /** Remise du code promo ; 0 sans code. */
+    public long getDiscountAmount() {
+        return discountAmount;
+    }
+
+    /** Null sans code promo. */
+    public String getPromoCode() {
+        return promoCode;
     }
 
     public long getTotalAmount() {

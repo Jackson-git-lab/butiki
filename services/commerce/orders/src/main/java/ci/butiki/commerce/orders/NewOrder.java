@@ -15,6 +15,8 @@ import java.util.UUID;
  * @param requestHash empreinte de la demande, rangée avec la clé
  * @param shop profil de la boutique, pour l'événement seulement (rien n'est enregistré) ; peut être null
  * @param charge frais et total du paiement en ligne ; null sans frais
+ * @param discountAmount remise du code promo, déduite des articles ; 0 sans code
+ * @param promoCode code promo appliqué, normalisé ; null sans code
  */
 public record NewOrder(
         String number,
@@ -28,7 +30,39 @@ public record NewOrder(
         UUID idempotencyKey,
         String requestHash,
         ShopProfile shop,
-        OnlineCharge charge) {
+        OnlineCharge charge,
+        long discountAmount,
+        String promoCode) {
+
+    public NewOrder(
+            String number,
+            PaymentMethod paymentMethod,
+            Customer customer,
+            List<OrderLine> lines,
+            long deliveryAmount,
+            Currency currency,
+            DeliveryAddress delivery,
+            boolean smsMarketingConsent,
+            UUID idempotencyKey,
+            String requestHash,
+            ShopProfile shop,
+            OnlineCharge charge) {
+        this(
+                number,
+                paymentMethod,
+                customer,
+                lines,
+                deliveryAmount,
+                currency,
+                delivery,
+                smsMarketingConsent,
+                idempotencyKey,
+                requestHash,
+                shop,
+                charge,
+                0,
+                null);
+    }
 
     public NewOrder(
             String number,
@@ -37,6 +71,20 @@ public record NewOrder(
             List<OrderLine> lines,
             long deliveryAmount,
             Currency currency) {
-        this(number, paymentMethod, customer, lines, deliveryAmount, currency, null, false, null, null, null, null);
+        this(
+                number,
+                paymentMethod,
+                customer,
+                lines,
+                deliveryAmount,
+                currency,
+                null,
+                false,
+                null,
+                null,
+                null,
+                null,
+                0,
+                null);
     }
 }

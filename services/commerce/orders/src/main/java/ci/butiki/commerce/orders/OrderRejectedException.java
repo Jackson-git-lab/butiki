@@ -19,7 +19,9 @@ public class OrderRejectedException extends RuntimeException {
         /** Clé d'idempotence déjà utilisée pour une autre commande. */
         KEY_REUSED,
         /** Trop de commandes avec ce numéro ; {@link #retryAfter()} dit quand réessayer. */
-        TOO_MANY
+        TOO_MANY,
+        /** Code promo refusé ; {@link #promoProblem()} dit pourquoi et {@link #cart()} donne le panier sans remise. */
+        PROMO_REJECTED
     }
 
     private final Reason reason;
@@ -27,15 +29,27 @@ public class OrderRejectedException extends RuntimeException {
     private final PricedCart cart;
     private final Long payableAmount;
     private final Duration retryAfter;
+    private final PromoProblem promoProblem;
 
     private OrderRejectedException(
             Reason reason, List<String> fields, PricedCart cart, Long payableAmount, Duration retryAfter) {
+        this(reason, fields, cart, payableAmount, retryAfter, null);
+    }
+
+    private OrderRejectedException(
+            Reason reason,
+            List<String> fields,
+            PricedCart cart,
+            Long payableAmount,
+            Duration retryAfter,
+            PromoProblem promoProblem) {
         super(reason.name());
         this.reason = reason;
         this.fields = List.copyOf(fields);
         this.cart = cart;
         this.payableAmount = payableAmount;
         this.retryAfter = retryAfter;
+        this.promoProblem = promoProblem;
     }
 
     static OrderRejectedException of(Reason reason) {
@@ -52,6 +66,10 @@ public class OrderRejectedException extends RuntimeException {
 
     static OrderRejectedException totalChanged(long payableAmount) {
         return new OrderRejectedException(Reason.TOTAL_CHANGED, List.of(), null, payableAmount, null);
+    }
+
+    static OrderRejectedException promoRejected(PromoProblem problem, PricedCart cartWithoutDiscount) {
+        return new OrderRejectedException(Reason.PROMO_REJECTED, List.of(), cartWithoutDiscount, null, null, problem);
     }
 
     static OrderRejectedException tooMany(Duration retryAfter) {
@@ -76,5 +94,9 @@ public class OrderRejectedException extends RuntimeException {
 
     public Duration retryAfter() {
         return retryAfter;
+    }
+
+    public PromoProblem promoProblem() {
+        return promoProblem;
     }
 }
