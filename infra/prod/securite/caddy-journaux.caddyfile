@@ -1,13 +1,9 @@
 # Journaux d'accès de Caddy en JSON, lus par CrowdSec.
-# À importer par l'équipe dans le Caddyfile du proxy public (sans modifier infra/docker/Caddyfile) :
+# Importé par infra/prod/deploiement/Caddyfile (monté en /etc/caddy/caddy-journaux.caddyfile) :
+# `import journaux` dans chaque bloc de site.
 #
-#   import /etc/caddy/caddy-journaux.caddyfile      (en tête de fichier, hors des blocs de site)
-#   butiki.example {
-#       import journaux
-#       ...
-#   }
-#
-# Le dossier /var/log/caddy est le volume « journaux-caddy » (compose.crowdsec.yaml), écrit par Caddy.
+# Le dossier /var/log/caddy est le volume « butiki_journaux_caddy » (compose.yaml), écrit par Caddy
+# et lu par CrowdSec (compose.crowdsec.yaml).
 (journaux) {
 	log {
 		output file /var/log/caddy/access.log {

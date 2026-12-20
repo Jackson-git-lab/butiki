@@ -12,7 +12,7 @@ services:
       SAUVEGARDE_METRIQUES_DIR: /metriques
       SAUVEGARDE_VERROU_DIR: /verrou
     volumes:
-      - ${SAUVEGARDE_METRIQUES_HOTE:-/var/lib/node-exporter/textfile}:/metriques
+      - ${SAUVEGARDE_METRIQUES_HOTE:-/var/lib/butiki/metriques}:/metriques
       - verrou:/verrou
     networks: [garage]
     mem_limit: 256m
@@ -28,8 +28,8 @@ services:
 
 networks:
   garage:
-    # Réseau Docker où Garage répond sur GARAGE_S3_ENDPOINT (nom fixé dans le fichier Compose de production).
-    name: ${GARAGE_RESEAU:-butiki_default}
+    # Réseau Docker où Garage répond sur GARAGE_S3_ENDPOINT (« butiki », fixé dans le Compose de production).
+    name: ${GARAGE_RESEAU:-butiki}
     external: true
 
 volumes:

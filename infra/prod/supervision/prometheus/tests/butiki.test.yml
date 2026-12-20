@@ -6,8 +6,16 @@ evaluation_interval: 30s
 tests:
   - interval: 30s
     input_series:
-      - series: 'up{job="services", instance="payments:8083"}'
+      # payments : bleu et vert à l'arrêt après 1 minute (service arrêté) ;
+      # commerce : seul le jeu inactif (vert) est arrêté, pas d'alerte.
+      - series: 'up{job="services", service="payments", couleur="bleu", instance="payments-bleu:8083"}'
         values: '1 1 0x20'
+      - series: 'up{job="services", service="payments", couleur="vert", instance="payments-vert:8083"}'
+        values: '0x22'
+      - series: 'up{job="services", service="commerce", couleur="bleu", instance="commerce-bleu:8082"}'
+        values: '1x22'
+      - series: 'up{job="services", service="commerce", couleur="vert", instance="commerce-vert:8082"}'
+        values: '0x22'
       - series: 'butiki_payments_reconciliation_platform_payouts_late'
         values: '0 0 2x80'
       - series: 'butiki_backup_postgres_last_success_timestamp_seconds'
@@ -19,9 +27,9 @@ tests:
       - eval_time: 10m
         alertname: ServiceArrete
         exp_alerts:
-          - exp_labels: {severity: critique, job: services, instance: "payments:8083"}
+          - exp_labels: {severity: critique, job: services, service: payments}
             exp_annotations:
-              resume: "services payments:8083 ne répond plus"
+              resume: "services payments ne répond plus"
               action: "docker compose ps puis docker logs du conteneur ; le relancer."
       - eval_time: 40m
         alertname: ReversementEnRetard

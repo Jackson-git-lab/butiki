@@ -4,11 +4,12 @@ groups:
   - name: disponibilite
     rules:
       - alert: ServiceArrete
-        expr: up{job=~"services|postgres|valkey|rabbitmq"} == 0
+        # Un service Java est arrêté quand ses deux jeux (bleu et vert) ne répondent plus.
+        expr: (max by (job, service) (up{job="services"}) == 0) or (up{job=~"postgres|valkey|rabbitmq|crowdsec"} == 0)
         for: 2m
         labels: {severity: critique}
         annotations:
-          resume: "{{ $labels.job }} {{ $labels.instance }} ne répond plus"
+          resume: "{{ $labels.job }} {{ $labels.service }}{{ $labels.instance }} ne répond plus"
           action: "docker compose ps puis docker logs du conteneur ; le relancer."
 
       - alert: SiteInjoignable
@@ -96,7 +97,7 @@ groups:
         labels: {severity: critique}
         annotations:
           resume: "Dernière sauvegarde PostgreSQL réussie il y a {{ $value | humanizeDuration }}"
-          action: "Lancer la sauvegarde à la main et lire son journal ; le RPO de 15 minutes n'est plus tenu."
+          action: "Lancer la sauvegarde à la main et lire son journal ; les copies complète et différentielle ne sont plus à jour (le RPO tient tant que les journaux WAL partent)."
 
       - alert: SauvegardeAbsente
         expr: absent(butiki_backup_postgres_last_success_timestamp_seconds)
@@ -105,6 +106,22 @@ groups:
         annotations:
           resume: "Aucune métrique de sauvegarde PostgreSQL"
           action: "Vérifier que le script de sauvegarde écrit dans TEXTFILE_DIR (sauvegarde-metrique.sh)."
+
+      - alert: SauvegardeGarageFacturesTropAncienne
+        expr: time() - butiki_sauvegarde_garage_derniere_reussite_timestamp_seconds{jeu="factures"} > 3 * 3600
+        for: 10m
+        labels: {severity: critique}
+        annotations:
+          resume: "Dernière copie des factures réussie il y a {{ $value | humanizeDuration }}"
+          action: "Lancer ./sauvegarder.sh factures à la main (infra/prod/garage-sauvegarde) et lire son journal."
+
+      - alert: SauvegardeGarageMediasTropAncienne
+        expr: time() - butiki_sauvegarde_garage_derniere_reussite_timestamp_seconds{jeu="medias"} > 26 * 3600
+        for: 10m
+        labels: {severity: avertissement}
+        annotations:
+          resume: "Dernière copie des médias réussie il y a {{ $value | humanizeDuration }}"
+          action: "Lancer ./sauvegarder.sh medias à la main (infra/prod/garage-sauvegarde) et lire son journal."
 
       - alert: RabbitmqFileAccumulee
         expr: sum(rabbitmq_queue_messages_ready) > 500

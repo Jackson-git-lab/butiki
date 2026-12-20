@@ -9,6 +9,9 @@
 	}
 }
 
+# Bloc « journaux » : journal d'accès JSON dans /var/log/caddy (volume lu par CrowdSec).
+import /etc/caddy/caddy-journaux.caddyfile
+
 (entetes) {
 	header {
 		-Server
@@ -45,12 +48,14 @@ http://127.0.0.1:9123 {
 
 {$ROOT_DOMAIN} {
 	import entetes
+	import journaux
 	header X-Frame-Options DENY
 	import /etc/caddy/actif/landing.caddy
 }
 
 api.{$ROOT_DOMAIN} {
 	import entetes
+	import journaux
 	import sans_plateforme
 	# Webhooks des prestataires de paiement compris : tout passe par la passerelle.
 	handle {
@@ -60,6 +65,7 @@ api.{$ROOT_DOMAIN} {
 
 pro.{$ROOT_DOMAIN} {
 	import entetes
+	import journaux
 	header X-Frame-Options DENY
 	import sans_plateforme
 	import api
@@ -71,6 +77,7 @@ pro.{$ROOT_DOMAIN} {
 # Administration : réservée aux adresses du VPN (ADMIN_ALLOWED_IPS), hors du CDN.
 admin.{$ROOT_DOMAIN} {
 	import entetes
+	import journaux
 	header X-Frame-Options DENY
 	@interdit not remote_ip {$ADMIN_ALLOWED_IPS}
 	respond @interdit 403
@@ -83,6 +90,7 @@ admin.{$ROOT_DOMAIN} {
 # Images des boutiques (site web de Garage, bucket public).
 media.{$ROOT_DOMAIN} {
 	import entetes
+	import journaux
 	reverse_proxy garage:3902 {
 		header_up Host butiki-media.web.butiki.internal
 	}
@@ -91,6 +99,7 @@ media.{$ROOT_DOMAIN} {
 # Vitrines : un sous-domaine par boutique.
 *.{$ROOT_DOMAIN} {
 	import entetes
+	import journaux
 	tls {
 		on_demand
 	}

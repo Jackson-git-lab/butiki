@@ -12,7 +12,7 @@ DELAI_SANTE=${BUTIKI_DELAI_SANTE:-240}
 DELAI_ANCIEN=${BUTIKI_DELAI_ANCIEN:-120}
 # Image qui sert aux sondes : celle de Caddy, déjà présente sur le serveur (wget et nc de busybox).
 IMAGE_SONDE=caddy:2.11-alpine
-RESEAU=butiki_interne
+RESEAU=butiki
 
 SERVICES_JAVA=(gateway identity commerce payments notifications)
 SERVICES_TOUS=(gateway identity commerce payments notifications vitrine backoffice admin landing)
