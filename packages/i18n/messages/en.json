@@ -1041,6 +1041,31 @@
       "next": "Next page",
       "pageOf": "Page {page} of {total}"
     },
+    "search": {
+      "suggestions": "Search suggestions",
+      "announceOne": "# suggestion available. Use the up and down arrows to choose, Enter to select.",
+      "announceOther": "# suggestions available. Use the up and down arrows to choose, Enter to select.",
+      "announceNone": "No suggestions.",
+      "busy": "Too many searches, please try again in a moment.",
+      "filters": "Filters",
+      "category": "Category",
+      "allCategories": "All categories",
+      "price": "Price",
+      "minPrice": "Minimum price",
+      "maxPrice": "Maximum price",
+      "inStock": "Available products only",
+      "sort": "Sort by",
+      "sortRelevance": "Relevance",
+      "sortNewest": "Newest",
+      "sortPriceAsc": "Price, low to high",
+      "sortPriceDesc": "Price, high to low",
+      "apply": "Apply",
+      "reset": "Reset",
+      "firstPage": "Back to the start",
+      "more": "See more",
+      "emptyFiltered": "No product matches these filters. Try removing some.",
+      "match": "search term"
+    },
     "unavailable": {
       "title": "This shop is unavailable",
       "description": "It is not taking orders at the moment. Please come back later."

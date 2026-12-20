@@ -1,5 +1,7 @@
-import { useTranslations } from "next-intl"
+import type { Messages } from "@butiki/i18n"
+import { useLocale, useMessages, useTranslations } from "next-intl"
 import { CartLink } from "./cart-link"
+import { SearchBox } from "./search-box"
 import type { CSSProperties, ReactNode } from "react"
 import type { PublicShop } from "../lib/storefront"
 
@@ -16,6 +18,8 @@ export function shopStyle(shop: PublicShop): CSSProperties {
 /** En-tête (logo ou nom) et pied de page (contact, À propos, vendeur) de chaque page de la boutique. */
 export function ShopFrame({ shop, children }: { shop: PublicShop; children: ReactNode }) {
   const t = useTranslations("vitrine.shop")
+  const searchLabels = { ...(useMessages() as Messages).vitrine.search, search: t("search") }
+  const locale = useLocale()
   const theme = shop.theme ?? {}
   const contact = theme.contact
   const year = new Date().getFullYear()
@@ -47,18 +51,7 @@ export function ShopFrame({ shop, children }: { shop: PublicShop; children: Reac
             </a>
           </nav>
           <div className="flex shrink-0 items-center gap-2">
-            <form action="/produits" role="search" className="w-28 sm:w-56">
-              <label htmlFor="shop-search" className="sr-only">
-                {t("search")}
-              </label>
-              <input
-                id="shop-search"
-                name="q"
-                type="search"
-                placeholder={t("search")}
-                className="h-10 w-full rounded-full border border-input bg-card px-4 text-base outline-none focus-visible:border-[var(--shop-color)] focus-visible:ring-2 focus-visible:ring-[var(--shop-color)]/30 md:text-sm"
-              />
-            </form>
+            <SearchBox labels={searchLabels} locale={locale} />
             <CartLink />
           </div>
         </div>
