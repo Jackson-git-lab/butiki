@@ -1,0 +1,8 @@
+# Planification des sauvegardes, à installer sur le serveur (crontab -u deploy crontab).
+# Heures du serveur (UTC). Le chemin du Compose est celui de la production.
+COMPOSE_DIR=/opt/butiki
+# Complète : dimanche 02:00 ; différentielle : les autres jours 02:00 (WAL en continu entre les deux).
+0 2 * * 0   cd $COMPOSE_DIR && infra/prod/postgres/sauvegarder.sh full
+0 2 * * 1-6 cd $COMPOSE_DIR && infra/prod/postgres/sauvegarder.sh diff
+# Contrôle hebdomadaire : restauration dans une base jetable (lundi 05:00).
+0 5 * * 1   cd $COMPOSE_DIR && infra/prod/postgres/verifier-sauvegarde.sh
