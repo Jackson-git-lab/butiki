@@ -1,3 +1,4 @@
+import { File as BufferFile } from "node:buffer"
 import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { createMemoryRouter, RouterProvider } from "react-router"
@@ -66,10 +67,20 @@ function renderPage() {
   render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/produits/import"] })} />)
 }
 
-const csv = (name = "produits.csv") => new File(["reference;nom;prix\nROBE;Robe;15000\n"], name, { type: "text/csv" })
+/** File de Node, vu comme un File du DOM pour le typage. */
+const NodeFile = BufferFile as unknown as typeof File
+
+const csv = (name = "produits.csv") =>
+  new NodeFile(["reference;nom;prix\nROBE;Robe;15000\n"], name, { type: "text/csv" })
 const fileInput = () => document.querySelector<HTMLInputElement>('input[type="file"]')!
 
-beforeEach(() => {
+beforeEach(async () => {
+  // Vitest ne sait pas relire les octets d'un fichier jsdom (jsdom 31.3) quand un FormData jsdom passe dans une
+  // requête : on utilise le FormData et le File de Node, que fetch comprend nativement.
+  const NodeFormData = (
+    await new Response("a=1", { headers: { "content-type": "application/x-www-form-urlencoded" } }).formData()
+  ).constructor
+  vi.stubGlobal("FormData", NodeFormData)
   // jsdom ne sait pas ouvrir un lien de téléchargement.
   HTMLAnchorElement.prototype.click = vi.fn()
   URL.createObjectURL = vi.fn(() => "blob:modele")
@@ -212,7 +223,10 @@ describe("import de produits", () => {
     renderPage()
     await screen.findByRole("button", { name: "Télécharger le modèle" })
 
-    await user.upload(fileInput(), new File([new Uint8Array(2 * 1024 * 1024 + 1)], "gros.csv", { type: "text/csv" }))
+    await user.upload(
+      fileInput(),
+      new NodeFile([new Uint8Array(2 * 1024 * 1024 + 1)], "gros.csv", { type: "text/csv" }),
+    )
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/dépasse 2/)
     expect(screen.getByRole("button", { name: "Vérifier le fichier" })).toBeDisabled()
