@@ -38,6 +38,8 @@ ORDER_ID = "0193a8f2-7c1e-7d4a-9b1c-dddddddddddd"
 PRODUCT_ID = "0193a8f2-7c1e-7d4a-9b1c-cccccccccccc"
 DEMO_PRODUCT = "10000000-0000-4000-8000-000000000002"
 RENEWAL_TOKEN = "A" * 32 + "." + "B" * 22
+# Blocage volontaire des service workers pendant l'audit (service_workers="block") : avertissement journalisé, sans intérêt.
+SW_BLOCKED = "Service Worker registration blocked by Playwright"
 
 # --------------------------------------------------------------------------------------------------------------------
 # API simulée du back-office et de la console : un jeu de données minimal, suffisant pour afficher chaque écran.
@@ -217,7 +219,7 @@ def audit_target(browser, name, cfg, widths, report):
 
             # Le navigateur journalise tout refus HTTP ; les 401 et 404 sont ici voulus (session fermée, adresse inconnue).
             expected = re.compile(r"Failed to load resource.*\b(401|404)\b")
-            page.on("console", lambda m: note(f"{m.type}: {m.text[:160]}") if m.type in ("error", "warning") and not expected.search(m.text) else None)
+            page.on("console", lambda m: note(f"{m.type}: {m.text[:160]}") if m.type in ("error", "warning") and not expected.search(m.text) and SW_BLOCKED not in m.text else None)
             page.on("pageerror", lambda e: note(f"pageerror: {str(e)[:160]}"))
             page.on("response", lambda r: note(f"HTTP {r.status} {r.url[:100]}") if r.status >= 500 else None)
             for entry in cfg["routes"]:
