@@ -1,0 +1,91 @@
+name: Déploiement
+
+# À la main (version au choix) ou automatiquement quand les images d'une version v* sont publiées.
+# Le travail attend l'approbation de l'environnement « production » avant de toucher au serveur.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version à déployer : v1.2.3, sha-abc1234 ou main"
+        required: true
+        default: main
+      avec_coupure:
+        description: "Arrêter l'ancien jeu avant le nouveau (migration incompatible)"
+        type: boolean
+        default: false
+  workflow_run:
+    workflows: [Images]
+    types: [completed]
+
+# Un déploiement à la fois, jamais interrompu en cours de route.
+concurrency:
+  group: deploiement-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deployer:
+    name: Déployer en production
+    # Après une publication d'images : seulement pour un tag v* et si elles sont toutes publiées.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       startsWith(github.event.workflow_run.head_branch, 'v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    env:
+      VERSION: ${{ inputs.version || github.event.workflow_run.head_branch }}
+      AVEC_COUPURE: ${{ inputs.avec_coupure && 'oui' || 'non' }}
+      SSH_HOTE: ${{ secrets.PROD_SSH_HOST }}
+      SSH_UTILISATEUR: ${{ secrets.PROD_SSH_USER }}
+      SSH_CLE: ${{ secrets.PROD_SSH_KEY }}
+      SSH_HOTES_CONNUS: ${{ secrets.PROD_SSH_KNOWN_HOSTS }}
+      SSH_PORT: ${{ secrets.PROD_SSH_PORT }}
+    steps:
+      - name: Vérifier la version et les secrets
+        run: |
+          if [[ ! $VERSION =~ ^(v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?|sha-[0-9a-f]{7,40}|main)$ ]]; then
+            echo "::error::Version invalide : « $VERSION »."
+            exit 1
+          fi
+          manquants=()
+          [ -n "$SSH_HOTE" ] || manquants+=(PROD_SSH_HOST)
+          [ -n "$SSH_UTILISATEUR" ] || manquants+=(PROD_SSH_USER)
+          [ -n "$SSH_CLE" ] || manquants+=(PROD_SSH_KEY)
+          [ -n "$SSH_HOTES_CONNUS" ] || manquants+=(PROD_SSH_KNOWN_HOSTS)
+          if [ ${#manquants[@]} -gt 0 ]; then
+            echo "::error::Déploiement impossible : secrets manquants dans l'environnement « production » : ${manquants[*]}. Rien n'a été exécuté. Voir docs/exploitation/deploiement.md."
+            exit 1
+          fi
+
+      # Les scripts déployés sont ceux de la version : tag, ou commit qui a produit les images.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Préparer la connexion SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_CLE" > ~/.ssh/id_deploiement
+          chmod 600 ~/.ssh/id_deploiement
+          printf '%s\n' "$SSH_HOTES_CONNUS" > ~/.ssh/known_hosts
+
+      - name: Déployer ${{ env.VERSION }}
+        run: |
+          ssh_options=(-i ~/.ssh/id_deploiement -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "${SSH_PORT:-22}")
+          cible="$SSH_UTILISATEUR@$SSH_HOTE"
+          # Envoi des scripts et du Compose de cette version, puis exécution sur le serveur.
+          tar -C infra -czf - prod | ssh "${ssh_options[@]}" "$cible" 'mkdir -p butiki/infra && tar -C butiki/infra -xzf -'
+          options=
+          [ "$AVEC_COUPURE" = oui ] && options=--avec-coupure
+          # La version est validée plus haut : l'expansion côté client est voulue.
+          # shellcheck disable=SC2029
+          ssh "${ssh_options[@]}" "$cible" "butiki/infra/prod/deploiement/deployer.sh '$VERSION' $options"
+
+      - name: Supprimer la clé
+        if: always()
+        run: rm -f ~/.ssh/id_deploiement
