@@ -940,6 +940,55 @@
         "title": "Paiement de l’abonnement",
         "missing": "Ce lien de retour est invalide. Ouvrez votre espace pour voir l’état de votre abonnement."
       }
+    },
+    "share": {
+      "nav": "Partager",
+      "title": "Partager ma boutique",
+      "loading": "Chargement…",
+      "createShop": "Créer ma boutique",
+      "offline": "Votre boutique n’est pas encore en ligne : ces liens ne s’ouvriront qu’après sa publication.",
+      "offlineLink": "Aller aux paramètres",
+      "errors": {
+        "generic": "Impossible de charger vos liens. Réessayez dans un instant."
+      },
+      "copy": "Copier le lien",
+      "copied": "Lien copié",
+      "copyFor": "Copier le lien de {name}",
+      "copyFailed": "Copie impossible : sélectionnez le lien et copiez-le à la main.",
+      "channel": {
+        "whatsapp": "WhatsApp",
+        "facebook": "Facebook",
+        "sms": "SMS",
+        "whatsappFor": "Partager {name} sur WhatsApp",
+        "facebookFor": "Partager {name} sur Facebook",
+        "smsFor": "Envoyer {name} par SMS"
+      },
+      "native": "Partager…",
+      "nativeFor": "Partager {name} avec une autre application",
+      "shop": {
+        "title": "Votre boutique",
+        "description": "Envoyez ce lien à vos clients, mettez-le dans votre profil WhatsApp ou Instagram.",
+        "message": "Bienvenue chez {name}, commandez en ligne :"
+      },
+      "products": {
+        "title": "Vos produits en vente",
+        "empty": "Aucun produit en vente pour le moment. Publiez un produit pour pouvoir le partager.",
+        "more": "Afficher plus de produits",
+        "message": "{name}, {price} chez {shop} :"
+      },
+      "poster": {
+        "open": "Préparer l’affiche à imprimer",
+        "back": "Retour",
+        "title": "Affiche de la boutique",
+        "size": "Format de l’affiche",
+        "png": "QR code (PNG)",
+        "svg": "QR code (SVG)",
+        "print": "Imprimer",
+        "hint": "À imprimer en A4 ou en A5, à coller sur la vitrine, le comptoir ou l’étal. Le QR code mène à votre boutique.",
+        "invite": "Scannez pour commander",
+        "qrLabel": "QR code vers {address}",
+        "how": "Ouvrez l’appareil photo de votre téléphone et visez le carré."
+      }
     }
   },
   "admin": {

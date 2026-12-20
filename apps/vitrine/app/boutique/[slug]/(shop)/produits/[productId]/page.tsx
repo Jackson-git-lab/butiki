@@ -1,8 +1,10 @@
-import { formatMoney, majorAmount } from "@butiki/ui/lib/utils"
+import { formatMoney } from "@butiki/ui/lib/utils"
 import { getTranslations } from "next-intl/server"
 import { notFound } from "next/navigation"
 import { AddToCart } from "../../../../../../components/add-to-cart"
+import { JsonLd } from "../../../../../../components/json-ld"
 import { shopMarket } from "../../../../../../lib/market"
+import { breadcrumbJsonLd, productJsonLd, productMetadata } from "../../../../../../lib/seo"
 import { loadProduct, loadShop } from "../../../../../../lib/storefront"
 
 type Props = { params: Promise<{ slug: string; productId: string }> }
@@ -17,21 +19,18 @@ export async function generateMetadata({ params }: Props) {
   const { slug, productId } = await params
   const [shop, detail] = await Promise.all([loadShop(slug), loadProduct(slug, productId)])
   const product = detail?.product
-  if (!product) return {}
-  return {
-    title: `${product.name} · ${shop?.name ?? ""}`,
-    description: product.description?.slice(0, 160),
-    openGraph: { title: product.name, images: product.images?.[0]?.url },
-  }
+  if (!shop || !product) return {}
+  return productMetadata(shop, product)
 }
 
 /** Fiche produit : photos, prix, options et leur disponibilité, description, caractéristiques. */
 export default async function ProductPage({ params }: Props) {
   const { slug, productId } = await params
-  const [shop, detail, t] = await Promise.all([
+  const [shop, detail, t, tShop] = await Promise.all([
     loadShop(slug),
     loadProduct(slug, productId),
     getTranslations("vitrine.product"),
+    getTranslations("vitrine.shop"),
   ])
   const product = detail?.product
   if (!shop?.published || !product) notFound()
@@ -44,27 +43,14 @@ export default async function ProductPage({ params }: Props) {
   const prices = variants.map((v) => v.priceAmount ?? 0)
   const from = prices.length && Math.min(...prices) !== Math.max(...prices) ? Math.min(...prices) : null
   const phone = shop.theme?.contact?.phone?.replace(/[^\d]/g, "")
-  // Données structurées : le prix et la disponibilité s'affichent dans les résultats de recherche.
-  const structured = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: product.name,
-    description: product.description,
-    image: images.map((i) => i.url),
-    offers: {
-      "@type": "Offer",
-      // schema.org attend le montant dans l'unité de la devise, pas en unités mineures.
-      price: majorAmount(product.priceAmount ?? 0, currency),
-      priceCurrency: currency,
-      availability: product.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-    },
-  }
-
   return (
     <article className="mx-auto grid w-full max-w-7xl gap-8 px-5 pt-8 md:grid-cols-2 md:gap-12 md:px-10">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structured).replace(/</g, "\\u003c") }}
+      <JsonLd data={productJsonLd(shop, detail)} />
+      <JsonLd
+        data={breadcrumbJsonLd(shop, [
+          { name: tShop("products"), path: "/produits" },
+          { name: product.name ?? "", path: `/produits/${product.id}` },
+        ])}
       />
       <div className="flex flex-col gap-3">
         {images.length === 0 ? (

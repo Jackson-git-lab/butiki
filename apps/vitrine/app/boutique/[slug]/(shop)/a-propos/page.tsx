@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server"
 import { notFound } from "next/navigation"
+import { pageMetadata } from "../../../../../lib/seo"
 import { loadShop } from "../../../../../lib/storefront"
 
 type Props = { params: Promise<{ slug: string }> }
@@ -12,7 +13,8 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props) {
   const [shop, t] = await Promise.all([loadShop((await params).slug), getTranslations("vitrine.shop")])
-  return { title: `${t("about")} · ${shop?.name ?? ""}` }
+  if (!shop) return {}
+  return pageMetadata(shop, "/a-propos", { title: `${t("about")} · ${shop.name ?? ""}` })
 }
 
 /** Page « À propos » : le texte saisi par le commerçant dans Apparence. */

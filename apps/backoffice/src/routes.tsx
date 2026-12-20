@@ -6,6 +6,7 @@ import { OrderDetailPage } from "./pages/order-detail"
 import { OrderSlipPage } from "./pages/order-slip"
 import { OrdersPage } from "./pages/orders"
 import { NotFoundPage } from "./pages/not-found"
+import { PosterPage } from "./pages/poster"
 import { PaymentsPage } from "./pages/payments"
 import { PlansPage } from "./pages/plans"
 import { RenewalLinkPage, RenewalReturnPage } from "./pages/renewal"
@@ -13,6 +14,7 @@ import { AppearancePage } from "./pages/appearance"
 import { DeliveryPage } from "./pages/delivery"
 import { ProductEditPage } from "./pages/product-edit"
 import { ProductsPage } from "./pages/products"
+import { SharePage } from "./pages/share"
 import { SettingsPage } from "./pages/settings"
 import { SignInPage } from "./pages/sign-in"
 import { SignUpPage } from "./pages/sign-up"
@@ -23,6 +25,8 @@ export const routes: RouteObject[] = [
   { path: "/bienvenue/boutique", element: <ShopWizardPage /> },
   // Imprimé pleine page : sans l'en-tête du back-office.
   { path: "/commandes/:orderId/bon", element: <OrderSlipPage /> },
+  // Affiche imprimée pleine page.
+  { path: "/partager/affiche", element: <PosterPage /> },
   // Pages publiques du lien de renouvellement : sans connexion, sans en-tête du back-office.
   { path: "/r/retour", element: <RenewalReturnPage /> },
   { path: "/r/:token", element: <RenewalLinkPage /> },
@@ -36,6 +40,7 @@ export const routes: RouteObject[] = [
       { path: "/produits/nouveau", element: <ProductEditPage /> },
       { path: "/produits/:productId", element: <ProductEditPage /> },
       { path: "/apparence", element: <AppearancePage /> },
+      { path: "/partager", element: <SharePage /> },
       { path: "/livraison", element: <DeliveryPage /> },
       { path: "/paiements", element: <PaymentsPage /> },
       { path: "/offres", element: <PlansPage /> },

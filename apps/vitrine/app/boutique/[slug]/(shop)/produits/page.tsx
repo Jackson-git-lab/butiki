@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import type { Template } from "../../../../../components/product-card"
 import { ProductGrid } from "../../../../../components/product-grid"
 import { shopMarket } from "../../../../../lib/market"
+import { pageMetadata } from "../../../../../lib/seo"
 import { loadCategories, loadProducts, loadShop } from "../../../../../lib/storefront"
 
 type Props = {
@@ -12,9 +13,14 @@ type Props = {
 }
 
 export async function generateMetadata({ params, searchParams }: Props) {
-  const [{ slug }, { q }] = await Promise.all([params, searchParams])
+  const [{ slug }, { q, page }] = await Promise.all([params, searchParams])
   const [shop, t] = await Promise.all([loadShop(slug), getTranslations("vitrine.shop")])
-  return { title: q ? t("resultsFor", { query: q }) : `${t("products")} · ${shop?.name ?? ""}` }
+  if (!shop) return {}
+  // Les résultats de recherche et les pages suivantes ne sont pas référencés ; la catégorie renvoie à la liste complète par l'adresse canonique.
+  return pageMetadata(shop, "/produits", {
+    title: q ? t("resultsFor", { query: q }) : `${t("products")} · ${shop.name ?? ""}`,
+    noindex: Boolean(q) || Number.parseInt(page ?? "1", 10) > 1,
+  })
 }
 
 /** Tous les produits en vente, par catégorie, ou les résultats d'une recherche (plein texte côté API). */

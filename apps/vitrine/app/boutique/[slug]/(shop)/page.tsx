@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation"
 import { ShopHome } from "../../../../components/shop-home"
+import { JsonLd } from "../../../../components/json-ld"
+import { pageMetadata, shopJsonLd } from "../../../../lib/seo"
 import { loadProducts, loadShop } from "../../../../lib/storefront"
 
 /**
@@ -13,10 +15,20 @@ export function generateStaticParams() {
   return []
 }
 
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const shop = await loadShop((await params).slug)
+  return shop ? pageMetadata(shop, "") : {}
+}
+
 export default async function ShopHomePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const [shop, products] = await Promise.all([loadShop(slug), loadProducts(slug)])
   if (!shop) notFound()
   if (!shop.published) return null
-  return <ShopHome shop={shop} products={products.items ?? []} />
+  return (
+    <>
+      <JsonLd data={shopJsonLd(shop)} />
+      <ShopHome shop={shop} products={products.items ?? []} />
+    </>
+  )
 }

@@ -940,6 +940,55 @@
         "title": "Subscription payment",
         "missing": "This return link is invalid. Open your space to see the state of your subscription."
       }
+    },
+    "share": {
+      "nav": "Share",
+      "title": "Share my shop",
+      "loading": "Loading…",
+      "createShop": "Create my shop",
+      "offline": "Your shop is not online yet: these links will only open once it is published.",
+      "offlineLink": "Go to settings",
+      "errors": {
+        "generic": "Could not load your links. Try again in a moment."
+      },
+      "copy": "Copy link",
+      "copied": "Link copied",
+      "copyFor": "Copy the link to {name}",
+      "copyFailed": "Could not copy: select the link and copy it by hand.",
+      "channel": {
+        "whatsapp": "WhatsApp",
+        "facebook": "Facebook",
+        "sms": "SMS",
+        "whatsappFor": "Share {name} on WhatsApp",
+        "facebookFor": "Share {name} on Facebook",
+        "smsFor": "Send {name} by SMS"
+      },
+      "native": "Share…",
+      "nativeFor": "Share {name} with another app",
+      "shop": {
+        "title": "Your shop",
+        "description": "Send this link to your customers, or put it in your WhatsApp or Instagram profile.",
+        "message": "Welcome to {name}, order online:"
+      },
+      "products": {
+        "title": "Your products on sale",
+        "empty": "No product on sale yet. Publish a product to share it.",
+        "more": "Show more products",
+        "message": "{name}, {price} at {shop}:"
+      },
+      "poster": {
+        "open": "Prepare the poster to print",
+        "back": "Back",
+        "title": "Shop poster",
+        "size": "Poster size",
+        "png": "QR code (PNG)",
+        "svg": "QR code (SVG)",
+        "print": "Print",
+        "hint": "Print it on A4 or A5 and stick it on your window, counter or stall. The QR code leads to your shop.",
+        "invite": "Scan to order",
+        "qrLabel": "QR code to {address}",
+        "how": "Open your phone's camera and point it at the square."
+      }
     }
   },
   "admin": {
