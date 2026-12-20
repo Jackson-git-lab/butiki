@@ -120,7 +120,7 @@ export interface paths {
         };
         /**
          * Panier
-         * @description Recalculé avec les prix et le stock du moment ; vide s'il n'existe pas. Avec promo, la remise du code est déduite des articles ; un code refusé n'empêche pas le panier : il est rendu sans remise, avec promoProblem.
+         * @description Recalculé avec les prix et le stock du moment ; vide s'il n'existe pas.
          */
         get: operations["getCart"];
         /**
@@ -545,7 +545,7 @@ export interface paths {
         put?: never;
         /**
          * Passer commande
-         * @description Prix, frais de livraison et frais de paiement sont recalculés par le serveur. Le client envoie le montant qu'il a vu : s'il diffère, la commande est refusée. Avec la même clé d'idempotence et le même contenu, un nouvel envoi renvoie la commande déjà créée, sans le jeton de suivi (donné une seule fois, à la création : la base n'en garde que l'empreinte). Avec promoCode, la remise est déduite des articles ; un code refusé rend 409 promo.rejected, sans commande.
+         * @description Prix, frais de livraison et frais de paiement sont recalculés par le serveur. Le client envoie le montant qu'il a vu : s'il diffère, la commande est refusée. Avec la même clé d'idempotence et le même contenu, un nouvel envoi renvoie la commande déjà créée, sans le jeton de suivi (donné une seule fois, à la création : la base n'en garde que l'empreinte).
          */
         post: operations["placeOrder"];
         delete?: never;
@@ -709,7 +709,7 @@ export interface paths {
          * Factures de la boutique
          * @description Les factures d'abonnement, les plus récentes d'abord. pdfAvailable est faux tant que le PDF n'est pas rangé (quelques minutes au plus). Réservé au propriétaire.
          */
-        get: operations["list"];
+        get: operations["listInvoices"];
         put?: never;
         post?: never;
         delete?: never;
@@ -729,7 +729,7 @@ export interface paths {
          * Télécharger une facture
          * @description Redirige (302) vers une URL signée du compartiment privé, valable 5 minutes, qui force le téléchargement. Réservé au propriétaire.
          */
-        get: operations["download"];
+        get: operations["downloadInvoice"];
         put?: never;
         post?: never;
         delete?: never;
@@ -798,114 +798,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/shops/{shopId}/promo-codes/{promoCodeId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Modifier un code promo
-         * @description Remplace les réglages. If-Match porte la version lue (version du code) : refusé si le code a changé depuis. Le code et sa nature ne changent plus une fois le code utilisé.
-         */
-        put: operations["updatePromoCode"];
-        post?: never;
-        /**
-         * Supprimer un code promo
-         * @description Seulement s'il n'a jamais servi ; sinon le désactiver.
-         */
-        delete: operations["deletePromoCode"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/shops/{shopId}/promo-codes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Lister les codes promo
-         * @description Les plus récents d'abord, avec leur nombre d'utilisations (usedCount). Le filtre status garde les codes ACTIVE (en cours), SCHEDULED (pas encore commencés), EXPIRED (fin passée) ou INACTIVE (désactivés).
-         */
-        get: operations["listPromoCodes"];
-        put?: never;
-        /**
-         * Créer un code promo
-         * @description La devise est celle de la boutique : elle n'est jamais lue dans la demande.
-         */
-        post: operations["createPromoCode"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/shops/{shopId}/promo-codes/{promoCodeId}/deactivate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Désactiver un code promo
-         * @description Le code n'est plus accepté ; les commandes déjà passées gardent leur remise.
-         */
-        post: operations["deactivatePromoCode"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/shops/{shopId}/promo-codes/{promoCodeId}/activate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Activer un code promo
-         * @description Sans effet s'il est déjà actif.
-         */
-        post: operations["activatePromoCode"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/shops/{shopId}/subscription/manual-period": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Enregistrer une période payée hors ligne
-         * @description Réservé à l'équipe Butiki : pays sans paiement en ligne, ou incident. La période est payée tout de suite, sans frais de paiement ; la boutique redevient publiable et sa pause est levée.
-         */
-        post: operations["activate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -939,6 +831,7 @@ export interface components {
             category?: "FASHION_BEAUTY" | "FOOD" | "CRAFTS" | "ELECTRONICS" | "HOME" | "OTHER";
             /** @enum {string} */
             template?: "FASHION" | "GROCERY" | "GENERAL";
+            /** @description Code ISO du pays ; la devise et la langue de la vitrine en découlent. */
             country?: string;
             currency?: string;
             locale?: string;
@@ -950,7 +843,6 @@ export interface components {
             publishedAt?: string;
             /** Format: date-time */
             createdAt?: string;
-            paused?: boolean;
         };
         ProductImage: {
             /** Format: uuid */
@@ -1116,16 +1008,29 @@ export interface components {
             /** @description Frais des moyens de paiement en ligne ; le paiement à la livraison n'en a pas */
             onlinePayments: components["schemas"]["OnlineMethod"][];
         };
+        /** @description Les frais d'un panier sont donnés par sa validation : ces taux ne servent qu'à les annoncer. */
         OnlineMethod: {
             /** @enum {string} */
             method: "WAVE" | "CARD" | "CASH_ON_DELIVERY";
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Taux d'encaissement, en points de base (1 % = 100)
+             */
             collectionRateBps: number;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Taux du reversement, en points de base
+             */
             payoutRateBps: number;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Plus petit montant payable, frais compris
+             */
             minAmount: number;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Plus grand montant payable, frais compris
+             */
             maxAmount: number;
         };
         CartLine: {
@@ -1169,6 +1074,21 @@ export interface components {
             /** Format: int64 */
             discountAmount?: number;
             promoProblem?: components["schemas"]["PromoProblem"];
+        };
+        PromoDiscount: {
+            code: string;
+            /** @enum {string} */
+            kind: "PERCENT" | "FIXED";
+            /** Format: int32 */
+            percentOff?: number;
+            /** Format: int64 */
+            amountOff?: number;
+        };
+        PromoProblem: {
+            /** @enum {string} */
+            reason?: "invalid" | "not-started" | "expired" | "min-not-reached" | "exhausted" | "customer-limit";
+            /** Format: int64 */
+            minOrderAmount?: number;
         };
         PricedLine: {
             /** Format: uuid */
@@ -1286,7 +1206,6 @@ export interface components {
             status?: "DRAFT" | "PUBLISHED" | "SUSPENDED" | "CLOSED";
             published?: boolean;
             sellerName?: string;
-            paused?: boolean;
         };
         PublicProduct: {
             /** Format: uuid */
@@ -1338,11 +1257,17 @@ export interface components {
         OrderItemRequest: {
             /** Format: uuid */
             productId: string;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description Déclinaison choisie ; null pour un produit simple
+             */
             variantId?: string;
             /** Format: int32 */
-            quantity?: number;
-            /** Format: int64 */
+            quantity: number;
+            /**
+             * Format: int64
+             * @description Prix unitaire que le client a vu
+             */
             seenPriceAmount: number;
         };
         OrderBuyerRequest: {
@@ -1352,11 +1277,14 @@ export interface components {
         OrderDeliveryRequest: {
             /** @enum {string} */
             method: "HOME" | "PICKUP";
+            /** @description Commune, la même clé que area du panier ; obligatoire à domicile */
             area?: string;
+            /** @description Quartier, obligatoire à domicile */
             district?: string;
             /** @description Repère pour le livreur */
             landmark?: string;
         };
+        /** @description Ce que le client paierait avec un moyen de paiement. */
         PaymentQuote: {
             /** @enum {string} */
             method: "WAVE" | "CARD" | "CASH_ON_DELIVERY";
@@ -1365,16 +1293,23 @@ export interface components {
             /** Format: int64 */
             payableAmount: number;
         };
+        /** @description Commande telle que la vitrine l'envoie. Aucun prix n'est lu ici : les montants du corps ne servent qu'à vérifier que le client a vu les mêmes que ceux que le serveur recalcule. */
         PlaceOrderRequest: {
             shopSlug: string;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description Panier à vider une fois la commande passée
+             */
             cartId: string;
             lines: components["schemas"]["OrderItemRequest"][];
             customer: components["schemas"]["OrderBuyerRequest"];
             delivery: components["schemas"]["OrderDeliveryRequest"];
             /** @enum {string} */
             paymentMethod: "WAVE" | "CARD" | "CASH_ON_DELIVERY";
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Montant à payer que le client a vu (articles, livraison et frais de paiement)
+             */
             expectedPayableAmount: number;
             smsMarketingConsent?: boolean;
             promoCode?: string;
@@ -1409,6 +1344,7 @@ export interface components {
             /** Format: int64 */
             totalAmount: number;
         };
+        /** @description La commande créée, telle que la vitrine l'affiche sur l'accusé de réception. */
         PlacedOrderResponse: {
             /** Format: uuid */
             id: string;
@@ -1426,21 +1362,33 @@ export interface components {
             subtotalAmount: number;
             /** Format: int64 */
             deliveryAmount: number;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Articles et livraison, ce que reçoit le commerçant
+             */
             totalAmount: number;
             /** Format: int64 */
             paymentFeeAmount: number;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Ce que paie le client : total et frais de paiement
+             */
             payableAmount: number;
             currency: string;
-            /** @enum {string} */
+            /**
+             * @description Ce que le client doit faire ensuite : rien pour le paiement à la livraison
+             * @enum {string}
+             */
             nextAction: "NONE" | "PAY";
+            /** @description Jeton du lien de suivi (/suivi/{jeton} sur le domaine de la boutique). Donné une seule fois, à la création : la base n'en garde que l'empreinte, un renvoi de la même clé d'idempotence ne le redonne pas (absent) */
             trackingToken?: string;
+            /** @description Jeton de la page de paiement, seulement pour un paiement en ligne */
             paymentToken?: string;
             /** Format: int64 */
             discountAmount: number;
             promoCode?: string;
         };
+        /** @description Une commande dans la liste du commerçant. */
         OrderSummary: {
             /** Format: uuid */
             id: string;
@@ -1458,10 +1406,8 @@ export interface components {
             /** Format: int64 */
             totalAmount: number;
             currency: string;
-            /** Format: int64 */
-            discountAmount: number;
-            promoCode?: string;
         };
+        /** @description Une page de commandes : le contrat de l'API ne dépend pas de la classe Page de Spring. */
         OrderPage: {
             items: components["schemas"]["OrderSummary"][];
             /** Format: int32 */
@@ -1473,6 +1419,7 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
         };
+        /** @description Une ligne de l'historique ; from est absent pour la création. */
         Change: {
             /** @enum {string} */
             from?: "PENDING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED";
@@ -1484,6 +1431,7 @@ export interface components {
             /** Format: date-time */
             changedAt: string;
         };
+        /** @description Une commande vue par le commerçant : contenu, client, livraison et historique des statuts. */
         OrderDetail: {
             /** Format: uuid */
             id: string;
@@ -1505,23 +1453,27 @@ export interface components {
             totalAmount: number;
             currency: string;
             history: components["schemas"]["Change"][];
+            /** @description Statuts que le commerçant peut donner maintenant à la commande */
             nextStatuses: ("PENDING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED")[];
-            /** Format: int64 */
-            discountAmount: number;
-            promoCode?: string;
         };
+        /** @description Le statut que le commerçant donne à la commande : PREPARING, SHIPPED, DELIVERED ou CANCELLED. */
         OrderStatusRequest: {
             /** @enum {string} */
             status: "PENDING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED";
         };
+        /** @description Ce que le lien de suivi montre : l'avancement de la commande, sans aucune donnée personnelle. Ni nom, ni téléphone, ni adresse, ni repère du client ; ni identifiants internes, ni moyen de paiement, ni motif d'annulation. */
         TrackingView: {
             number: string;
             /** @enum {string} */
             status: "PENDING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED";
             history: components["schemas"]["TrackingStep"][];
             shopName?: string;
+            /** @description Adresse de la boutique : la vitrine vérifie que le lien est ouvert sur le domaine de la boutique */
             shopSlug?: string;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Nombre d'articles (somme des quantités)
+             */
             itemCount: number;
             items: components["schemas"]["TrackingItem"][];
             /** Format: int64 */
@@ -1530,6 +1482,7 @@ export interface components {
             /** @enum {string} */
             deliveryMethod: "HOME" | "PICKUP";
         };
+        /** @description Un changement de statut et sa date. */
         TrackingStep: {
             /** @enum {string} */
             status: "PENDING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED";
@@ -1584,6 +1537,7 @@ export interface components {
             /** Format: int64 */
             preparing: number;
         };
+        /** @description Remboursement demandé par le commerçant. */
         RefundRequest: {
             /** @enum {string} */
             mode: "TRANSFER_FROM_STORE" | "DECLARED_BY_MERCHANT";
@@ -1598,44 +1552,49 @@ export interface components {
              */
             declaredOn?: string | null;
         };
+        /** @description Montants en unités mineures de la devise de la boutique. */
         Pricing: {
-            currency?: string;
+            currency: string;
             /** Format: int64 */
-            amount?: number;
+            amount: number;
             /** Format: int64 */
-            feeAmount?: number;
+            feeAmount: number;
             /** Format: int64 */
-            grossAmount?: number;
+            grossAmount: number;
         };
         OpenCharge: {
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** Format: date-time */
-            periodStart?: string;
+            periodStart: string;
             /** Format: date-time */
-            periodEnd?: string;
+            periodEnd: string;
             /** Format: int64 */
-            grossAmount?: number;
+            grossAmount: number;
             /** Format: int64 */
-            feeAmount?: number;
-            currency?: string;
+            feeAmount: number;
+            currency: string;
         };
         Usage: {
             /** Format: int64 */
-            used?: number;
+            used: number;
             /** Format: int32 */
-            max?: number;
+            max: number;
         };
         Quotas: {
-            products?: components["schemas"]["Usage"];
-            /** Format: int32 */
+            products: components["schemas"]["Usage"];
+            /**
+             * Format: int32
+             * @description Absent : pas de plafond
+             */
             maxStaff?: number;
         };
+        /** @description Abonnement d'une boutique pour le back-office. */
         SubscriptionResponse: {
             /** @enum {string} */
-            status?: "TRIALING" | "TRIAL_ENDED" | "ACTIVE" | "PAST_DUE" | "PAUSED" | "CLOSED";
-            planCode?: string;
-            planName?: string;
+            status: "TRIALING" | "TRIAL_ENDED" | "ACTIVE" | "PAST_DUE" | "PAUSED" | "CLOSED";
+            planCode: string;
+            planName: string;
             /** Format: date-time */
             trialEndsAt?: string;
             /** Format: date-time */
@@ -1646,45 +1605,58 @@ export interface components {
             graceEndsAt?: string;
             /** Format: date-time */
             pausedAt?: string;
-            paymentAvailable?: boolean;
-            publishable?: boolean;
+            /** @description La boutique peut payer en ligne ; sinon son essai se prolonge et l'équipe peut enregistrer une période payée hors ligne */
+            paymentAvailable: boolean;
+            /** @description L'abonnement permet de publier la boutique */
+            publishable: boolean;
             pricing?: components["schemas"]["Pricing"];
             openCharge?: components["schemas"]["OpenCharge"];
-            quotas?: components["schemas"]["Quotas"];
+            quotas: components["schemas"]["Quotas"];
         };
         CheckoutRequest: {
+            /** @description Offre affichée ; doit être celle de la boutique */
             planCode?: string;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Montant affiché au commerçant, frais compris
+             */
             expectedGrossAmount?: number;
         };
+        /** @description Échéance à payer en ligne. Le jeton ouvre la page de paiement de Paiements, qui donne l'état de la demande et la page de Wave ; les montants sont en unités mineures de la devise. */
         CheckoutResponse: {
             /** Format: uuid */
-            chargeId?: string;
-            status?: string;
-            paymentToken?: string;
+            chargeId: string;
+            /** @description OPEN (à payer), PAID ou CANCELLED (remplacée par une période plus récente) */
+            status: string;
+            paymentToken: string;
             /** Format: int64 */
-            grossAmount?: number;
+            grossAmount: number;
             /** Format: int64 */
-            feeAmount?: number;
-            currency?: string;
+            feeAmount: number;
+            currency: string;
             /** Format: date-time */
-            periodStart?: string;
+            periodStart: string;
             /** Format: date-time */
-            periodEnd?: string;
-            /** Format: date-time */
+            periodEnd: string;
+            /**
+             * Format: date-time
+             * @description Absent tant que l'échéance n'est pas payée
+             */
             paidAt?: string;
         };
+        /** @description Une offre pour un pays, en unités mineures de sa devise. */
         PublicPlan: {
-            code?: string;
-            name?: string;
+            code: string;
+            name: string;
             /** Format: int32 */
-            maxProducts?: number;
+            maxProducts: number;
             /** Format: int32 */
             maxStaff?: number;
             /** Format: int32 */
-            periodMonths?: number;
-            available?: boolean;
-            currency?: string;
+            periodMonths: number;
+            /** @description false : pas de prix dans la devise de ce pays */
+            available: boolean;
+            currency: string;
             /** Format: int64 */
             amount?: number;
             /** Format: int64 */
@@ -1692,13 +1664,14 @@ export interface components {
             /** Format: int64 */
             grossAmount?: number;
         };
+        /** @description Ce que montre la page du lien : la période et le prix, rien de la boutique. */
         RenewalPage: {
-            planName?: string;
+            planName: string;
             /** Format: date-time */
-            periodStart?: string;
+            periodStart: string;
             /** Format: date-time */
-            periodEnd?: string;
-            paymentAvailable?: boolean;
+            periodEnd: string;
+            paymentAvailable: boolean;
             /** Format: int64 */
             grossAmount?: number;
             /** Format: int64 */
@@ -1706,107 +1679,27 @@ export interface components {
             currency?: string;
         };
         RenewalCheckoutRequest: {
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Total vu sur la page ; s'il a changé depuis, le paiement est refusé (409)
+             */
             expectedGrossAmount?: number;
         };
-        PromoCodeRequest: {
-            code?: string;
-            /** @enum {string} */
-            kind?: "PERCENT" | "FIXED";
-            /** Format: int32 */
-            percentOff?: number;
-            /** Format: int64 */
-            amountOff?: number;
-            /** Format: int64 */
-            maxDiscountAmount?: number;
-            /** Format: int64 */
-            minOrderAmount?: number;
-            /** Format: date-time */
-            startsAt?: string;
-            /** Format: date-time */
-            endsAt?: string;
-            /** Format: int32 */
-            maxUses?: number;
-            /** Format: int32 */
-            maxUsesPerCustomer?: number;
-            /** @description Actif dès la création ; true par défaut */
-            active?: boolean;
-        };
-        PromoCodeResponse: {
+        /** @description Facture d'abonnement telle qu'elle se liste. */
+        InvoiceSummary: {
             /** Format: uuid */
             id: string;
-            code: string;
-            /** @enum {string} */
-            kind: "PERCENT" | "FIXED";
-            /** Format: int32 */
-            percentOff?: number;
+            number: string;
+            /** Format: date-time */
+            issuedAt: string;
+            /** Format: date-time */
+            periodStart: string;
+            /** Format: date-time */
+            periodEnd: string;
             /** Format: int64 */
-            amountOff?: number;
-            /** Format: int64 */
-            maxDiscountAmount?: number;
+            totalAmount: number;
             currency: string;
-            /** Format: int64 */
-            minOrderAmount: number;
-            /** Format: date-time */
-            startsAt: string;
-            /** Format: date-time */
-            endsAt?: string;
-            /** Format: int32 */
-            maxUses?: number;
-            /** Format: int32 */
-            maxUsesPerCustomer?: number;
-            /** Format: int32 */
-            usedCount: number;
-            active: boolean;
-            /** @enum {string} */
-            status: "ACTIVE" | "SCHEDULED" | "EXPIRED" | "INACTIVE";
-            /** Format: int64 */
-            version: number;
-            /** Format: date-time */
-            createdAt: string;
-        };
-        PromoDiscount: {
-            code: string;
-            /** @enum {string} */
-            kind: "PERCENT" | "FIXED";
-            /** Format: int32 */
-            percentOff?: number;
-            /** Format: int64 */
-            amountOff?: number;
-        };
-        PromoProblem: {
-            /** @enum {string} */
-            reason?: "invalid" | "not-started" | "expired" | "min-not-reached" | "exhausted" | "customer-limit";
-            /** Format: int64 */
-            minOrderAmount?: number;
-        };
-        ManualPeriodRequest: {
-            /** Format: int64 */
-            amount?: number;
-            note?: string;
-        };
-        ManualPeriodResponse: {
-            /** @enum {string} */
-            status?: "TRIALING" | "TRIAL_ENDED" | "ACTIVE" | "PAST_DUE" | "PAUSED" | "CLOSED";
-            /** Format: date-time */
-            currentPeriodStart?: string;
-            /** Format: date-time */
-            currentPeriodEnd?: string;
-        };
-        Summary: {
-            /** Format: uuid */
-            id?: string;
-            number?: string;
-            /** Format: date-time */
-            issuedAt?: string;
-            /** Format: date-time */
-            periodStart?: string;
-            /** Format: date-time */
-            periodEnd?: string;
-            /** Format: int64 */
-            totalAmount?: number;
-            currency?: string;
-            pdfAvailable?: boolean;
+            pdfAvailable: boolean;
         };
     };
     responses: never;
@@ -2134,15 +2027,6 @@ export interface operations {
                     "*/*": components["schemas"]["PricedCart"];
                 };
             };
-            /** @description promo.too-many : trop de codes différents essayés, réessayer après Retry-After */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PricedCart"];
-                };
-            };
         };
     };
     replaceCart: {
@@ -2279,7 +2163,7 @@ export interface operations {
                     "*/*": components["schemas"]["ShopResponse"];
                 };
             };
-            /** @description shop.legal-incomplete (informations légales à compléter), shop.not-publishable (boutique suspendue ou fermée) ou shop.subscription-required (abonnement pas actif) */
+            /** @description shop.legal-incomplete (informations légales à compléter) ou shop.not-publishable (boutique suspendue ou fermée) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2569,15 +2453,6 @@ export interface operations {
             };
             /** @description Panier vide ou à corriger */
             409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PricedCart"];
-                };
-            };
-            /** @description promo.too-many : trop de codes différents essayés, réessayer après Retry-After */
-            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2969,7 +2844,7 @@ export interface operations {
                     "*/*": components["schemas"]["PlacedOrderResponse"];
                 };
             };
-            /** @description order.cart-changed (panier recalculé dans cart, y compris quand une autre commande a pris le stock entre-temps), order.total-changed (total actuel dans payableAmount) ou promo.rejected (reason, minOrderAmount si le minimum n'est pas atteint, et le panier sans remise dans cart) */
+            /** @description order.cart-changed (panier recalculé dans cart, y compris quand une autre commande a pris le stock entre-temps) ou order.total-changed (total actuel dans payableAmount) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2987,7 +2862,7 @@ export interface operations {
                     "*/*": components["schemas"]["PlacedOrderResponse"];
                 };
             };
-            /** @description order.too-many ou promo.too-many (trop de codes différents essayés) : réessayer après Retry-After */
+            /** @description order.too-many : réessayer après Retry-After */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -3022,6 +2897,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderPage"];
+                };
+            };
             /** @description order.invalid : statut inconnu */
             400: {
                 headers: {
@@ -3045,6 +2929,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
             /** @description order.not-found */
             404: {
                 headers: {
@@ -3072,6 +2965,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
             /** @description order.invalid (champs dans fields) */
             400: {
                 headers: {
@@ -3139,6 +3041,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OrderDetail"];
+                };
+            };
             /** @description order.invalid (champs dans fields) */
             400: {
                 headers: {
@@ -3202,18 +3113,14 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "*/*": components["schemas"]["SubscriptionResponse"];
-                };
+                content?: never;
             };
             /** @description subscription.not-found */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "*/*": components["schemas"]["SubscriptionResponse"];
-                };
+                content?: never;
             };
         };
     };
@@ -3242,9 +3149,7 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "*/*": components["schemas"]["CheckoutResponse"];
-                };
+                content?: never;
             };
         };
     };
@@ -3277,31 +3182,25 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "*/*": components["schemas"]["CheckoutResponse"];
-                };
+                content?: never;
             };
             /** @description subscription.not-found */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "*/*": components["schemas"]["CheckoutResponse"];
-                };
+                content?: never;
             };
             /** @description subscription.amount-changed, subscription.payment-unavailable, subscription.not-due ou subscription.closed */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "*/*": components["schemas"]["CheckoutResponse"];
-                };
+                content?: never;
             };
         };
     };
-    list: {
+    listInvoices: {
         parameters: {
             query?: never;
             header?: never;
@@ -3318,7 +3217,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["Summary"][];
+                    "*/*": components["schemas"]["InvoiceSummary"][];
                 };
             };
             /** @description auth.forbidden : réservé au propriétaire */
@@ -3326,13 +3225,11 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "*/*": components["schemas"]["Summary"][];
-                };
+                content?: never;
             };
         };
     };
-    download: {
+    downloadInvoice: {
         parameters: {
             query?: never;
             header?: never;
@@ -3399,9 +3296,7 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "*/*": components["schemas"]["PublicPlan"][];
-                };
+                content?: never;
             };
         };
     };
@@ -3410,6 +3305,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Jeton du lien de renouvellement (32 caractères, un point, 22 caractères) */
                 token: string;
             };
             cookie?: never;
@@ -3430,18 +3326,14 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "*/*": components["schemas"]["RenewalPage"];
-                };
+                content?: never;
             };
             /** @description subscription.too-many : réessayer après Retry-After */
             429: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "*/*": components["schemas"]["RenewalPage"];
-                };
+                content?: never;
             };
         };
     };
@@ -3450,6 +3342,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description Jeton du lien de renouvellement (32 caractères, un point, 22 caractères) */
                 token: string;
             };
             cookie?: never;
@@ -3474,277 +3367,21 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "*/*": components["schemas"]["CheckoutResponse"];
-                };
+                content?: never;
             };
             /** @description subscription.payment-unavailable ou subscription.amount-changed */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "*/*": components["schemas"]["CheckoutResponse"];
-                };
+                content?: never;
             };
             /** @description subscription.too-many : réessayer après Retry-After */
             429: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "*/*": components["schemas"]["CheckoutResponse"];
-                };
-            };
-        };
-    };
-    updatePromoCode: {
-        parameters: {
-            query?: never;
-            header?: {
-                "If-Match"?: string;
-            };
-            path: {
-                shopId: string;
-                promoCodeId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PromoCodeRequest"];
-            };
-        };
-        responses: {
-            /** @description promo.invalid (champs dans fields, dont If-Match absent) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PromoCodeResponse"];
-                };
-            };
-            /** @description promo.not-found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PromoCodeResponse"];
-                };
-            };
-            /** @description promo.conflict, promo.code-taken ou promo.in-use */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PromoCodeResponse"];
-                };
-            };
-        };
-    };
-    deletePromoCode: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                shopId: string;
-                promoCodeId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Code supprimé */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
                 content?: never;
-            };
-            /** @description promo.not-found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description promo.in-use : le code a déjà servi */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    listPromoCodes: {
-        parameters: {
-            query?: {
-                /** @description active, scheduled, expired ou inactive */
-                status?: string;
-            };
-            header?: never;
-            path: {
-                shopId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description promo.invalid : statut inconnu */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PromoCodeResponse"][];
-                };
-            };
-        };
-    };
-    createPromoCode: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                shopId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PromoCodeRequest"];
-            };
-        };
-        responses: {
-            /** @description Code créé */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PromoCodeResponse"];
-                };
-            };
-            /** @description promo.invalid (champs dans fields) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PromoCodeResponse"];
-                };
-            };
-            /** @description promo.code-taken */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PromoCodeResponse"];
-                };
-            };
-        };
-    };
-    deactivatePromoCode: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                shopId: string;
-                promoCodeId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description promo.not-found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PromoCodeResponse"];
-                };
-            };
-        };
-    };
-    activatePromoCode: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                shopId: string;
-                promoCodeId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description promo.not-found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PromoCodeResponse"];
-                };
-            };
-        };
-    };
-    activate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                shopId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ManualPeriodRequest"];
-            };
-        };
-        responses: {
-            /** @description Nouvelle période */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ManualPeriodResponse"];
-                };
-            };
-            /** @description subscription.manual-period-invalid */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ManualPeriodResponse"];
-                };
-            };
-            /** @description subscription.not-found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ManualPeriodResponse"];
-                };
-            };
-            /** @description subscription.closed */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ManualPeriodResponse"];
-                };
             };
         };
     };
