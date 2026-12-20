@@ -86,6 +86,15 @@ class MfaStore {
         jdbc.update("DELETE FROM identity.recovery_codes WHERE account_id = ?", accountId);
     }
 
+    /** Les sessions du compte ne comptent plus comme validées par un second facteur (validation désactivée). */
+    void forgetSecondFactorInSessions(UUID accountId) {
+        jdbc.update("""
+                UPDATE identity.sessions
+                   SET amr = array_remove(array_remove(array_remove(amr, 'mfa'), 'otp'), 'recovery')
+                 WHERE account_id = ?
+                """, accountId);
+    }
+
     /** Remplace tout le lot : les anciens codes sont effacés dans la même transaction que l'ajout des nouveaux. */
     void replaceRecoveryCodes(UUID accountId, List<byte[]> hashes) {
         jdbc.update("DELETE FROM identity.recovery_codes WHERE account_id = ?", accountId);

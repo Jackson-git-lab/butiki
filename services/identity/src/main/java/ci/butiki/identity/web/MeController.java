@@ -2,6 +2,7 @@ package ci.butiki.identity.web;
 
 import ci.butiki.identity.account.Account;
 import ci.butiki.identity.account.AccountRepository;
+import ci.butiki.identity.mfa.MfaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
@@ -26,23 +27,33 @@ class MeController {
             String displayName,
             String locale,
             List<String> roles,
-            UUID shopId) {}
+            UUID shopId,
+            boolean mfaEnabled,
+            boolean mfaRequired) {}
 
     private final AccountRepository accounts;
+    private final MfaService mfa;
 
-    MeController(AccountRepository accounts) {
+    MeController(AccountRepository accounts, MfaService mfa) {
         this.accounts = accounts;
+        this.mfa = mfa;
     }
 
     @GetMapping("/me")
     @PreAuthorize("hasRole('CUSTOMER')")
     @Operation(
             summary = "Compte connecté",
-            description = "401 sans jeton valable : le front tente alors /auth/refresh.")
+            description =
+                    "401 sans jeton valable : le front tente alors /auth/refresh. mfaRequired : la validation en deux"
+                            + " étapes est active et cette session doit encore saisir son code (POST /auth/2fa/verify).")
     Me me(@AuthenticationPrincipal Jwt jwt) {
         Account account = accounts.findById(UUID.fromString(jwt.getSubject()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         String shopId = jwt.getClaimAsString("shop_id");
+        boolean mfaEnabled = mfa.isEnabled(account.id());
+        List<String> amr = jwt.getClaimAsStringList("amr");
+        // Vrai tant que la session n'a pas saisi le second facteur : elle n'a alors que les droits d'un acheteur.
+        boolean mfaRequired = mfaEnabled && (amr == null || !amr.contains("mfa"));
         return new Me(
                 account.id(),
                 account.phone().orElse(null),
@@ -50,6 +61,8 @@ class MeController {
                 account.displayName().orElse(null),
                 account.locale(),
                 jwt.getClaimAsStringList("roles"),
-                shopId == null ? null : UUID.fromString(shopId));
+                shopId == null ? null : UUID.fromString(shopId),
+                mfaEnabled,
+                mfaRequired);
     }
 }

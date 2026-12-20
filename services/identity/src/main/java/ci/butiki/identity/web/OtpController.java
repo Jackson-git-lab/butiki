@@ -59,6 +59,7 @@ class OtpController {
                     + " butiki_access et butiki_refresh. 5 codes faux bloquent le numéro 15 minutes, puis de plus"
                     + " en plus longtemps.")
     ResponseEntity<SignedIn> verify(@Valid @RequestBody OtpVerification body, HttpServletRequest request) {
-        return signIns.open(otp.verifyCode(Channel.SMS, body.phone(), body.code(), ClientIp.of(request)), request);
+        return signIns.open(
+                otp.verifyCode(Channel.SMS, body.phone(), body.code(), ClientIp.of(request)), request, "sms");
     }
 }

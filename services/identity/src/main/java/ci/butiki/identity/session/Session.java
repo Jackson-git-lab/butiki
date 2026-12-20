@@ -7,9 +7,14 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UuidGenerator;
+import org.hibernate.type.SqlTypes;
 
 /** Une connexion sur un appareil. Ses jetons de rafraîchissement successifs forment une même famille. */
 @Entity
@@ -24,6 +29,9 @@ public class Session {
         ACCOUNT_SUSPENDED
     }
 
+    /** Valeur d'{@code amr} qui dit qu'un second facteur a été saisi. */
+    public static final String MFA = "mfa";
+
     @Id
     @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     private UUID id;
@@ -35,6 +43,14 @@ public class Session {
     private Instant expiresAt;
     private Instant revokedAt;
 
+    /** Méthodes d'authentification de la session : {@code sms}, {@code email} ou {@code google}, puis {@code otp}/{@code recovery} et {@code mfa}. */
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(columnDefinition = "text[]")
+    private String[] amr = new String[0];
+
+    /** Dernière authentification forte (connexion ou élévation par TOTP) ; vide : l'heure de la connexion. */
+    private Instant authenticatedAt;
+
     /** Posée par la base : l'heure de la connexion. */
     @Column(insertable = false, updatable = false)
     private Instant createdAt;
@@ -44,11 +60,12 @@ public class Session {
 
     protected Session() {}
 
-    static Session open(UUID accountId, UUID shopId, String userAgent, Instant now, Instant expiresAt) {
+    static Session open(UUID accountId, UUID shopId, String userAgent, String amr, Instant now, Instant expiresAt) {
         Session session = new Session();
         session.accountId = accountId;
         session.shopId = shopId;
         session.userAgent = userAgent;
+        session.amr = new String[] {amr};
         session.lastUsedAt = now;
         session.expiresAt = expiresAt;
         return session;
@@ -58,6 +75,15 @@ public class Session {
     void touch(Instant now, Instant newExpiresAt) {
         lastUsedAt = now;
         expiresAt = newExpiresAt;
+    }
+
+    /** Second facteur saisi : la session devient complète et la dernière authentification est maintenant. */
+    void elevate(String factor, Instant now) {
+        var merged = new LinkedHashSet<>(amr());
+        merged.add(factor);
+        merged.add(MFA);
+        amr = merged.toArray(String[]::new);
+        authenticatedAt = now;
     }
 
     void changeShop(UUID newShopId) {
@@ -74,6 +100,19 @@ public class Session {
 
     public boolean isRevoked() {
         return revokedAt != null;
+    }
+
+    public List<String> amr() {
+        return amr == null ? new ArrayList<>() : new ArrayList<>(List.of(amr));
+    }
+
+    public boolean hasMfa() {
+        return amr().contains(MFA);
+    }
+
+    /** Dernière authentification forte ; {@code createdAt} tant qu'aucune élévation n'a eu lieu. */
+    public Instant authTime() {
+        return authenticatedAt != null ? authenticatedAt : createdAt;
     }
 
     public UUID id() {

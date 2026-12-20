@@ -96,7 +96,7 @@ class MfaFlowTest {
 
     private String token(Account as, Instant authTime) {
         return accessTokens
-                .issue(as, UUID.randomUUID(), Optional.empty(), authTime)
+                .issue(as, UUID.randomUUID(), Optional.empty(), authTime, List.of("email", "otp", "mfa"), false)
                 .value();
     }
 

@@ -5,6 +5,7 @@ import ci.butiki.identity.account.AccountRepository;
 import ci.butiki.identity.account.Role;
 import ci.butiki.identity.account.ShopMembership;
 import ci.butiki.identity.account.ShopMembershipRepository;
+import ci.butiki.identity.mfa.MfaService;
 import ci.butiki.identity.session.Session.RevokedReason;
 import ci.butiki.identity.session.SessionRejectedException.Reason;
 import ci.butiki.identity.token.AccessTokens;
@@ -17,12 +18,14 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Ouvre, renouvelle et ferme les sessions.
@@ -49,6 +52,8 @@ public class SessionService {
     private final ShopMembershipRepository memberships;
     private final AccessTokens accessTokens;
     private final RevokedSessions revokedSessions;
+    private final MfaService mfa;
+    private final TransactionTemplate transaction;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
@@ -60,6 +65,8 @@ public class SessionService {
             ShopMembershipRepository memberships,
             AccessTokens accessTokens,
             RevokedSessions revokedSessions,
+            MfaService mfa,
+            TransactionTemplate transaction,
             Clock clock) {
         this.properties = properties;
         this.sessions = sessions;
@@ -68,12 +75,34 @@ public class SessionService {
         this.memberships = memberships;
         this.accessTokens = accessTokens;
         this.revokedSessions = revokedSessions;
+        this.mfa = mfa;
+        this.transaction = transaction;
         this.clock = clock;
     }
 
-    /** Après une connexion réussie : nouvelle session sur cet appareil. */
+    /**
+     * Second facteur à vérifier avant d'élever une session. Appelé hors transaction de session, après les contrôles
+     * de la session et avant que le jeton de rafraîchissement soit consommé : un code faux ne fait pas tourner les
+     * jetons. {@code stepUp} : la session était déjà complète (réauthentification).
+     */
+    @FunctionalInterface
+    public interface SecondFactor {
+        Proof verify(UUID accountId, UUID sessionId, boolean stepUp);
+    }
+
+    /** Second facteur accepté : valeur d'{@code amr} ({@code otp} ou {@code recovery}) et codes de secours restants. */
+    public record Proof(String factor, int recoveryCodesRemaining) {}
+
+    /** Jetons de la session élevée, et ce qu'a prouvé le second facteur. */
+    public record Elevated(Tokens tokens, Proof proof) {}
+
+    /**
+     * Après une connexion réussie : nouvelle session sur cet appareil.
+     *
+     * @param amr première méthode d'authentification : {@code sms}, {@code email} ou {@code google}
+     */
     @Transactional
-    public Tokens open(UUID accountId, String userAgent) {
+    public Tokens open(UUID accountId, String userAgent, String amr) {
         Account account = accounts.findById(accountId).orElseThrow();
         Instant now = clock.instant();
         Optional<ShopMembership> shop = defaultShop(accountId);
@@ -81,6 +110,7 @@ public class SessionService {
                 accountId,
                 shop.map(ShopMembership::shopId).orElse(null),
                 truncate(userAgent),
+                amr,
                 now,
                 now.plus(properties.refreshTokenTtl())));
         return issue(account, session, shop, now, now);
@@ -89,38 +119,93 @@ public class SessionService {
     /** Échange un jeton de rafraîchissement contre une nouvelle paire de jetons. */
     @Transactional(noRollbackFor = SessionRejectedException.class)
     public Tokens refresh(String rawToken) {
-        if (rawToken == null || rawToken.isBlank()) {
-            throw new SessionRejectedException(Reason.MISSING);
-        }
         Instant now = clock.instant();
-        byte[] hash = hash(rawToken);
-        RefreshToken token = refreshTokens.findById(hash).orElseThrow(() -> rejected(Reason.INVALID));
-        Session session = sessions.findById(token.sessionId()).orElseThrow(() -> rejected(Reason.INVALID));
-
-        if (session.isRevoked()) {
-            throw rejected(Reason.INVALID);
-        }
-        if (token.usedAt() != null) {
-            throw alreadyUsed(session, token.usedAt(), now);
-        }
-        if (!token.expiresAt().isAfter(now)) {
-            throw rejected(Reason.INVALID);
-        }
-        Account account = accounts.findById(session.accountId()).orElseThrow(() -> rejected(Reason.INVALID));
-        if (!account.isActive()) {
-            revoke(session, RevokedReason.ACCOUNT_SUSPENDED, now);
-            throw rejected(Reason.ACCOUNT_SUSPENDED);
-        }
-        if (refreshTokens.markUsed(hash, now) == 0) {
+        Presented presented = check(rawToken, now).orRejection();
+        if (refreshTokens.markUsed(presented.hash(), now) == 0) {
             // Une autre requête vient d'échanger ce jeton, entre notre lecture et notre écriture.
             throw rejected(Reason.SUPERSEDED);
         }
+        return renew(presented.account(), presented.session(), now);
+    }
 
+    /**
+     * Saisie du second facteur : élève la session du jeton (ou, si elle est déjà complète, renouvelle sa dernière
+     * authentification) et renvoie de nouveaux jetons. Mêmes contrôles que {@link #refresh}. Ordre : la session, puis
+     * le code, puis seulement le jeton de rafraîchissement.
+     */
+    public Elevated elevate(String rawToken, SecondFactor factor) {
+        Instant checkedAt = clock.instant();
+        Presented presented =
+                transaction.execute(status -> check(rawToken, checkedAt)).orRejection();
+        UUID sessionId = presented.session().id();
+        boolean stepUp = presented.session().hasMfa();
+        Proof proof = factor.verify(presented.account().id(), sessionId, stepUp);
+        return transaction.execute(status -> {
+            Instant now = clock.instant();
+            Session session = sessions.findById(sessionId).orElseThrow(() -> rejected(Reason.INVALID));
+            if (session.isRevoked()) {
+                throw rejected(Reason.INVALID);
+            }
+            if (refreshTokens.markUsed(presented.hash(), now) == 0) {
+                throw rejected(Reason.SUPERSEDED);
+            }
+            session.elevate(proof.factor(), now);
+            return new Elevated(renew(presented.account(), session, now), proof);
+        });
+    }
+
+    /** Session et compte du jeton présenté, ou le refus à renvoyer (les fermetures de session sont à valider). */
+    private record Checked(Presented presented, SessionRejectedException rejection) {
+
+        Presented orRejection() {
+            if (rejection != null) {
+                throw rejection;
+            }
+            return presented;
+        }
+    }
+
+    private record Presented(byte[] hash, Session session, Account account) {}
+
+    private Checked check(String rawToken, Instant now) {
+        if (rawToken == null || rawToken.isBlank()) {
+            return new Checked(null, rejected(Reason.MISSING));
+        }
+        byte[] hash = hash(rawToken);
+        Optional<RefreshToken> found = refreshTokens.findById(hash);
+        Optional<Session> foundSession = found.flatMap(t -> sessions.findById(t.sessionId()));
+        if (foundSession.isEmpty()) {
+            return new Checked(null, rejected(Reason.INVALID));
+        }
+        RefreshToken token = found.get();
+        Session session = foundSession.get();
+        if (session.isRevoked()) {
+            return new Checked(null, rejected(Reason.INVALID));
+        }
+        if (token.usedAt() != null) {
+            return new Checked(null, alreadyUsed(session, token.usedAt(), now));
+        }
+        if (!token.expiresAt().isAfter(now)) {
+            return new Checked(null, rejected(Reason.INVALID));
+        }
+        Optional<Account> account = accounts.findById(session.accountId());
+        if (account.isEmpty()) {
+            return new Checked(null, rejected(Reason.INVALID));
+        }
+        if (!account.get().isActive()) {
+            revoke(session, RevokedReason.ACCOUNT_SUSPENDED, now);
+            return new Checked(null, rejected(Reason.ACCOUNT_SUSPENDED));
+        }
+        return new Checked(new Presented(hash, session, account.get()), null);
+    }
+
+    /** Nouvelle paire de jetons pour la session présentée. */
+    private Tokens renew(Account account, Session session, Instant now) {
         // Les rôles et la boutique sont relus à chaque fois : un retrait de droits vaut au plus tard 15 min après.
         Optional<ShopMembership> shop = currentShop(session);
         session.changeShop(shop.map(ShopMembership::shopId).orElse(null));
         session.touch(now, now.plus(properties.refreshTokenTtl()));
-        return issue(account, session, shop, now, session.createdAt());
+        return issue(account, session, shop, now, session.authTime());
     }
 
     /** Ferme la session du jeton, même déjà échangé. Sans effet si le jeton est inconnu. */
@@ -161,7 +246,10 @@ public class SessionService {
         String refreshToken = newToken();
         Instant refreshExpiresAt = now.plus(properties.refreshTokenTtl());
         refreshTokens.save(new RefreshToken(hash(refreshToken), session.id(), refreshExpiresAt));
-        AccessToken accessToken = accessTokens.issue(account, session.id(), shop, authTime);
+        // Second facteur actif sur le compte mais pas saisi dans cette session : droits de simple acheteur seulement.
+        boolean restricted = !session.hasMfa() && mfa.isEnabled(account.id());
+        List<String> amr = session.amr();
+        AccessToken accessToken = accessTokens.issue(account, session.id(), shop, authTime, amr, restricted);
         return new Tokens(account.id(), accessToken, refreshToken, refreshExpiresAt);
     }
 

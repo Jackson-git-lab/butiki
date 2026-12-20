@@ -56,7 +56,7 @@ class GoogleController {
             HttpServletRequest request) {
         try {
             var signedIn = google.complete(code, state, error);
-            return signIns.openAndRedirect(signedIn.accountId(), request, URI.create(signedIn.returnPath()));
+            return signIns.openAndRedirect(signedIn.accountId(), request, URI.create(signedIn.returnPath()), "google");
         } catch (GoogleRejectedException e) {
             return failed(e);
         }

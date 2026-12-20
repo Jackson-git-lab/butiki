@@ -26,9 +26,13 @@ import org.springframework.stereotype.Component;
  * <pre>
  * sub      identifiant du compte
  * sid      session (appareil) : sert à révoquer une session avant l'expiration du jeton
- * roles    CUSTOMER, plus SHOP_OWNER/SHOP_STAFF pour la boutique du jeton, plus SUPPORT/ADMIN
- * shop_id  boutique du jeton, absente pour un simple acheteur
- * auth_time connexion qui a ouvert la session : un renouvellement ne la change pas
+ * roles    CUSTOMER, plus SHOP_OWNER/SHOP_STAFF pour la boutique du jeton, plus SUPPORT/ADMIN ;
+ *          CUSTOMER seul tant qu'une session n'a pas saisi le second facteur du compte (session restreinte)
+ * shop_id  boutique du jeton, absente pour un simple acheteur et pour une session restreinte
+ * auth_time dernière authentification forte : la connexion, ou la dernière élévation par TOTP ; un renouvellement
+ *          ne la change pas
+ * amr      méthodes d'authentification (RFC 8176 : sms, otp pour le TOTP, mfa ; locales : email, google,
+ *          recovery pour un code de secours), par exemple ["sms","otp","mfa"] ; absente des jetons d'avant
  * </pre>
  */
 @Component
@@ -38,6 +42,7 @@ public class AccessTokens {
     public static final String SHOP_ID = "shop_id";
     public static final String SESSION_ID = "sid";
     public static final String AUTH_TIME = "auth_time";
+    public static final String AMR = "amr";
 
     /** Jeton signé et date d'expiration, pour la durée du cookie. */
     public record AccessToken(String value, Instant expiresAt) {}
@@ -56,11 +61,26 @@ public class AccessTokens {
     }
 
     public AccessToken issue(Account account, UUID sessionId, Optional<ShopMembership> shop, Instant authTime) {
+        return issue(account, sessionId, shop, authTime, List.of(), false);
+    }
+
+    /**
+     * @param restricted session dont le second facteur n'a pas été saisi : le jeton ne porte que le rôle CUSTOMER et
+     *     aucune boutique
+     */
+    public AccessToken issue(
+            Account account,
+            UUID sessionId,
+            Optional<ShopMembership> shop,
+            Instant authTime,
+            List<String> amr,
+            boolean restricted) {
         Instant now = clock.instant();
         Instant expiresAt = now.plus(properties.accessTokenTtl());
 
-        EnumSet<Role> roles = EnumSet.copyOf(account.globalRoles());
-        shop.ifPresent(m -> roles.add(m.role()));
+        EnumSet<Role> roles = restricted ? EnumSet.of(Role.CUSTOMER) : EnumSet.copyOf(account.globalRoles());
+        Optional<ShopMembership> shopOfToken = restricted ? Optional.empty() : shop;
+        shopOfToken.ifPresent(m -> roles.add(m.role()));
 
         var claims = JwtClaimsSet.builder()
                 .issuer(properties.issuer())
@@ -72,7 +92,10 @@ public class AccessTokens {
                 .claim(SESSION_ID, sessionId.toString())
                 .claim(AUTH_TIME, authTime.getEpochSecond())
                 .claim(ROLES, roles.stream().map(Role::name).toList());
-        shop.ifPresent(m -> claims.claim(SHOP_ID, m.shopId().toString()));
+        if (!amr.isEmpty()) {
+            claims.claim(AMR, amr);
+        }
+        shopOfToken.ifPresent(m -> claims.claim(SHOP_ID, m.shopId().toString()));
 
         var header = JwsHeader.with(SignatureAlgorithm.RS256)
                 .keyId(keys.signing().getKeyID())
