@@ -14,7 +14,8 @@ import org.springframework.mock.env.MockEnvironment;
 class MfaConfigurationTest {
 
     private static final String ZERO_KEY = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
-    private static final String REAL_KEY = Base64.getEncoder().encodeToString(new byte[32]).replace('A', 'B');
+    private static final String REAL_KEY =
+            Base64.getEncoder().encodeToString(new byte[32]).replace('A', 'B');
 
     private final MfaConfiguration configuration = new MfaConfiguration();
 
