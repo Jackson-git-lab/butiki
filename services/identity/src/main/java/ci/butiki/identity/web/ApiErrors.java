@@ -1,5 +1,6 @@
 package ci.butiki.identity.web;
 
+import ci.butiki.identity.mfa.MfaRejectedException;
 import ci.butiki.identity.otp.OtpRejectedException;
 import ci.butiki.identity.session.SessionRejectedException;
 import org.springframework.http.HttpHeaders;
@@ -64,6 +65,35 @@ class ApiErrors {
         var response = ResponseEntity.status(spec.status());
         e.retryAfter().ifPresent(delay -> {
             // Arrondi au-dessus : « Retry-After: 0 » inviterait à réessayer tout de suite.
+            long seconds = Math.max(1, (delay.toMillis() + 999) / 1000);
+            response.header(HttpHeaders.RETRY_AFTER, Long.toString(seconds));
+            problem.setProperty("retryAfterSeconds", seconds);
+        });
+        return response.body(problem);
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> mfaRejected(MfaRejectedException e) {
+        var spec = switch (e.reason()) {
+            case ALREADY_ENABLED ->
+                new Spec(HttpStatus.CONFLICT, "mfa.already-enabled", "Validation en deux étapes déjà active");
+            case NOT_ENABLED ->
+                new Spec(HttpStatus.CONFLICT, "mfa.not-enabled", "Validation en deux étapes non activée");
+            case INVALID_CODE -> new Spec(HttpStatus.BAD_REQUEST, "mfa.invalid-code", "Code incorrect");
+            case SETUP_EXPIRED -> new Spec(HttpStatus.CONFLICT, "mfa.setup-expired", "Activation expirée");
+            case LOCKED -> new Spec(HttpStatus.TOO_MANY_REQUESTS, "mfa.locked", "Trop de codes incorrects");
+            case REAUTHENTICATION_REQUIRED ->
+                new Spec(HttpStatus.FORBIDDEN, "auth.reauthentication-required", "Reconnectez-vous pour continuer");
+            case UNAVAILABLE ->
+                new Spec(HttpStatus.SERVICE_UNAVAILABLE, "mfa.unavailable", "Vérification momentanément impossible");
+        };
+        ProblemDetail problem = ProblemDetail.forStatus(spec.status());
+        problem.setTitle(spec.title());
+        problem.setProperty("code", spec.code());
+        e.remainingAttempts().ifPresent(n -> problem.setProperty("remainingAttempts", n));
+
+        var response = ResponseEntity.status(spec.status());
+        e.retryAfter().ifPresent(delay -> {
             long seconds = Math.max(1, (delay.toMillis() + 999) / 1000);
             response.header(HttpHeaders.RETRY_AFTER, Long.toString(seconds));
             problem.setProperty("retryAfterSeconds", seconds);
