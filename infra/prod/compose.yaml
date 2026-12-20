@@ -194,7 +194,6 @@ services:
     environment:
       <<: *donnees-java
       PORT: "8080"
-      DB_USER: gateway
       IDENTITY_URL: http://identity-bleu:8081
       COMMERCE_URL: http://commerce-bleu:8082
       PAYMENTS_URL: http://payments-bleu:8083
@@ -301,7 +300,6 @@ services:
     environment:
       <<: *donnees-java
       PORT: "8080"
-      DB_USER: gateway
       IDENTITY_URL: http://identity-vert:8081
       COMMERCE_URL: http://commerce-vert:8082
       PAYMENTS_URL: http://payments-vert:8083
