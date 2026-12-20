@@ -1140,7 +1140,27 @@
       "linkOne": "Panier, # article",
       "linkOther": "Panier, # articles",
       "onlyLeftOne": "# seul disponible.",
-      "onlyLeftOther": "# disponibles seulement."
+      "onlyLeftOther": "# disponibles seulement.",
+      "promo": {
+        "label": "Code promo",
+        "apply": "Appliquer",
+        "applying": "Vérification…",
+        "remove": "Retirer le code",
+        "applied": "Le code {code} est appliqué.",
+        "discount": "Remise ({code})",
+        "subtotal": "Articles",
+        "tooMany": "Trop de codes essayés. Réessayez dans quelques minutes.",
+        "failed": "Le code n’a pas pu être vérifié. Réessayez dans un instant.",
+        "reasons": {
+          "invalid": "Ce code n’est pas valable.",
+          "notStarted": "Ce code n’est pas encore valable.",
+          "expired": "Ce code n’est plus valable.",
+          "minNotReached": "Ce code demande une commande d’au moins {min}.",
+          "exhausted": "Ce code a déjà été utilisé le nombre de fois autorisé.",
+          "customerLimit": "Vous avez déjà utilisé ce code."
+        },
+        "rejectedAtOrder": "Votre commande n’a pas été passée. {reason} Le total est recalculé sans remise."
+      }
     },
     "checkout": {
       "title": "Commande",
@@ -1185,6 +1205,7 @@
       "summary": {
         "title": "Récapitulatif de la commande",
         "items": "Articles",
+        "discount": "Remise ({code})",
         "shipping": "Livraison",
         "shippingFree": "Offerte",
         "pickupFree": "Retrait gratuit",

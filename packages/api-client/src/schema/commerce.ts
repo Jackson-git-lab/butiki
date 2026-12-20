@@ -1130,6 +1130,25 @@ export interface components {
             /** Format: int64 */
             payableAmount?: number;
             paymentOptions?: components["schemas"]["PaymentQuote"][];
+            discount?: components["schemas"]["PromoDiscount"];
+            /** Format: int64 */
+            discountAmount?: number;
+            promoProblem?: components["schemas"]["PromoProblem"];
+        };
+        PromoDiscount: {
+            code: string;
+            /** @enum {string} */
+            kind: "PERCENT" | "FIXED";
+            /** Format: int32 */
+            percentOff?: number;
+            /** Format: int64 */
+            amountOff?: number;
+        };
+        PromoProblem: {
+            /** @enum {string} */
+            reason?: "invalid" | "not-started" | "expired" | "min-not-reached" | "exhausted" | "customer-limit";
+            /** Format: int64 */
+            minOrderAmount?: number;
         };
         PricedLine: {
             /** Format: uuid */
@@ -1386,6 +1405,7 @@ export interface components {
              */
             expectedPayableAmount: number;
             smsMarketingConsent?: boolean;
+            promoCode?: string;
         };
         PlacedOrderBuyer: {
             name: string;
@@ -1457,6 +1477,9 @@ export interface components {
             trackingToken?: string;
             /** @description Jeton de la page de paiement, seulement pour un paiement en ligne */
             paymentToken?: string;
+            /** Format: int64 */
+            discountAmount: number;
+            promoCode?: string;
         };
         /** @description Une commande dans la liste du commerçant. */
         OrderSummary: {
@@ -2067,6 +2090,8 @@ export interface operations {
                 area?: string;
                 /** @description Retrait à la boutique, sans frais (400 delivery.pickup-unavailable si la boutique ne le propose pas) */
                 pickup?: boolean;
+                /** @description Code promo saisi (sans état, comme la commune) : remise sur les articles, ou promoProblem s'il est refusé */
+                promo?: string;
             };
             header?: never;
             path: {
@@ -2489,6 +2514,8 @@ export interface operations {
                 area?: string;
                 /** @description Retrait à la boutique, sans frais (400 delivery.pickup-unavailable si la boutique ne le propose pas) */
                 pickup?: boolean;
+                /** @description Code promo saisi (sans état, comme la commune) : remise sur les articles, ou promoProblem s'il est refusé */
+                promo?: string;
             };
             header?: never;
             path: {

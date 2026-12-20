@@ -18,13 +18,14 @@ import {
   type CheckoutDraft,
 } from "../lib/checkout"
 import { fill, type CheckoutLabels } from "../lib/labels"
+import { promoReasonText } from "../lib/promo"
 import { requestOpening, type PaymentMethod } from "../lib/payment"
 import { useCart } from "./cart-provider"
 import { CheckoutSteps } from "./checkout-steps"
 import { EmptyCart } from "./checkout-delivery-form"
 import { OrderSummary } from "./order-summary"
 
-type Problem = Extract<PlaceOrderResult, { ok: false }>["reason"] | "offline"
+type Problem = Exclude<Extract<PlaceOrderResult, { ok: false }>["reason"], "promo-rejected"> | "offline"
 
 /** Écran Paiement : récapitulatif calculé par Commerce, moyens proposés par la boutique, confirmation. */
 export function CheckoutPayment({
@@ -69,7 +70,7 @@ function Payment({
   clear: () => void
 }) {
   const router = useRouter()
-  const { country, currency } = useCart()
+  const { country, currency, labels: shopLabels, promoCode } = useCart()
   const t = labels.payment
   const [draft, setDraft] = useState<CheckoutDraft>(() => loadDraft(slug))
   const complete = Object.keys(validateDraft(draft, country)).length === 0
@@ -77,16 +78,22 @@ function Payment({
   const [problem, setProblem] = useState<Problem | null>(null)
   const [changedTotal, setChangedTotal] = useState<number | null>(null)
   const [sending, setSending] = useState(false)
+  // Code refusé à la commande : la remise est retirée du calcul, le motif reste affiché.
+  const [rejected, setRejected] = useState<string | null>(null)
+  const [promoTooMany, setPromoTooMany] = useState(false)
+  const promo = rejected === null ? promoCode : undefined
 
   const refresh = useCallback(async () => {
-    const result = await quoteCart(slug, cartId, { method: draft.method, area: draft.area })
+    const choice = { method: draft.method, area: draft.area }
+    const result = promo ? await quoteCart(slug, cartId, choice, promo) : await quoteCart(slug, cartId, choice)
     if (result.ok) {
       setQuote(result.cart)
+      setPromoTooMany(!!result.promoTooMany)
       setProblem(null)
     } else {
       setProblem(result.reason === "error" ? "failed" : result.reason)
     }
-  }, [slug, cartId, draft.method, draft.area])
+  }, [slug, cartId, draft.method, draft.area, promo])
 
   useEffect(() => {
     if (!complete) return
@@ -160,6 +167,8 @@ function Payment({
         paymentMethod: chosen,
         expectedPayableAmount: payable,
         smsMarketingConsent: draft.smsMarketingConsent,
+        // Seul un code que Commerce a accepté au dernier calcul est envoyé.
+        promoCode: quote.discount?.code,
       })
       if (result.ok) {
         finishOrder(slug, result.order)
@@ -167,6 +176,18 @@ function Payment({
         const token = result.order.nextAction === "PAY" ? result.order.paymentToken : undefined
         if (token) requestOpening(token)
         router.push(token ? `/paiement/${token}` : "/commande/confirmation")
+        return
+      }
+      if (result.reason === "promo-rejected") {
+        // Commande refusée en bloc : la saisie du client est intacte, le panier est relu sans le code.
+        renewIdempotencyKey(slug)
+        setRejected(
+          promoReasonText(shopLabels.cart.promo, result.promoReason, result.minOrderAmount, (amount) =>
+            formatMoney(amount, currency),
+          ),
+        )
+        if (result.cart) setQuote(result.cart)
+        setSending(false)
         return
       }
       if (result.reason === "key-reused") renewIdempotencyKey(slug)
@@ -315,6 +336,7 @@ function Payment({
                   : { kind: "fee", amount: delivery.feeAmount ?? 0 }
             }
             paymentFee={option?.feeAmount}
+            discount={quote?.discount && { code: quote.discount.code, amount: quote.discountAmount ?? 0 }}
             total={payable}
             currency={currency}
           >
@@ -333,7 +355,21 @@ function Payment({
                     : t.confirm}
             </button>
             <p role="alert" className="text-sm text-destructive empty:hidden">
-              {problem && message[problem]}
+              {problem
+                ? message[problem]
+                : rejected !== null && fill(shopLabels.cart.promo.rejectedAtOrder, { reason: rejected })}
+            </p>
+            <p role="status" className="text-sm text-muted-foreground empty:hidden">
+              {promoTooMany
+                ? shopLabels.cart.promo.tooMany
+                : rejected === null && quote?.promoProblem
+                  ? promoReasonText(
+                      shopLabels.cart.promo,
+                      quote.promoProblem.reason,
+                      quote.promoProblem.minOrderAmount,
+                      (amount) => formatMoney(amount, currency),
+                    )
+                  : ""}
             </p>
             {(problem === "cart-changed" || problem === "total-changed") && (
               <a href="/panier" className="self-start text-sm font-semibold underline underline-offset-4">
