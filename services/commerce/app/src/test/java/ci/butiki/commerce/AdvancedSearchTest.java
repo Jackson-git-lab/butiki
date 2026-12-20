@@ -144,8 +144,7 @@ class AdvancedSearchTest {
         }
         // Rien d'exploitable dans la requête (que de la ponctuation et des opérateurs) : la liste habituelle.
         assertThat(names(shop, "q=" + enc("\\\"&|!():*<->"))).hasSize(6);
-        assertThat(jdbc.queryForObject("select count(*) from catalog.products", Long.class))
-                .isPositive();
+        assertThat(names(shop, "q=attieke")).as("la table existe toujours").containsExactly("Attiéké poisson");
     }
 
     // ---- filtres et tris ---------------------------------------------------------------------------------------
