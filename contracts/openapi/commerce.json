@@ -1508,6 +1508,317 @@
         }
       }
     },
+    "/public/shops/{slug}/products/suggest": {
+      "get": {
+        "tags": [
+          "Vitrine"
+        ],
+        "summary": "Suggestions pendant la saisie",
+        "description": "Sans connexion, offres avec recherche avancée. Au plus 8 noms de produits en vente qui commencent par ce qui est tapé (2 lettres au moins), gardés 60 s dans Valkey.",
+        "operationId": "suggest",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Début de ce que le client tape, 100 caractères au plus",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Les suggestions, éventuellement aucune",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "search.invalid : requête trop longue",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionList"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "search.not-included : l'offre de la boutique n'inclut pas la recherche avancée",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionList"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Boutique inconnue ou pas encore en ligne",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionList"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "search.too-many : trop de requêtes depuis cette adresse, réessayer après Retry-After",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestionList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/shops/{slug}/products/search": {
+      "get": {
+        "tags": [
+          "Vitrine"
+        ],
+        "summary": "Recherche avancée",
+        "description": "Sans connexion, offres avec recherche avancée. Plein texte sans accents ni casse (début de mot, fautes de frappe légères), filtres, tris et pagination par curseur : rendre `nextCursor` tel quel dans `cursor` pour la page suivante, avec les mêmes autres paramètres. Sans `q`, les produits les plus récents d'abord.",
+        "operationId": "search",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Mots cherchés, 100 caractères au plus",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "description": "Identifiant de catégorie",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "minPrice",
+            "in": "query",
+            "description": "Prix minimum, en unités entières de la devise de la boutique",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "maxPrice",
+            "in": "query",
+            "description": "Prix maximum, en unités entières de la devise de la boutique",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "inStock",
+            "in": "query",
+            "description": "Seulement les produits disponibles (la variante choisie, avec `option`)",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "relevance (défaut avec q), newest (défaut sans q), price_asc ou price_desc",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "option",
+            "in": "query",
+            "description": "Option de variante « Nom:valeur », répétable (5 noms au plus) ; un même nom répété accepte l'une de ses valeurs",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "`nextCursor` de la page précédente",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Produits par page, 24 par défaut, 48 au plus",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "highlight",
+            "in": "query",
+            "description": "Rendre le nom et le début de la description en morceaux, ceux qui correspondent marqués",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Une page de produits",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "search.invalid : paramètre refusé (champs dans `fields`)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "search.not-included : l'offre de la boutique n'inclut pas la recherche avancée",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchPage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Boutique inconnue ou pas encore en ligne",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchPage"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "search.too-many : trop de requêtes depuis cette adresse, réessayer après Retry-After",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/shops/{slug}/products/facets": {
+      "get": {
+        "tags": [
+          "Vitrine"
+        ],
+        "summary": "Filtres proposés",
+        "description": "Sans connexion, offres avec recherche avancée. Fourchette de prix et options des variantes (Taille, Couleur…) des produits en vente, pour construire les filtres.",
+        "operationId": "facets",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Les filtres de la boutique",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchFacets"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "search.not-included : l'offre de la boutique n'inclut pas la recherche avancée",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchFacets"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Boutique inconnue ou pas encore en ligne",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchFacets"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "search.too-many : trop de requêtes depuis cette adresse, réessayer après Retry-After",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchFacets"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/public/shops/{slug}/products/{productId}": {
       "get": {
         "tags": [
@@ -4036,6 +4347,121 @@
           "totalPages": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "SearchPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "totalItems": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "sort": {
+            "type": "string"
+          }
+        }
+      },
+      "SearchHit": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/PublicProduct"
+          },
+          "nameParts": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/TextPart"
+            }
+          },
+          "descriptionParts": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/TextPart"
+            }
+          }
+        }
+      },
+      "TextPart": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "match": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SuggestionList": {
+        "type": "object",
+        "properties": {
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Suggestion"
+            }
+          }
+        }
+      },
+      "Suggestion": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "SearchFacets": {
+        "type": "object",
+        "properties": {
+          "minPrice": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "maxPrice": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "options": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
           }
         }
       },

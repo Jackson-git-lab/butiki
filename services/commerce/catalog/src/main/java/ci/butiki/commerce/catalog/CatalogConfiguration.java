@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties({CatalogProperties.class, StockProperties.class})
+@EnableConfigurationProperties({CatalogProperties.class, StockProperties.class, SearchProperties.class})
 class CatalogConfiguration {
 
     @Bean

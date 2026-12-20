@@ -1060,6 +1060,31 @@
       "next": "Page suivante",
       "pageOf": "Page {page} sur {total}"
     },
+    "search": {
+      "suggestions": "Suggestions de recherche",
+      "announceOne": "# suggestion disponible. Flèches haut et bas pour choisir, Entrée pour valider.",
+      "announceOther": "# suggestions disponibles. Flèches haut et bas pour choisir, Entrée pour valider.",
+      "announceNone": "Aucune suggestion.",
+      "busy": "Trop de recherches, réessayez dans un instant.",
+      "filters": "Filtres",
+      "category": "Catégorie",
+      "allCategories": "Toutes les catégories",
+      "price": "Prix",
+      "minPrice": "Prix minimum",
+      "maxPrice": "Prix maximum",
+      "inStock": "Seulement les produits disponibles",
+      "sort": "Trier par",
+      "sortRelevance": "Pertinence",
+      "sortNewest": "Nouveautés",
+      "sortPriceAsc": "Prix croissant",
+      "sortPriceDesc": "Prix décroissant",
+      "apply": "Appliquer",
+      "reset": "Réinitialiser",
+      "firstPage": "Retour au début",
+      "more": "Voir la suite",
+      "emptyFiltered": "Aucun produit ne correspond à ces filtres. Essayez d’en retirer.",
+      "match": "terme recherché"
+    },
     "unavailable": {
       "title": "Cette boutique est indisponible",
       "description": "Elle n’accepte pas de commande pour le moment. Revenez plus tard."

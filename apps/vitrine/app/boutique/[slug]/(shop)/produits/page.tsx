@@ -1,19 +1,25 @@
 import { cn } from "@butiki/ui/lib/utils"
 import { getTranslations } from "next-intl/server"
+import { headers } from "next/headers"
 import { notFound } from "next/navigation"
 import type { Template } from "../../../../../components/product-card"
 import { ProductGrid } from "../../../../../components/product-grid"
+import { SearchResults } from "../../../../../components/search-results"
 import { shopMarket } from "../../../../../lib/market"
+import { parseFilters } from "../../../../../lib/search"
+import { loadFacets, loadSearch } from "../../../../../lib/search-api"
 import { pageMetadata } from "../../../../../lib/seo"
 import { loadCategories, loadProducts, loadShop } from "../../../../../lib/storefront"
 
 type Props = {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ q?: string; categorie?: string; page?: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
 export async function generateMetadata({ params, searchParams }: Props) {
-  const [{ slug }, { q, page }] = await Promise.all([params, searchParams])
+  const [{ slug }, query] = await Promise.all([params, searchParams])
+  const q = typeof query.q === "string" ? query.q : undefined
+  const page = typeof query.page === "string" ? query.page : undefined
   const [shop, t] = await Promise.all([loadShop(slug), getTranslations("vitrine.shop")])
   if (!shop) return {}
   // Les résultats de recherche et les pages suivantes ne sont pas référencés ; la catégorie renvoie à la liste complète par l'adresse canonique.
@@ -26,14 +32,22 @@ export async function generateMetadata({ params, searchParams }: Props) {
 /** Tous les produits en vente, par catégorie, ou les résultats d'une recherche (plein texte côté API). */
 export default async function ProductsPage({ params, searchParams }: Props) {
   const [{ slug }, query] = await Promise.all([params, searchParams])
-  const q = query.q?.trim().slice(0, 100) || undefined
-  const page = Math.max(0, Number.parseInt(query.page ?? "1", 10) - 1 || 0)
+  const q = (typeof query.q === "string" ? query.q : undefined)?.trim().slice(0, 100) || undefined
+  const page = Math.max(0, Number.parseInt(typeof query.page === "string" ? query.page : "1", 10) - 1 || 0)
   const [shop, categories, t] = await Promise.all([
     loadShop(slug),
     loadCategories(slug),
     getTranslations("vitrine.shop"),
   ])
   if (!shop?.published) notFound()
+  // Offre avec recherche avancée : filtres, tris et curseur. Sinon (403), la recherche simple ci-dessous.
+  const filters = parseFilters(query)
+  const forwardedFor = (await headers()).get("x-forwarded-for")
+  const advanced = await loadSearch(slug, filters, shopMarket(shop).currency, forwardedFor)
+  if (advanced.kind === "ok") {
+    const facets = await loadFacets(slug, forwardedFor)
+    return <SearchResults shop={shop} filters={filters} page={advanced.page} facets={facets} categories={categories} />
+  }
   const category = categories.find((c) => c.id === query.categorie)
   const result = await loadProducts(slug, { q, categoryId: category?.id, page })
   const items = result.items ?? []

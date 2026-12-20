@@ -434,6 +434,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/shops/{slug}/products/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggestions pendant la saisie
+         * @description Sans connexion, offres avec recherche avancée. Au plus 8 noms de produits en vente qui commencent par ce qui est tapé (2 lettres au moins), gardés 60 s dans Valkey.
+         */
+        get: operations["suggest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/shops/{slug}/products/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recherche avancée
+         * @description Sans connexion, offres avec recherche avancée. Plein texte sans accents ni casse (début de mot, fautes de frappe légères), filtres, tris et pagination par curseur : rendre `nextCursor` tel quel dans `cursor` pour la page suivante, avec les mêmes autres paramètres. Sans `q`, les produits les plus récents d'abord.
+         */
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/shops/{slug}/products/facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Filtres proposés
+         * @description Sans connexion, offres avec recherche avancée. Fourchette de prix et options des variantes (Taille, Couleur…) des produits en vente, pour construire les filtres.
+         */
+        get: operations["facets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/shops/{slug}/products/{productId}": {
         parameters: {
             query?: never;
@@ -1217,6 +1277,39 @@ export interface components {
             totalItems?: number;
             /** Format: int32 */
             totalPages?: number;
+        };
+        SearchPage: {
+            items?: components["schemas"]["SearchHit"][];
+            nextCursor?: string | null;
+            /** Format: int64 */
+            totalItems?: number | null;
+            sort?: string;
+        };
+        SearchHit: {
+            product?: components["schemas"]["PublicProduct"];
+            nameParts?: components["schemas"]["TextPart"][] | null;
+            descriptionParts?: components["schemas"]["TextPart"][] | null;
+        };
+        TextPart: {
+            text?: string;
+            match?: boolean;
+        };
+        SuggestionList: {
+            suggestions?: components["schemas"]["Suggestion"][];
+        };
+        Suggestion: {
+            /** Format: uuid */
+            productId?: string;
+            name?: string;
+        };
+        SearchFacets: {
+            /** Format: int64 */
+            minPrice?: number | null;
+            /** Format: int64 */
+            maxPrice?: number | null;
+            options?: {
+                [key: string]: string[];
+            };
         };
         PublicProductDetail: {
             product?: components["schemas"]["PublicProduct"];
@@ -2596,6 +2689,195 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PublicProductPage"];
+                };
+            };
+        };
+    };
+    suggest: {
+        parameters: {
+            query?: {
+                /** @description Début de ce que le client tape, 100 caractères au plus */
+                q?: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Les suggestions, éventuellement aucune */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SuggestionList"];
+                };
+            };
+            /** @description search.invalid : requête trop longue */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SuggestionList"];
+                };
+            };
+            /** @description search.not-included : l'offre de la boutique n'inclut pas la recherche avancée */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SuggestionList"];
+                };
+            };
+            /** @description Boutique inconnue ou pas encore en ligne */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SuggestionList"];
+                };
+            };
+            /** @description search.too-many : trop de requêtes depuis cette adresse, réessayer après Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SuggestionList"];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query?: {
+                /** @description Mots cherchés, 100 caractères au plus */
+                q?: string;
+                /** @description Identifiant de catégorie */
+                category?: string;
+                /** @description Prix minimum, en unités entières de la devise de la boutique */
+                minPrice?: number;
+                /** @description Prix maximum, en unités entières de la devise de la boutique */
+                maxPrice?: number;
+                /** @description Seulement les produits disponibles (la variante choisie, avec `option`) */
+                inStock?: boolean;
+                /** @description relevance (défaut avec q), newest (défaut sans q), price_asc ou price_desc */
+                sort?: string;
+                /** @description Option de variante « Nom:valeur », répétable (5 noms au plus) ; un même nom répété accepte l'une de ses valeurs */
+                option?: string[];
+                /** @description `nextCursor` de la page précédente */
+                cursor?: string;
+                /** @description Produits par page, 24 par défaut, 48 au plus */
+                limit?: number;
+                /** @description Rendre le nom et le début de la description en morceaux, ceux qui correspondent marqués */
+                highlight?: boolean;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Une page de produits */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SearchPage"];
+                };
+            };
+            /** @description search.invalid : paramètre refusé (champs dans `fields`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SearchPage"];
+                };
+            };
+            /** @description search.not-included : l'offre de la boutique n'inclut pas la recherche avancée */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SearchPage"];
+                };
+            };
+            /** @description Boutique inconnue ou pas encore en ligne */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SearchPage"];
+                };
+            };
+            /** @description search.too-many : trop de requêtes depuis cette adresse, réessayer après Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SearchPage"];
+                };
+            };
+        };
+    };
+    facets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Les filtres de la boutique */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SearchFacets"];
+                };
+            };
+            /** @description search.not-included : l'offre de la boutique n'inclut pas la recherche avancée */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SearchFacets"];
+                };
+            };
+            /** @description Boutique inconnue ou pas encore en ligne */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SearchFacets"];
+                };
+            };
+            /** @description search.too-many : trop de requêtes depuis cette adresse, réessayer après Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SearchFacets"];
                 };
             };
         };
