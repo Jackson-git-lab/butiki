@@ -114,7 +114,7 @@ services:
   # Ports liés à 127.0.0.1 : Grafana est ouvert sans mot de passe, pour le dev seulement.
 
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     profiles: [observabilite]
     command:
       - --config.file=/etc/prometheus/prometheus.yml
