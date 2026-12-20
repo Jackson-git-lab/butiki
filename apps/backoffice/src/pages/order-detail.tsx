@@ -231,6 +231,14 @@ function OrderView({ shopId, shopName }: { shopId: string; shopName: string }) {
               <dl className="grid grid-cols-[1fr_auto] gap-y-2 text-sm">
                 <dt className="text-muted-foreground">{t("detail.subtotal")}</dt>
                 <dd className="text-right tabular">{money(order.subtotalAmount)}</dd>
+                {order.discountAmount > 0 && (
+                  <>
+                    <dt className="text-muted-foreground">
+                      {order.promoCode ? t("detail.discountWithCode", { code: order.promoCode }) : t("detail.discount")}
+                    </dt>
+                    <dd className="text-right tabular">{`−\u00a0${money(order.discountAmount)}`}</dd>
+                  </>
+                )}
                 <dt className="text-muted-foreground">{t("detail.delivery")}</dt>
                 <dd className="text-right tabular">
                   {order.deliveryAmount ? money(order.deliveryAmount) : t("detail.deliveryFree")}

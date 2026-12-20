@@ -102,6 +102,14 @@ export function OrderSlipPage() {
               </li>
             ))}
           </ul>
+          {order.discountAmount > 0 && (
+            <p className="flex justify-between gap-3 text-[12px]">
+              <span>
+                {order.promoCode ? t("detail.discountWithCode", { code: order.promoCode }) : t("detail.discount")}
+              </span>
+              <span className="tabular">{`−\u00a0${formatMoney(order.discountAmount, order.currency)}`}</span>
+            </p>
+          )}
           <div className="flex flex-col self-start rounded-md border-2 border-[#1d1d1f] px-3 py-2">
             <span className="text-[10px] font-semibold uppercase">
               {cashOnDelivery ? t("slipPage.collect") : t("slipPage.alreadyPaid")}
