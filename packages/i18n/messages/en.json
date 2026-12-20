@@ -914,7 +914,8 @@
         "generic": "Something went wrong. Please try again in a moment.",
         "conflict": "This product was changed elsewhere in the meantime. Reload the page to see the latest version.",
         "quota": "You have reached your plan’s product limit. Archive one or change plan."
-      }
+      },
+      "importLink": "Import a CSV file"
     },
     "plans": {
       "nav": "Plan",
@@ -1101,6 +1102,124 @@
         "invite": "Scan to order",
         "qrLabel": "QR code to {address}",
         "how": "Open your phone's camera and point it at the square."
+      }
+    },
+    "productImport": {
+      "back": "Back to products",
+      "title": "Import products",
+      "intro": "Add or update many products at once with a CSV file (Excel, Google Sheets…). Each product is matched by its reference, so importing the same file again never creates duplicates.",
+      "loading": "Loading",
+      "createShop": "Create my shop",
+      "ownerOnly": "Only the shop owner can import products.",
+      "blocked": {
+        "title": "Product import is included in the Pro plan",
+        "description": "Upgrade to the Pro or Business plan to import your catalogue from a file instead of entering each product.",
+        "action": "See plans"
+      },
+      "step1": {
+        "title": "1. Download the template",
+        "description": "The template has the expected columns and three examples. Fill it in your spreadsheet, then save it as CSV (UTF-8).",
+        "download": "Download the template"
+      },
+      "step2": {
+        "title": "2. Choose your file",
+        "hint": "CSV file, 2 MB and 2,000 rows at most. Images are not imported: add them from each product page.",
+        "choose": "Choose a file",
+        "change": "Choose another file",
+        "selected": "Selected file: {name}",
+        "check": "Check the file",
+        "checking": "Checking…"
+      },
+      "report": {
+        "title": "Check result",
+        "ok": "No errors: the file is ready to import.",
+        "errors": "{count, plural, one {# row with an error.} other {# rows with errors.}}",
+        "categories": "Categories created: {names}"
+      },
+      "stats": {
+        "toCreate": "To create",
+        "toUpdate": "To update",
+        "created": "Created",
+        "updated": "Updated",
+        "unchanged": "Unchanged",
+        "failed": "With errors",
+        "skipped": "Skipped"
+      },
+      "table": {
+        "caption": "Rows to fix or review",
+        "line": "Row",
+        "column": "Column",
+        "problem": "Problem",
+        "warning": "Warning."
+      },
+      "confirm": "{count, plural, one {Import # product} other {Import # products}}",
+      "confirmHint": "Rows with errors will not be imported. Fix them, then import the file again: products already imported are updated, not duplicated.",
+      "nothing": "There is no product to import in this file.",
+      "importing": "Importing…",
+      "done": {
+        "title": "Import finished",
+        "products": "See products",
+        "again": "Import another file"
+      },
+      "columns": {
+        "line": "Whole row",
+        "sku": "Reference",
+        "name": "Name",
+        "description": "Description",
+        "price": "Price",
+        "stock": "Stock",
+        "category": "Category",
+        "option": "Option",
+        "value": "Value",
+        "image": "Image"
+      },
+      "issues": {
+        "required": "Required value.",
+        "too-short": "Too short.",
+        "too-long": "Too long.",
+        "formula": "Cannot start with = + - or @: a spreadsheet would read it as a formula.",
+        "invalid-characters": "Control characters are not allowed.",
+        "invalid-number": "Unreadable number.",
+        "not-positive": "The price must be greater than zero.",
+        "too-many-decimals": "Too many decimals for the shop currency.",
+        "too-large": "Value too high.",
+        "negative": "Cannot be negative.",
+        "option-mismatch": "An option and its value go together, in the same number, separated by “|”.",
+        "too-many-options": "At most five options per variant.",
+        "duplicate-sku": "This reference is already in the file.",
+        "duplicate-variant": "This variant already appears for this product.",
+        "mixed-variants": "A simple product and variants are mixed under the same reference.",
+        "too-many-variants": "At most one hundred variants per product.",
+        "conflict": "Differs from the first row of this reference.",
+        "extra-cells": "More cells than columns in the header.",
+        "invalid": "Invalid product.",
+        "variants-exist": "This product has variants: list them (option and value columns).",
+        "batch-failed": "Batch not saved: run the import again, nothing will be duplicated.",
+        "image-ignored": "Image not imported: add it from the product page.",
+        "stock-ignored": "Stock ignored: a product with variants has the sum of its variants’ stock.",
+        "product-skipped": "Product not imported: another row of this reference has an error.",
+        "unknown": "Invalid row."
+      },
+      "errors": {
+        "generic": "The import failed. Try again in a moment.",
+        "offline": "No connection: check your network and try again.",
+        "import": {
+          "missing-columns": "Required columns are missing: {columns}.",
+          "duplicate-column": "A column appears twice in the header.",
+          "invalid-encoding": "The file must be saved as UTF-8.",
+          "too-many-rows": "{maxRows, plural, other {# rows at most per file.}}",
+          "too-many-columns": "{maxColumns, plural, other {# columns at most.}}",
+          "cell-too-long": "A cell is too long (row {line}).",
+          "malformed": "The file is not a readable CSV (unclosed quote?).",
+          "empty": "The file is empty.",
+          "too-large": "This file is larger than 2 MB."
+        },
+        "catalog": {
+          "quota-reached": "Your plan only accepts {remaining, plural, one {# more product} other {# more products}}, and the file creates {requested}. Remove some rows or upgrade your plan."
+        },
+        "plan": {
+          "feature-unavailable": "Your plan does not include product import."
+        }
       }
     }
   },

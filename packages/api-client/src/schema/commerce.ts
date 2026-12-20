@@ -219,6 +219,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shops/{shopId}/products/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Importer des produits (CSV)
+         * @description Fichier CSV en UTF-8, 2 Mo et 2 000 lignes au plus. Les produits sont repérés par leur référence (SKU) : un SKU connu est mis à jour, un SKU nouveau est créé en brouillon. Avec dryRun=true, rien n'est écrit : le rapport dit ce qui se passerait, ligne par ligne. Les images ne sont pas importées dans cette version.
+         */
+        post: operations["importProducts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/products/import/template.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Modèle de fichier d'import
+         * @description CSV avec les colonnes attendues et trois lignes d'exemple, à ouvrir dans un tableur.
+         */
+        get: operations["template"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shops/{shopId}/media": {
         parameters: {
             query?: never;
@@ -1054,6 +1094,7 @@ export interface components {
         ProductResponse: {
             /** Format: uuid */
             id?: string;
+            sku?: string;
             name?: string;
             description?: string;
             /** Format: int64 */
@@ -1959,6 +2000,61 @@ export interface components {
             /** Format: int64 */
             minOrderAmount?: number;
         };
+        /** @description Résultat d'un import, ligne par ligne, identique en simulation et en import réel. */
+        ImportReport: {
+            dryRun?: boolean;
+            /** Format: int32 */
+            totalLines?: number;
+            /**
+             * Format: int32
+             * @description produits créés (ou à créer en simulation)
+             */
+            created?: number;
+            /**
+             * Format: int32
+             * @description produits dont le contenu change
+             */
+            updated?: number;
+            /**
+             * Format: int32
+             * @description produits déjà conformes au fichier
+             */
+            unchanged?: number;
+            /**
+             * Format: int32
+             * @description lignes en erreur
+             */
+            failed?: number;
+            /**
+             * Format: int32
+             * @description lignes valides d'un produit dont une autre ligne est en erreur : le produit n'est pas importé
+             */
+            skipped?: number;
+            /** @description catégories absentes de la boutique, créées avec les produits */
+            categoriesCreated?: string[];
+            lines?: components["schemas"]["Line"][];
+        };
+        Line: {
+            /**
+             * Format: int32
+             * @description numéro de ligne dans le fichier (l'en-tête est la ligne 1)
+             */
+            line?: number;
+            /** @description référence lue sur la ligne ; vide si elle manque */
+            sku?: string;
+            /** @enum {string} */
+            status?: "CREATED" | "UPDATED" | "UNCHANGED" | "ERROR" | "SKIPPED";
+            errors?: components["schemas"]["Issue"][];
+            warnings?: components["schemas"]["Issue"][];
+        };
+        Issue: {
+            /** @description colonne concernée (sku, name, description, price, stock, category, option, value, image) ; null pour la ligne entière */
+            column?: string;
+            /** @description code stable, que le front traduit */
+            code?: string;
+            /** @description explication en français */
+            message?: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -2501,6 +2597,94 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ProductResponse"];
                 };
+            };
+        };
+    };
+    importProducts: {
+        parameters: {
+            query?: {
+                dryRun?: boolean;
+            };
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Rapport par ligne : créé, mis à jour, inchangé, erreur ou ignoré */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportReport"];
+                };
+            };
+            /** @description import.missing-columns, import.invalid-encoding, import.too-many-rows, import.too-many-columns, import.cell-too-long, import.malformed, import.empty */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description plan.feature-unavailable : l'offre n'inclut pas l'import */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description catalog.quota-reached ; remaining : produits encore acceptés */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description import.too-large : plus de 2 Mo */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    template: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv;charset=UTF-8": string;
+                };
+            };
+            /** @description plan.feature-unavailable */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
