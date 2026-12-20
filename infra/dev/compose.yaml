@@ -144,7 +144,7 @@ services:
 
   tempo:
     # Même chose que Loki : image sans outils, donc pas de contrôle de santé.
-    image: grafana/tempo:3.1.1
+    image: grafana/tempo:3.1.2
     profiles: [observabilite]
     command: ["-config.file=/etc/tempo.yaml"]
     ports:
