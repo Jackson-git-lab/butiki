@@ -44,6 +44,9 @@ import reactor.core.publisher.Mono;
 public class AccessTokenFilter implements WebFilter {
 
     static final String COOKIE = "butiki_access";
+    /** Jeton vérifié, laissé aux filtres suivants (contrôle des rôles) pour qu'ils ne le décodent pas une seconde fois. */
+    static final String JWT_ATTRIBUTE = AccessTokenFilter.class.getName() + ".jwt";
+
     static final String REVOKED_PREFIX = "auth:revoked-session:";
 
     private static final Logger log = LoggerFactory.getLogger(AccessTokenFilter.class);
@@ -78,7 +81,7 @@ public class AccessTokenFilter implements WebFilter {
                 .flatMap(jwt -> isRevoked(jwt)
                         .flatMap(revoked -> revoked
                                 ? reject(exchange, HttpStatus.UNAUTHORIZED, "auth.revoked", "Session fermée")
-                                : chain.filter(exchange)))
+                                : verified(exchange, chain, jwt)))
                 .onErrorResume(
                         BadJwtException.class,
                         e -> reject(
@@ -88,6 +91,11 @@ public class AccessTokenFilter implements WebFilter {
                     log.warn("Vérification du jeton impossible : {}", e.getMessage());
                     return reject(exchange, HttpStatus.SERVICE_UNAVAILABLE, "auth.unavailable", "Réessayez");
                 });
+    }
+
+    private static Mono<Void> verified(ServerWebExchange exchange, WebFilterChain chain, Jwt jwt) {
+        exchange.getAttributes().put(JWT_ATTRIBUTE, jwt);
+        return chain.filter(exchange);
     }
 
     /**

@@ -147,7 +147,7 @@ class SessionFlowTest {
     }
 
     @Test
-    void tokenCarriesOwnedShopFirstAndPlatformRole() throws Exception {
+    void tokenCarriesOwnedShopFirstButNotThePlatformRoleWithoutTheSecondFactor() throws Exception {
         Account account = Account.withPhone(PHONE);
         account.assignPlatformRole(Role.SUPPORT);
         UUID accountId = accounts.save(account).id();
@@ -159,7 +159,8 @@ class SessionFlowTest {
         Jwt jwt = decoder().decode(signIn(PHONE).access());
 
         assertThat(jwt.getClaimAsString("shop_id")).isEqualTo(ownShop.toString());
-        assertThat(jwt.getClaimAsStringList("roles")).containsExactly("CUSTOMER", "SHOP_OWNER", "SUPPORT");
+        // SUPPORT et ADMIN ne sont donnés qu'à une session qui a saisi le second facteur (voir PlatformRolesTest).
+        assertThat(jwt.getClaimAsStringList("roles")).containsExactly("CUSTOMER", "SHOP_OWNER");
     }
 
     @Test

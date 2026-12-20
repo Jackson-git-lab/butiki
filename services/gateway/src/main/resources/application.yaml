@@ -28,6 +28,10 @@ spring:
               uri: ${IDENTITY_URL:http://localhost:8081}
               predicates:
                 - Path=/auth/**,/.well-known/jwks.json,/me
+            - id: admin-accounts
+              uri: ${IDENTITY_URL:http://localhost:8081}
+              predicates:
+                - Path=/admin/accounts/**
             # Avant Commerce, qui sert le reste de /shops/**.
             - id: payments
               uri: ${PAYMENTS_URL:http://localhost:8083}
@@ -56,6 +60,10 @@ butiki:
     # Au-delà de ce nombre de requêtes en cours, la passerelle répond 503 au lieu d'accumuler du retard.
     max-concurrent-requests: ${MAX_CONCURRENT_REQUESTS:500}
     retry-after: 2s
+    admin:
+      # Adresses ou plages CIDR (séparées par des virgules) autorisées à joindre /admin/* et /api/admin/* ;
+      # vide = personne (404). Même variable que le Caddy de la production.
+      allowed-ips: ${ADMIN_ALLOWED_IPS:}
     access-token:
       jwk-set-uri: ${IDENTITY_URL:http://localhost:8081}/.well-known/jwks.json
       issuer: ${JWT_ISSUER:https://api.butiki.ci}

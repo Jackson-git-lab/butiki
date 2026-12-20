@@ -60,7 +60,8 @@ class SigningKeysTest {
     }
 
     private static JwtProperties properties(String signingKey, List<String> retired) {
-        return new JwtProperties("https://api.butiki.test", "butiki", Duration.ofMinutes(15), signingKey, retired);
+        return new JwtProperties(
+                "https://api.butiki.test", "butiki", Duration.ofMinutes(15), null, signingKey, retired);
     }
 
     private static String pem(String type, byte[] der) {

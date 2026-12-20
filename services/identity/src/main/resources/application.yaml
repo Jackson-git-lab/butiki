@@ -73,6 +73,8 @@ butiki:
     issuer: ${JWT_ISSUER:https://api.butiki.ci}
     audience: butiki
     access-token-ttl: 15m
+    # Jeton qui porte SUPPORT ou ADMIN : court, et seulement après le second facteur
+    platform-access-token-ttl: 5m
     # Clé privée RSA (PEM PKCS#8) : openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048
     # Vide en développement : une clé éphémère est générée à chaque démarrage.
     signing-key: ${JWT_SIGNING_KEY:}

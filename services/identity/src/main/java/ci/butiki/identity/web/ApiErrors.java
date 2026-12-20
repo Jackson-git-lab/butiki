@@ -1,5 +1,6 @@
 package ci.butiki.identity.web;
 
+import ci.butiki.identity.admin.AdminRejectedException;
 import ci.butiki.identity.mfa.MfaRejectedException;
 import ci.butiki.identity.otp.OtpRejectedException;
 import ci.butiki.identity.session.SessionRejectedException;
@@ -102,6 +103,22 @@ class ApiErrors {
             problem.setProperty("retryAfterSeconds", seconds);
         });
         return response.body(problem);
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> adminRejected(AdminRejectedException e) {
+        var spec = switch (e.reason()) {
+            case INVALID_ROLE -> new Spec(HttpStatus.BAD_REQUEST, "role.invalid", "Rôle de plateforme inconnu");
+            case ACCOUNT_NOT_FOUND -> new Spec(HttpStatus.NOT_FOUND, "account.not-found", "Compte introuvable");
+            case SELF_CHANGE ->
+                new Spec(HttpStatus.FORBIDDEN, "admin.self-change", "Vous ne pouvez pas changer votre propre rôle");
+            case LAST_ADMIN ->
+                new Spec(HttpStatus.CONFLICT, "admin.last-admin", "Le dernier administrateur ne peut pas être retiré");
+        };
+        ProblemDetail problem = ProblemDetail.forStatus(spec.status());
+        problem.setTitle(spec.title());
+        problem.setProperty("code", spec.code());
+        return ResponseEntity.status(spec.status()).body(problem);
     }
 
     private record Spec(HttpStatus status, String code, String title) {}

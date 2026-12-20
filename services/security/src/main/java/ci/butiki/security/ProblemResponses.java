@@ -52,7 +52,7 @@ public class ProblemResponses implements AuthenticationEntryPoint, AccessDeniedH
         write(response, HttpStatus.FORBIDDEN, "auth.forbidden", "Accès refusé");
     }
 
-    private void write(HttpServletResponse response, HttpStatus status, String code, String title) throws IOException {
+    void write(HttpServletResponse response, HttpStatus status, String code, String title) throws IOException {
         // Même forme que les ProblemDetail de Spring MVC, champs à plat (RFC 9457).
         var problem = new LinkedHashMap<String, Object>();
         problem.put("type", "about:blank");

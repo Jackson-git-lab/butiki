@@ -5,6 +5,7 @@ import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.JWSVerificationKeySelector;
 import com.nimbusds.jose.proc.SecurityContext;
 import com.nimbusds.jwt.proc.DefaultJWTProcessor;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.beans.factory.ObjectProvider;
@@ -31,6 +32,8 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
  * Fait de chaque service un serveur de ressources : il vérifie lui-même la signature des jetons avec la clé publique
@@ -130,6 +133,24 @@ public class ResourceServerAutoConfiguration {
     @ConditionalOnMissingBean
     ShopAccess shopAccess() {
         return new ShopAccess();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    PlatformAccess platformAccess() {
+        return new PlatformAccess();
+    }
+
+    /** Applique {@link RecentAuth} sur les contrôleurs qui la portent. */
+    @Bean
+    WebMvcConfigurer recentAuthConfigurer(ObjectProvider<Clock> clock) {
+        var interceptor = new RecentAuthInterceptor(clock.getIfAvailable(Clock::systemUTC));
+        return new WebMvcConfigurer() {
+            @Override
+            public void addInterceptors(InterceptorRegistry registry) {
+                registry.addInterceptor(interceptor);
+            }
+        };
     }
 
     static OAuth2TokenValidator<Jwt> validator(ResourceServerProperties properties) {

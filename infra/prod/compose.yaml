@@ -199,6 +199,7 @@ services:
       COMMERCE_URL: http://commerce-bleu:8082
       PAYMENTS_URL: http://payments-bleu:8083
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-2}
+      ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS:-10.0.0.0/8}
       ALLOWED_ORIGINS: https://pro.${ROOT_DOMAIN:-butiki.ci},https://admin.${ROOT_DOMAIN:-butiki.ci}
     mem_limit: 320m
     cpus: 1
@@ -306,6 +307,7 @@ services:
       COMMERCE_URL: http://commerce-vert:8082
       PAYMENTS_URL: http://payments-vert:8083
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-2}
+      ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS:-10.0.0.0/8}
       ALLOWED_ORIGINS: https://pro.${ROOT_DOMAIN:-butiki.ci},https://admin.${ROOT_DOMAIN:-butiki.ci}
     mem_limit: 320m
     cpus: 1
