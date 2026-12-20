@@ -1,0 +1,14 @@
+# Sources de journaux lues par CrowdSec
+---
+# Accès HTTP de Caddy, en JSON (voir caddy-journaux.caddyfile)
+filenames:
+  - /var/log/caddy/access*.log
+labels:
+  type: caddy
+---
+# SSH et système (Debian/Ubuntu avec rsyslog)
+filenames:
+  - /var/log/auth.log
+  - /var/log/syslog
+labels:
+  type: syslog

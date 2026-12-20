@@ -1,0 +1,62 @@
+# Protection du serveur unique contre les abus (agent CrowdSec), à combiner avec le Compose de production :
+#   docker compose -f ../compose.yaml -f compose.crowdsec.yaml --env-file .env up -d crowdsec
+# L'agent lit les journaux d'accès de Caddy (volume partagé en lecture seule) et ceux de SSH/système,
+# puis décide des bannissements. Ils sont appliqués par le bouncer pare-feu installé sur l'hôte
+# (installer-bouncer.sh). Voir docs/exploitation/securite-reseau.md.
+name: butiki-securite
+
+services:
+  crowdsec:
+    image: crowdsecurity/crowdsec:v1.6.8
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    environment:
+      COLLECTIONS: >-
+        crowdsecurity/caddy
+        crowdsecurity/http-cve
+        crowdsecurity/base-http-scenarios
+        crowdsecurity/sshd
+        crowdsecurity/linux
+      # Pas d'inscription à la console en ligne ni de partage obligatoire : tout reste local.
+      DISABLE_ONLINE_API: "${CROWDSEC_DISABLE_ONLINE_API:-false}"
+      TZ: UTC
+    volumes:
+      - ./crowdsec/acquis.yaml:/etc/crowdsec/acquis.yaml:ro
+      - ./crowdsec/profiles.yaml:/etc/crowdsec/profiles.yaml:ro
+      - ./crowdsec/config.yaml.local:/etc/crowdsec/config.yaml.local:ro
+      # Généré par generer-liste-blanche.sh à partir de .env
+      - ./crowdsec/parsers/liste-blanche.yaml:/etc/crowdsec/parsers/s02-enrich/liste-blanche.yaml:ro
+      - donnees-crowdsec:/var/lib/crowdsec/data
+      # Journaux de Caddy : écrits par Caddy, lus ici sans droit d'écriture
+      - journaux-caddy:/var/log/caddy:ro
+      # Journaux SSH et système de l'hôte
+      - /var/log/auth.log:/var/log/auth.log:ro
+      - /var/log/syslog:/var/log/syslog:ro
+    ports:
+      # API locale : lue par le bouncer pare-feu de l'hôte. Jamais exposée à l'extérieur.
+      - "127.0.0.1:${CROWDSEC_API_PORT:-8081}:8080"
+    networks: [butiki]
+    healthcheck:
+      test: ["CMD", "cscli", "lapi", "status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  donnees-crowdsec:
+  # Le service Caddy du Compose de production doit monter ce même volume en écriture sur /var/log/caddy.
+  journaux-caddy:
+    name: butiki_journaux_caddy
+
+networks:
+  # Réseau des services Butiki, créé par le Compose de production (le même que celui de la supervision).
+  # Prometheus y lit les métriques sur crowdsec:6060.
+  butiki:
+    external: true

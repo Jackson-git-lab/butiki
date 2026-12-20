@@ -1,0 +1,30 @@
+# Journaux d'accès de Caddy en JSON, lus par CrowdSec.
+# À importer par l'équipe dans le Caddyfile du proxy public (sans modifier infra/docker/Caddyfile) :
+#
+#   import /etc/caddy/caddy-journaux.caddyfile      (en tête de fichier, hors des blocs de site)
+#   butiki.example {
+#       import journaux
+#       ...
+#   }
+#
+# Le dossier /var/log/caddy est le volume « journaux-caddy » (compose.crowdsec.yaml), écrit par Caddy.
+(journaux) {
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 50MiB
+			roll_keep 5
+			roll_keep_for 72h
+		}
+		format json
+	}
+}
+
+# Si le proxy est derrière un CDN, ajouter dans le bloc global les plages du CDN pour que CrowdSec voie
+# la vraie adresse du visiteur (sinon il banirait le CDN) :
+#
+#   {
+#       servers {
+#           trusted_proxies static <plages du CDN>
+#           client_ip_headers X-Forwarded-For
+#       }
+#   }
