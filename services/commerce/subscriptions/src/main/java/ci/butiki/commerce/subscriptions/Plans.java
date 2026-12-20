@@ -1,9 +1,12 @@
 package ci.butiki.commerce.subscriptions;
 
+import ci.butiki.commerce.tenancy.PlanLimits;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -18,10 +21,26 @@ class Plans {
     /**
      * @param maxStaff {@code null} : pas de plafond
      */
-    record Plan(String code, String name, int maxProducts, Integer maxStaff, int periodMonths, boolean csvImport) {
+    record Plan(
+            String code,
+            String name,
+            int maxProducts,
+            Integer maxStaff,
+            int periodMonths,
+            boolean csvImport,
+            Set<String> features) {
+
+        Plan {
+            features = Set.copyOf(features);
+        }
 
         Plan(String code, String name, int maxProducts, Integer maxStaff, int periodMonths) {
-            this(code, name, maxProducts, maxStaff, periodMonths, false);
+            this(code, name, maxProducts, maxStaff, periodMonths, false, Set.of());
+        }
+
+        /** Fonction incluse : listée dans le catalogue, ou import CSV porté par la colonne historique. */
+        boolean includes(String feature) {
+            return features.contains(feature) || (csvImport && PlanLimits.CSV_IMPORT.equals(feature));
         }
     }
 
@@ -31,7 +50,8 @@ class Plans {
             rs.getInt("max_products"),
             (Integer) rs.getObject("max_staff"),
             rs.getInt("period_months"),
-            rs.getBoolean("csv_import"));
+            rs.getBoolean("csv_import"),
+            Set.of());
 
     private final JdbcTemplate jdbc;
 
@@ -47,14 +67,29 @@ class Plans {
                         PLAN,
                         code)
                 .stream()
-                .findFirst();
+                .findFirst()
+                .map(p -> withFeatures(p, features(code)));
     }
 
     List<Plan> active() {
-        return jdbc.query("""
+        List<Plan> plans = jdbc.query("""
                 select code, name, max_products, max_staff, period_months, csv_import
                 from subscriptions.plans where active order by max_products, code
                 """, PLAN);
+        return plans.stream().map(p -> withFeatures(p, features(p.code()))).toList();
+    }
+
+    /** Fonctions incluses dans l'offre, telles que le catalogue {@code plan_features} les décrit. */
+    private Set<String> features(String code) {
+        List<String> rows = jdbc.query(
+                "select feature from subscriptions.plan_features where plan_code = ?",
+                (rs, row) -> rs.getString("feature"),
+                code);
+        return new HashSet<>(rows);
+    }
+
+    private static Plan withFeatures(Plan p, Set<String> features) {
+        return new Plan(p.code(), p.name(), p.maxProducts(), p.maxStaff(), p.periodMonths(), p.csvImport(), features);
     }
 
     /** Prix en vigueur à cette date, en unités mineures de la devise ; vide si l'offre n'a pas de prix dans cette devise. */
