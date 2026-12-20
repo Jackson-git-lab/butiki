@@ -1,5 +1,6 @@
 package ci.butiki.commerce.subscriptions;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -11,12 +12,12 @@ import java.util.UUID;
  * @param paidAt date du paiement ; {@code null} tant que l'échéance n'est pas payée
  */
 public record CheckoutResponse(
-        UUID chargeId,
-        String status,
-        String paymentToken,
-        long grossAmount,
-        long feeAmount,
-        String currency,
-        Instant periodStart,
-        Instant periodEnd,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID chargeId,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String status,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String paymentToken,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long grossAmount,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long feeAmount,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String currency,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant periodStart,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Instant periodEnd,
         Instant paidAt) {}

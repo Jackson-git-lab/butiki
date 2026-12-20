@@ -30,6 +30,7 @@ class InvoiceController {
     @PreAuthorize("@shopAccess.owns(#shopId)")
     @Transactional(readOnly = true)
     @Operation(
+            operationId = "listInvoices",
             summary = "Factures de la boutique",
             description = "Les factures d'abonnement, les plus récentes d'abord. pdfAvailable est faux tant que le PDF"
                     + " n'est pas rangé (quelques minutes au plus). Réservé au propriétaire.")
@@ -43,6 +44,7 @@ class InvoiceController {
     @PreAuthorize("@shopAccess.owns(#shopId)")
     @Transactional(readOnly = true)
     @Operation(
+            operationId = "downloadInvoice",
             summary = "Télécharger une facture",
             description = "Redirige (302) vers une URL signée du compartiment privé, valable 5 minutes, qui force le"
                     + " téléchargement. Réservé au propriétaire.")

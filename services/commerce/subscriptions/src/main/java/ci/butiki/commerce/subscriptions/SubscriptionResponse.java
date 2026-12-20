@@ -1,5 +1,6 @@
 package ci.butiki.commerce.subscriptions;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -13,30 +14,66 @@ import java.util.UUID;
  * @param openCharge échéance en attente de paiement, s'il y en a une
  */
 public record SubscriptionResponse(
-        SubscriptionStatus status,
-        String planCode,
-        String planName,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) SubscriptionStatus status,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String planCode,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String planName,
         Instant trialEndsAt,
         Instant currentPeriodStart,
         Instant currentPeriodEnd,
         Instant graceEndsAt,
         Instant pausedAt,
-        boolean paymentAvailable,
-        boolean publishable,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean paymentAvailable,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean publishable,
         Pricing pricing,
         OpenCharge openCharge,
-        Quotas quotas) {
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Quotas quotas) {
 
     /** Montants en unités mineures de la devise de la boutique. */
-    public record Pricing(String currency, long amount, long feeAmount, long grossAmount) {}
+    public record Pricing(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            String currency,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            long amount,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            long feeAmount,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            long grossAmount) {}
 
     public record OpenCharge(
-            UUID id, Instant periodStart, Instant periodEnd, long grossAmount, long feeAmount, String currency) {}
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            UUID id,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            Instant periodStart,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            Instant periodEnd,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            long grossAmount,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            long feeAmount,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            String currency) {}
 
     /**
      * @param maxStaff {@code null} : pas de plafond
      */
-    public record Quotas(Usage products, Integer maxStaff) {}
+    public record Quotas(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            Usage products,
 
-    public record Usage(long used, int max) {}
+            Integer maxStaff) {}
+
+    public record Usage(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            long used,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            int max) {}
 }

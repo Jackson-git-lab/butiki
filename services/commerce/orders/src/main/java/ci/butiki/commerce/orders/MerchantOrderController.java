@@ -33,6 +33,7 @@ class MerchantOrderController {
     @Operation(
             summary = "Lister les commandes",
             description = "Les plus récentes d'abord, filtrables par statut. 100 commandes par page au plus.")
+    @ApiResponse(responseCode = "200", description = "OK")
     @ApiResponse(responseCode = "400", description = "order.invalid : statut inconnu")
     OrderPage listOrders(
             @PathVariable UUID shopId,
@@ -44,6 +45,7 @@ class MerchantOrderController {
 
     @GetMapping("/{orderId}")
     @Operation(summary = "Lire une commande", description = "Avec son historique et les statuts possibles ensuite.")
+    @ApiResponse(responseCode = "200", description = "OK")
     @ApiResponse(responseCode = "404", description = "order.not-found")
     OrderDetail getOrder(@PathVariable UUID shopId, @PathVariable UUID orderId) {
         return orders.get(orderId);
@@ -54,6 +56,7 @@ class MerchantOrderController {
             summary = "Changer le statut",
             description = "PREPARING, SHIPPED, DELIVERED ou CANCELLED. Redemander le statut déjà atteint rend la"
                     + " commande sans rien changer. La livraison sort le stock, l'annulation le rend.")
+    @ApiResponse(responseCode = "200", description = "OK")
     @ApiResponse(responseCode = "400", description = "order.invalid (champs dans fields)")
     @ApiResponse(responseCode = "404", description = "order.not-found")
     @ApiResponse(
@@ -73,6 +76,7 @@ class MerchantOrderController {
                     + " remboursé lui-même (amount et declaredOn obligatoires). Les frais d'encaissement ne sont pas"
                     + " rendus. Redemander le remboursement d'une commande déjà remboursée ne change rien, sauf pour"
                     + " déclarer un remboursement quand le transfert est bloqué. Réservé au propriétaire.")
+    @ApiResponse(responseCode = "200", description = "OK")
     @ApiResponse(responseCode = "400", description = "order.invalid (champs dans fields)")
     @ApiResponse(responseCode = "403", description = "auth.forbidden : réservé au propriétaire de la boutique")
     @ApiResponse(responseCode = "404", description = "order.not-found")

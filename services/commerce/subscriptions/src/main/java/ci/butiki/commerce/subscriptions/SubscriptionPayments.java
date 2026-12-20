@@ -4,6 +4,7 @@ import ci.butiki.commerce.subscriptions.Charges.Charge;
 import ci.butiki.commerce.subscriptions.Plans.Plan;
 import ci.butiki.commerce.subscriptions.SubscriptionRejectedException.Reason;
 import ci.butiki.commerce.tenancy.ShopContext;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -137,10 +138,18 @@ class SubscriptionPayments {
 
     /** Ce que montre la page du lien : la période et le prix, rien de la boutique. */
     record RenewalPage(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
             String planName,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
             Instant periodStart,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
             Instant periodEnd,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
             boolean paymentAvailable,
+
             Long grossAmount,
             Long feeAmount,
             String currency) {}

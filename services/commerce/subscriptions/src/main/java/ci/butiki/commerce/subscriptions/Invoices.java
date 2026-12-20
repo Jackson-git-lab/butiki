@@ -8,6 +8,7 @@ import ci.butiki.commerce.tenancy.Ids;
 import ci.butiki.commerce.tenancy.ShopContext;
 import ci.butiki.commerce.tenancy.ShopDirectory;
 import ci.butiki.commerce.tenancy.ShopProfile;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.annotation.PreDestroy;
 import java.net.URI;
 import java.security.MessageDigest;
@@ -56,14 +57,30 @@ class Invoices {
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM", Locale.FRENCH);
 
     /** Facture telle qu'elle se liste. */
+    @Schema(name = "InvoiceSummary")
     record Summary(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
             UUID id,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
             String number,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
             Instant issuedAt,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
             Instant periodStart,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
             Instant periodEnd,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
             long totalAmount,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
             String currency,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
             boolean pdfAvailable) {}
 
     private record Stored(String number, String pdfKey) {}

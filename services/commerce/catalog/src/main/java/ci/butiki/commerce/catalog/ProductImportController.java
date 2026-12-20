@@ -68,6 +68,7 @@ class ProductImportController {
     @Operation(
             summary = "Modèle de fichier d'import",
             description = "CSV avec les colonnes attendues et trois lignes d'exemple, à ouvrir dans un tableur.")
+    @ApiResponse(responseCode = "200", description = "OK")
     @ApiResponse(responseCode = "403", description = "plan.feature-unavailable")
     ResponseEntity<byte[]> template(@PathVariable UUID shopId) {
         imports.requireFeature(shopId);
