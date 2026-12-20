@@ -6,6 +6,25 @@
       "label": "Language",
       "fr": "Français",
       "en": "English"
+    },
+    "pwa": {
+      "install": {
+        "region": "Install the app",
+        "title": "Install the app",
+        "description": "Add it to your home screen to open it in one tap.",
+        "action": "Install",
+        "dismiss": "Not now",
+        "iosTitle": "Install on iPhone or iPad",
+        "iosSteps": "Tap Safari's Share button, then \"Add to Home Screen\"."
+      },
+      "update": {
+        "message": "A new version is available.",
+        "reload": "Refresh",
+        "dismiss": "Dismiss"
+      },
+      "offline": {
+        "readOnly": "You are offline. Data you have already viewed stays available read-only; changes are disabled."
+      }
     }
   },
   "backoffice": {
@@ -1272,6 +1291,12 @@
       "busyTitle": "Too many attempts",
       "busyDescription": "Wait a minute, then open the link again.",
       "backToShop": "Back to the shop"
+    },
+    "offline": {
+      "title": "You are offline",
+      "description": "This page has not been viewed on this device yet. Reconnect to see it; pages you have already visited stay available.",
+      "retry": "Try again",
+      "home": "Back to home"
     }
   }
 }

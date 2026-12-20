@@ -2,6 +2,7 @@ import { Logo } from "@butiki/ui/components/logo"
 import { useTranslation } from "react-i18next"
 import { Link, Outlet } from "react-router"
 import { LanguageSwitch } from "./language-switch"
+import { OfflineBanner } from "./pwa"
 import { SubscriptionNotice } from "./subscription/notice"
 
 export function Layout() {
@@ -72,6 +73,7 @@ export function Layout() {
           </div>
         </div>
       </header>
+      <OfflineBanner />
       <SubscriptionNotice />
       <main className="mx-auto max-w-5xl px-4 py-10">
         <Outlet />
