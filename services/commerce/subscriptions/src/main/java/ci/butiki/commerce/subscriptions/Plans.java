@@ -18,14 +18,20 @@ class Plans {
     /**
      * @param maxStaff {@code null} : pas de plafond
      */
-    record Plan(String code, String name, int maxProducts, Integer maxStaff, int periodMonths) {}
+    record Plan(String code, String name, int maxProducts, Integer maxStaff, int periodMonths, boolean csvImport) {
+
+        Plan(String code, String name, int maxProducts, Integer maxStaff, int periodMonths) {
+            this(code, name, maxProducts, maxStaff, periodMonths, false);
+        }
+    }
 
     private static final RowMapper<Plan> PLAN = (rs, row) -> new Plan(
             rs.getString("code"),
             rs.getString("name"),
             rs.getInt("max_products"),
             (Integer) rs.getObject("max_staff"),
-            rs.getInt("period_months"));
+            rs.getInt("period_months"),
+            rs.getBoolean("csv_import"));
 
     private final JdbcTemplate jdbc;
 
@@ -36,7 +42,8 @@ class Plans {
     Optional<Plan> find(String code) {
         return jdbc
                 .query(
-                        "select code, name, max_products, max_staff, period_months from subscriptions.plans where code = ?",
+                        "select code, name, max_products, max_staff, period_months, csv_import "
+                                + "from subscriptions.plans where code = ?",
                         PLAN,
                         code)
                 .stream()
@@ -45,7 +52,7 @@ class Plans {
 
     List<Plan> active() {
         return jdbc.query("""
-                select code, name, max_products, max_staff, period_months
+                select code, name, max_products, max_staff, period_months, csv_import
                 from subscriptions.plans where active order by max_products, code
                 """, PLAN);
     }

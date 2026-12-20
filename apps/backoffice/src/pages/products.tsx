@@ -39,12 +39,17 @@ export function ProductsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
         {shop.kind === "ready" && (
-          <Button asChild>
-            <Link to="/produits/nouveau">
-              <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} />
-              {t("add")}
-            </Link>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/produits/import">{t("importLink")}</Link>
+            </Button>
+            <Button asChild>
+              <Link to="/produits/nouveau">
+                <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} />
+                {t("add")}
+              </Link>
+            </Button>
+          </div>
         )}
       </div>
       {shop.kind === "loading" && <ListSkeleton />}

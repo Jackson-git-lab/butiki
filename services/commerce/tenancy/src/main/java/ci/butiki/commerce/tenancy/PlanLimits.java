@@ -14,6 +14,12 @@ public interface PlanLimits {
 
     /**
      * @param maxStaff {@code null} : pas de plafond
+     * @param csvImport l'offre inclut l'import de produits par fichier CSV
      */
-    record Limits(String planCode, int maxProducts, Integer maxStaff) {}
+    record Limits(String planCode, int maxProducts, Integer maxStaff, boolean csvImport) {
+
+        public Limits(String planCode, int maxProducts, Integer maxStaff) {
+            this(planCode, maxProducts, maxStaff, false);
+        }
+    }
 }

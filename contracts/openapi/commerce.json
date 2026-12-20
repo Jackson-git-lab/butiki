@@ -886,6 +886,116 @@
         }
       }
     },
+    "/shops/{shopId}/products/import": {
+      "post": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Importer des produits (CSV)",
+        "description": "Fichier CSV en UTF-8, 2 Mo et 2 000 lignes au plus. Les produits sont repérés par leur référence (SKU) : un SKU connu est mis à jour, un SKU nouveau est créé en brouillon. Avec dryRun=true, rien n'est écrit : le rapport dit ce qui se passerait, ligne par ligne. Les images ne sont pas importées dans cette version.",
+        "operationId": "importProducts",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "dryRun",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Rapport par ligne : créé, mis à jour, inchangé, erreur ou ignoré",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "import.missing-columns, import.invalid-encoding, import.too-many-rows, import.too-many-columns, import.cell-too-long, import.malformed, import.empty"
+          },
+          "403": {
+            "description": "plan.feature-unavailable : l'offre n'inclut pas l'import"
+          },
+          "409": {
+            "description": "catalog.quota-reached ; remaining : produits encore acceptés"
+          },
+          "413": {
+            "description": "import.too-large : plus de 2 Mo"
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/products/import/template.csv": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Modèle de fichier d'import",
+        "description": "CSV avec les colonnes attendues et trois lignes d'exemple, à ouvrir dans un tableur.",
+        "operationId": "template",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/csv;charset=UTF-8": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "plan.feature-unavailable"
+          }
+        }
+      }
+    },
     "/shops/{shopId}/media": {
       "post": {
         "tags": [
@@ -3537,6 +3647,9 @@
             "type": "string",
             "format": "uuid"
           },
+          "sku": {
+            "type": "string"
+          },
           "name": {
             "type": "string"
           },
@@ -5942,6 +6055,110 @@
           },
           "pdfAvailable": {
             "type": "boolean"
+          }
+        }
+      },
+      "ImportReport": {
+        "type": "object",
+        "description": "Résultat d'un import, ligne par ligne, identique en simulation et en import réel.",
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
+          "totalLines": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "created": {
+            "type": "integer",
+            "format": "int32",
+            "description": "produits créés (ou à créer en simulation)"
+          },
+          "updated": {
+            "type": "integer",
+            "format": "int32",
+            "description": "produits dont le contenu change"
+          },
+          "unchanged": {
+            "type": "integer",
+            "format": "int32",
+            "description": "produits déjà conformes au fichier"
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int32",
+            "description": "lignes en erreur"
+          },
+          "skipped": {
+            "type": "integer",
+            "format": "int32",
+            "description": "lignes valides d'un produit dont une autre ligne est en erreur : le produit n'est pas importé"
+          },
+          "categoriesCreated": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "catégories absentes de la boutique, créées avec les produits"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            }
+          }
+        }
+      },
+      "Line": {
+        "type": "object",
+        "properties": {
+          "line": {
+            "type": "integer",
+            "format": "int32",
+            "description": "numéro de ligne dans le fichier (l'en-tête est la ligne 1)"
+          },
+          "sku": {
+            "type": "string",
+            "description": "référence lue sur la ligne ; vide si elle manque"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CREATED",
+              "UPDATED",
+              "UNCHANGED",
+              "ERROR",
+              "SKIPPED"
+            ]
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            }
+          }
+        }
+      },
+      "Issue": {
+        "type": "object",
+        "properties": {
+          "column": {
+            "type": "string",
+            "description": "colonne concernée (sku, name, description, price, stock, category, option, value, image) ; null pour la ligne entière"
+          },
+          "code": {
+            "type": "string",
+            "description": "code stable, que le front traduit"
+          },
+          "message": {
+            "type": "string",
+            "description": "explication en français"
           }
         }
       }

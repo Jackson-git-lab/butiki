@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /** Refus au format RFC 9457 ; le front traduit le {@code code}, jamais le texte. */
-@RestControllerAdvice(assignableTypes = ProductController.class)
+@RestControllerAdvice(assignableTypes = {ProductController.class, ProductImportController.class})
 class CatalogErrors {
 
     @ExceptionHandler
@@ -25,6 +25,16 @@ class CatalogErrors {
             case NOT_FOUND -> new Spec(HttpStatus.NOT_FOUND, "catalog.not-found", "Produit ou catégorie introuvable");
         };
         return problem(spec, e);
+    }
+
+    /** Import refusé en bloc : fichier illisible, trop gros, offre sans import, plafond de produits. */
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> importRejected(ImportRejectedException e) {
+        ProblemDetail problem = ProblemDetail.forStatus(e.status());
+        problem.setTitle(e.getMessage());
+        problem.setProperty("code", e.code());
+        e.properties().forEach(problem::setProperty);
+        return ResponseEntity.status(e.status()).body(problem);
     }
 
     /** Deux modifications simultanées du même produit : la seconde est refusée plutôt que d'écraser la première. */

@@ -914,7 +914,8 @@
         "generic": "Une erreur est survenue. Réessayez dans un instant.",
         "conflict": "Ce produit a été modifié ailleurs entre-temps. Rechargez la page pour voir la dernière version.",
         "quota": "Vous avez atteint le nombre de produits de votre offre. Archivez-en un ou changez d’offre."
-      }
+      },
+      "importLink": "Importer un fichier CSV"
     },
     "plans": {
       "nav": "Offre",
@@ -1101,6 +1102,124 @@
         "invite": "Scannez pour commander",
         "qrLabel": "QR code vers {address}",
         "how": "Ouvrez l’appareil photo de votre téléphone et visez le carré."
+      }
+    },
+    "productImport": {
+      "back": "Retour aux produits",
+      "title": "Importer des produits",
+      "intro": "Ajoutez ou mettez à jour plusieurs produits d’un coup avec un fichier CSV (Excel, Google Sheets…). Chaque produit est repéré par sa référence : réimporter le même fichier ne crée aucun doublon.",
+      "loading": "Chargement",
+      "createShop": "Créer ma boutique",
+      "ownerOnly": "Seul le propriétaire de la boutique peut importer des produits.",
+      "blocked": {
+        "title": "L’import de produits est inclus dans l’offre Pro",
+        "description": "Passez à l’offre Pro ou Business pour importer votre catalogue depuis un fichier au lieu de saisir chaque produit.",
+        "action": "Voir les offres"
+      },
+      "step1": {
+        "title": "1. Télécharger le modèle",
+        "description": "Le modèle contient les colonnes attendues et trois exemples. Remplissez-le dans votre tableur, puis enregistrez-le au format CSV (UTF-8).",
+        "download": "Télécharger le modèle"
+      },
+      "step2": {
+        "title": "2. Choisir votre fichier",
+        "hint": "CSV de 2 Mo et 2 000 lignes au plus. Les images ne sont pas importées : ajoutez-les depuis la fiche de chaque produit.",
+        "choose": "Choisir un fichier",
+        "change": "Choisir un autre fichier",
+        "selected": "Fichier choisi : {name}",
+        "check": "Vérifier le fichier",
+        "checking": "Vérification en cours…"
+      },
+      "report": {
+        "title": "Résultat de la vérification",
+        "ok": "Aucune erreur : le fichier est prêt à être importé.",
+        "errors": "{count, plural, one {# ligne en erreur.} other {# lignes en erreur.}}",
+        "categories": "Catégories créées : {names}"
+      },
+      "stats": {
+        "toCreate": "À créer",
+        "toUpdate": "À mettre à jour",
+        "created": "Créés",
+        "updated": "Mis à jour",
+        "unchanged": "Inchangés",
+        "failed": "En erreur",
+        "skipped": "Ignorées"
+      },
+      "table": {
+        "caption": "Lignes à corriger ou à vérifier",
+        "line": "Ligne",
+        "column": "Colonne",
+        "problem": "Problème",
+        "warning": "Avertissement."
+      },
+      "confirm": "{count, plural, one {Importer # produit} other {Importer # produits}}",
+      "confirmHint": "Les lignes en erreur ne seront pas importées. Corrigez-les, puis réimportez le fichier : les produits déjà importés seront mis à jour, pas dupliqués.",
+      "nothing": "Aucun produit à importer dans ce fichier.",
+      "importing": "Import en cours…",
+      "done": {
+        "title": "Import terminé",
+        "products": "Voir les produits",
+        "again": "Importer un autre fichier"
+      },
+      "columns": {
+        "line": "Ligne entière",
+        "sku": "Référence",
+        "name": "Nom",
+        "description": "Description",
+        "price": "Prix",
+        "stock": "Stock",
+        "category": "Catégorie",
+        "option": "Option",
+        "value": "Valeur",
+        "image": "Image"
+      },
+      "issues": {
+        "required": "Valeur obligatoire.",
+        "too-short": "Trop court.",
+        "too-long": "Trop long.",
+        "formula": "Ne peut pas commencer par = + - ou @ : un tableur y verrait une formule.",
+        "invalid-characters": "Caractères de contrôle interdits.",
+        "invalid-number": "Nombre illisible.",
+        "not-positive": "Le prix doit être supérieur à zéro.",
+        "too-many-decimals": "Trop de décimales pour la devise de la boutique.",
+        "too-large": "Valeur trop élevée.",
+        "negative": "Ne peut pas être négatif.",
+        "option-mismatch": "L’option et sa valeur vont ensemble, en même nombre, séparées par « | ».",
+        "too-many-options": "Cinq options au plus par variante.",
+        "duplicate-sku": "Cette référence apparaît déjà dans le fichier.",
+        "duplicate-variant": "Cette variante apparaît déjà pour ce produit.",
+        "mixed-variants": "Mélange de produit simple et de variantes pour la même référence.",
+        "too-many-variants": "Cent variantes au plus par produit.",
+        "conflict": "Diffère de la première ligne de cette référence.",
+        "extra-cells": "Plus de cellules que de colonnes dans l’en-tête.",
+        "invalid": "Produit invalide.",
+        "variants-exist": "Ce produit a des variantes : indiquez-les (colonnes option et valeur).",
+        "batch-failed": "Groupe non enregistré : relancez l’import, rien ne sera dupliqué.",
+        "image-ignored": "Image non importée : ajoutez-la depuis la fiche du produit.",
+        "stock-ignored": "Stock ignoré : celui d’un produit à variantes est la somme de ses variantes.",
+        "product-skipped": "Produit non importé : une autre ligne de cette référence est en erreur.",
+        "unknown": "Ligne invalide."
+      },
+      "errors": {
+        "generic": "L’import a échoué. Réessayez dans un instant.",
+        "offline": "Pas de connexion : vérifiez votre réseau et réessayez.",
+        "import": {
+          "missing-columns": "Colonnes obligatoires absentes : {columns}.",
+          "duplicate-column": "Une colonne apparaît deux fois dans l’en-tête.",
+          "invalid-encoding": "Le fichier doit être enregistré en UTF-8.",
+          "too-many-rows": "{maxRows, plural, other {# lignes au plus par fichier.}}",
+          "too-many-columns": "{maxColumns, plural, other {# colonnes au plus.}}",
+          "cell-too-long": "Une cellule est trop longue (ligne {line}).",
+          "malformed": "Le fichier n’est pas un CSV lisible (guillemet non refermé ?).",
+          "empty": "Le fichier est vide.",
+          "too-large": "Ce fichier dépasse 2 Mo."
+        },
+        "catalog": {
+          "quota-reached": "Votre offre n’accepte plus que {remaining, plural, one {# produit} other {# produits}} de plus, et le fichier en crée {requested}. Retirez des lignes ou passez à une offre supérieure."
+        },
+        "plan": {
+          "feature-unavailable": "Votre offre n’inclut pas l’import de produits."
+        }
       }
     }
   },

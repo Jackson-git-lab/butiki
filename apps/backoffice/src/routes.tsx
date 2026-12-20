@@ -14,6 +14,7 @@ import { AppearancePage } from "./pages/appearance"
 import { DeliveryPage } from "./pages/delivery"
 import { PromoCodesPage } from "./pages/promo-codes"
 import { ProductEditPage } from "./pages/product-edit"
+import { ProductImportPage } from "./pages/product-import"
 import { ProductsPage } from "./pages/products"
 import { SharePage } from "./pages/share"
 import { SettingsPage } from "./pages/settings"
@@ -39,6 +40,7 @@ export const routes: RouteObject[] = [
       { path: "/commandes/:orderId", element: <OrderDetailPage /> },
       { path: "/produits", element: <ProductsPage /> },
       { path: "/produits/nouveau", element: <ProductEditPage /> },
+      { path: "/produits/import", element: <ProductImportPage /> },
       { path: "/produits/:productId", element: <ProductEditPage /> },
       { path: "/apparence", element: <AppearancePage /> },
       { path: "/partager", element: <SharePage /> },
