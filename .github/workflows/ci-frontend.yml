@@ -34,7 +34,7 @@ jobs:
         run: |
           if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             echo "front=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "$BASE" HEAD | grep -qE '^(apps|packages)/|^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig\.base\.json|eslint\.config\.mjs|\.prettierrc\.json)$|^\.github/workflows/ci-frontend\.yml$'; then
+          elif git diff --name-only "$BASE" HEAD | grep -qE '^(apps|packages)/|^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig\.base\.json|eslint\.config\.mjs|\.prettierrc\.json)$|^\.github/workflows/ci-frontend\.yml$|^tools/qa/'; then
             echo "front=true" >> "$GITHUB_OUTPUT"
           else
             echo "front=false" >> "$GITHUB_OUTPUT"
@@ -105,4 +105,47 @@ jobs:
           name: lighthouse
           path: apps/vitrine/.lighthouseci
           include-hidden-files: true
+          retention-days: 14
+
+  # Audit axe-core, largeurs 320 à 1 440 px, thèmes clair et sombre, cibles tactiles, console (tools/qa/audit.py).
+  # Le back-office et la console tournent avec une API simulée dans le navigateur, la vitrine avec l'API de démonstration.
+  accessibilite:
+    needs: changes
+    if: needs.changes.outputs.front == 'true'
+    name: Accessibilité
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      API_URL: http://127.0.0.1:8099
+      NEXT_PUBLIC_ROOT_DOMAIN: localhost
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Servir les quatre fronts
+        run: |
+          node apps/vitrine/perf/demo-api.mjs 8099 &
+          (cd apps/vitrine && pnpm start > /tmp/vitrine.log 2>&1 &)
+          (cd apps/backoffice && pnpm exec vite preview --port 4174 --strictPort > /tmp/backoffice.log 2>&1 &)
+          (cd apps/admin && pnpm exec vite preview --port 4175 --strictPort > /tmp/admin.log 2>&1 &)
+          python3 -m http.server 3002 -d apps/landing/out > /tmp/landing.log 2>&1 &
+          for url in http://demo.localhost:3000/ http://localhost:4174/ http://localhost:4175/ http://localhost:3002/; do
+            for i in $(seq 1 60); do
+              curl -sf "$url" > /dev/null && continue 2
+              sleep 1
+            done
+            echo "$url ne répond pas"; cat /tmp/*.log; exit 1
+          done
+      - run: pip install playwright && playwright install --with-deps chromium
+      - run: python3 tools/qa/audit.py
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: accessibilite
+          path: tools/qa/out
           retention-days: 14

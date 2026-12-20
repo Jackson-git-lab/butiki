@@ -50,7 +50,7 @@ export function OrderSlipPage() {
   return (
     <div className="min-h-svh bg-muted/50 print:bg-white">
       <style>{`@media print { @page { size: A6; margin: 6mm } }`}</style>
-      <div className="flex flex-wrap items-center gap-3 border-b border-border/70 bg-card px-4 py-3 print:hidden">
+      <header className="flex flex-wrap items-center gap-3 border-b border-border/70 bg-card px-4 py-3 print:hidden">
         <Button asChild variant="ghost">
           <Link to={`/commandes/${order.id}`}>
             <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} />
@@ -62,7 +62,7 @@ export function OrderSlipPage() {
           <HugeiconsIcon icon={PrinterIcon} strokeWidth={2} />
           {t("slipPage.print")}
         </Button>
-      </div>
+      </header>
       <main>
         <p className="mx-auto max-w-3xl px-4 pt-4 text-sm text-muted-foreground print:hidden">{t("slipPage.hint")}</p>
         <article

@@ -57,7 +57,7 @@ export function OrderDetailPage() {
     <div className="flex flex-col gap-5">
       <Link
         to="/commandes"
-        className="inline-flex items-center gap-1 self-start text-sm text-muted-foreground hover:text-foreground"
+        className="inline-flex min-h-11 items-center gap-1 self-start text-sm text-muted-foreground hover:text-foreground"
       >
         <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} className="size-4" />
         {t("detail.back")}

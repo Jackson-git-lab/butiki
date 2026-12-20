@@ -60,13 +60,13 @@ export function Features({ locale }: { locale: Locale }) {
               <span className="text-[11px]">{t.ads.bannerNote}</span>
             </div>
           </div>
-          <div className="flex items-center gap-2 rounded-2xl bg-[#1d1d1f] px-3 py-2.5 text-white">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-2xl bg-[#1d1d1f] px-3 py-2.5 text-white">
             <HugeiconsIcon icon={FlashIcon} strokeWidth={2} className="size-4" />
             <span className="text-xs font-semibold">{t.ads.flash}</span>
             <Soon label={soon} />
             <span className="ml-auto flex gap-1 text-xs tabular">
               {t.ads.countdown.map((x) => (
-                <span key={x} className="rounded-md bg-white/15 px-1.5 py-0.5">
+                <span key={x} className="whitespace-nowrap rounded-md bg-white/15 px-1.5 py-0.5">
                   {x}
                 </span>
               ))}

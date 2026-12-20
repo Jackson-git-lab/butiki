@@ -23,7 +23,7 @@ export function ShopFrame({ shop, children }: { shop: PublicShop; children: Reac
     <div style={shopStyle(shop)} className="flex min-h-svh flex-col">
       <header className="border-b border-border/60">
         <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-5 md:px-10">
-          <a href="/" className="flex items-center gap-2.5 font-semibold tracking-tight">
+          <a href="/" className="flex min-w-0 items-center gap-2.5 font-semibold tracking-tight">
             {theme.logoUrl ? (
               <img src={theme.logoUrl} alt="" className="size-9 rounded-md object-cover" />
             ) : (
@@ -31,23 +31,23 @@ export function ShopFrame({ shop, children }: { shop: PublicShop; children: Reac
                 {(shop.name ?? "").slice(0, 1).toUpperCase()}
               </span>
             )}
-            <span className="text-lg">{shop.name}</span>
+            <span className="truncate text-lg">{shop.name}</span>
           </a>
           <nav aria-label={t("nav")} className="hidden items-center gap-6 text-sm md:flex">
-            <a href="/produits" className="hover:underline">
+            <a href="/produits" className="inline-flex min-h-11 items-center hover:underline">
               {t("products")}
             </a>
             {theme.about && (
-              <a href="/a-propos" className="hover:underline">
+              <a href="/a-propos" className="inline-flex min-h-11 items-center hover:underline">
                 {t("about")}
               </a>
             )}
-            <a href="/contact" className="hover:underline">
+            <a href="/contact" className="inline-flex min-h-11 items-center hover:underline">
               {t("contact")}
             </a>
           </nav>
-          <div className="flex items-center gap-2">
-            <form action="/produits" role="search" className="w-36 sm:w-56">
+          <div className="flex shrink-0 items-center gap-2">
+            <form action="/produits" role="search" className="w-28 sm:w-56">
               <label htmlFor="shop-search" className="sr-only">
                 {t("search")}
               </label>
@@ -76,7 +76,7 @@ export function ShopFrame({ shop, children }: { shop: PublicShop; children: Reac
               {contact.phone && (
                 <a
                   href={`tel:${contact.phone.replace(/\s+/g, "")}`}
-                  className="text-muted-foreground hover:text-foreground"
+                  className="inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground"
                 >
                   {contact.phone}
                 </a>
