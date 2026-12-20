@@ -6,6 +6,61 @@
     "version": "v1"
   },
   "paths": {
+    "/admin/accounts/{id}/platform-role": {
+      "put": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Changer le rôle de plateforme d'un compte",
+        "description": "ADMIN seulement, avec une authentification de moins de 10 minutes. Jamais sur son propre compte, jamais en retirant le dernier ADMIN. Chaque changement est journalisé (qui, quel compte, ancien et nouveau rôle, empreinte de l'adresse). Les jetons déjà émis gardent leur ancien rôle au plus 5 minutes.",
+        "operationId": "change",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformRoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformRoleResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "role.invalid"
+          },
+          "403": {
+            "description": "auth.forbidden, auth.reauthentication-required, admin.self-change"
+          },
+          "404": {
+            "description": "account.not-found"
+          },
+          "409": {
+            "description": "admin.last-admin"
+          }
+        }
+      }
+    },
     "/me/phone": {
       "post": {
         "tags": [
@@ -357,6 +412,54 @@
   },
   "components": {
     "schemas": {
+      "PlatformRoleRequest": {
+        "type": "object",
+        "description": "role : SUPPORT ou ADMIN ; null retire le rôle de plateforme.",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "CUSTOMER",
+              "SHOP_OWNER",
+              "SHOP_STAFF",
+              "SUPPORT",
+              "ADMIN"
+            ]
+          }
+        }
+      },
+      "PlatformRoleResponse": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "previousRole": {
+            "type": "string",
+            "enum": [
+              "CUSTOMER",
+              "SHOP_OWNER",
+              "SHOP_STAFF",
+              "SUPPORT",
+              "ADMIN"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "CUSTOMER",
+              "SHOP_OWNER",
+              "SHOP_STAFF",
+              "SUPPORT",
+              "ADMIN"
+            ]
+          },
+          "changed": {
+            "type": "boolean"
+          }
+        }
+      },
       "PhoneRequest": {
         "type": "object",
         "properties": {

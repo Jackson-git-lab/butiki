@@ -26,7 +26,8 @@ import org.springframework.stereotype.Component;
  * <pre>
  * sub      identifiant du compte
  * sid      session (appareil) : sert à révoquer une session avant l'expiration du jeton
- * roles    CUSTOMER, plus SHOP_OWNER/SHOP_STAFF pour la boutique du jeton, plus SUPPORT/ADMIN ;
+ * roles    CUSTOMER, plus SHOP_OWNER/SHOP_STAFF pour la boutique du jeton, plus SUPPORT/ADMIN seulement si la
+ *          session a saisi le second facteur (amr contient mfa), avec un jeton de 5 min au lieu de 15 ;
  *          CUSTOMER seul tant qu'une session n'a pas saisi le second facteur du compte (session restreinte)
  * shop_id  boutique du jeton, absente pour un simple acheteur et pour une session restreinte
  * auth_time dernière authentification forte : la connexion, ou la dernière élévation par TOTP ; un renouvellement
@@ -43,6 +44,7 @@ public class AccessTokens {
     public static final String SESSION_ID = "sid";
     public static final String AUTH_TIME = "auth_time";
     public static final String AMR = "amr";
+    private static final String MFA = "mfa";
 
     /** Jeton signé et date d'expiration, pour la durée du cookie. */
     public record AccessToken(String value, Instant expiresAt) {}
@@ -76,9 +78,16 @@ public class AccessTokens {
             List<String> amr,
             boolean restricted) {
         Instant now = clock.instant();
-        Instant expiresAt = now.plus(properties.accessTokenTtl());
 
         EnumSet<Role> roles = restricted ? EnumSet.of(Role.CUSTOMER) : EnumSet.copyOf(account.globalRoles());
+        // Le rôle de l'équipe Butiki n'est donné qu'à une session complète (second facteur saisi) ; sans lui, jeton
+        // d'acheteur ordinaire. Un tel jeton vit moins longtemps.
+        boolean platform = account.platformRole().isPresent() && !restricted && amr.contains(MFA);
+        if (!platform) {
+            roles.remove(Role.SUPPORT);
+            roles.remove(Role.ADMIN);
+        }
+        Instant expiresAt = now.plus(platform ? properties.platformAccessTokenTtl() : properties.accessTokenTtl());
         Optional<ShopMembership> shopOfToken = restricted ? Optional.empty() : shop;
         shopOfToken.ifPresent(m -> roles.add(m.role()));
 

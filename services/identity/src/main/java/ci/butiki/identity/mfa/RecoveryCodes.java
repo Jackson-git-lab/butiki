@@ -67,7 +67,7 @@ public class RecoveryCodes {
     }
 
     /** Empreinte d'une adresse IP pour le journal de sécurité : l'adresse elle-même n'est jamais gardée. */
-    byte[] ipHash(String ip) {
+    public byte[] ipHash(String ip) {
         return hmac("ip:" + ip);
     }
 
