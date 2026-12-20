@@ -1985,21 +1985,6 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
-        PromoDiscount: {
-            code: string;
-            /** @enum {string} */
-            kind: "PERCENT" | "FIXED";
-            /** Format: int32 */
-            percentOff?: number;
-            /** Format: int64 */
-            amountOff?: number;
-        };
-        PromoProblem: {
-            /** @enum {string} */
-            reason?: "invalid" | "not-started" | "expired" | "min-not-reached" | "exhausted" | "customer-limit";
-            /** Format: int64 */
-            minOrderAmount?: number;
-        };
         /** @description Résultat d'un import, ligne par ligne, identique en simulation et en import réel. */
         ImportReport: {
             dryRun?: boolean;
