@@ -35,8 +35,8 @@
         <spring-cloud.version>2026.0.0</spring-cloud.version>
         <spotless.version>3.12.0</spotless.version>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
-        <wiremock.version>3.13.2</wiremock.version>
-        <springdoc.version>3.2.1</springdoc.version>
+        <wiremock.version>3.13.3</wiremock.version>
+        <springdoc.version>3.3.0</springdoc.version>
         <libphonenumber.version>9.0.45</libphonenumber.version>
         <opentelemetry-logback-appender.version>2.34.0-alpha</opentelemetry-logback-appender.version>
         <jacoco.version>0.8.16</jacoco.version>
@@ -74,7 +74,7 @@
             <dependency>
                 <groupId>software.amazon.awssdk</groupId>
                 <artifactId>bom</artifactId>
-                <version>2.60.3</version>
+                <version>2.61.2</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
