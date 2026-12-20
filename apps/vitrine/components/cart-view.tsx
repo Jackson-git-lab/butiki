@@ -5,6 +5,7 @@ import { fill, plural } from "../lib/labels"
 import { useState } from "react"
 import { acceptPrice, setQuantity, type PricedLine } from "../lib/cart"
 import { useCart } from "./cart-provider"
+import { PromoField } from "./promo-field"
 
 /**
  * Panier : quantités, retrait, total recalculé par Commerce. « Valider » revérifie prix et stock ; chaque ligne
@@ -12,7 +13,7 @@ import { useCart } from "./cart-provider"
  */
 export function CartView({ whatsapp }: { whatsapp?: string }) {
   const { lines, priced, offline, update, validate, labels, currency } = useCart()
-  const t = (key: keyof typeof labels.cart, values: Record<string, string | number> = {}) =>
+  const t = (key: Exclude<keyof typeof labels.cart, "promo">, values: Record<string, string | number> = {}) =>
     fill(labels.cart[key], values)
   const [state, setState] = useState<"idle" | "checking" | "ready" | "blocked" | "error">("idle")
 
@@ -43,6 +44,9 @@ export function CartView({ whatsapp }: { whatsapp?: string }) {
     }
   }
 
+  // Commerce rend le total après remise ; sans remise, c'est le total des articles.
+  const total = priced?.payableAmount ?? priced?.totalAmount ?? 0
+  const discount = priced?.discount && priced.discountAmount ? priced : undefined
   const blockedOrder = offline || shown.some((l) => l.status !== "OK")
   const summary = shown
     .map((l) => `${l.quantity} × ${l.name}${l.variantLabel ? ` (${l.variantLabel})` : ""}`)
@@ -110,9 +114,24 @@ export function CartView({ whatsapp }: { whatsapp?: string }) {
       </ul>
 
       <aside className="flex h-fit flex-col gap-4 rounded-[var(--shop-radius)] bg-card p-6 lg:sticky lg:top-8">
+        <PromoField />
+        {discount && (
+          <dl className="flex flex-col gap-2 border-t border-border/70 pt-4 text-sm">
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">{labels.cart.promo.subtotal}</dt>
+              <dd className="tabular-nums">{formatMoney(discount.totalAmount ?? 0, currency)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-muted-foreground">
+                {fill(labels.cart.promo.discount, { code: discount.discount?.code ?? "" })}
+              </dt>
+              <dd className="tabular-nums">{`−${formatMoney(discount.discountAmount ?? 0, currency)}`}</dd>
+            </div>
+          </dl>
+        )}
         <div className="flex items-baseline justify-between text-lg">
           <span>{t("total")}</span>
-          <span className="font-semibold tabular-nums">{formatMoney(priced?.totalAmount ?? 0, currency)}</span>
+          <span className="font-semibold tabular-nums">{formatMoney(total, currency)}</span>
         </div>
         {offline && <p className="text-sm text-muted-foreground">{t("offline")}</p>}
         <a
@@ -138,7 +157,7 @@ export function CartView({ whatsapp }: { whatsapp?: string }) {
         </p>
         {state === "ready" && whatsapp && (
           <a
-            href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(t("whatsappMessage", { summary, total: formatMoney(priced?.totalAmount ?? 0, currency) }))}`}
+            href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(t("whatsappMessage", { summary, total: formatMoney(total, currency) }))}`}
             target="_blank"
             rel="noreferrer"
             className="inline-flex h-12 items-center justify-center rounded-[var(--shop-radius)] px-6 font-semibold shadow-[inset_0_0_0_1px_var(--border)]"
@@ -161,7 +180,7 @@ function LineProblem({
   onAccept: () => void
 }) {
   const { labels, locale, currency } = useCart()
-  const t = (key: keyof typeof labels.cart, values: Record<string, string | number> = {}) =>
+  const t = (key: Exclude<keyof typeof labels.cart, "promo">, values: Record<string, string | number> = {}) =>
     fill(labels.cart[key], values)
   const action = "self-start text-sm font-semibold underline underline-offset-4"
   switch (line.status) {

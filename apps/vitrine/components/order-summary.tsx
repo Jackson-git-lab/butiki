@@ -11,6 +11,7 @@ export function OrderSummary({
   subtotal,
   shipping,
   paymentFee,
+  discount,
   total,
   currency,
   children,
@@ -21,6 +22,8 @@ export function OrderSummary({
   shipping: Shipping
   /** Frais du paiement en ligne ; absents ou nuls, la ligne n'est pas affichée. */
   paymentFee?: number
+  /** Remise du code promo, telle que Commerce l'a calculée ; absente sans remise. */
+  discount?: { code: string; amount: number }
   total: number
   currency: string
   children?: React.ReactNode
@@ -55,6 +58,12 @@ export function OrderSummary({
           <dt className="text-muted-foreground">{t.items}</dt>
           <dd className="tabular-nums">{formatMoney(subtotal, currency)}</dd>
         </div>
+        {!!discount?.amount && (
+          <div className="flex justify-between">
+            <dt className="text-muted-foreground">{t.discount.replace("{code}", discount.code)}</dt>
+            <dd className="tabular-nums">{`−${formatMoney(discount.amount, currency)}`}</dd>
+          </div>
+        )}
         <div className="flex justify-between">
           <dt className="text-muted-foreground">{t.shipping}</dt>
           <dd className="tabular-nums">

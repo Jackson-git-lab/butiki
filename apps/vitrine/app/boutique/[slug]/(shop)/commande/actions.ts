@@ -18,7 +18,8 @@ export interface DeliveryChoice {
 }
 
 export type QuoteResult =
-  { ok: true; cart: PricedCart } | { ok: false; reason: "unknown-area" | "pickup-unavailable" | "error" }
+  | { ok: true; cart: PricedCart; promoTooMany?: true }
+  | { ok: false; reason: "unknown-area" | "pickup-unavailable" | "error" }
 
 export interface PlaceOrderInput {
   slug: string
@@ -31,12 +32,22 @@ export interface PlaceOrderInput {
   paymentMethod: PaymentMethod
   expectedPayableAmount: number
   smsMarketingConsent: boolean
+  /** Code promo que Commerce a accepté au dernier calcul du panier. */
+  promoCode?: string
 }
 
 export type PlaceOrderResult =
   | { ok: true; order: PlacedOrder }
   | { ok: false; reason: "cart-changed"; cart?: PricedCart }
   | { ok: false; reason: "total-changed"; payableAmount: number }
+  | {
+      ok: false
+      reason: "promo-rejected"
+      promoReason?: string
+      minOrderAmount?: number
+      /** Le panier recalculé, sans remise. */
+      cart?: PricedCart
+    }
   | {
       ok: false
       reason:
@@ -54,17 +65,29 @@ export type PlaceOrderResult =
  * Panier validé avec les frais de livraison du choix du client : frais et total à payer de chaque moyen de paiement
  * viennent de Commerce.
  */
-export async function quoteCart(slug: string, cartId: string, delivery: DeliveryChoice): Promise<QuoteResult> {
+export async function quoteCart(
+  slug: string,
+  cartId: string,
+  delivery: DeliveryChoice,
+  promo?: string,
+): Promise<QuoteResult> {
   if (!SLUG.test(slug) || !UUID.test(cartId)) return { ok: false, reason: "error" }
   const query = delivery.method === "PICKUP" ? "pickup=true" : `area=${encodeURIComponent(delivery.area ?? "")}`
   try {
-    const response = await fetch(`${API_URL}/public/shops/${slug}/carts/${cartId}/validate?${query}`, {
-      method: "POST",
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-    })
+    const ask = (code?: string) =>
+      fetch(
+        `${API_URL}/public/shops/${slug}/carts/${cartId}/validate?${query}${code ? `&promo=${encodeURIComponent(code)}` : ""}`,
+        { method: "POST", headers: { Accept: "application/json" }, cache: "no-store" },
+      )
+    let response = await ask(promo)
+    // Trop d'essais de codes (429) : le panier est relu sans code plutôt que de bloquer la commande.
+    const promoTooMany = promo !== undefined && response.status === 429
+    if (promoTooMany) response = await ask()
     // 409 : le panier est renvoyé avec la ligne à corriger (`ready` faux).
-    if (response.ok || response.status === 409) return { ok: true, cart: (await response.json()) as PricedCart }
+    if (response.ok || response.status === 409) {
+      const cart = (await response.json()) as PricedCart
+      return promoTooMany ? { ok: true, cart, promoTooMany: true } : { ok: true, cart }
+    }
     const code = (await problem(response)).code
     if (code === "delivery.unknown-area") return { ok: false, reason: "unknown-area" }
     if (code === "delivery.pickup-unavailable") return { ok: false, reason: "pickup-unavailable" }
@@ -97,6 +120,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
     paymentMethod: input.paymentMethod === "WAVE" ? "WAVE" : "CASH_ON_DELIVERY",
     expectedPayableAmount: input.expectedPayableAmount,
     smsMarketingConsent: input.smsMarketingConsent,
+    ...(input.promoCode ? { promoCode: input.promoCode } : {}),
   })
   const send = (token?: string) =>
     fetch(`${API_URL}/orders`, {
@@ -129,6 +153,17 @@ async function read(response: Response): Promise<PlaceOrderResult> {
       return { ok: false, reason: "cart-changed", cart: detail.cart as PricedCart | undefined }
     case "order.total-changed":
       return { ok: false, reason: "total-changed", payableAmount: Number(detail.payableAmount) }
+    case "promo.rejected":
+      return {
+        ok: false,
+        reason: "promo-rejected",
+        promoReason: typeof detail.reason === "string" ? detail.reason : undefined,
+        minOrderAmount: typeof detail.minOrderAmount === "number" ? detail.minOrderAmount : undefined,
+        cart: detail.cart as PricedCart | undefined,
+      }
+    case "promo.too-many":
+    case "order.too-many":
+      return { ok: false, reason: "too-many" }
     case "order.invalid":
     case "order.idempotency-key-missing":
       return { ok: false, reason: "invalid" }
@@ -140,8 +175,6 @@ async function read(response: Response): Promise<PlaceOrderResult> {
       return { ok: false, reason: "method-unavailable" }
     case "order.idempotency-key-reused":
       return { ok: false, reason: "key-reused" }
-    case "order.too-many":
-      return { ok: false, reason: "too-many" }
     case "shop.not-found":
       return { ok: false, reason: "shop-unavailable" }
     default:

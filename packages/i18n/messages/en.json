@@ -1096,7 +1096,27 @@
       "linkOne": "Cart, # item",
       "linkOther": "Cart, # items",
       "onlyLeftOne": "# left only.",
-      "onlyLeftOther": "# left only."
+      "onlyLeftOther": "# left only.",
+      "promo": {
+        "label": "Promo code",
+        "apply": "Apply",
+        "applying": "Checking…",
+        "remove": "Remove code",
+        "applied": "Code {code} is applied.",
+        "discount": "Discount ({code})",
+        "subtotal": "Items",
+        "tooMany": "Too many codes tried. Try again in a few minutes.",
+        "failed": "The code could not be checked. Try again in a moment.",
+        "reasons": {
+          "invalid": "This code is not valid.",
+          "notStarted": "This code is not valid yet.",
+          "expired": "This code is no longer valid.",
+          "minNotReached": "This code needs an order of at least {min}.",
+          "exhausted": "This code has already been used the allowed number of times.",
+          "customerLimit": "You have already used this code."
+        },
+        "rejectedAtOrder": "Your order was not placed. {reason} The total is recalculated without the discount."
+      }
     },
     "checkout": {
       "title": "Checkout",
@@ -1141,6 +1161,7 @@
       "summary": {
         "title": "Order summary",
         "items": "Items",
+        "discount": "Discount ({code})",
         "shipping": "Delivery",
         "shippingFree": "Free",
         "pickupFree": "Free pick-up",

@@ -10,6 +10,8 @@ export interface SavedCart {
   lines: CartLine[]
   /** Dernier calcul de Commerce (prix, stock), affiché tant qu'on ne peut pas recalculer. */
   priced?: PricedCart
+  /** Code promo saisi par le client, gardé avec le panier et renvoyé à Commerce, qui seul calcule la remise. */
+  promoCode?: string
 }
 
 export const MAX_QUANTITY = 99
@@ -44,6 +46,9 @@ export function setQuantity(lines: CartLine[], productId: string, variantId: str
 export function acceptPrice(lines: CartLine[], productId: string, variantId: string | undefined, price: number) {
   return lines.map((l) => (sameLine(l, productId, variantId) ? { ...l, seenPriceAmount: price } : l))
 }
+
+/** Code tel que saisi, sans espaces ; vide si rien n'a été saisi. */
+export const cleanPromoCode = (value: string) => value.replace(/\s+/g, "").slice(0, 64)
 
 export function itemCount(lines: CartLine[]) {
   return lines.reduce((sum, l) => sum + (l.quantity ?? 0), 0)

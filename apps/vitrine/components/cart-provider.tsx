@@ -29,6 +29,12 @@ interface CartContextValue extends Market {
   /** La promesse se termine quand Commerce a reçu le panier (ou que l'envoi a échoué). */
   update: (change: (lines: CartLine[]) => CartLine[]) => Promise<void>
   validate: () => Promise<CartResult>
+  /** Code promo gardé avec le panier ; Commerce dit s'il s'applique (`priced.discount` ou `priced.promoProblem`). */
+  promoCode?: string
+  /** Trop de codes essayés : Commerce refuse d'en examiner d'autres pour le moment. */
+  promoTooMany: boolean
+  /** Garde (ou, sans code, retire) le code promo et recalcule le panier. */
+  setPromoCode: (code: string | undefined) => Promise<void>
   /** Vide le panier du navigateur : Commerce a déjà vidé le sien en enregistrant la commande. */
   clear: () => void
   /** Le navigateur est lu : avant, le rendu serveur et le premier rendu client sont identiques (vides). */
@@ -72,6 +78,7 @@ export function CartProvider({
   const [changed, setSaved] = useState<SavedCart | null>(null)
   const saved = changed ?? stored
   const [offline, setOffline] = useState(false)
+  const [promoTooMany, setPromoTooMany] = useState(false)
   const sending = useRef(0)
   const current = useRef<SavedCart | null>(null)
   const keep = useCallback(
@@ -87,10 +94,13 @@ export function CartProvider({
     async (cart: SavedCart) => {
       const ticket = ++sending.current
       try {
-        const result = await saveCart(slug, cart.cartId, cart.lines)
+        const result = cart.promoCode
+          ? await saveCart(slug, cart.cartId, cart.lines, cart.promoCode)
+          : await saveCart(slug, cart.cartId, cart.lines)
         // Une réponse plus ancienne que le dernier changement est ignorée.
         if (ticket !== sending.current) return
         setOffline(!result.cart)
+        setPromoTooMany(!!result.promoTooMany)
         if (result.cart) keep({ ...cart, priced: result.cart })
       } catch {
         if (ticket === sending.current) setOffline(true)
@@ -127,10 +137,25 @@ export function CartProvider({
 
   const validate = useCallback(async () => {
     const cart = current.current ?? loadSaved(slug)
-    const result = await validateCart(slug, cart.cartId)
+    const result = cart.promoCode
+      ? await validateCart(slug, cart.cartId, cart.promoCode)
+      : await validateCart(slug, cart.cartId)
+    setPromoTooMany(!!result.promoTooMany)
     if (result.cart) keep({ ...cart, priced: result.cart })
     return result
   }, [keep, slug])
+
+  const setPromoCode = useCallback(
+    (code: string | undefined) => {
+      const base = current.current ?? loadSaved(slug)
+      const next: SavedCart = { cartId: base.cartId, lines: base.lines, priced: base.priced }
+      if (code) next.promoCode = code
+      if (!code) setPromoTooMany(false)
+      keep(next)
+      return send(next)
+    },
+    [keep, slug, send],
+  )
 
   const clear = useCallback(() => {
     const base = current.current ?? loadSaved(slug)
@@ -152,9 +177,12 @@ export function CartProvider({
       offline,
       update,
       validate,
+      promoCode: saved?.promoCode,
+      promoTooMany,
+      setPromoCode,
       clear,
     }),
-    [labels, locale, country, currency, saved, mounted, offline, update, validate, clear],
+    [labels, locale, country, currency, saved, mounted, offline, promoTooMany, update, validate, setPromoCode, clear],
   )
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }
