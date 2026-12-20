@@ -13,15 +13,31 @@ alerting:
         - targets: [alertmanager:9093]
 
 scrape_configs:
+  # Les deux jeux du déploiement bleu-vert (infra/prod/compose.yaml) : celui qui est arrêté répond « down ».
+  # Les étiquettes service et couleur en sont tirées ; les alertes regroupent par service.
   - job_name: services
     metrics_path: /actuator/prometheus
     static_configs:
       - targets:
-          - gateway:8080
-          - identity:8081
-          - commerce:8082
-          - payments:8083
-          - notifications:8084
+          - gateway-bleu:8080
+          - identity-bleu:8081
+          - commerce-bleu:8082
+          - payments-bleu:8083
+          - notifications-bleu:8084
+          - gateway-vert:8080
+          - identity-vert:8081
+          - commerce-vert:8082
+          - payments-vert:8083
+          - notifications-vert:8084
+    relabel_configs:
+      - source_labels: [__address__]
+        regex: '(.+)-(bleu|vert):.*'
+        target_label: service
+        replacement: '$1'
+      - source_labels: [__address__]
+        regex: '.+-(bleu|vert):.*'
+        target_label: couleur
+        replacement: '$1'
 
   - job_name: node
     static_configs:
@@ -39,6 +55,11 @@ scrape_configs:
   - job_name: rabbitmq
     static_configs:
       - targets: [rabbitmq:15692]
+
+  # Agent CrowdSec (infra/prod/securite), sur le réseau butiki.
+  - job_name: crowdsec
+    static_configs:
+      - targets: [crowdsec:6060]
 
   - job_name: prometheus
     static_configs:

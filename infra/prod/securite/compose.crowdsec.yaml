@@ -1,5 +1,5 @@
-# Protection du serveur unique contre les abus (agent CrowdSec), à combiner avec le Compose de production :
-#   docker compose -f ../compose.yaml -f compose.crowdsec.yaml --env-file .env up -d crowdsec
+# Protection du serveur unique contre les abus (agent CrowdSec), lancé à part du Compose de production :
+#   docker compose -f compose.crowdsec.yaml --env-file .env up -d crowdsec   (depuis infra/prod/securite)
 # L'agent lit les journaux d'accès de Caddy (volume partagé en lecture seule) et ceux de SSH/système,
 # puis décide des bannissements. Ils sont appliqués par le bouncer pare-feu installé sur l'hôte
 # (installer-bouncer.sh). Voir docs/exploitation/securite-reseau.md.
@@ -51,7 +51,7 @@ services:
 
 volumes:
   donnees-crowdsec:
-  # Le service Caddy du Compose de production doit monter ce même volume en écriture sur /var/log/caddy.
+  # Le service Caddy du Compose de production monte ce même volume en écriture sur /var/log/caddy.
   journaux-caddy:
     name: butiki_journaux_caddy
 

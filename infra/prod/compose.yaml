@@ -13,7 +13,7 @@ x-journaux: &journaux
 
 x-service: &service
   restart: unless-stopped
-  networks: [interne]
+  networks: [butiki]
   logging: *journaux
   env_file:
     - path: ${BUTIKI_ENV_FILE:-/etc/butiki/butiki.env}
@@ -48,10 +48,13 @@ x-donnees-java: &donnees-java
 services:
   # --- Données : jamais publiées sur le réseau du serveur ------------------------------------
 
+  # PostgreSQL 16 avec pgBackRest et archivage WAL (infra/prod/postgres, docs/exploitation/sauvegardes.md).
+  # L'image se construit sur le serveur : `docker compose build postgres` avant la première mise en route.
   postgres:
-    image: postgres:16-alpine
+    build: ./postgres
+    image: butiki-postgres:16
     restart: unless-stopped
-    networks: [interne]
+    networks: [butiki]
     logging: *journaux
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER manquant}
@@ -59,8 +62,32 @@ services:
       POSTGRES_DB: postgres
       BUTIKI_DATABASES: identity commerce payments notifications
       BUTIKI_DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD manquant}
+      # pgBackRest se connecte en tant que superutilisateur du cluster (pas de rôle « postgres »).
+      PGBACKREST_PG1_USER: ${POSTGRES_USER}
+      PGBACKREST_REPO1_TYPE: s3
+      PGBACKREST_REPO1_PATH: ${PGBACKREST_REPO1_PATH:-/butiki}
+      PGBACKREST_REPO1_S3_ENDPOINT: ${PGBACKREST_REPO1_S3_ENDPOINT:?PGBACKREST_REPO1_S3_ENDPOINT manquant}
+      PGBACKREST_REPO1_S3_REGION: ${PGBACKREST_REPO1_S3_REGION:?PGBACKREST_REPO1_S3_REGION manquant}
+      PGBACKREST_REPO1_S3_BUCKET: ${PGBACKREST_REPO1_S3_BUCKET:?PGBACKREST_REPO1_S3_BUCKET manquant}
+      PGBACKREST_REPO1_S3_KEY: ${PGBACKREST_REPO1_S3_KEY:?PGBACKREST_REPO1_S3_KEY manquant}
+      PGBACKREST_REPO1_S3_KEY_SECRET: ${PGBACKREST_REPO1_S3_KEY_SECRET:?PGBACKREST_REPO1_S3_KEY_SECRET manquant}
+      PGBACKREST_REPO1_S3_URI_STYLE: ${PGBACKREST_REPO1_S3_URI_STYLE:-host}
+      PGBACKREST_REPO1_CIPHER_PASS: ${PGBACKREST_REPO1_CIPHER_PASS:?PGBACKREST_REPO1_CIPHER_PASS manquant}
+    command:
+      - postgres
+      - -c
+      - wal_level=replica
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=pgbackrest --stanza=butiki archive-push %p
+      # Un segment WAL est envoyé au plus 5 minutes après son ouverture : RPO de 5 min en pratique.
+      - -c
+      - archive_timeout=300
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - pgbackrest-spool:/var/spool/pgbackrest
+      # Création d'une base et d'un rôle par service, au premier démarrage (partagée avec le développement).
       - ../dev/postgres/init-databases.sh:/docker-entrypoint-initdb.d/10-init-databases.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d postgres"]
@@ -75,7 +102,7 @@ services:
   valkey:
     image: valkey/valkey:9-alpine
     restart: unless-stopped
-    networks: [interne]
+    networks: [butiki]
     logging: *journaux
     command: ["valkey-server", "--appendonly", "yes", "--requirepass", "${VALKEY_PASSWORD:?VALKEY_PASSWORD manquant}", "--maxmemory", "96mb", "--maxmemory-policy", "noeviction"]
     environment:
@@ -94,7 +121,7 @@ services:
     image: rabbitmq:4.4-management-alpine
     hostname: rabbitmq
     restart: unless-stopped
-    networks: [interne]
+    networks: [butiki]
     logging: *journaux
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?RABBITMQ_USER manquant}
@@ -114,7 +141,7 @@ services:
   garage:
     image: dxflrs/garage:v2.6.0
     restart: unless-stopped
-    networks: [interne]
+    networks: [butiki]
     logging: *journaux
     environment:
       GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?GARAGE_RPC_SECRET manquant}
@@ -136,7 +163,7 @@ services:
   caddy:
     image: caddy:2.11-alpine
     restart: unless-stopped
-    networks: [interne]
+    networks: [butiki]
     logging: *journaux
     ports:
       - "80:80"
@@ -152,6 +179,9 @@ services:
       - ${BUTIKI_ETAT:-/var/lib/butiki}/actif:/etc/caddy/actif:ro
       - caddy-data:/data
       - caddy-config:/config
+      # Journaux d'accès en JSON, lus par CrowdSec (volume partagé).
+      - journaux-caddy:/var/log/caddy
+      - ./securite/caddy-journaux.caddyfile:/etc/caddy/caddy-journaux.caddyfile:ro
     mem_limit: 128m
     cpus: 0.5
 
@@ -370,13 +400,19 @@ services:
     profiles: [vert]
 
 networks:
-  interne: {}
+  # Nom fixe (et non butiki_interne) : la supervision, CrowdSec et les sauvegardes s'y rattachent comme réseau externe.
+  butiki:
+    name: butiki
 
 volumes:
   postgres-data:
+  pgbackrest-spool:
   valkey-data:
   rabbitmq-data:
   garage-meta:
   garage-data:
   caddy-data:
   caddy-config:
+  # Journaux d'accès de Caddy, lus par CrowdSec (infra/prod/securite) ; nom fixe pour le partager.
+  journaux-caddy:
+    name: butiki_journaux_caddy
