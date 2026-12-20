@@ -202,6 +202,10 @@ def audit_target(browser, name, cfg, widths, report):
             ctx = browser.new_context(
                 viewport={"width": w, "height": 820}, is_mobile=mobile, has_touch=mobile,
                 color_scheme=theme, reduced_motion="reduce",
+                # Les service workers de la PWA reprennent la main sur les lectures de l'API après la première page :
+                # leurs requêtes échappent à page.route, l'API simulée n'est plus appelée et les écrans s'affichent
+                # en erreur. L'audit vérifie les écrans, pas le cache hors ligne (couvert par les tests du worker).
+                service_workers="block",
             )
             ctx.add_init_script(f"try{{localStorage.setItem('butiki-theme','{theme}')}}catch(e){{}}")
             ctx.add_cookies([{"name": "XSRF-TOKEN", "value": "jeton", "url": base}])
