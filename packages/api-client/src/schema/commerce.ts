@@ -798,6 +798,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shops/{shopId}/promo-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les codes promo
+         * @description Les plus récents d'abord, avec leur nombre d'utilisations (usedCount). Le filtre status garde les codes ACTIVE (en cours), SCHEDULED (pas encore commencés), EXPIRED (fin passée) ou INACTIVE (désactivés).
+         */
+        get: operations["listPromoCodes"];
+        put?: never;
+        /**
+         * Créer un code promo
+         * @description La devise est celle de la boutique : elle n'est jamais lue dans la demande.
+         */
+        post: operations["createPromoCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/promo-codes/{promoCodeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Modifier un code promo
+         * @description Remplace les réglages. If-Match porte la version lue (version du code) : refusé si le code a changé depuis. Le code et sa nature ne changent plus une fois le code utilisé.
+         */
+        put: operations["updatePromoCode"];
+        post?: never;
+        /**
+         * Supprimer un code promo
+         * @description Seulement s'il n'a jamais servi ; sinon le désactiver.
+         */
+        delete: operations["deletePromoCode"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/promo-codes/{promoCodeId}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activer un code promo
+         * @description Sans effet s'il est déjà actif.
+         */
+        post: operations["activatePromoCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/promo-codes/{promoCodeId}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Désactiver un code promo
+         * @description Le code n'est plus accepté ; les commandes déjà passées gardent leur remise.
+         */
+        post: operations["deactivatePromoCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1381,6 +1469,9 @@ export interface components {
             /** Format: int32 */
             itemCount: number;
             /** Format: int64 */
+            discountAmount: number;
+            promoCode?: string;
+            /** Format: int64 */
             totalAmount: number;
             currency: string;
         };
@@ -1426,6 +1517,9 @@ export interface components {
             subtotalAmount: number;
             /** Format: int64 */
             deliveryAmount: number;
+            /** Format: int64 */
+            discountAmount: number;
+            promoCode?: string;
             /** Format: int64 */
             totalAmount: number;
             currency: string;
@@ -1677,6 +1771,77 @@ export interface components {
             totalAmount: number;
             currency: string;
             pdfAvailable: boolean;
+        };
+        PromoCodeRequest: {
+            code?: string;
+            /** @enum {string} */
+            kind?: "PERCENT" | "FIXED";
+            /** Format: int32 */
+            percentOff?: number;
+            /** Format: int64 */
+            amountOff?: number;
+            /** Format: int64 */
+            maxDiscountAmount?: number;
+            /** Format: int64 */
+            minOrderAmount?: number;
+            /** Format: date-time */
+            startsAt?: string;
+            /** Format: date-time */
+            endsAt?: string;
+            /** Format: int32 */
+            maxUses?: number;
+            /** Format: int32 */
+            maxUsesPerCustomer?: number;
+            /** @description Actif dès la création ; true par défaut */
+            active?: boolean;
+        };
+        PromoCodeResponse: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            kind: "PERCENT" | "FIXED";
+            /** Format: int32 */
+            percentOff?: number;
+            /** Format: int64 */
+            amountOff?: number;
+            /** Format: int64 */
+            maxDiscountAmount?: number;
+            currency: string;
+            /** Format: int64 */
+            minOrderAmount: number;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt?: string;
+            /** Format: int32 */
+            maxUses?: number;
+            /** Format: int32 */
+            maxUsesPerCustomer?: number;
+            /** Format: int32 */
+            usedCount: number;
+            active: boolean;
+            /** @enum {string} */
+            status: "ACTIVE" | "SCHEDULED" | "EXPIRED" | "INACTIVE";
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PromoDiscount: {
+            code: string;
+            /** @enum {string} */
+            kind: "PERCENT" | "FIXED";
+            /** Format: int32 */
+            percentOff?: number;
+            /** Format: int64 */
+            amountOff?: number;
+        };
+        PromoProblem: {
+            /** @enum {string} */
+            reason?: "invalid" | "not-started" | "expired" | "min-not-reached" | "exhausted" | "customer-limit";
+            /** Format: int64 */
+            minOrderAmount?: number;
         };
     };
     responses: never;
@@ -3355,6 +3520,203 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    listPromoCodes: {
+        parameters: {
+            query?: {
+                /** @description active, scheduled, expired ou inactive */
+                status?: string;
+            };
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description promo.invalid : statut inconnu */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PromoCodeResponse"][];
+                };
+            };
+        };
+    };
+    createPromoCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromoCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Code créé */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PromoCodeResponse"];
+                };
+            };
+            /** @description promo.invalid (champs dans fields) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PromoCodeResponse"];
+                };
+            };
+            /** @description promo.code-taken */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PromoCodeResponse"];
+                };
+            };
+        };
+    };
+    updatePromoCode: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                shopId: string;
+                promoCodeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromoCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description promo.invalid (champs dans fields, dont If-Match absent) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PromoCodeResponse"];
+                };
+            };
+            /** @description promo.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PromoCodeResponse"];
+                };
+            };
+            /** @description promo.conflict, promo.code-taken ou promo.in-use */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PromoCodeResponse"];
+                };
+            };
+        };
+    };
+    deletePromoCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                promoCodeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code supprimé */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description promo.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description promo.in-use : le code a déjà servi */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    activatePromoCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                promoCodeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description promo.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PromoCodeResponse"];
+                };
+            };
+        };
+    };
+    deactivatePromoCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                promoCodeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description promo.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PromoCodeResponse"];
+                };
             };
         };
     };
