@@ -408,6 +408,68 @@
           }
         }
       }
+    },
+    "/me/consents": {
+      "get": {
+        "tags": [
+          "Session"
+        ],
+        "summary": "Consentements marketing du compte",
+        "description": "Rien n'est consenti par défaut.",
+        "operationId": "getConsents",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Session"
+        ],
+        "summary": "Donner ou retirer un consentement",
+        "description": "Les canaux absents ne changent pas. Retirer un consentement est immédiat.",
+        "operationId": "updateConsents",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Aucun canal précisé",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -652,6 +714,49 @@
           "shopId": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "ChannelState": {
+        "type": "object",
+        "properties": {
+          "granted": {
+            "type": "boolean"
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Dernier changement ; absent tant que le compte ne s'est jamais prononcé"
+          }
+        },
+        "required": [
+          "granted"
+        ]
+      },
+      "ConsentsResponse": {
+        "type": "object",
+        "properties": {
+          "sms": {
+            "$ref": "#/components/schemas/ChannelState"
+          },
+          "email": {
+            "$ref": "#/components/schemas/ChannelState"
+          }
+        },
+        "required": [
+          "sms",
+          "email"
+        ]
+      },
+      "ConsentsRequest": {
+        "type": "object",
+        "description": "Un canal absent (null) ne change pas.",
+        "properties": {
+          "sms": {
+            "type": "boolean"
+          },
+          "email": {
+            "type": "boolean"
           }
         }
       }

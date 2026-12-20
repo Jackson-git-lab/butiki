@@ -57,4 +57,9 @@ public class OutboxAutoConfiguration {
                 properties,
                 clock);
     }
+
+    @Bean
+    OutboxPurge outboxPurge(OutboxStore store, OutboxProperties properties, Clock clock) {
+        return new OutboxPurge(store, properties, clock);
+    }
 }

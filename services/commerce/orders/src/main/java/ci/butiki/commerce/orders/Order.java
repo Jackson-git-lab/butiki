@@ -57,6 +57,7 @@ public class Order {
     private PaymentMethod paymentMethod;
 
     private UUID customerAccountId;
+    private UUID shopCustomerId;
     private String customerPhone;
     private String customerName;
 
@@ -249,6 +250,11 @@ public class Order {
         status = OrderStatus.PAID;
     }
 
+    /** Rattache la commande à la fiche de son client ; à faire avant l'enregistrement. */
+    void attachTo(UUID shopCustomerId) {
+        this.shopCustomerId = shopCustomerId;
+    }
+
     /** Retient le paiement traité. */
     void recordPayment(UUID paymentId, boolean late) {
         this.paymentId = paymentId;
@@ -284,6 +290,11 @@ public class Order {
 
     public PaymentMethod getPaymentMethod() {
         return paymentMethod;
+    }
+
+    /** Null pour une commande antérieure aux fiches clients. */
+    public UUID getShopCustomerId() {
+        return shopCustomerId;
     }
 
     public Customer getCustomer() {

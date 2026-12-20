@@ -131,6 +131,43 @@ class OutboxIntegrationTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    void thePurgeDeletesOldPublishedEventsOnly() {
+        jdbc.execute("""
+                create table if not exists public.outbox_events (
+                    shop_id uuid not null, id uuid primary key, type text not null, version integer not null,
+                    payload jsonb not null, correlation_id text,
+                    occurred_at timestamptz not null default now(), published_at timestamptz)""");
+        UUID oldPublished = UUID.randomUUID();
+        UUID recentPublished = UUID.randomUUID();
+        UUID oldPending = UUID.randomUUID();
+        insert(oldPublished, "now() - interval '8 days'");
+        insert(recentPublished, "now() - interval '1 day'");
+        insert(oldPending, "null");
+        var store = new OutboxStore(jdbc);
+
+        int deleted = store.purgePublished(
+                "public.outbox_events", java.time.Instant.now().minus(Duration.ofDays(7)), 10);
+
+        assertThat(deleted).isEqualTo(1);
+        assertThat(exists(oldPublished)).isFalse();
+        assertThat(exists(recentPublished)).isTrue();
+        assertThat(exists(oldPending)).isTrue();
+        // Nettoyage : le relais publie l'événement resté en attente, sans qu'il gêne les autres tests.
+        jdbc.update("delete from public.outbox_events where type = 'purge.checked'");
+    }
+
+    private void insert(UUID id, String publishedAt) {
+        jdbc.update("""
+                insert into public.outbox_events (shop_id, id, type, version, payload, occurred_at, published_at)
+                values (?, ?, 'purge.checked', 1, '{}'::jsonb, now() - interval '9 days', %s)""".formatted(publishedAt), UUID.randomUUID(), id);
+    }
+
+    private boolean exists(UUID id) {
+        return Boolean.TRUE.equals(
+                jdbc.queryForObject("select count(*) > 0 from public.outbox_events where id = ?", Boolean.class, id));
+    }
+
     private boolean published(UUID id) {
         // Le marquage suit la confirmation de RabbitMQ : le message peut arriver juste avant la validation.
         for (int attempt = 0; attempt < 50; attempt++) {

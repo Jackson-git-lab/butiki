@@ -44,6 +44,7 @@ public class Orders {
     private final Clock clock;
     private final OnlinePaymentProperties payments;
     private final PromoRedemptions promos;
+    private final CustomerRegistry customers;
 
     Orders(
             OrderRepository orders,
@@ -51,17 +52,23 @@ public class Orders {
             StockReservations stock,
             Clock clock,
             OnlinePaymentProperties payments,
-            PromoRedemptions promos) {
+            PromoRedemptions promos,
+            CustomerRegistry customers) {
         this.orders = orders;
         this.outbox = outbox;
         this.stock = stock;
         this.clock = clock;
         this.payments = payments;
         this.promos = promos;
+        this.customers = customers;
     }
 
     @Transactional
     public Order place(NewOrder request) {
+        Instant now = clock.instant();
+        // Le client de la boutique est retrouvé ou créé dans la transaction de la commande : soit les deux, soit aucun.
+        UUID customerId = customers.reconcile(
+                request.customer(), null, request.currency().getCurrencyCode(), request.smsMarketingConsent(), now);
         Order order = new Order(
                 ShopContext.require(),
                 request.number(),
@@ -76,13 +83,16 @@ public class Orders {
                 request.requestHash(),
                 request.discountAmount(),
                 request.promoCode(),
-                clock.instant());
+                now);
+        order.attachTo(customerId);
         if (request.charge() != null) {
             order.charge(request.charge());
         }
         orders.save(order);
         // Les contraintes de la base (clé d'idempotence, numéro) refusent la commande ici, avant l'événement.
         orders.flush();
+        customers.rememberAddress(customerId, request.delivery());
+        customers.refreshStats(order);
         publish(order, ORDER_CREATED, created(order, request.shop()));
         return order;
     }
@@ -147,6 +157,7 @@ public class Orders {
         stock.release(orderId);
         // Le code promo de la commande est rendu au même moment ; sans effet si la commande n'en avait pas.
         promos.release(orderId);
+        customers.refreshStats(order);
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("orderId", order.getId().toString());
         data.put("reason", reason.name());
@@ -176,6 +187,7 @@ public class Orders {
         validate(order, request);
         if (!refunded) {
             order.changeStatus(OrderStatus.REFUNDED, actor, request.mode().name(), clock.instant());
+            customers.refreshStats(order);
         }
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("orderId", order.getId().toString());
@@ -253,6 +265,7 @@ public class Orders {
             stock.retake(orderId);
             promos.resume(orderId);
             order.resume(clock.instant());
+            customers.refreshStats(order);
             order.recordPayment(payment.paymentId(), true);
             publish(order, ORDER_PAID, paid(order));
         } else {

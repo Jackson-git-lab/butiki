@@ -3,6 +3,7 @@ package ci.butiki.commerce.orders;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -33,13 +34,15 @@ class OrdersServiceTest {
     private final OrderEventRepository outbox = mock(OrderEventRepository.class);
     private final StockReservations stock = mock(StockReservations.class);
     private final PromoRedemptions promos = mock(PromoRedemptions.class);
+    private final CustomerRegistry customers = mock(CustomerRegistry.class);
     private final Orders orders = new Orders(
             repository,
             outbox,
             stock,
             Clock.fixed(Instant.parse("2026-12-10T10:00:00Z"), ZoneOffset.UTC),
             new OnlinePaymentProperties(Map.of(), "cle", "butiki.ci"),
-            promos);
+            promos,
+            customers);
     private final UUID shopId = UUID.randomUUID();
     private final UUID accountId = UUID.randomUUID();
     private final UUID variantId = UUID.randomUUID();
@@ -75,6 +78,29 @@ class OrdersServiceTest {
         assertThat(order.getCustomer().accountId()).isEqualTo(accountId);
         assertThat(order.getLines().get(1).getVariantLabel()).isEqualTo("Rouge");
         assertThat(order.getLines().get(0).getProductName()).isEqualTo("Pagne wax");
+    }
+
+    @Test
+    void placingAnOrderAttachesItToTheReconciledCustomer() {
+        UUID customerId = UUID.randomUUID();
+        when(customers.reconcile(any(), any(), any(), anyBoolean(), any())).thenReturn(customerId);
+
+        Order order = ShopContext.run(shopId, () -> orders.place(request(PaymentMethod.WAVE)));
+
+        assertThat(order.getShopCustomerId()).isEqualTo(customerId);
+        verify(customers).reconcile(order.getCustomer(), null, "XOF", false, Instant.parse("2026-12-10T10:00:00Z"));
+        verify(customers).rememberAddress(customerId, null);
+        verify(customers).refreshStats(order);
+    }
+
+    @Test
+    void cancellingAnOrderRefreshesTheCustomerCounters() {
+        Order order = stored(PaymentMethod.CASH_ON_DELIVERY);
+        clearInvocations(customers);
+
+        ShopContext.run(shopId, () -> orders.cancel(order.getId(), CancellationReason.MERCHANT, Actor.MERCHANT));
+
+        verify(customers).refreshStats(order);
     }
 
     @Test

@@ -3392,6 +3392,396 @@
           }
         }
       }
+    },
+    "/shops/{shopId}/customers": {
+      "get": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "Lister les clients",
+        "description": "Les derniers acheteurs d'abord. La recherche porte sur le nom, le téléphone et l'e-mail. Les clients effacés n'y figurent plus. 100 clients par page au plus.",
+        "operationId": "listCustomers",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Texte cherché dans le nom, le téléphone ou l'e-mail",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Une page de clients",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/customers/{customerId}": {
+      "get": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "Lire la fiche d'un client",
+        "description": "Coordonnées, consentements, adresses de livraison et 50 dernières commandes.",
+        "operationId": "getCustomer",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La fiche",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "customer.not-found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "Corriger le nom et l'e-mail d'un client",
+        "description": "Remplace le nom et l'e-mail. Le téléphone ne change pas : il identifie le client.",
+        "operationId": "updateCustomer",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Le client corrigé",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "customer.invalid (champs dans fields)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "customer.not-found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "customer.email-taken, customer.erased ou customer.conflict",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/customers/{customerId}/marketing-consent/revoke": {
+      "post": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "Retirer un consentement marketing",
+        "description": "Retire le consentement SMS ou e-mail du client (sms ou email à false). Un consentement ne se donne pas ici : seul le client le donne, à la commande. Redemander ne change rien.",
+        "operationId": "revokeMarketingConsent",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentRevocationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Le client à jour",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "customer.invalid (champs dans fields)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "customer.not-found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/customers/{customerId}/export": {
+      "get": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "Exporter les données d'un client",
+        "description": "Fiche, adresses et commandes complètes, en JSON à télécharger. Réservé au propriétaire.",
+        "operationId": "exportCustomer",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Les données du client",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerExport"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden : réservé au propriétaire de la boutique",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerExport"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "customer.not-found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerExport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/customers/{customerId}/erasure": {
+      "post": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "Effacer un client",
+        "description": "Supprime nom, téléphone, e-mail, consentements, adresses et lien avec son compte, y compris dans ses commandes, qui restent pour la comptabilité avec leurs montants. Irréversible. Redemander l'effacement rend le même résultat. Réservé au propriétaire.",
+        "operationId": "eraseCustomer",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Résultat de l'effacement",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerErasureResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden : réservé au propriétaire de la boutique",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerErasureResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "customer.not-found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerErasureResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6159,6 +6549,261 @@
           "message": {
             "type": "string",
             "description": "explication en français"
+          }
+        }
+      },
+      "CustomerResponse": {
+        "type": "object",
+        "description": "Un client de la boutique. Un client effacé n'a plus ni nom, ni téléphone, ni e-mail (erased vrai) ; ses compteurs restent.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "smsMarketingConsent": {
+            "type": "boolean"
+          },
+          "smsConsentChangedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "emailMarketingConsent": {
+            "type": "boolean"
+          },
+          "emailConsentChangedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ordersCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Commandes ni annulées ni remboursées"
+          },
+          "totalSpentAmount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Somme de leurs totaux, en unités mineures de currency"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "lastOrderAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "erased": {
+            "type": "boolean"
+          },
+          "erasedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "smsMarketingConsent",
+          "emailMarketingConsent",
+          "ordersCount",
+          "totalSpentAmount",
+          "currency",
+          "erased",
+          "createdAt"
+        ]
+      },
+      "CustomerPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalItems": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalItems",
+          "totalPages"
+        ]
+      },
+      "CustomerAddressResponse": {
+        "type": "object",
+        "description": "Adresse de livraison à domicile déjà utilisée par le client ; landmark est absent sans repère.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "area": {
+            "type": "string"
+          },
+          "district": {
+            "type": "string"
+          },
+          "landmark": {
+            "type": "string"
+          },
+          "useCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastUsedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "area",
+          "district",
+          "useCount",
+          "lastUsedAt"
+        ]
+      },
+      "CustomerDetail": {
+        "type": "object",
+        "description": "La fiche d'un client : ses coordonnées, ses adresses et ses 50 dernières commandes, les plus récentes d'abord.",
+        "properties": {
+          "customer": {
+            "$ref": "#/components/schemas/CustomerResponse"
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerAddressResponse"
+            }
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderSummary"
+            }
+          }
+        },
+        "required": [
+          "customer",
+          "addresses",
+          "orders"
+        ]
+      },
+      "CustomerExport": {
+        "type": "object",
+        "description": "Toutes les données que la boutique garde sur un client : fiche, adresses et commandes complètes.",
+        "properties": {
+          "exportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/CustomerResponse"
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerAddressResponse"
+            }
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlacedOrderResponse"
+            }
+          }
+        },
+        "required": [
+          "exportedAt",
+          "customer",
+          "addresses",
+          "orders"
+        ]
+      },
+      "CustomerErasureResponse": {
+        "type": "object",
+        "description": "Résultat d'un effacement. Redemander l'effacement d'un client déjà effacé rend le même résultat.",
+        "properties": {
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "erasedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ordersKept": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Commandes gardées pour la comptabilité, sans identité"
+          },
+          "addressesDeleted": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Adresses supprimées"
+          }
+        },
+        "required": [
+          "customerId",
+          "erasedAt",
+          "ordersKept",
+          "addressesDeleted"
+        ]
+      },
+      "CustomerRequest": {
+        "type": "object",
+        "description": "Ce que le commerçant corrige sur la fiche : le nom et l'adresse e-mail. Remplace les deux valeurs ; null les efface (un client garde toujours au moins son téléphone ou son e-mail).",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          }
+        }
+      },
+      "ConsentRevocationRequest": {
+        "type": "object",
+        "description": "Consentements marketing à retirer. Seul le client donne son consentement (à la commande) : le commerçant ne peut que le retirer, donc true est refusé. Un canal absent ne change pas.",
+        "properties": {
+          "sms": {
+            "type": "boolean",
+            "description": "false : retirer le consentement SMS"
+          },
+          "email": {
+            "type": "boolean",
+            "description": "false : retirer le consentement e-mail"
           }
         }
       }

@@ -15,6 +15,9 @@ interface OrderRepository extends JpaRepository<Order, OrderKey> {
 
     Optional<Order> findByIdempotencyKey(UUID idempotencyKey);
 
+    /** Commandes d'un client, les plus récentes d'abord. */
+    Page<Order> findByShopCustomerIdOrderByCreatedAtDescIdDesc(UUID shopCustomerId, Pageable pageable);
+
     Page<Order> findByStatus(OrderStatus status, Pageable pageable);
 
     /**

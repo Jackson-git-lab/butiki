@@ -46,4 +46,14 @@ class MigrationsTest {
                         "select to_regprocedure('identity.refuse_security_event_change()') is not null", Boolean.class))
                 .isTrue();
     }
+
+    @Test
+    void consentsTableIsApplied() {
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from identity.flyway_schema_history where version = '6' and success",
+                        Integer.class))
+                .isEqualTo(1);
+        assertThat(jdbc.queryForObject("select to_regclass('identity.account_consents') is not null", Boolean.class))
+                .isTrue();
+    }
 }

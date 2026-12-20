@@ -34,7 +34,15 @@ class OutboxRelayTest {
     private final EventPublisher publisher = mock(EventPublisher.class);
     private final MutableClock clock = new MutableClock(Instant.parse("2026-12-10T10:00:00Z"));
     private final OutboxProperties properties = new OutboxProperties(
-            List.of(TABLE), "butiki.commerce", 2, Duration.ofSeconds(1), Duration.ofSeconds(5), Duration.ofSeconds(5));
+            List.of(TABLE),
+            "butiki.commerce",
+            2,
+            Duration.ofSeconds(1),
+            Duration.ofSeconds(5),
+            Duration.ofSeconds(5),
+            Duration.ofDays(7),
+            Duration.ofHours(1),
+            1000);
 
     private OutboxRelay relay;
 

@@ -1,0 +1,183 @@
+package ci.butiki.commerce.orders;
+
+import ci.butiki.commerce.orders.CustomerRejectedException.Reason;
+import ci.butiki.commerce.tenancy.Ids;
+import ci.butiki.commerce.tenancy.ShopContext;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Les clients de la boutique courante, côté commerçant : liste, fiche, correction, retrait des consentements, export
+ * et effacement.
+ *
+ * <p>L'effacement garde les commandes (comptabilité) mais en retire l'identité : voir {@link #erase}.
+ */
+@Service
+public class MerchantCustomers {
+
+    private static final int MAX_PAGE_SIZE = 100;
+    private static final int FICHE_ORDERS = 50;
+    private static final int NAME_MAX_LENGTH = 120;
+
+    private final ShopCustomerRepository customers;
+    private final CustomerAddressRepository addresses;
+    private final OrderRepository orders;
+    private final Clock clock;
+
+    MerchantCustomers(
+            ShopCustomerRepository customers,
+            CustomerAddressRepository addresses,
+            OrderRepository orders,
+            Clock clock) {
+        this.customers = customers;
+        this.addresses = addresses;
+        this.orders = orders;
+        this.clock = clock;
+    }
+
+    /** Clients actifs dont le nom, le téléphone ou l'e-mail contient {@code query} ; sans recherche, tous. */
+    @Transactional(readOnly = true)
+    public CustomerPage list(String query, int page, int size) {
+        CustomerSearch search = CustomerSearch.of(query);
+        Page<ShopCustomer> found = customers.search(
+                search.pattern(),
+                search.phonePattern(),
+                PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE)));
+        return new CustomerPage(
+                found.getContent().stream().map(CustomerResponse::of).toList(),
+                found.getNumber(),
+                found.getSize(),
+                found.getTotalElements(),
+                found.getTotalPages());
+    }
+
+    @Transactional(readOnly = true)
+    public CustomerDetail get(UUID id) {
+        ShopCustomer customer = find(id);
+        List<OrderSummary> recent = orders.findByShopCustomerIdOrderByCreatedAtDescIdDesc(
+                        id, PageRequest.of(0, FICHE_ORDERS))
+                .map(OrderSummary::of)
+                .getContent();
+        return new CustomerDetail(CustomerResponse.of(customer), addressesOf(id), recent);
+    }
+
+    /** Remplace le nom et l'e-mail ; un client effacé ne se modifie plus. */
+    @Transactional
+    public CustomerResponse update(UUID id, CustomerRequest request) {
+        ShopCustomer customer = find(id);
+        if (customer.isErased()) {
+            throw new CustomerRejectedException(Reason.ERASED);
+        }
+        List<String> invalid = new ArrayList<>();
+        String name = request.name() == null || request.name().isBlank()
+                ? null
+                : request.name().strip();
+        if (name != null && name.length() > NAME_MAX_LENGTH) {
+            invalid.add("name");
+        }
+        String email = null;
+        if (request.email() != null && !request.email().isBlank()) {
+            email = CustomerEmails.normalize(request.email()).orElse(null);
+            if (email == null) {
+                invalid.add("email");
+            }
+        }
+        if (email == null && customer.getPhone() == null && !invalid.contains("email")) {
+            invalid.add("email");
+        }
+        if (!invalid.isEmpty()) {
+            throw new CustomerRejectedException(Reason.INVALID, invalid);
+        }
+        if (email != null
+                && !email.equals(customer.getEmail())
+                && customers.findIdByEmail(customer.getShopId(), email).isPresent()) {
+            throw new CustomerRejectedException(Reason.EMAIL_TAKEN);
+        }
+        customer.rename(name, email);
+        try {
+            return CustomerResponse.of(customers.saveAndFlush(customer));
+        } catch (DataIntegrityViolationException e) {
+            // Un autre client vient de prendre cette adresse : l'index d'unicité tranche.
+            throw new CustomerRejectedException(Reason.EMAIL_TAKEN);
+        }
+    }
+
+    /** Retire les consentements demandés ; en donner un est refusé, c'est au client de le faire. */
+    @Transactional
+    public CustomerResponse revokeConsents(UUID id, ConsentRevocationRequest request) {
+        List<String> invalid = new ArrayList<>();
+        if (Boolean.TRUE.equals(request.sms())) {
+            invalid.add("sms");
+        }
+        if (Boolean.TRUE.equals(request.email())) {
+            invalid.add("email");
+        }
+        if (request.sms() == null && request.email() == null) {
+            invalid.add("body");
+        }
+        if (!invalid.isEmpty()) {
+            throw new CustomerRejectedException(Reason.INVALID, invalid);
+        }
+        ShopCustomer customer = find(id);
+        customer.revokeConsents(
+                Boolean.FALSE.equals(request.sms()), Boolean.FALSE.equals(request.email()), clock.instant());
+        return CustomerResponse.of(customers.saveAndFlush(customer));
+    }
+
+    /** Tout ce que la boutique garde sur le client : fiche, adresses et commandes complètes. */
+    @Transactional(readOnly = true)
+    public CustomerExport export(UUID id) {
+        ShopCustomer customer = find(id);
+        List<PlacedOrderResponse> all = new ArrayList<>();
+        int page = 0;
+        Page<Order> found;
+        do {
+            found = orders.findByShopCustomerIdOrderByCreatedAtDescIdDesc(id, PageRequest.of(page++, MAX_PAGE_SIZE));
+            found.forEach(order -> all.add(PlacedOrderResponse.of(order, null, null)));
+        } while (found.hasNext());
+        return new CustomerExport(clock.instant(), CustomerResponse.of(customer), addressesOf(id), all);
+    }
+
+    /**
+     * Efface le client à sa demande : son identité disparaît de la fiche (nom, téléphone, e-mail, consentements,
+     * lien avec son compte, adresses) et des commandes, que la comptabilité garde avec leurs montants. Un journal
+     * sans donnée personnelle en garde la trace. Idempotent : un client déjà effacé rend le même résultat.
+     */
+    @Transactional
+    public CustomerErasureResponse erase(UUID id) {
+        ShopCustomer customer = find(id);
+        UUID shopId = customer.getShopId();
+        if (customer.isErased()) {
+            return new CustomerErasureResponse(id, customer.getErasedAt(), customers.countOrders(shopId, id), 0);
+        }
+        Instant now = clock.instant();
+        int ordersKept = customers.anonymizeOrders(shopId, id, ErasedCustomer.PHONE);
+        customers.anonymizeRedemptions(shopId, id, ErasedCustomer.PHONE);
+        int addressesDeleted = customers.deleteAddresses(shopId, id);
+        customers.deleteAccountLinks(shopId, id);
+        customer.erase(now);
+        customers.saveAndFlush(customer);
+        customers.logErasure(shopId, Ids.next(), id, ordersKept, addressesDeleted, now);
+        return new CustomerErasureResponse(id, now, ordersKept, addressesDeleted);
+    }
+
+    private ShopCustomer find(UUID id) {
+        return customers
+                .findById(new ShopCustomerKey(ShopContext.require(), id))
+                .orElseThrow(() -> new CustomerRejectedException(Reason.NOT_FOUND));
+    }
+
+    private List<CustomerAddressResponse> addressesOf(UUID id) {
+        return addresses.findByShopCustomerIdOrderByLastUsedAtDesc(id).stream()
+                .map(CustomerAddressResponse::of)
+                .toList();
+    }
+}
