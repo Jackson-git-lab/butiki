@@ -84,7 +84,7 @@ Chaque producteur a ses tables `<schéma>.outbox_events` (mêmes colonnes), écr
 2. publie sur l'exchange du service (`butiki.commerce`, `butiki.payments`) et attend la confirmation de RabbitMQ ;
 3. marque le lot publié (`published_at`), dans la même transaction que la lecture.
 
-RabbitMQ indisponible : rien n'est marqué, le relais réessaie après 1 s, 2 s, 4 s… jusqu'à 1 min. La jauge `butiki_outbox_pending` (par table) montre le retard. Réglages : `butiki.outbox.tables` et `butiki.outbox.exchange` ; `butiki.outbox.enabled=false` coupe le relais.
+RabbitMQ indisponible : rien n'est marqué, le relais réessaie après 1 s, 2 s, 4 s… jusqu'à 1 min. La jauge `butiki_outbox_pending` (par table) montre le retard. Réglages : `butiki.outbox.tables` et `butiki.outbox.exchange` ; `butiki.outbox.enabled=false` coupe le relais. Une purge supprime chaque heure les événements publiés depuis plus de 7 jours (`butiki.outbox.retention`, `butiki.outbox.purge-interval`) ; les non publiés restent.
 
 ## RabbitMQ
 

@@ -1,5 +1,7 @@
 package ci.butiki.messaging.outbox;
 
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -51,6 +53,19 @@ class OutboxStore {
     void markPublished(String table, List<UUID> ids) {
         jdbc.update("update %s set published_at = now() where id = any(?)".formatted(checked(table)), (Object)
                 ids.toArray(UUID[]::new));
+    }
+
+    /**
+     * Supprime au plus {@code limit} événements publiés avant {@code cutoff} ; ceux non publiés ne sont jamais
+     * touchés. Les lignes verrouillées par un autre passage sont laissées à celui-ci.
+     */
+    int purgePublished(String table, Instant cutoff, int limit) {
+        String name = checked(table);
+        return jdbc.update("""
+                delete from %1$s where id in (
+                    select id from %1$s where published_at is not null and published_at < ?
+                    order by published_at limit ? for update skip locked)
+                """.formatted(name), Timestamp.from(cutoff), limit);
     }
 
     long countPending(String table) {

@@ -37,7 +37,8 @@ class MerchantOrdersTest {
             stock,
             Clock.fixed(Instant.parse("2026-12-10T10:00:00Z"), ZoneOffset.UTC),
             new OnlinePaymentProperties(Map.of(), "cle", "butiki.ci"),
-            mock(PromoRedemptions.class));
+            mock(PromoRedemptions.class),
+            mock(CustomerRegistry.class));
     private final MerchantOrders merchant = new MerchantOrders(orders, repository);
     private final UUID shopId = UUID.randomUUID();
 
