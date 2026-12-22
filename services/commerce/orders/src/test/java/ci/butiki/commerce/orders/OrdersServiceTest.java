@@ -81,6 +81,37 @@ class OrdersServiceTest {
     }
 
     @Test
+    void theCreatedEventCarriesTheIpFingerprintOnlyWhenThereIsOne() {
+        var fingerprint = new ClientIpFingerprint("cle-de-test-0123456789");
+        ShopContext.run(shopId, () -> orders.place(withIpHash(fingerprint.of("203.0.113.7"))));
+        assertThat(savedEvent().getPayload()).containsEntry("clientIpHash", fingerprint.of("203.0.113.7"));
+        clearInvocations(outbox);
+
+        ShopContext.run(shopId, () -> orders.place(withIpHash(null)));
+        assertThat(savedEvent().getPayload()).doesNotContainKey("clientIpHash");
+    }
+
+    private NewOrder withIpHash(String hash) {
+        NewOrder base = request(PaymentMethod.WAVE);
+        return new NewOrder(
+                base.number(),
+                base.paymentMethod(),
+                base.customer(),
+                base.lines(),
+                base.deliveryAmount(),
+                base.currency(),
+                null,
+                false,
+                null,
+                null,
+                null,
+                null,
+                0,
+                null,
+                hash);
+    }
+
+    @Test
     void placingAnOrderAttachesItToTheReconciledCustomer() {
         UUID customerId = UUID.randomUUID();
         when(customers.reconcile(any(), any(), any(), anyBoolean(), any())).thenReturn(customerId);

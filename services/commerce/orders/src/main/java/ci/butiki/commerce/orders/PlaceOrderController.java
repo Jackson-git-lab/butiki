@@ -35,11 +35,17 @@ class PlaceOrderController {
     private final Checkout checkout;
     private final PaymentTokens paymentTokens;
     private final PromoRateLimiter promoLimiter;
+    private final ClientIpFingerprint ipFingerprint;
 
-    PlaceOrderController(Checkout checkout, PaymentTokens paymentTokens, PromoRateLimiter promoLimiter) {
+    PlaceOrderController(
+            Checkout checkout,
+            PaymentTokens paymentTokens,
+            PromoRateLimiter promoLimiter,
+            ClientIpFingerprint ipFingerprint) {
         this.checkout = checkout;
         this.paymentTokens = paymentTokens;
         this.promoLimiter = promoLimiter;
+        this.ipFingerprint = ipFingerprint;
     }
 
     @PostMapping("/orders")
@@ -89,7 +95,11 @@ class PlaceOrderController {
                         .ifPresent(wait -> {
                             throw PromoRateLimiter.tooMany(wait);
                         }));
-        Checkout.Placement placement = checkout.place(request, parseKey(idempotencyKey), accountOf(jwt));
+        Checkout.Placement placement = checkout.place(
+                request,
+                parseKey(idempotencyKey),
+                accountOf(jwt),
+                ipFingerprint.of(PublicTrackingController.clientIp(http)));
         var response = ResponseEntity.status(placement.replayed() ? HttpStatus.OK : HttpStatus.CREATED)
                 .cacheControl(CacheControl.noStore());
         if (placement.replayed()) {

@@ -75,6 +75,9 @@ butiki:
   tracking:
     # Clé du code court des liens de suivi : la même que butiki.notifications.links.code-key.
     code-key: ${TRACKING_CODE_KEY:dev-seulement-a-remplacer}
+  risk:
+    # Clé de l'empreinte de l'adresse IP des commandes (secret ; obligatoire avec le profil prod, 16 caractères au moins).
+    ip-key: ${RISK_IP_KEY:dev-seulement-a-remplacer}
   payments:
     # Paiement en ligne par pays ; un pays absent n'a que le paiement à la livraison. Taux en points de base
     # (1 % = 100), montants en unités mineures, frais compris. Une devise différente de celle du pays bloque le

@@ -110,6 +110,13 @@ public class Checkout {
      * @param accountId compte connecté, pris dans le jeton d'accès et jamais dans le corps ; null pour un invité
      */
     public Placement place(PlaceOrderRequest request, UUID idempotencyKey, UUID accountId) {
+        return place(request, idempotencyKey, accountId, null);
+    }
+
+    /**
+     * @param clientIpHash empreinte de l'adresse IP du client, jointe à l'événement ; null sans adresse
+     */
+    public Placement place(PlaceOrderRequest request, UUID idempotencyKey, UUID accountId, String clientIpHash) {
         if (idempotencyKey == null) {
             throw OrderRejectedException.of(Reason.KEY_MISSING);
         }
@@ -117,11 +124,17 @@ public class Checkout {
         UUID shopId = directory
                 .publishedShopId(input.shopSlug())
                 .orElseThrow(() -> OrderRejectedException.of(Reason.SHOP_NOT_FOUND));
-        return ShopContext.run(shopId, () -> placeInShop(shopId, request, input, idempotencyKey, accountId));
+        return ShopContext.run(
+                shopId, () -> placeInShop(shopId, request, input, idempotencyKey, accountId, clientIpHash));
     }
 
     private Placement placeInShop(
-            UUID shopId, PlaceOrderRequest request, Input input, UUID idempotencyKey, UUID accountId) {
+            UUID shopId,
+            PlaceOrderRequest request,
+            Input input,
+            UUID idempotencyKey,
+            UUID accountId,
+            String clientIpHash) {
         String hash = input.hash();
         Optional<Order> existing = placedWith(idempotencyKey);
         if (existing.isPresent()) {
@@ -215,7 +228,8 @@ public class Checkout {
                         profile,
                         charge,
                         discount,
-                        promo.isApplied() ? promo.code().getCode() : null));
+                        promo.isApplied() ? promo.code().getCode() : null,
+                        clientIpHash));
                 // Seul le paiement en ligne garde le stock un temps limité : le paiement à la livraison, non.
                 Duration hold = online ? stock.onlinePaymentHold() : null;
                 Instant expiresAt = stock.reserve(

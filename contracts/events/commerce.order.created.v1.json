@@ -74,6 +74,11 @@
       "type": "string",
       "pattern": "^[A-Z]{3}$"
     },
+    "clientIpHash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Empreinte HMAC-SHA256 (hexadécimale) de l'adresse IP du client ; l'adresse elle-même ne sort pas de Commerce ; absent sans adresse"
+    },
     "paymentMethod": {
       "enum": [
         "WAVE",

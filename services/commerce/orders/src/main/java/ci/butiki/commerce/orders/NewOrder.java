@@ -17,6 +17,8 @@ import java.util.UUID;
  * @param charge frais et total du paiement en ligne ; null sans frais
  * @param discountAmount remise du code promo, déduite des articles ; 0 sans code
  * @param promoCode code promo appliqué, normalisé ; null sans code
+ * @param clientIpHash empreinte de l'adresse IP du client, pour l'événement seulement (rien n'est enregistré) ; null
+ *     sans adresse
  */
 public record NewOrder(
         String number,
@@ -32,7 +34,41 @@ public record NewOrder(
         ShopProfile shop,
         OnlineCharge charge,
         long discountAmount,
-        String promoCode) {
+        String promoCode,
+        String clientIpHash) {
+
+    public NewOrder(
+            String number,
+            PaymentMethod paymentMethod,
+            Customer customer,
+            List<OrderLine> lines,
+            long deliveryAmount,
+            Currency currency,
+            DeliveryAddress delivery,
+            boolean smsMarketingConsent,
+            UUID idempotencyKey,
+            String requestHash,
+            ShopProfile shop,
+            OnlineCharge charge,
+            long discountAmount,
+            String promoCode) {
+        this(
+                number,
+                paymentMethod,
+                customer,
+                lines,
+                deliveryAmount,
+                currency,
+                delivery,
+                smsMarketingConsent,
+                idempotencyKey,
+                requestHash,
+                shop,
+                charge,
+                discountAmount,
+                promoCode,
+                null);
+    }
 
     public NewOrder(
             String number,
