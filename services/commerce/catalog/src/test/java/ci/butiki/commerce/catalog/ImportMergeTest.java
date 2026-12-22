@@ -226,4 +226,22 @@ class ImportMergeTest {
                 null,
                 null);
     }
+
+    @Test
+    void importedImagesReplaceCurrentOnesAndOtherwiseTheyStay() {
+        var old = List.of(new ProductImage(UUID.randomUUID(), "https://img.butiki.ci/old.webp", null));
+        var fresh = List.of(new ProductImage(UUID.randomUUID(), "https://img.butiki.ci/new.webp", null));
+        var withImages =
+                new ProductRequest("Robe", null, 10_000L, null, null, null, null, null, 1, null, null, old, null);
+
+        assertThat(ImportMerge.merge(withImages, line(null, 5_000, null, null), null, fresh)
+                        .images())
+                .isEqualTo(fresh);
+        assertThat(ImportMerge.merge(withImages, line(null, 5_000, null, null), null, List.of())
+                        .images())
+                .isEqualTo(old);
+        assertThat(ImportMerge.merge(null, line(null, 5_000, null, null), null, fresh)
+                        .images())
+                .isEqualTo(fresh);
+    }
 }

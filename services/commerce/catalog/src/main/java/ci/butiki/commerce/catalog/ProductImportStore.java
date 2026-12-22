@@ -64,7 +64,11 @@ class ProductImportStore {
 
     /** Écrit un groupe de produits dans une seule transaction. */
     @Transactional
-    BatchResult write(List<ImportPlan.Product> batch, Map<String, UUID> categories, Currency currency) {
+    BatchResult write(
+            List<ImportPlan.Product> batch,
+            Map<String, UUID> categories,
+            Currency currency,
+            Map<String, List<ProductImage>> images) {
         var known = new HashMap<>(categories);
         var newCategories = new LinkedHashMap<String, UUID>();
         var created = new ArrayList<String>();
@@ -87,11 +91,13 @@ class ProductImportStore {
             }
             Product existing = current.get(key);
             if (existing == null) {
-                catalog.create(line.sku(), ImportMerge.merge(null, line, categoryId), currency);
+                catalog.create(line.sku(), ImportMerge.merge(null, line, categoryId, images.get(key)), currency);
                 created.add(key);
             } else {
                 catalog.update(
-                        existing.getId(), ImportMerge.merge(ImportMerge.current(existing), line, categoryId), currency);
+                        existing.getId(),
+                        ImportMerge.merge(ImportMerge.current(existing), line, categoryId, images.get(key)),
+                        currency);
             }
         }
         return new BatchResult(created, newCategories);

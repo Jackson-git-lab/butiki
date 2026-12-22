@@ -2,6 +2,7 @@ package ci.butiki.commerce.catalog;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -41,6 +42,12 @@ final class ImportMerge {
      * @param categoryId catégorie du fichier, déjà résolue ; {@code null} : celle du produit, s'il existe
      */
     static ProductRequest merge(ProductRequest existing, ImportPlan.Product line, UUID categoryId) {
+        return merge(existing, line, categoryId, null);
+    }
+
+    /** @param imported images téléchargées pour ce produit : si elles existent, elles remplacent les photos actuelles */
+    static ProductRequest merge(
+            ProductRequest existing, ImportPlan.Product line, UUID categoryId, List<ProductImage> imported) {
         boolean update = existing != null;
         var variants = new ArrayList<ProductRequest.VariantRequest>();
         Map<Map<String, String>, ProductRequest.VariantRequest> byOptions = new HashMap<>();
@@ -72,7 +79,7 @@ final class ImportMerge {
                 stock,
                 update ? existing.lowStockThreshold() : null,
                 variants,
-                update ? existing.images() : null,
+                imported != null && !imported.isEmpty() ? imported : update ? existing.images() : null,
                 null);
     }
 
