@@ -1365,7 +1365,7 @@
     },
     "risk": {
       "title": "Signaux",
-      "observation": "Mode observation : les dossiers sont calculés et ouverts, mais aucune alerte ni retenue n’est déclenchée.",
+      "observation": "Mode observation : les dossiers sont calculés et ouverts, mais aucune alerte ni retenue n’est déclenchée.",
       "filters": {
         "status": "Statut",
         "level": "Palier",
@@ -1433,7 +1433,7 @@
         "legend": "Décision",
         "reason": "Motif",
         "submit": "Décider",
-        "confirm": "Marquer ce dossier « {{action}} » ? La décision est définitive et reste dans le journal.",
+        "confirm": "Marquer ce dossier « {{action}} » ? La décision est définitive et reste dans le journal.",
         "confirmYes": "Confirmer",
         "confirmNo": "Annuler"
       },

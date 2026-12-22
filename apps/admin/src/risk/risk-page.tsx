@@ -50,7 +50,7 @@ export function RiskPage() {
   })
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
       <p className="text-sm text-muted-foreground">{t("observation")}</p>
       <div className="flex flex-wrap gap-4">
@@ -185,7 +185,7 @@ function CaseDetail({ id }: { id: string }) {
   const open = summary.status === "OPEN"
 
   return (
-    <section aria-labelledby="risk-detail" className="flex flex-col gap-4 rounded-xl border p-4">
+    <section aria-labelledby="risk-detail" className="flex min-w-0 flex-col gap-4 break-words rounded-xl border p-4">
       <h2 id="risk-detail" className="text-xl font-semibold">
         {t("detail.title", { subject: t(`subject.${summary.subjectType}`), score: summary.score })}
       </h2>

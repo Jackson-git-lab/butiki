@@ -7,10 +7,10 @@ export function Layout() {
   return (
     <div className="min-h-svh bg-background text-foreground">
       <header className="border-b border-border/60 bg-card">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
+        <div className="mx-auto flex min-h-14 max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1">
           <Logo className="h-6" />
           <span className="text-sm text-muted-foreground">{t("admin.header.section")}</span>
-          <nav aria-label={t("admin.header.navigation")} className="ml-6 flex gap-2">
+          <nav aria-label={t("admin.header.navigation")} className="flex flex-wrap gap-1 sm:ml-6">
             <NavLink
               to="/"
               end
@@ -27,7 +27,7 @@ export function Layout() {
           </nav>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-10">
+      <main className="mx-auto min-w-0 max-w-6xl px-4 py-10">
         <Outlet />
       </main>
     </div>
