@@ -29,7 +29,8 @@ public class MerchantKeys {
     /**
      * @param ready le compte accepte de nouveaux paiements ; la clé reste utile pour relire les anciens
      * @param payoutContactId seul destinataire des reversements de la boutique
-     * @param payoutsHoldUntil fin d'une suspension des reversements, ou {@code null}
+     * @param payoutsHoldUntil fin d'une suspension des reversements (changement de numéro ou retenue pour risque), ou
+     *     {@code null}
      */
     public record Merchant(
             String country, boolean ready, MerchantKey key, String payoutContactId, Instant payoutsHoldUntil) {}
@@ -47,7 +48,11 @@ public class MerchantKeys {
                                         cipher.decrypt(account.apiKey, shopId, "api_key_enc")),
                                 account.storeId),
                         account.payoutContactId,
-                        holdUntil(shopId, account.payoutsHoldUntil)));
+                        latest(holdUntil(shopId, account.payoutsHoldUntil), account.riskHoldUntil)));
+    }
+
+    private static Instant latest(Instant a, Instant b) {
+        return a == null ? b : b == null ? a : a.isAfter(b) ? a : b;
     }
 
     /** Passée l'échéance, rien ne doit partir vers l'ancien numéro tant que le nouveau n'est pas appliqué. */

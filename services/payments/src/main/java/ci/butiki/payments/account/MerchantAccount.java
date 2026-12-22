@@ -26,6 +26,8 @@ class MerchantAccount {
     String payoutContactId;
     /** Reversements suspendus jusqu'à cette date après un changement de numéro. */
     Instant payoutsHoldUntil;
+    /** Reversements retenus jusqu'à cette date pour risque, ou {@code null}. */
+    Instant riskHoldUntil;
 
     EncryptedSecret payoutNumber;
     String payoutNumberHash;

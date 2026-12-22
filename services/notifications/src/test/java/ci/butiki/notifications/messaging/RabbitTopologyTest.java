@@ -95,6 +95,14 @@ class RabbitTopologyTest {
     }
 
     @Test
+    void riskQueueReceivesTheRiskAlertAndHasItsDeadLetterQueue() {
+        assertThat(get("/api/queues/%2F/notifications.risk").get("type").asString())
+                .isEqualTo("quorum");
+        assertThat(bindings("notifications.risk")).containsExactly("butiki.payments:payments.risk.flagged");
+        assertThat(bindings("notifications.risk.dlq")).containsExactly("butiki.dlx:notifications.risk");
+    }
+
+    @Test
     void exchangesAreDurable() {
         assertThat(get("/api/exchanges/%2F/butiki.commerce").get("type").asString())
                 .isEqualTo("topic");

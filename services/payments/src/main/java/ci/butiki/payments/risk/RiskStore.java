@@ -5,8 +5,10 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.slf4j.MDC;
 import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
@@ -249,11 +251,43 @@ class RiskStore {
         return score == null ? 0 : score;
     }
 
-    Optional<RiskLevel> caseLevel(UUID shopId, SubjectType type, UUID subjectId) {
+    /** Ce que le dossier d'un sujet porte déjà : sert à ne poser la retenue et l'alerte qu'une fois. */
+    record CaseState(UUID id, RiskLevel flaggedLevel, Instant holdUntil) {}
+
+    void upsertCase(
+            UUID shopId,
+            SubjectType type,
+            UUID subjectId,
+            int score,
+            RiskLevel level,
+            boolean shadow,
+            boolean wouldHold) {
+        jdbc.update("""
+                insert into payments.risk_cases
+                    (shop_id, id, subject_type, subject_id, score, level, shadow, would_hold)
+                values (?, ?, ?, ?, ?, ?, ?, ?)
+                on conflict (shop_id, subject_type, subject_id) do update set
+                    score = excluded.score, level = excluded.level, shadow = excluded.shadow,
+                    would_hold = payments.risk_cases.would_hold or excluded.would_hold,
+                    version = payments.risk_cases.version + 1
+                """, shopId, UUID.randomUUID(), type.name(), subjectId, score, level.name(), shadow, wouldHold);
+    }
+
+    Optional<CaseState> caseState(UUID shopId, SubjectType type, UUID subjectId) {
         return jdbc
                 .query(
-                        "select level from payments.risk_cases where shop_id = ? and subject_type = ? and subject_id = ?",
-                        (rs, i) -> RiskLevel.valueOf(rs.getString(1)),
+                        """
+                        select id, flagged_level, hold_until from payments.risk_cases
+                        where shop_id = ? and subject_type = ? and subject_id = ?
+                        """,
+                        (rs, i) -> new CaseState(
+                                rs.getObject("id", UUID.class),
+                                rs.getString("flagged_level") == null
+                                        ? null
+                                        : RiskLevel.valueOf(rs.getString("flagged_level")),
+                                rs.getTimestamp("hold_until") == null
+                                        ? null
+                                        : rs.getTimestamp("hold_until").toInstant()),
                         shopId,
                         type.name(),
                         subjectId)
@@ -261,14 +295,73 @@ class RiskStore {
                 .findFirst();
     }
 
-    void upsertCase(UUID shopId, SubjectType type, UUID subjectId, int score, RiskLevel level, boolean shadow) {
-        jdbc.update("""
-                insert into payments.risk_cases (shop_id, id, subject_type, subject_id, score, level, shadow)
-                values (?, ?, ?, ?, ?, ?, ?)
-                on conflict (shop_id, subject_type, subject_id) do update set
-                    score = excluded.score, level = excluded.level, version = payments.risk_cases.version + 1
-                """, shopId, UUID.randomUUID(), type.name(), subjectId, score, level.name(), shadow);
+    /**
+     * Retient les reversements de la boutique jusqu'à {@code until} (jamais moins que la retenue déjà posée) et trace la
+     * retenue sur le dossier et dans le journal des décisions.
+     *
+     * @return vrai si la boutique a un compte de paiement à retenir
+     */
+    boolean placeHold(UUID shopId, UUID caseId, Instant until) {
+        boolean account = jdbc.update("""
+                        update payments.merchant_accounts
+                        set risk_hold_until = greatest(coalesce(risk_hold_until, ?), ?)
+                        where shop_id = ?
+                        """, Timestamp.from(until), Timestamp.from(until), shopId) > 0;
+        jdbc.update(
+                "update payments.risk_cases set hold_until = ? where shop_id = ? and id = ?",
+                Timestamp.from(until),
+                shopId,
+                caseId);
+        jdbc.update(
+                """
+                insert into payments.risk_decisions (id, case_id, shop_id, actor_id, action, reason)
+                values (?, ?, ?, ?, 'HOLD_PLACED', ?)
+                """, UUID.randomUUID(), caseId, shopId, SYSTEM_ACTOR, "Retenue automatique : palier REVIEW atteint");
+        return account;
     }
+
+    /** Acteur du journal pour une décision du moteur lui-même. */
+    static final UUID SYSTEM_ACTOR = new UUID(0, 0);
+
+    /** Fin de la retenue actuelle de la boutique, si elle court encore. */
+    Optional<Instant> activeHold(UUID shopId, Instant now) {
+        return jdbc
+                .query(
+                        "select risk_hold_until from payments.merchant_accounts"
+                                + " where shop_id = ? and risk_hold_until > ?",
+                        (rs, i) -> rs.getTimestamp(1).toInstant(),
+                        shopId,
+                        Timestamp.from(now))
+                .stream()
+                .findFirst();
+    }
+
+    void markFlagged(UUID shopId, UUID caseId, RiskLevel level) {
+        jdbc.update(
+                "update payments.risk_cases set flagged_level = ? where shop_id = ? and id = ?",
+                level.name(),
+                shopId,
+                caseId);
+    }
+
+    /** Codes des règles déclenchées pour un sujet : ce que l'alerte peut dire, sans donnée de personne. */
+    List<String> ruleCodes(UUID shopId, UUID subjectId) {
+        return jdbc.queryForList(
+                "select rule from payments.risk_signals where shop_id = ? and subject_id = ? order by points desc, rule",
+                String.class,
+                shopId,
+                subjectId);
+    }
+
+    /** Publie {@code payments.risk.flagged} dans la transaction en cours (patron outbox). */
+    void publishFlagged(UUID shopId, Map<String, Object> data) {
+        jdbc.update("""
+                insert into payments.outbox_events (shop_id, id, type, version, payload, correlation_id)
+                values (?, ?, ?, 1, ?::jsonb, ?)
+                """, shopId, UUID.randomUUID(), FLAGGED, write(data), MDC.get("X-Correlation-Id"));
+    }
+
+    static final String FLAGGED = "payments.risk.flagged";
 
     /** Paiements dont le montant payé diffère de l'attendu, vus depuis {@code since}. */
     List<MismatchedPayment> mismatchedPayments(Instant since) {

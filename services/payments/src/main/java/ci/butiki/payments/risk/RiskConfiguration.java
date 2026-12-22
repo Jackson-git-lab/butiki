@@ -50,8 +50,9 @@ class RiskConfiguration {
             RiskProperties properties,
             RiskHashes hashes,
             SecretCipher cipher,
-            RiskMetrics metrics) {
-        return new RiskEngine(store, rules, properties, hashes, cipher, metrics);
+            RiskMetrics metrics,
+            Clock clock) {
+        return new RiskEngine(store, rules, properties, hashes, cipher, metrics, clock);
     }
 
     @Bean
@@ -67,8 +68,13 @@ class RiskConfiguration {
     }
 
     @Bean
-    RiskCases riskCases(JdbcTemplate jdbc, TransactionTemplate transactions, JsonMapper json) {
-        return new RiskCases(jdbc, transactions, json);
+    RiskCases riskCases(
+            JdbcTemplate jdbc,
+            TransactionTemplate transactions,
+            JsonMapper json,
+            RiskProperties properties,
+            Clock clock) {
+        return new RiskCases(jdbc, transactions, json, properties, clock);
     }
 
     @Bean

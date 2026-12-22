@@ -35,7 +35,8 @@ class RiskController {
 
     record NoteRequest(String text) {}
 
-    record DecisionRequest(RiskCases.Decision decision, String reason) {}
+    /** @param extendHours EXTEND_HOLD seulement : durée de la prolongation en heures, sinon celle de la retenue automatique */
+    record DecisionRequest(RiskCases.Decision decision, String reason, Integer extendHours) {}
 
     private final RiskCases cases;
     private final NumberFingerprint fingerprint;
@@ -102,12 +103,14 @@ class RiskController {
     @Operation(
             summary = "Décider d'un dossier ouvert",
             description = "ADMIN seulement, avec une authentification de moins de 10 minutes. FALSE_POSITIVE ou"
-                    + " CONFIRMED, avec un motif. Chaque décision écrit une ligne du journal en ajout seul (qui, quoi,"
-                    + " motif, empreinte de l'adresse). Ne retient aucun reversement.")
-    @ApiResponse(responseCode = "400", description = "risk.invalid-reason")
+                    + " CONFIRMED, avec un motif, pour trancher un dossier ouvert ; RELEASE_HOLD ou EXTEND_HOLD (extendHours"
+                    + " facultatif) pour lever ou prolonger la retenue des reversements de la boutique, tant qu'elle"
+                    + " court. Chaque décision écrit une ligne du journal en ajout seul (qui, quoi, motif, empreinte de"
+                    + " l'adresse). Trancher un dossier ne retient ni ne libère aucun reversement.")
+    @ApiResponse(responseCode = "400", description = "risk.invalid-reason, risk.invalid-extension")
     @ApiResponse(responseCode = "403", description = "auth.forbidden, auth.reauthentication-required")
     @ApiResponse(responseCode = "404", description = "risk.case-not-found")
-    @ApiResponse(responseCode = "409", description = "risk.case-not-open")
+    @ApiResponse(responseCode = "409", description = "risk.case-not-open, risk.no-hold")
     ResponseEntity<RiskCases.Detail> decide(
             @PathVariable UUID id,
             @RequestBody DecisionRequest body,
@@ -116,8 +119,13 @@ class RiskController {
         if (body.decision() == null) {
             throw new RiskErrors.InvalidFilterException();
         }
-        return noStore(
-                cases.decide(id, UUID.fromString(jwt.getSubject()), body.decision(), body.reason(), ipHash(request)));
+        return noStore(cases.decide(
+                id,
+                UUID.fromString(jwt.getSubject()),
+                body.decision(),
+                body.reason(),
+                body.extendHours(),
+                ipHash(request)));
     }
 
     /** Le service n'est joignable que par la passerelle, qui pose {@code X-Client-Ip} en écrasant toute valeur reçue. */
