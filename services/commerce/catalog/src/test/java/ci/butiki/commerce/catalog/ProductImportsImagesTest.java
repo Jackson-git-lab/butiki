@@ -13,6 +13,7 @@ import ci.butiki.commerce.tenancy.ShopCountries;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,7 +32,9 @@ class ProductImportsImagesTest {
     @BeforeEach
     void setUp() {
         var limits = mock(PlanLimits.class);
-        when(limits.forShop(shop)).thenReturn(Optional.of(new PlanLimits.Limits("pro", 100, null, true)));
+        when(limits.forShop(shop))
+                .thenReturn(Optional.of(new PlanLimits.Limits("pro", 100, null, true, Set.of(PlanLimits.CSV_IMPORT))));
+        when(limits.includes(shop, PlanLimits.CSV_IMPORT)).thenReturn(true);
         var countries = mock(ShopCountries.class);
         when(countries.of(shop)).thenReturn(Country.CI);
         when(store.categories()).thenReturn(Map.of());
