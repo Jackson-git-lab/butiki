@@ -68,7 +68,12 @@ public class Orders {
         Instant now = clock.instant();
         // Le client de la boutique est retrouvé ou créé dans la transaction de la commande : soit les deux, soit aucun.
         UUID customerId = customers.reconcile(
-                request.customer(), null, request.currency().getCurrencyCode(), request.smsMarketingConsent(), now);
+                request.customer(),
+                null,
+                request.currency().getCurrencyCode(),
+                request.smsMarketingConsent(),
+                request.smsConsentVersion(),
+                now);
         Order order = new Order(
                 ShopContext.require(),
                 request.number(),

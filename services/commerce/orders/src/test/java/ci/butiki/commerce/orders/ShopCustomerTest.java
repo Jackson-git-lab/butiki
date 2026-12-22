@@ -25,9 +25,14 @@ class ShopCustomerTest {
     void revokingOnlyTouchesTheRequestedChannelsThatWereGranted() {
         ShopCustomer customer = customer();
 
+        ReflectionTestUtils.setField(customer, "smsConsentVersion", "2026-12");
+
         customer.revokeConsents(true, false, NOW);
 
         assertThat(customer.isSmsMarketingConsent()).isFalse();
+        assertThat(customer.getSmsConsentVersion())
+                .as("preuve retirée avec le consentement")
+                .isNull();
         assertThat(customer.getSmsConsentChangedAt()).isEqualTo(NOW);
         assertThat(customer.isEmailMarketingConsent()).isTrue();
         assertThat(customer.getEmailConsentChangedAt()).isNull();

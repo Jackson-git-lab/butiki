@@ -114,12 +114,14 @@ class OrdersServiceTest {
     @Test
     void placingAnOrderAttachesItToTheReconciledCustomer() {
         UUID customerId = UUID.randomUUID();
-        when(customers.reconcile(any(), any(), any(), anyBoolean(), any())).thenReturn(customerId);
+        when(customers.reconcile(any(), any(), any(), anyBoolean(), any(), any()))
+                .thenReturn(customerId);
 
         Order order = ShopContext.run(shopId, () -> orders.place(request(PaymentMethod.WAVE)));
 
         assertThat(order.getShopCustomerId()).isEqualTo(customerId);
-        verify(customers).reconcile(order.getCustomer(), null, "XOF", false, Instant.parse("2026-12-10T10:00:00Z"));
+        verify(customers)
+                .reconcile(order.getCustomer(), null, "XOF", false, null, Instant.parse("2026-12-10T10:00:00Z"));
         verify(customers).rememberAddress(customerId, null);
         verify(customers).refreshStats(order);
     }

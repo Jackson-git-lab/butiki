@@ -19,6 +19,7 @@ import java.util.UUID;
  * @param promoCode code promo appliqué, normalisé ; null sans code
  * @param clientIpHash empreinte de l'adresse IP du client, pour l'événement seulement (rien n'est enregistré) ; null
  *     sans adresse
+ * @param smsConsentVersion version du libellé de consentement SMS que le client a vue ; null sans version
  */
 public record NewOrder(
         String number,
@@ -35,7 +36,43 @@ public record NewOrder(
         OnlineCharge charge,
         long discountAmount,
         String promoCode,
-        String clientIpHash) {
+        String clientIpHash,
+        String smsConsentVersion) {
+
+    public NewOrder(
+            String number,
+            PaymentMethod paymentMethod,
+            Customer customer,
+            List<OrderLine> lines,
+            long deliveryAmount,
+            Currency currency,
+            DeliveryAddress delivery,
+            boolean smsMarketingConsent,
+            UUID idempotencyKey,
+            String requestHash,
+            ShopProfile shop,
+            OnlineCharge charge,
+            long discountAmount,
+            String promoCode,
+            String clientIpHash) {
+        this(
+                number,
+                paymentMethod,
+                customer,
+                lines,
+                deliveryAmount,
+                currency,
+                delivery,
+                smsMarketingConsent,
+                idempotencyKey,
+                requestHash,
+                shop,
+                charge,
+                discountAmount,
+                promoCode,
+                clientIpHash,
+                null);
+    }
 
     public NewOrder(
             String number,

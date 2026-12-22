@@ -2,7 +2,14 @@ import { messages } from "@butiki/i18n"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
 import type { PricedCart } from "../lib/cart"
-import { emptyDraft, finishOrder, loadReceipt, storeDraft, type PlacedOrder } from "../lib/checkout"
+import {
+  emptyDraft,
+  finishOrder,
+  loadReceipt,
+  SMS_CONSENT_VERSION,
+  storeDraft,
+  type PlacedOrder,
+} from "../lib/checkout"
 
 const saveCart = vi.fn()
 const validateCart = vi.fn()
@@ -187,9 +194,40 @@ it("Paiement : envoie la commande, garde l'accusé, vide le panier et passe à l
     delivery: { method: "HOME", area: "Cocody", district: "Riviera 2" },
     lines: [{ productId: "p1", quantity: 2, seenPriceAmount: 5000 }],
     smsMarketingConsent: true,
+    smsConsentVersion: SMS_CONSENT_VERSION,
   })
   expect(loadReceipt("chez-awa")).toEqual(order)
   expect(JSON.parse(window.localStorage.getItem("butiki.panier.chez-awa")!).lines).toEqual([])
+})
+
+it("Paiement : la case SMS est décochée, facultative, et la commande part sans consentement", async () => {
+  storeDraft("chez-awa", filledDraft)
+  const order = { id: "o2", number: "1050", totalAmount: 11_500 } as PlacedOrder
+  placeOrder.mockResolvedValue({ ok: true, order })
+  inShop(<CheckoutPayment slug="chez-awa" shopName="Chez Awa" labels={labels} paymentMethods={["CASH_ON_DELIVERY"]} />)
+
+  const box = await screen.findByRole("checkbox", { name: /Recevoir les nouveautés/ })
+  expect(box).not.toBeChecked()
+  expect(box).not.toBeRequired()
+  // Distincte des conditions de vente, mention du droit de retrait, cible tactile : toute la ligne est le libellé.
+  expect(screen.getByText(/retirer votre accord/)).toBeInTheDocument()
+  expect(box.closest("label")).toHaveClass("min-h-11")
+  const confirm = await screen.findByRole("button", { name: "Confirmer la commande" })
+  await waitFor(() => expect(confirm).toBeEnabled())
+  fireEvent.click(confirm)
+
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/commande/confirmation"))
+  const sent = placeOrder.mock.calls[0]![0]
+  expect(sent.smsMarketingConsent).toBe(false)
+  expect(sent.smsConsentVersion).toBeUndefined()
+})
+
+it("Paiement : le libellé de la case est épinglé à sa version", () => {
+  // Si ce test échoue, le texte a changé : changer aussi SMS_CONSENT_VERSION (lib/checkout.ts).
+  for (const [locale, text] of Object.entries({ fr: messages.fr, en: messages.en })) {
+    const t = text.vitrine.checkout.payment
+    expect(`${SMS_CONSENT_VERSION}|${locale}|${t.smsConsent}|${t.smsConsentHint}`).toMatchSnapshot()
+  }
 })
 
 it("Paiement : garde la même clé d'idempotence quand on réessaie après une erreur", async () => {

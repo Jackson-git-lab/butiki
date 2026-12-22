@@ -229,7 +229,8 @@ public class Checkout {
                         charge,
                         discount,
                         promo.isApplied() ? promo.code().getCode() : null,
-                        clientIpHash));
+                        clientIpHash,
+                        request.smsMarketingConsent() ? request.smsConsentVersion() : null));
                 // Seul le paiement en ligne garde le stock un temps limité : le paiement à la livraison, non.
                 Duration hold = online ? stock.onlinePaymentHold() : null;
                 Instant expiresAt = stock.reserve(

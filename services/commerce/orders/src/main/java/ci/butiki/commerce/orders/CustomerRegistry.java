@@ -29,15 +29,17 @@ class CustomerRegistry {
      *
      * @param email adresse déjà normalisée, ou null
      * @param smsConsent consentement aux SMS promotionnels donné à cette commande ; faux ne retire rien
+     * @param smsConsentVersion version du libellé vue par le client, gardée avec le consentement ; peut être null
      * @return l'identifiant de la fiche
      */
     @Transactional
-    UUID reconcile(Customer buyer, String email, String currency, boolean smsConsent, Instant now) {
+    UUID reconcile(
+            Customer buyer, String email, String currency, boolean smsConsent, String smsConsentVersion, Instant now) {
         UUID shopId = ShopContext.require();
         UUID id = find(shopId, buyer, email).orElseGet(() -> create(shopId, buyer, currency));
         customers.fillContact(shopId, id, blankToNull(buyer.name()), buyer.phone(), email);
         if (smsConsent) {
-            customers.grantSmsConsent(shopId, id, now);
+            customers.grantSmsConsent(shopId, id, now, smsConsentVersion);
         }
         if (buyer.accountId() != null) {
             customers.linkAccount(shopId, buyer.accountId(), id);
