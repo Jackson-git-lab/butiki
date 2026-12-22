@@ -27,6 +27,16 @@ class RiskErrors {
         return problem(HttpStatus.BAD_REQUEST, "risk.invalid-reason", "Motif de 3 à 500 caractères requis");
     }
 
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> noHold(RiskCases.NoHoldException e) {
+        return problem(HttpStatus.CONFLICT, "risk.no-hold", "Aucune retenue en cours sur cette boutique");
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> invalidExtension(RiskCases.InvalidExtensionException e) {
+        return problem(HttpStatus.BAD_REQUEST, "risk.invalid-extension", "Durée de prolongation invalide");
+    }
+
     @ExceptionHandler({
         InvalidFilterException.class,
         org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class

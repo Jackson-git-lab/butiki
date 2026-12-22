@@ -152,6 +152,25 @@ class MessagingConfiguration {
                 metrics);
     }
 
+    @Bean
+    RiskFlaggedConsumer riskFlaggedConsumer(
+            JsonMapper json,
+            PlatformTransactionManager transactionManager,
+            ProcessedEvents processedEvents,
+            MerchantContacts merchants,
+            OrderMessages messages,
+            NotificationsProperties properties,
+            NotificationsMetrics metrics) {
+        return new RiskFlaggedConsumer(
+                json,
+                new TransactionTemplate(transactionManager),
+                processedEvents,
+                merchants,
+                messages,
+                properties.links().merchantPayments(),
+                metrics);
+    }
+
     /** Un rejet demandé par le consommateur (message inutilisable) n'est pas réessayé : file morte tout de suite. */
     @Bean
     RabbitListenerRetrySettingsCustomizer noRetryOnRejection() {

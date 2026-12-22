@@ -244,6 +244,7 @@ class MerchantAccountStore {
         account.complianceId = rs.getString("compliance_verification_id");
         account.payoutContactId = rs.getString("payout_contact_id");
         account.payoutsHoldUntil = instant(rs, "payouts_hold_until");
+        account.riskHoldUntil = instant(rs, "risk_hold_until");
         account.payoutNumber = secret(rs.getBytes("payout_number_enc"), keyVersion);
         account.payoutNumberHash = rs.getString("payout_number_hash");
         account.payoutNumberMasked = rs.getString("payout_number_masked");

@@ -816,7 +816,7 @@
           "Risque"
         ],
         "summary": "Décider d'un dossier ouvert",
-        "description": "ADMIN seulement, avec une authentification de moins de 10 minutes. FALSE_POSITIVE ou CONFIRMED, avec un motif. Chaque décision écrit une ligne du journal en ajout seul (qui, quoi, motif, empreinte de l'adresse). Ne retient aucun reversement.",
+        "description": "ADMIN seulement, avec une authentification de moins de 10 minutes. FALSE_POSITIVE ou CONFIRMED, avec un motif, pour trancher un dossier ouvert ; RELEASE_HOLD ou EXTEND_HOLD (extendHours facultatif) pour lever ou prolonger la retenue des reversements de la boutique, tant qu'elle court. Chaque décision écrit une ligne du journal en ajout seul (qui, quoi, motif, empreinte de l'adresse). Trancher un dossier ne retient ni ne libère aucun reversement.",
         "operationId": "decide_risk_case",
         "parameters": [
           {
@@ -851,7 +851,7 @@
             }
           },
           "400": {
-            "description": "risk.invalid-reason"
+            "description": "risk.invalid-reason, risk.invalid-extension"
           },
           "403": {
             "description": "auth.forbidden, auth.reauthentication-required"
@@ -860,7 +860,7 @@
             "description": "risk.case-not-found"
           },
           "409": {
-            "description": "risk.case-not-open"
+            "description": "risk.case-not-open, risk.no-hold"
           }
         }
       }
@@ -1293,6 +1293,13 @@
           "shadow": {
             "type": "boolean"
           },
+          "wouldHold": {
+            "type": "boolean"
+          },
+          "holdUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -1339,7 +1346,10 @@
             "enum": [
               "NOTE",
               "FALSE_POSITIVE",
-              "CONFIRMED"
+              "CONFIRMED",
+              "HOLD_PLACED",
+              "HOLD_RELEASED",
+              "HOLD_EXTENDED"
             ]
           },
           "reason": {
@@ -1368,6 +1378,10 @@
             "items": {
               "$ref": "#/components/schemas/RiskDecisionEntry"
             }
+          },
+          "shopHoldUntil": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -1386,11 +1400,17 @@
             "type": "string",
             "enum": [
               "FALSE_POSITIVE",
-              "CONFIRMED"
+              "CONFIRMED",
+              "RELEASE_HOLD",
+              "EXTEND_HOLD"
             ]
           },
           "reason": {
             "type": "string"
+          },
+          "extendHours": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       }

@@ -2,10 +2,11 @@ package ci.butiki.payments.risk;
 
 import ci.butiki.payments.secrets.EncryptedSecret;
 import ci.butiki.payments.secrets.SecretCipher;
+import java.time.Clock;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,6 +25,7 @@ class RiskEngine {
     private final RiskHashes hashes;
     private final SecretCipher cipher;
     private final RiskMetrics metrics;
+    private final Clock clock;
 
     RiskEngine(
             RiskStore store,
@@ -31,13 +33,15 @@ class RiskEngine {
             RiskProperties props,
             RiskHashes hashes,
             SecretCipher cipher,
-            RiskMetrics metrics) {
+            RiskMetrics metrics,
+            Clock clock) {
         this.store = store;
         this.rules = rules;
         this.props = props;
         this.hashes = hashes;
         this.cipher = cipher;
         this.metrics = metrics;
+        this.clock = clock;
     }
 
     void handle(RiskEvent received) {
@@ -67,13 +71,46 @@ class RiskEngine {
         if (level == RiskLevel.NONE) {
             return;
         }
-        Optional<RiskLevel> before = store.caseLevel(shopId, type, subjectId);
-        store.upsertCase(shopId, type, subjectId, score, level, props.shadow());
-        if (!props.shadow() && before.map(b -> b.compareTo(level) < 0).orElse(true) && level != RiskLevel.LOG) {
-            // Pas d'alerte ni de retenue dans cette version : le palier atteint est seulement tracé, sans donnée
-            // personnelle.
+        // Observation : le dossier dit seulement ce qui se serait passé, rien n'est retenu ni envoyé.
+        boolean wouldHold = props.shadow() && level == RiskLevel.REVIEW;
+        store.upsertCase(shopId, type, subjectId, score, level, props.shadow(), wouldHold);
+        if (props.shadow() || level == RiskLevel.LOG) {
+            return;
+        }
+        RiskStore.CaseState state = store.caseState(shopId, type, subjectId).orElseThrow();
+        // Une retenue levée par un administrateur ne se repose pas : hold_until reste la trace de la première.
+        if (level == RiskLevel.REVIEW && props.autoHold().enabled() && state.holdUntil() == null) {
+            Instant until = clock.instant().plus(props.autoHold().duration());
+            store.placeHold(shopId, state.id(), until);
+            metrics.hold();
+            LOG.warn("Dossier de risque {} {} : reversements retenus jusqu'à {}", type, subjectId, until);
+        }
+        if (state.flaggedLevel() == null || state.flaggedLevel().compareTo(level) < 0) {
+            Instant effective = store.activeHold(shopId, clock.instant()).orElse(null);
+            alert(shopId, state.id(), type, subjectId, score, level, effective);
             LOG.warn("Dossier de risque {} {} : score {}, palier {}", type, subjectId, score, level);
         }
+    }
+
+    /** Une alerte par dossier et par palier atteint, publiée dans la transaction du consommateur. */
+    private void alert(
+            UUID shopId, UUID caseId, SubjectType type, UUID subjectId, int score, RiskLevel level, Instant holdUntil) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("caseId", caseId.toString());
+        data.put("level", level.name());
+        data.put("subjectType", type.name());
+        if (type == SubjectType.ORDER) {
+            data.put("orderId", subjectId.toString());
+        }
+        data.put("score", score);
+        data.put("rules", store.ruleCodes(shopId, subjectId));
+        data.put("held", holdUntil != null);
+        if (holdUntil != null) {
+            data.put("holdUntil", holdUntil.toString());
+        }
+        store.publishFlagged(shopId, data);
+        store.markFlagged(shopId, caseId, level);
+        metrics.flagged(level);
     }
 
     /** Reprend de la commande ce que l'événement ne porte pas : numéro, nom, adresse, mode de paiement. */
