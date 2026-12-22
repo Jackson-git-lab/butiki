@@ -774,6 +774,121 @@
         }
       }
     },
+    "customers": {
+      "nav": "Customers",
+      "title": "Customers",
+      "createShop": "Create my shop",
+      "loading": "Loading customers…",
+      "retry": "Try again",
+      "search": "Name, phone or email",
+      "searchLabel": "Search customers",
+      "noName": "Customer without a name",
+      "count": "{count, plural, one {# customer} other {# customers}}",
+      "ordersCount": "{count, plural, =0 {No orders} one {# order} other {# orders}}",
+      "pagination": "Customer pages",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {total}",
+      "columns": {
+        "customer": "Customer",
+        "contact": "Contact",
+        "orders": "Orders",
+        "spent": "Total spent",
+        "last": "Last order"
+      },
+      "empty": {
+        "title": "No customers yet",
+        "description": "Your customers will show up here after their first order."
+      },
+      "noMatch": {
+        "title": "No customer found",
+        "description": "Try part of the name, phone number or email."
+      },
+      "errors": {
+        "generic": "Something went wrong. Please try again in a moment.",
+        "offline": "You are offline. Check your connection and try again.",
+        "unavailable": "The server is not responding. Please try again in a moment.",
+        "ownerOnly": "This action is reserved for the shop owner.",
+        "notFound": "This customer does not exist.",
+        "emailTaken": "Another customer already uses this email address.",
+        "erased": "This customer has been erased: the record can no longer be edited.",
+        "conflict": "The record was just changed elsewhere. Reload the page and try again.",
+        "invalid": "Some details were refused. Check them and try again."
+      },
+      "detail": {
+        "back": "Back to customers",
+        "notFound": "This customer does not exist.",
+        "orders": "Orders",
+        "spent": "Total spent",
+        "lastOrder": "Last order",
+        "erased": "This customer was erased on {date}. Their orders and amounts are kept, without their identity."
+      },
+      "form": {
+        "title": "Contact details",
+        "name": "Name",
+        "email": "Email address",
+        "phone": "Phone",
+        "phoneHint": "The phone number does not change: it identifies the customer.",
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Record updated",
+        "errors": {
+          "name": "The name can be {max} characters long at most.",
+          "email": "Enter a valid email address.",
+          "contact": "This customer has no phone number: keep their email address."
+        }
+      },
+      "consent": {
+        "title": "Marketing consent",
+        "hint": "Only the customer gives consent, at checkout. You can only withdraw it.",
+        "channel": {
+          "sms": "SMS",
+          "email": "Email"
+        },
+        "given": "Given on {date}",
+        "withdrawn": "Withdrawn on {date}",
+        "never": "Never given",
+        "revoke": "Withdraw",
+        "revokeLabel": "Withdraw {channel} consent",
+        "revoked": "Consent withdrawn: {channel}"
+      },
+      "addresses": {
+        "title": "Delivery addresses",
+        "empty": "No saved address.",
+        "landmark": "Landmark: {landmark}",
+        "used": "{count, plural, one {Used # time} other {Used # times}}, last on {date}"
+      },
+      "history": {
+        "title": "Orders",
+        "description": "The 50 most recent.",
+        "empty": "No orders for this customer.",
+        "order": "no. {number}"
+      },
+      "owner": {
+        "title": "Customer data",
+        "description": "Reserved for the shop owner. The export downloads a file with all the data kept about this customer.",
+        "export": "Export data",
+        "exporting": "Exporting…",
+        "exported": "Export downloaded",
+        "erase": "Erase this customer"
+      },
+      "erase": {
+        "title": "Erase {name}?",
+        "intro": "This protects the customer’s privacy, but it cannot be undone.",
+        "erasedTitle": "What is erased",
+        "erasedList": "The name, phone number, email, consents, addresses and the link to their account, including in their orders.",
+        "keptTitle": "What is kept",
+        "keptList": "The orders and their amounts, for your accounting, without any identity.",
+        "cancel": "Cancel",
+        "continue": "Continue",
+        "confirmTitle": "Erase permanently?",
+        "confirmIntro": "You cannot go back. Confirm to erase this customer’s identity.",
+        "back": "Back",
+        "confirm": "Erase permanently",
+        "erasing": "Erasing…",
+        "done": "Customer erased. {orders, plural, one {# order kept} other {# orders kept}}, {addresses, plural, one {# address deleted} other {# addresses deleted}}."
+      }
+    },
     "media": {
       "choose": "Choose an image",
       "replace": "Replace",

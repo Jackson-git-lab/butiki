@@ -1,6 +1,8 @@
 import type { RouteObject } from "react-router"
 import { Layout } from "./layout"
 import { ShopWizardPage } from "./onboarding/shop-wizard"
+import { CustomerDetailPage } from "./pages/customer-detail"
+import { CustomersPage } from "./pages/customers"
 import { DashboardPage } from "./pages/dashboard"
 import { OrderDetailPage } from "./pages/order-detail"
 import { OrderSlipPage } from "./pages/order-slip"
@@ -38,6 +40,8 @@ export const routes: RouteObject[] = [
       { index: true, element: <DashboardPage /> },
       { path: "/commandes", element: <OrdersPage /> },
       { path: "/commandes/:orderId", element: <OrderDetailPage /> },
+      { path: "/clients", element: <CustomersPage /> },
+      { path: "/clients/:customerId", element: <CustomerDetailPage /> },
       { path: "/produits", element: <ProductsPage /> },
       { path: "/produits/nouveau", element: <ProductEditPage /> },
       { path: "/produits/import", element: <ProductImportPage /> },
