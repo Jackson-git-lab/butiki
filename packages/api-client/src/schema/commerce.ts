@@ -1026,6 +1026,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shops/{shopId}/stats/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire les statistiques
+         * @description Chiffre d'affaires, ventes, panier moyen, courbe, commandes par statut, paiements en ligne, produits les plus vendus et stock bas, avec l'évolution par rapport à la période précédente de même durée. Seules les commandes payées comptent dans les ventes. Période : 7, 30 ou 90 derniers jours (30 par défaut), ou des dates (jours de la boutique, au plus 366 jours, pas dans le futur). Réponse gardée 60 secondes.
+         */
+        get: operations["getStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shops/{shopId}/subscription": {
         parameters: {
             query?: never;
@@ -1520,6 +1540,16 @@ export interface components {
             /** Format: int64 */
             payableAmount: number;
         };
+        PaymentRates: {
+            /** Format: int64 */
+            abandoned: number;
+            /** Format: int64 */
+            paid: number;
+            /** Format: int64 */
+            paidRateBps?: number;
+            /** Format: int64 */
+            pending: number;
+        };
         PlaceOrderRequest: {
             /** Format: uuid */
             cartId: string;
@@ -1928,6 +1958,22 @@ export interface components {
             /** Format: date-time */
             since: string;
         };
+        SalesPoint: {
+            /** Format: int64 */
+            orderCount: number;
+            /** Format: int64 */
+            revenue: number;
+            /** Format: date */
+            start: string;
+        };
+        SalesTotals: {
+            /** Format: int64 */
+            averageBasket: number;
+            /** Format: int64 */
+            orderCount: number;
+            /** Format: int64 */
+            revenue: number;
+        };
         SearchFacets: {
             /** Format: int64 */
             maxPrice?: number | null;
@@ -2007,6 +2053,38 @@ export interface components {
             reason?: components["schemas"]["Reason"];
             slug?: string;
         };
+        StatsResponse: {
+            byStatus: components["schemas"]["StatusShare"][];
+            currency: string;
+            /** Format: date */
+            from: string;
+            /** Format: date-time */
+            generatedAt: string;
+            granularity: string;
+            lowStock: components["schemas"]["LowStock"];
+            onlinePayments: components["schemas"]["PaymentRates"];
+            /** Format: int64 */
+            orderCountChangeBps?: number;
+            /** Format: date */
+            previousFrom: string;
+            /** Format: date */
+            previousTo: string;
+            previousTotals: components["schemas"]["SalesTotals"];
+            /** Format: int64 */
+            revenueChangeBps?: number;
+            series: components["schemas"]["SalesPoint"][];
+            timeZone: string;
+            /** Format: date */
+            to: string;
+            topProducts: components["schemas"]["TopProduct"][];
+            totals: components["schemas"]["SalesTotals"];
+        };
+        StatusShare: {
+            /** Format: int64 */
+            count: number;
+            /** @enum {string} */
+            status: "PENDING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED";
+        };
         SubscriptionResponse: {
             /** Format: date-time */
             currentPeriodEnd?: string;
@@ -2049,6 +2127,15 @@ export interface components {
             preparing: number;
             /** Format: int64 */
             total: number;
+        };
+        TopProduct: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int64 */
+            quantity: number;
+            /** Format: int64 */
+            revenue: number;
         };
         TrackingItem: {
             name: string;
@@ -4475,6 +4562,46 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ShopResponse"];
+                };
+            };
+        };
+    };
+    getStats: {
+        parameters: {
+            query?: {
+                /** @description 7, 30 ou 90 derniers jours, jour courant compris */
+                days?: number;
+                /** @description Premier jour d'une période personnalisée (avec to) */
+                from?: string;
+                /** @description Dernier jour d'une période personnalisée (avec from) */
+                to?: string;
+                /** @description Un point de la courbe par DAY, WEEK ou MONTH ; selon la durée par défaut */
+                granularity?: "DAY" | "WEEK" | "MONTH";
+            };
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatsResponse"];
+                };
+            };
+            /** @description stats.invalid-period */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatsResponse"];
                 };
             };
         };

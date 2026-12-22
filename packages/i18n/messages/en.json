@@ -1226,6 +1226,75 @@
           "feature-unavailable": "Your plan does not include product import."
         }
       }
+    },
+    "stats": {
+      "nav": "Statistics",
+      "title": "Statistics",
+      "intro": "Only orders that were really paid count: paid online, or delivered and paid on delivery. Cancelled and refunded orders are counted separately.",
+      "createShop": "Create my shop",
+      "loading": "Loading statistics…",
+      "unavailable": "Statistics unavailable",
+      "retry": "Try again",
+      "period": {
+        "label": "Period",
+        "d7": "7 days",
+        "d30": "30 days",
+        "d90": "90 days",
+        "custom": "Custom",
+        "from": "From",
+        "to": "To",
+        "apply": "Show",
+        "invalid": "Pick two dates: the first before the second, not in the future, 366 days at most."
+      },
+      "announce": "Period from {from} to {to}: {orders, plural, =0 {no sales} one {# sale} other {# sales}}, {amount}.",
+      "metrics": {
+        "label": "Key figures",
+        "revenue": "Revenue",
+        "orders": "Sales",
+        "basket": "Average basket",
+        "paidRate": "Successful online payments",
+        "noRate": "No online payment"
+      },
+      "change": {
+        "versus": "{change} compared with the previous period",
+        "none": "No sales in the previous period"
+      },
+      "chart": {
+        "title": "Revenue",
+        "DAY": "By day",
+        "WEEK": "By week",
+        "MONTH": "By month",
+        "alt": "Revenue chart, {unit}: {orders, plural, =0 {no sales} one {# sale} other {# sales}}, {amount} in total, highest {max}.",
+        "table": "Show the figures as a table",
+        "date": "Start",
+        "orders": "Sales",
+        "revenue": "Revenue",
+        "empty": "No sales in this period."
+      },
+      "statuses": {
+        "title": "Orders by status"
+      },
+      "payments": {
+        "title": "Online payments",
+        "paid": "Paid",
+        "abandoned": "Abandoned",
+        "pending": "Pending",
+        "rate": "{rate} of payments go through",
+        "none": "No order to pay online in this period."
+      },
+      "top": {
+        "title": "Best-selling products",
+        "empty": "No product sold in this period.",
+        "units": "{count, plural, one {# sold} other {# sold}}"
+      },
+      "lowStock": {
+        "title": "Low stock",
+        "none": "No product is low on stock.",
+        "count": "{count, plural, one {# product low on stock} other {# products low on stock}}",
+        "soldOut": "{name}: sold out",
+        "left": "{name}: {count} left",
+        "see": "See products"
+      }
     }
   },
   "admin": {

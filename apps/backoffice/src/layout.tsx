@@ -52,6 +52,12 @@ export function Layout() {
               {t("backoffice.promo.nav")}
             </Link>
             <Link
+              to="/statistiques"
+              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
+            >
+              {t("backoffice.stats.nav")}
+            </Link>
+            <Link
               to="/paiements"
               className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
             >

@@ -7,7 +7,12 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties({DashboardProperties.class, OnlinePaymentProperties.class, RiskProperties.class})
+@EnableConfigurationProperties({
+    DashboardProperties.class,
+    OnlinePaymentProperties.class,
+    RiskProperties.class,
+    StatsProperties.class
+})
 class OrdersConfiguration {
 
     static final String DEV_KEY = "dev-seulement-a-remplacer";
