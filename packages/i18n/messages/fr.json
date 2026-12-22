@@ -1144,7 +1144,8 @@
         "TRIAL_ENDED": "Votre essai est terminé. Payez votre offre pour publier la boutique.",
         "PAST_DUE": "Votre échéance est passée. La boutique reste en ligne jusqu’au {date}, puis sera mise en pause.",
         "PAUSED": "Votre boutique est en pause : vos clients ne peuvent pas commander. Payez pour la rouvrir.",
-        "action": "Voir l’offre"
+        "action": "Voir l’offre",
+        "moderated": "Votre boutique est suspendue par Butiki : la vitrine, le panier et les commandes sont fermés. Vos données sont conservées. Contactez le support pour en savoir plus."
       }
     },
     "renewal": {
@@ -1429,8 +1430,83 @@
     },
     "shops": {
       "title": "Boutiques",
-      "emptyTitle": "Aucune boutique pour l’instant",
-      "emptyDescription": "Les boutiques créées sur Butiki apparaîtront ici, avec leur état de vérification."
+      "emptyTitle": "Aucune boutique pour ces filtres",
+      "emptyDescription": "Changez la recherche ou les filtres pour voir d’autres boutiques.",
+      "loading": "Chargement…",
+      "search": {
+        "label": "Rechercher par nom ou adresse",
+        "submit": "Rechercher"
+      },
+      "filters": {
+        "moderation": "Modération",
+        "status": "Publication",
+        "country": "Pays",
+        "all": "Tous"
+      },
+      "columns": {
+        "name": "Boutique",
+        "country": "Pays",
+        "status": "Publication",
+        "moderation": "Modération",
+        "created": "Créée le",
+        "actions": "Actions"
+      },
+      "moderation": {
+        "ACTIVE": "Active",
+        "SUSPENDED": "Suspendue",
+        "BANNED": "Bannie"
+      },
+      "publication": {
+        "DRAFT": "Brouillon",
+        "PUBLISHED": "En ligne",
+        "SUSPENDED": "Suspendue",
+        "CLOSED": "Fermée"
+      },
+      "paused": "En pause (impayé)",
+      "open": "Ouvrir",
+      "pagination": {
+        "label": "Pages",
+        "previous": "Précédent",
+        "next": "Suivant",
+        "range": "{from} à {to} sur {total}"
+      },
+      "detail": {
+        "title": "Fiche de {name}",
+        "close": "Fermer la fiche",
+        "address": "Adresse",
+        "owner": "Compte propriétaire",
+        "category": "Catégorie",
+        "published": "Mise en ligne",
+        "none": "Jamais",
+        "reason": "Motif en cours",
+        "history": "Historique de modération",
+        "noHistory": "Aucune décision de modération.",
+        "entry": "{action}, de {from} à {to}",
+        "by": "Par le compte {id}"
+      },
+      "action": {
+        "SUSPEND": "Suspendre",
+        "BAN": "Bannir",
+        "REACTIVATE": "Réactiver"
+      },
+      "decision": {
+        "legend": "Décision",
+        "reason": "Motif",
+        "hint": "3 à 500 caractères, sans nom, numéro ni adresse. Les données de la boutique ne sont jamais supprimées.",
+        "submit": "Décider",
+        "confirm": "Appliquer l’action « {action} » à cette boutique ? Sa vitrine, son panier et ses commandes seront fermés. La décision reste dans le journal.",
+        "confirmYes": "Confirmer",
+        "confirmNo": "Annuler",
+        "reauthenticate": "Cette action demande une connexion récente. Si le serveur la refuse, saisissez à nouveau votre code de validation en deux étapes."
+      },
+      "errors": {
+        "generic": "Une erreur est survenue. Réessayez.",
+        "reauthenticate": "Confirmez à nouveau votre identité (code de validation en deux étapes), puis réessayez.",
+        "forbidden": "Votre rôle ne permet pas cette action.",
+        "notAllowed": "Cette action n’est pas possible depuis l’état actuel de la boutique. Rechargez la fiche.",
+        "invalidReason": "Le motif doit faire de 3 à 500 caractères.",
+        "notFound": "Cette boutique n’existe plus."
+      }
     },
     "risk": {
       "title": "Signaux",

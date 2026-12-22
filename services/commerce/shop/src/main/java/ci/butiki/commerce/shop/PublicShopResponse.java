@@ -23,7 +23,12 @@ record PublicShopResponse(
         boolean paused,
         String sellerName) {
 
+    /**
+     * Une boutique suspendue ou bannie par la plateforme se présente comme suspendue : la vitrine affiche « boutique
+     * indisponible » sans dire pourquoi, et rien n'est indexé ni commandable.
+     */
     static PublicShopResponse of(ShopResponse shop, String sellerName) {
+        boolean moderated = shop.moderationOrActive() != ModerationStatus.ACTIVE;
         return new PublicShopResponse(
                 shop.id(),
                 shop.slug(),
@@ -33,8 +38,8 @@ record PublicShopResponse(
                 shop.currency(),
                 shop.locale(),
                 shop.theme(),
-                shop.status(),
-                shop.status() == ShopStatus.PUBLISHED && !shop.paused(),
+                moderated ? ShopStatus.SUSPENDED : shop.status(),
+                shop.status() == ShopStatus.PUBLISHED && !shop.paused() && !moderated,
                 shop.paused(),
                 sellerName);
     }

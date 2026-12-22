@@ -17,10 +17,17 @@ record ShopResponse(
         ShopStatus status,
         /** Mise en pause pour impayé : la vitrine, le panier et les commandes sont fermés, rien n'est supprimé. */
         boolean paused,
+        /** Décision de la plateforme ; autre chose qu'ACTIVE : le back-office affiche un bandeau, la vitrine est fermée. */
+        ModerationStatus moderation,
         /** Les informations légales obligatoires sont là : la boutique peut être publiée. */
         boolean legalComplete,
         Instant publishedAt,
         Instant createdAt) {
+
+    /** Un cache plus ancien que cette version peut rendre {@code null} : c'est ACTIVE. */
+    ModerationStatus moderationOrActive() {
+        return moderation == null ? ModerationStatus.ACTIVE : moderation;
+    }
 
     static ShopResponse of(Shop shop) {
         return new ShopResponse(
@@ -35,6 +42,7 @@ record ShopResponse(
                 shop.getTheme(),
                 shop.getStatus(),
                 shop.isPaused(),
+                shop.getModerationStatus(),
                 shop.getLegal().map(l -> l.invalidFields().isEmpty()).orElse(false),
                 shop.getPublishedAt().orElse(null),
                 shop.getCreatedAt());

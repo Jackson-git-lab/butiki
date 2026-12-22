@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/commerce.shop.moderated.v1.json",
+  "title": "BoutiqueModérée (commerce.shop.moderated, v1)",
+  "description": "L'équipe de la plateforme a suspendu, banni ou réactivé la boutique (enveloppe, shopId). Aucune donnée personnelle : ni le motif, ni le nom, ni le contact ; l'auteur est un identifiant interne.",
+  "x-producer": "Commerce (boutiques)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["action", "moderationStatus", "previousStatus", "shopSlug", "shopCountry", "moderatedBy", "moderatedAt"],
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": ["SUSPEND", "BAN", "REACTIVATE"]
+    },
+    "moderationStatus": {
+      "type": "string",
+      "enum": ["ACTIVE", "SUSPENDED", "BANNED"],
+      "description": "Statut de modération après la décision"
+    },
+    "previousStatus": {
+      "type": "string",
+      "enum": ["ACTIVE", "SUSPENDED", "BANNED"]
+    },
+    "shopSlug": {
+      "type": "string",
+      "description": "Adresse publique de la boutique"
+    },
+    "shopCountry": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "Pays de la boutique (ISO 3166-1 alpha-2)"
+    },
+    "moderatedBy": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Identifiant interne du compte de l'équipe, jamais son e-mail"
+    },
+    "moderatedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

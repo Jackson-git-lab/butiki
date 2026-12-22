@@ -38,7 +38,10 @@ class PublicShops implements ShopDirectory {
         return idOf(slug)
                 .filter(id -> ShopContext.run(id, () -> {
                     ShopResponse shop = reads.get(id);
-                    return shop != null && shop.status() == ShopStatus.PUBLISHED && !shop.paused();
+                    return shop != null
+                            && shop.status() == ShopStatus.PUBLISHED
+                            && !shop.paused()
+                            && shop.moderationOrActive() == ModerationStatus.ACTIVE;
                 }));
     }
 

@@ -65,6 +65,14 @@ public class Shop {
     /** Posé quand l'abonnement est impayé après la grâce ; null : boutique pas en pause. Orthogonal au statut. */
     private Instant pausedAt;
 
+    /** Décision de la plateforme ; orthogonale au statut : lever une suspension ne change ni la publication ni la pause. */
+    @Enumerated(EnumType.STRING)
+    private ModerationStatus moderationStatus = ModerationStatus.ACTIVE;
+
+    private Instant moderatedAt;
+    private String moderationReason;
+    private UUID moderatedBy;
+
     /** Null tant que la boutique n'est pas enregistrée : Spring Data sait ainsi qu'elle est nouvelle. */
     @Version
     private Long version;
@@ -132,7 +140,7 @@ public class Shop {
      * pour une boutique suspendue ou fermée. Publier une boutique déjà publiée ne change rien.
      */
     public void publish(Instant at) {
-        if (status == ShopStatus.SUSPENDED || status == ShopStatus.CLOSED) {
+        if (status == ShopStatus.SUSPENDED || status == ShopStatus.CLOSED || isModerated()) {
             throw new ShopRejectedException(ShopRejectedException.Reason.NOT_PUBLISHABLE);
         }
         if (legal == null || !legal.invalidFields().isEmpty()) {
@@ -161,6 +169,29 @@ public class Shop {
     /** Lève la pause. */
     public void resume() {
         pausedAt = null;
+    }
+
+    /**
+     * Applique une décision de modération. Le motif (3 à 500 caractères) est obligatoire ; une action impossible depuis
+     * le statut actuel est refusée. Rien n'est supprimé, ni le statut de publication ni la pause ne changent.
+     */
+    public void moderate(ModerationAction action, String reason, UUID actor, Instant at) {
+        Objects.requireNonNull(action, "action");
+        String cleaned = reason == null ? "" : reason.strip();
+        if (cleaned.length() < 3 || cleaned.length() > 500) {
+            throw new ShopRejectedException(ShopRejectedException.Reason.INVALID_MODERATION_REASON);
+        }
+        if (!action.allowedFrom(moderationStatus)) {
+            throw new ShopRejectedException(ShopRejectedException.Reason.MODERATION_NOT_ALLOWED);
+        }
+        this.moderationStatus = action.target();
+        this.moderationReason = cleaned;
+        this.moderatedBy = Objects.requireNonNull(actor, "actor");
+        this.moderatedAt = Objects.requireNonNull(at, "at");
+    }
+
+    public boolean isModerated() {
+        return moderationStatus != ModerationStatus.ACTIVE;
     }
 
     public boolean isPaused() {
@@ -205,6 +236,22 @@ public class Shop {
 
     public ShopStatus getStatus() {
         return status;
+    }
+
+    public ModerationStatus getModerationStatus() {
+        return moderationStatus;
+    }
+
+    public Optional<Instant> getModeratedAt() {
+        return Optional.ofNullable(moderatedAt);
+    }
+
+    public Optional<String> getModerationReason() {
+        return Optional.ofNullable(moderationReason);
+    }
+
+    public Optional<UUID> getModeratedBy() {
+        return Optional.ofNullable(moderatedBy);
     }
 
     public UUID getOwnerAccountId() {

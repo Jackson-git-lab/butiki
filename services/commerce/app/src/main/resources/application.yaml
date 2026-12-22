@@ -150,7 +150,7 @@ butiki:
   outbox:
     # Tables outbox des modules, relayées vers l'exchange butiki.commerce.
     exchange: butiki.commerce
-    tables: catalog.outbox_events, orders.outbox_events, subscriptions.outbox_events
+    tables: catalog.outbox_events, orders.outbox_events, subscriptions.outbox_events, shop.outbox_events
   migrations:
     # Un schéma et un historique Flyway par module (ADR 0003)
     modules: shop, catalog, media, orders, subscriptions

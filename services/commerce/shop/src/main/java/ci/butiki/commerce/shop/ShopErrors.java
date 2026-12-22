@@ -33,6 +33,12 @@ class ShopErrors {
                 new Spec(HttpStatus.CONFLICT, "shop.not-publishable", "Boutique suspendue ou fermée");
             case SUBSCRIPTION_REQUIRED ->
                 new Spec(HttpStatus.CONFLICT, "shop.subscription-required", "Abonnement actif requis pour publier");
+            case INVALID_MODERATION_REASON ->
+                new Spec(
+                        HttpStatus.BAD_REQUEST, "shop.moderation-reason-invalid", "Motif de 3 à 500 caractères requis");
+            case MODERATION_NOT_ALLOWED ->
+                new Spec(HttpStatus.CONFLICT, "shop.moderation-not-allowed", "Action impossible depuis ce statut");
+            case INVALID_FILTER -> new Spec(HttpStatus.BAD_REQUEST, "shop.invalid-filter", "Filtre ou action invalide");
         };
         ProblemDetail problem = ProblemDetail.forStatus(spec.status());
         problem.setTitle(spec.title());
