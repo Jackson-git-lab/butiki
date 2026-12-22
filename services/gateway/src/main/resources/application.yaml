@@ -32,6 +32,10 @@ spring:
               uri: ${IDENTITY_URL:http://localhost:8081}
               predicates:
                 - Path=/admin/accounts/**
+            - id: admin-risk
+              uri: ${PAYMENTS_URL:http://localhost:8083}
+              predicates:
+                - Path=/admin/risk/**
             # Avant Commerce, qui sert le reste de /shops/**.
             - id: payments
               uri: ${PAYMENTS_URL:http://localhost:8083}

@@ -492,7 +492,9 @@
       "loading": "Chargement des codes promo…",
       "createShop": "Créer ma boutique",
       "retry": "Réessayer",
-      "errors": { "generic": "Une erreur est survenue. Réessayez dans un instant." },
+      "errors": {
+        "generic": "Une erreur est survenue. Réessayez dans un instant."
+      },
       "filters": {
         "label": "Filtrer par statut",
         "all": "Tous",
@@ -501,8 +503,16 @@
         "expired": "Expirés",
         "inactive": "Inactifs"
       },
-      "status": { "ACTIVE": "Actif", "SCHEDULED": "Programmé", "EXPIRED": "Expiré", "INACTIVE": "Inactif" },
-      "kinds": { "PERCENT": "Pourcentage", "FIXED": "Montant fixe" },
+      "status": {
+        "ACTIVE": "Actif",
+        "SCHEDULED": "Programmé",
+        "EXPIRED": "Expiré",
+        "INACTIVE": "Inactif"
+      },
+      "kinds": {
+        "PERCENT": "Pourcentage",
+        "FIXED": "Montant fixe"
+      },
       "list": {
         "title": "Vos codes promo",
         "description": "Le client saisit le code dans son panier ; la remise s’applique aux articles, jamais à la livraison.",
@@ -1345,12 +1355,99 @@
   },
   "admin": {
     "header": {
-      "section": "Administration"
+      "section": "Administration",
+      "navigation": "Navigation"
     },
     "shops": {
       "title": "Boutiques",
       "emptyTitle": "Aucune boutique pour l’instant",
       "emptyDescription": "Les boutiques créées sur Butiki apparaîtront ici, avec leur état de vérification."
+    },
+    "risk": {
+      "title": "Signaux",
+      "observation": "Mode observation : les dossiers sont calculés et ouverts, mais aucune alerte ni retenue n’est déclenchée.",
+      "filters": {
+        "status": "Statut",
+        "level": "Palier",
+        "all": "Tous"
+      },
+      "empty": "Aucun dossier pour ces filtres.",
+      "loading": "Chargement…",
+      "open": "Ouvrir",
+      "columns": {
+        "level": "Palier",
+        "subject": "Sujet",
+        "score": "Score",
+        "status": "Statut",
+        "updated": "Mis à jour",
+        "actions": "Actions"
+      },
+      "level": {
+        "LOG": "Journal",
+        "MERCHANT": "Commerçant",
+        "REVIEW": "Revue"
+      },
+      "status": {
+        "OPEN": "Ouvert",
+        "FALSE_POSITIVE": "Faux positif",
+        "CONFIRMED": "Confirmé",
+        "CLOSED": "Clos"
+      },
+      "subject": {
+        "ORDER": "Commande",
+        "SHOP": "Boutique"
+      },
+      "action": {
+        "NOTE": "Note",
+        "FALSE_POSITIVE": "Faux positif",
+        "CONFIRMED": "Confirmé"
+      },
+      "rules": {
+        "PHONE_BURST": "Rafale de commandes du même numéro",
+        "PHONE_MULTI_SHOP": "Même numéro dans plusieurs boutiques",
+        "IP_BURST": "Rafale depuis la même adresse",
+        "PAYMENT_FAILURES": "Échecs de paiement répétés",
+        "AMOUNT_OUTLIER": "Montant très supérieur à la médiane",
+        "REFUND_SERIES": "Série de remboursements",
+        "PAYER_REFUNDED": "Même payeur remboursé plusieurs fois",
+        "NEW_SHOP_VOLUME": "Volume inhabituel pour une boutique récente",
+        "COD_CANCELLED": "Annulations répétées à la livraison",
+        "PAYER_MISMATCH": "Payeur différent du client",
+        "NAME_VARIANCE": "Noms différents pour un même numéro",
+        "AMOUNT_MISMATCH": "Montant payé différent du montant attendu"
+      },
+      "detail": {
+        "title": "{{subject}} · score {{score}}",
+        "shadow": "Dossier ouvert en mode observation.",
+        "rules": "Règles déclenchées",
+        "points": "{{count}} pts",
+        "history": "Notes et décisions",
+        "noHistory": "Aucune note ni décision."
+      },
+      "note": {
+        "label": "Ajouter une note",
+        "hint": "3 à 500 caractères, sans nom, numéro ni adresse.",
+        "submit": "Enregistrer la note"
+      },
+      "decision": {
+        "legend": "Décision",
+        "reason": "Motif",
+        "submit": "Décider",
+        "confirm": "Marquer ce dossier « {{action}} » ? La décision est définitive et reste dans le journal.",
+        "confirmYes": "Confirmer",
+        "confirmNo": "Annuler"
+      },
+      "errors": {
+        "generic": "Une erreur est survenue. Réessayez.",
+        "reauthenticate": "Confirmez à nouveau votre identité (code de validation en deux étapes), puis réessayez.",
+        "forbidden": "Votre rôle ne permet pas cette action.",
+        "notOpen": "Ce dossier est déjà tranché.",
+        "invalidReason": "Le motif doit faire de 3 à 500 caractères."
+      }
+    },
+    "nav": {
+      "shops": "Boutiques",
+      "risk": "Signaux"
     }
   },
   "vitrine": {
