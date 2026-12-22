@@ -205,6 +205,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/risk/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les dossiers de risque
+         * @description SUPPORT ou ADMIN. Du plus récemment modifié au plus ancien ; filtres facultatifs par statut (OPEN, FALSE_POSITIVE, CONFIRMED, CLOSED) et par palier (LOG, MERCHANT, REVIEW).
+         */
+        get: operations["list_risk_cases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/risk/cases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Voir un dossier
+         * @description SUPPORT ou ADMIN. Les règles déclenchées avec leurs compteurs, les notes et les décisions.
+         */
+        get: operations["get_risk_case"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/risk/cases/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ajouter une note
+         * @description SUPPORT ou ADMIN. Une note ne se modifie ni ne se supprime. Pas de donnée personnelle dans le texte (3 à 500 caractères).
+         */
+        post: operations["note_risk_case"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/risk/cases/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Décider d'un dossier ouvert
+         * @description ADMIN seulement, avec une authentification de moins de 10 minutes. FALSE_POSITIVE ou CONFIRMED, avec un motif. Chaque décision écrit une ligne du journal en ajout seul (qui, quoi, motif, empreinte de l'adresse). Ne retient aucun reversement.
+         */
+        post: operations["decide_risk_case"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -326,6 +406,61 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             completedAt?: string | null;
+        };
+        RiskSummary: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            shopId?: string;
+            /** @enum {string} */
+            subjectType?: "ORDER" | "SHOP";
+            /** Format: uuid */
+            subjectId?: string;
+            /** Format: int32 */
+            score?: number;
+            /** @enum {string} */
+            level?: "LOG" | "MERCHANT" | "REVIEW";
+            /** @enum {string} */
+            status?: "OPEN" | "FALSE_POSITIVE" | "CONFIRMED" | "CLOSED";
+            shadow?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        RiskSignal: {
+            rule?: string;
+            /** Format: int32 */
+            points?: number;
+            details?: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            triggeredAt?: string;
+        };
+        RiskDecisionEntry: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            actorId?: string;
+            /** @enum {string} */
+            action?: "NOTE" | "FALSE_POSITIVE" | "CONFIRMED";
+            reason?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        RiskCaseDetail: {
+            summary?: components["schemas"]["RiskSummary"];
+            signals?: components["schemas"]["RiskSignal"][];
+            decisions?: components["schemas"]["RiskDecisionEntry"][];
+        };
+        RiskNoteRequest: {
+            text?: string;
+        };
+        RiskDecisionRequest: {
+            /** @enum {string} */
+            decision?: "FALSE_POSITIVE" | "CONFIRMED";
+            reason?: string;
         };
     };
     responses: never;
@@ -801,6 +936,182 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["RefundResponse"];
                 };
+            };
+        };
+    };
+    list_risk_cases: {
+        parameters: {
+            query?: {
+                status?: string;
+                level?: "NONE" | "LOG" | "MERCHANT" | "REVIEW";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RiskSummary"][];
+                };
+            };
+            /** @description risk.invalid-filter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_risk_case: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RiskCaseDetail"];
+                };
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description risk.case-not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    note_risk_case: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RiskNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RiskCaseDetail"];
+                };
+            };
+            /** @description risk.invalid-reason */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description risk.case-not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    decide_risk_case: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RiskDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RiskCaseDetail"];
+                };
+            };
+            /** @description risk.invalid-reason */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description risk.case-not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description risk.case-not-open */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -643,6 +643,227 @@
           }
         }
       }
+    },
+    "/admin/risk/cases": {
+      "get": {
+        "tags": [
+          "Risque"
+        ],
+        "summary": "Lister les dossiers de risque",
+        "description": "SUPPORT ou ADMIN. Du plus récemment modifié au plus ancien ; filtres facultatifs par statut (OPEN, FALSE_POSITIVE, CONFIRMED, CLOSED) et par palier (LOG, MERCHANT, REVIEW).",
+        "operationId": "list_risk_cases",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "NONE",
+                "LOG",
+                "MERCHANT",
+                "REVIEW"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RiskSummary"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "risk.invalid-filter"
+          },
+          "403": {
+            "description": "auth.forbidden"
+          }
+        }
+      }
+    },
+    "/admin/risk/cases/{id}": {
+      "get": {
+        "tags": [
+          "Risque"
+        ],
+        "summary": "Voir un dossier",
+        "description": "SUPPORT ou ADMIN. Les règles déclenchées avec leurs compteurs, les notes et les décisions.",
+        "operationId": "get_risk_case",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskCaseDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden"
+          },
+          "404": {
+            "description": "risk.case-not-found"
+          }
+        }
+      }
+    },
+    "/admin/risk/cases/{id}/notes": {
+      "post": {
+        "tags": [
+          "Risque"
+        ],
+        "summary": "Ajouter une note",
+        "description": "SUPPORT ou ADMIN. Une note ne se modifie ni ne se supprime. Pas de donnée personnelle dans le texte (3 à 500 caractères).",
+        "operationId": "note_risk_case",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RiskNoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskCaseDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "risk.invalid-reason"
+          },
+          "403": {
+            "description": "auth.forbidden"
+          },
+          "404": {
+            "description": "risk.case-not-found"
+          }
+        }
+      }
+    },
+    "/admin/risk/cases/{id}/decision": {
+      "post": {
+        "tags": [
+          "Risque"
+        ],
+        "summary": "Décider d'un dossier ouvert",
+        "description": "ADMIN seulement, avec une authentification de moins de 10 minutes. FALSE_POSITIVE ou CONFIRMED, avec un motif. Chaque décision écrit une ligne du journal en ajout seul (qui, quoi, motif, empreinte de l'adresse). Ne retient aucun reversement.",
+        "operationId": "decide_risk_case",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RiskDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskCaseDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "risk.invalid-reason"
+          },
+          "403": {
+            "description": "auth.forbidden, auth.reauthentication-required"
+          },
+          "404": {
+            "description": "risk.case-not-found"
+          },
+          "409": {
+            "description": "risk.case-not-open"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1025,6 +1246,153 @@
           "orderNumber",
           "status"
         ]
+      },
+      "RiskSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shopId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subjectType": {
+            "type": "string",
+            "enum": [
+              "ORDER",
+              "SHOP"
+            ]
+          },
+          "subjectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "LOG",
+              "MERCHANT",
+              "REVIEW"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "FALSE_POSITIVE",
+              "CONFIRMED",
+              "CLOSED"
+            ]
+          },
+          "shadow": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RiskSignal": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string"
+          },
+          "points": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "triggeredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RiskDecisionEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "NOTE",
+              "FALSE_POSITIVE",
+              "CONFIRMED"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RiskCaseDetail": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/RiskSummary"
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RiskSignal"
+            }
+          },
+          "decisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RiskDecisionEntry"
+            }
+          }
+        }
+      },
+      "RiskNoteRequest": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "RiskDecisionRequest": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "FALSE_POSITIVE",
+              "CONFIRMED"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
       }
     }
   }

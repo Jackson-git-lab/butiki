@@ -492,7 +492,9 @@
       "loading": "Loading promo codes…",
       "createShop": "Create my shop",
       "retry": "Try again",
-      "errors": { "generic": "Something went wrong. Please try again in a moment." },
+      "errors": {
+        "generic": "Something went wrong. Please try again in a moment."
+      },
       "filters": {
         "label": "Filter by status",
         "all": "All",
@@ -501,8 +503,16 @@
         "expired": "Expired",
         "inactive": "Inactive"
       },
-      "status": { "ACTIVE": "Active", "SCHEDULED": "Scheduled", "EXPIRED": "Expired", "INACTIVE": "Inactive" },
-      "kinds": { "PERCENT": "Percentage", "FIXED": "Fixed amount" },
+      "status": {
+        "ACTIVE": "Active",
+        "SCHEDULED": "Scheduled",
+        "EXPIRED": "Expired",
+        "INACTIVE": "Inactive"
+      },
+      "kinds": {
+        "PERCENT": "Percentage",
+        "FIXED": "Fixed amount"
+      },
       "list": {
         "title": "Your promo codes",
         "description": "Customers enter the code in their cart; the discount applies to items, never to delivery.",
@@ -1414,12 +1424,99 @@
   },
   "admin": {
     "header": {
-      "section": "Admin"
+      "section": "Admin",
+      "navigation": "Navigation"
     },
     "shops": {
       "title": "Shops",
       "emptyTitle": "No shops yet",
       "emptyDescription": "Shops created on Butiki will appear here, with their identity check status."
+    },
+    "risk": {
+      "title": "Signals",
+      "observation": "Observation mode: cases are computed and opened, but no alert or hold is triggered.",
+      "filters": {
+        "status": "Status",
+        "level": "Level",
+        "all": "All"
+      },
+      "empty": "No case for these filters.",
+      "loading": "Loading…",
+      "open": "Open",
+      "columns": {
+        "level": "Level",
+        "subject": "Subject",
+        "score": "Score",
+        "status": "Status",
+        "updated": "Updated",
+        "actions": "Actions"
+      },
+      "level": {
+        "LOG": "Log",
+        "MERCHANT": "Merchant",
+        "REVIEW": "Review"
+      },
+      "status": {
+        "OPEN": "Open",
+        "FALSE_POSITIVE": "False positive",
+        "CONFIRMED": "Confirmed",
+        "CLOSED": "Closed"
+      },
+      "subject": {
+        "ORDER": "Order",
+        "SHOP": "Shop"
+      },
+      "action": {
+        "NOTE": "Note",
+        "FALSE_POSITIVE": "False positive",
+        "CONFIRMED": "Confirmed"
+      },
+      "rules": {
+        "PHONE_BURST": "Burst of orders from the same number",
+        "PHONE_MULTI_SHOP": "Same number across several shops",
+        "IP_BURST": "Burst from the same address",
+        "PAYMENT_FAILURES": "Repeated payment failures",
+        "AMOUNT_OUTLIER": "Amount far above the median",
+        "REFUND_SERIES": "Series of refunds",
+        "PAYER_REFUNDED": "Same payer refunded several times",
+        "NEW_SHOP_VOLUME": "Unusual volume for a recent shop",
+        "COD_CANCELLED": "Repeated cash-on-delivery cancellations",
+        "PAYER_MISMATCH": "Payer differs from the customer",
+        "NAME_VARIANCE": "Different names for one number",
+        "AMOUNT_MISMATCH": "Amount paid differs from the amount expected"
+      },
+      "detail": {
+        "title": "{{subject}} · score {{score}}",
+        "shadow": "Case opened in observation mode.",
+        "rules": "Rules triggered",
+        "points": "{{count}} pts",
+        "history": "Notes and decisions",
+        "noHistory": "No note or decision yet."
+      },
+      "note": {
+        "label": "Add a note",
+        "hint": "3 to 500 characters, no name, number or address.",
+        "submit": "Save note"
+      },
+      "decision": {
+        "legend": "Decision",
+        "reason": "Reason",
+        "submit": "Decide",
+        "confirm": "Mark this case “{{action}}”? The decision is final and stays in the log.",
+        "confirmYes": "Confirm",
+        "confirmNo": "Cancel"
+      },
+      "errors": {
+        "generic": "Something went wrong. Try again.",
+        "reauthenticate": "Confirm your identity again (two-step code), then retry.",
+        "forbidden": "Your role does not allow this action.",
+        "notOpen": "This case has already been decided.",
+        "invalidReason": "The reason must be 3 to 500 characters."
+      }
+    },
+    "nav": {
+      "shops": "Shops",
+      "risk": "Signals"
     }
   },
   "vitrine": {

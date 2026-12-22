@@ -59,11 +59,20 @@ public class TestTokens {
             return sign(accountId, List.of("CUSTOMER", "SHOP_OWNER"), shopId, authTime);
         }
 
+        /** Équipe Butiki : {@code role} SUPPORT ou ADMIN, avec ou sans validation en deux étapes, connecté à {@code authTime}. */
+        public String platform(UUID accountId, String role, boolean mfa, Instant authTime) {
+            return sign(accountId, List.of(role), null, authTime, mfa ? List.of("pwd", "mfa") : List.of("pwd"));
+        }
+
         private String sign(UUID accountId, List<String> roles, UUID shopId) {
             return sign(accountId, roles, shopId, Instant.now());
         }
 
         private String sign(UUID accountId, List<String> roles, UUID shopId, Instant authTime) {
+            return sign(accountId, roles, shopId, authTime, null);
+        }
+
+        private String sign(UUID accountId, List<String> roles, UUID shopId, Instant authTime, List<String> amr) {
             Instant now = Instant.now();
             var claims = new JWTClaimsSet.Builder()
                     .issuer(issuer)
@@ -77,6 +86,9 @@ public class TestTokens {
                     .claim("roles", roles);
             if (shopId != null) {
                 claims.claim("shop_id", shopId.toString());
+            }
+            if (amr != null) {
+                claims.claim("amr", amr);
             }
             try {
                 var jwt = new SignedJWT(
