@@ -42,6 +42,8 @@
         <jacoco.version>0.8.16</jacoco.version>
         <!-- Couverture minimale des lignes, par module : en dessous, le build échoue. -->
         <jacoco.minimum>0.70</jacoco.minimum>
+        <!-- Épinglage temporaire (CVE-2026-118028) jusqu'à ce que Spring Boot embarque Tomcat 11.0.29 ou plus. -->
+        <tomcat.version>11.0.29</tomcat.version>
     </properties>
 
     <dependencyManagement>
