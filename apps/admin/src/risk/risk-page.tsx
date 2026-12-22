@@ -21,6 +21,8 @@ import {
 const STATUSES: RiskStatus[] = ["OPEN", "FALSE_POSITIVE", "CONFIRMED", "CLOSED"]
 const LEVELS: RiskLevel[] = ["LOG", "MERCHANT", "REVIEW"]
 const LEVEL_VARIANT = { LOG: "neutral", MERCHANT: "warning", REVIEW: "danger" } as const
+/** Plafond d'une prolongation accepté par défaut par l'API : 7 jours. */
+const MAX_EXTENSION_HOURS = 168
 const CONTROL =
   "min-h-11 rounded-lg border border-input bg-card px-3 text-base text-foreground focus-visible:outline-2 focus-visible:outline-ring"
 
@@ -33,6 +35,8 @@ function useFailure() {
     if (error.status === 403) return t("forbidden")
     if (error.code === "risk.case-not-open") return t("notOpen")
     if (error.code === "risk.invalid-reason") return t("invalidReason")
+    if (error.code === "risk.no-hold") return t("noHold")
+    if (error.code === "risk.invalid-extension") return t("invalidExtension")
     return t("generic")
   }
 }
@@ -86,7 +90,7 @@ export function RiskPage() {
       {cases.isSuccess && cases.data.length > 0 && (
         <CaseTable cases={cases.data} selected={selected} onSelect={setSelected} />
       )}
-      {selected && <CaseDetail id={selected} />}
+      {selected && <CaseDetail key={selected} id={selected} />}
     </div>
   )
 }
@@ -191,6 +195,8 @@ function CaseDetail({ id }: { id: string }) {
       </h2>
       {summary.shadow && <p className="text-sm text-muted-foreground">{t("detail.shadow")}</p>}
 
+      <HoldSection id={id} detail={detail.data} onChanged={refreshed} />
+
       <h3 className="font-semibold">{t("detail.rules")}</h3>
       <ul className="flex flex-col gap-3">
         {signals.map((s) => (
@@ -262,6 +268,7 @@ function CaseDetail({ id }: { id: string }) {
         >
           <fieldset className="flex flex-wrap gap-4">
             <legend className="text-sm font-medium">{t("decision.legend")}</legend>
+            <p className="w-full text-xs text-muted-foreground">{t("decision.noEffectOnHold")}</p>
             {(["FALSE_POSITIVE", "CONFIRMED"] as const).map((value) => (
               <label key={value} className="flex min-h-11 items-center gap-2">
                 <input
@@ -315,5 +322,132 @@ function CaseDetail({ id }: { id: string }) {
         </form>
       )}
     </section>
+  )
+}
+
+/**
+ * Retenue des reversements de la boutique : ce que ce dossier a retenu (ou aurait retenu), puis levée et prolongation
+ * tant qu'elle court, même si le dossier est déjà tranché.
+ */
+function HoldSection({
+  id,
+  detail,
+  onChanged,
+}: {
+  id: string
+  detail: RiskCaseDetail
+  onChanged: (data: RiskCaseDetail) => void
+}) {
+  const { t, i18n } = useTranslation(undefined, { keyPrefix: "admin.risk.hold" })
+  const failure = useFailure()
+  const client = useQueryClient()
+  const [reason, setReason] = useState("")
+  const [hours, setHours] = useState("24")
+  const [confirming, setConfirming] = useState<"RELEASE_HOLD" | "EXTEND_HOLD" | null>(null)
+  const date = (value: string) => new Date(value).toLocaleString(i18n.language)
+
+  const extension = Number(hours)
+  const validExtension = Number.isInteger(extension) && extension >= 1 && extension <= MAX_EXTENSION_HOURS
+  const validReason = reason.trim().length >= 3
+
+  const changing = useMutation({
+    mutationFn: (decision: "RELEASE_HOLD" | "EXTEND_HOLD") =>
+      decide(id, decision, reason, decision === "EXTEND_HOLD" ? extension : undefined),
+    onSuccess: (data) => {
+      onChanged(data)
+      setReason("")
+    },
+    // Retenue déjà levée ou échue : relire le dossier pour retirer les boutons.
+    onError: (error) => {
+      if (error instanceof RiskError && error.code === "risk.no-hold") {
+        void client.invalidateQueries({ queryKey: ["risk", "case", id] })
+      }
+    },
+    onSettled: () => setConfirming(null),
+  })
+
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="font-semibold">{t("title")}</h3>
+      <p className="text-sm">{detail.shopHoldUntil ? t("running", { date: date(detail.shopHoldUntil) }) : t("none")}</p>
+      {detail.summary.holdUntil && (
+        <p className="text-sm text-muted-foreground">{t("placed", { date: date(detail.summary.holdUntil) })}</p>
+      )}
+      {detail.summary.wouldHold && <p className="text-sm text-muted-foreground">{t("wouldHold")}</p>}
+
+      {detail.shopHoldUntil && (
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            setConfirming("EXTEND_HOLD")
+          }}
+        >
+          <label htmlFor="risk-hold-reason" className="text-sm font-medium">
+            {t("reason")}
+          </label>
+          <Textarea id="risk-hold-reason" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
+          <label className="flex flex-col gap-1 self-start text-sm font-medium">
+            {t("hours")}
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={MAX_EXTENSION_HOURS}
+              step={1}
+              className={CONTROL}
+              value={hours}
+              onChange={(e) => {
+                setHours(e.target.value)
+                setConfirming(null)
+              }}
+            />
+          </label>
+          {!confirming && (
+            <span className="flex flex-wrap gap-3">
+              <Button type="submit" className="min-h-11" disabled={!validReason || !validExtension}>
+                {t("extend")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11"
+                disabled={!validReason}
+                onClick={() => setConfirming("RELEASE_HOLD")}
+              >
+                {t("release")}
+              </Button>
+            </span>
+          )}
+          {confirming && (
+            <Alert variant="warning" role="alert">
+              <AlertDescription className="flex flex-col gap-3">
+                <span>
+                  {confirming === "RELEASE_HOLD" ? t("confirmRelease") : t("confirmExtend", { hours: extension })}
+                </span>
+                <span className="flex gap-3">
+                  <Button
+                    type="button"
+                    className="min-h-11"
+                    disabled={changing.isPending || !validReason}
+                    onClick={() => changing.mutate(confirming)}
+                  >
+                    {t("confirmYes")}
+                  </Button>
+                  <Button type="button" variant="outline" className="min-h-11" onClick={() => setConfirming(null)}>
+                    {t("confirmNo")}
+                  </Button>
+                </span>
+              </AlertDescription>
+            </Alert>
+          )}
+        </form>
+      )}
+      {changing.isError && (
+        <Alert variant="destructive" role="alert">
+          <AlertDescription>{failure(changing.error)}</AlertDescription>
+        </Alert>
+      )}
+    </div>
   )
 }

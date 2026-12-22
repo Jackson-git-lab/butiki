@@ -1434,7 +1434,7 @@
     },
     "risk": {
       "title": "Signaux",
-      "observation": "Mode observation : les dossiers sont calculés et ouverts, mais aucune alerte ni retenue n’est déclenchée.",
+      "observation": "Mode observation : les dossiers marqués ainsi sont calculés et ouverts sans déclencher d’alerte ni de retenue.",
       "filters": {
         "status": "Statut",
         "level": "Palier",
@@ -1469,7 +1469,10 @@
       "action": {
         "NOTE": "Note",
         "FALSE_POSITIVE": "Faux positif",
-        "CONFIRMED": "Confirmé"
+        "CONFIRMED": "Confirmé",
+        "HOLD_PLACED": "Retenue posée",
+        "HOLD_RELEASED": "Retenue levée",
+        "HOLD_EXTENDED": "Retenue prolongée"
       },
       "rules": {
         "PHONE_BURST": "Rafale de commandes du même numéro",
@@ -1486,10 +1489,10 @@
         "AMOUNT_MISMATCH": "Montant payé différent du montant attendu"
       },
       "detail": {
-        "title": "{{subject}} · score {{score}}",
+        "title": "{subject} · score {score}",
         "shadow": "Dossier ouvert en mode observation.",
         "rules": "Règles déclenchées",
-        "points": "{{count}} pts",
+        "points": "{count} pts",
         "history": "Notes et décisions",
         "noHistory": "Aucune note ni décision."
       },
@@ -1499,10 +1502,26 @@
         "submit": "Enregistrer la note"
       },
       "decision": {
+        "noEffectOnHold": "Trancher un dossier ne retient ni ne libère aucun reversement.",
         "legend": "Décision",
         "reason": "Motif",
         "submit": "Décider",
-        "confirm": "Marquer ce dossier « {{action}} » ? La décision est définitive et reste dans le journal.",
+        "confirm": "Marquer ce dossier « {action} » ? La décision est définitive et reste dans le journal.",
+        "confirmYes": "Confirmer",
+        "confirmNo": "Annuler"
+      },
+      "hold": {
+        "title": "Retenue des reversements",
+        "none": "Aucune retenue en cours sur cette boutique.",
+        "running": "Reversements de la boutique retenus jusqu’au {date}.",
+        "placed": "Retenue posée par ce dossier à son ouverture, jusqu’au {date}.",
+        "wouldHold": "En observation : ce dossier aurait retenu les reversements.",
+        "reason": "Motif de la levée ou de la prolongation",
+        "hours": "Prolongation en heures (168 au plus, soit 7 jours)",
+        "extend": "Prolonger",
+        "release": "Lever",
+        "confirmRelease": "Lever la retenue ? Les reversements en attente repartent tout de suite.",
+        "confirmExtend": "Prolonger la retenue de {hours, plural, one {# heure} other {# heures}} ?",
         "confirmYes": "Confirmer",
         "confirmNo": "Annuler"
       },
@@ -1511,7 +1530,9 @@
         "reauthenticate": "Confirmez à nouveau votre identité (code de validation en deux étapes), puis réessayez.",
         "forbidden": "Votre rôle ne permet pas cette action.",
         "notOpen": "Ce dossier est déjà tranché.",
-        "invalidReason": "Le motif doit faire de 3 à 500 caractères."
+        "invalidReason": "Le motif doit faire de 3 à 500 caractères.",
+        "noHold": "Aucune retenue en cours : elle a déjà été levée ou elle est arrivée à échéance.",
+        "invalidExtension": "La durée de prolongation n’est pas acceptée. Choisissez une durée plus courte."
       }
     },
     "nav": {

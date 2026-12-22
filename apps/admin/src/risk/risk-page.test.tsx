@@ -18,6 +18,8 @@ const summary = {
   level: "REVIEW",
   status: "OPEN",
   shadow: true,
+  wouldHold: false,
+  holdUntil: null,
   createdAt: "2026-12-20T10:00:00Z",
   updatedAt: "2026-12-20T10:00:00Z",
 }
@@ -32,6 +34,7 @@ const detail = {
     },
   ],
   decisions: [],
+  shopHoldUntil: null,
 }
 const ok = (data: unknown) => ({ data, response: { ok: true, status: 200 } })
 
@@ -54,6 +57,8 @@ it("liste les dossiers et montre règles et compteurs au détail", async () => {
   renderPage()
   fireEvent.click(await screen.findByRole("button", { name: "Ouvrir" }))
   expect(await screen.findByText("Montant payé différent du montant attendu")).toBeInTheDocument()
+  expect(screen.getByText("Commande · score 85")).toBeInTheDocument()
+  expect(screen.getByText("(80 pts)")).toBeInTheDocument()
   expect(screen.getByText("paidAmount")).toBeInTheDocument()
   expect(screen.getByText("9000")).toBeInTheDocument()
   expect(screen.getByText("Dossier ouvert en mode observation.")).toBeInTheDocument()
@@ -86,4 +91,91 @@ it("annonce par une alerte qu'il faut se réauthentifier", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Décider" }))
   fireEvent.click(screen.getByRole("button", { name: "Confirmer" }))
   expect(await screen.findByText(/Confirmez à nouveau votre identité/)).toBeInTheDocument()
+})
+
+const held = {
+  ...detail,
+  summary: { ...summary, status: "CONFIRMED", holdUntil: "2027-01-02T10:00:00Z" },
+  shopHoldUntil: "2027-01-02T10:00:00Z",
+}
+
+async function openCase(data: unknown) {
+  api.GET.mockImplementation(async (path: string) => ok(path === "/admin/risk/cases" ? [summary] : data))
+  renderPage()
+  fireEvent.click(await screen.findByRole("button", { name: "Ouvrir" }))
+  await screen.findByText("Retenue des reversements")
+}
+
+const giveHoldReason = () =>
+  fireEvent.change(screen.getByLabelText("Motif de la levée ou de la prolongation"), {
+    target: { value: "Commerçant vérifié" },
+  })
+
+it("ne propose ni levée ni prolongation sans retenue en cours", async () => {
+  await openCase({ ...detail, summary: { ...summary, wouldHold: true } })
+  expect(screen.getByText("Aucune retenue en cours sur cette boutique.")).toBeInTheDocument()
+  expect(screen.getByText("En observation : ce dossier aurait retenu les reversements.")).toBeInTheDocument()
+  expect(screen.getByText("Trancher un dossier ne retient ni ne libère aucun reversement.")).toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: "Lever" })).not.toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: "Prolonger" })).not.toBeInTheDocument()
+})
+
+it("lève la retenue d'un dossier déjà tranché après confirmation", async () => {
+  api.POST.mockResolvedValue(ok({ ...held, shopHoldUntil: null }))
+  await openCase(held)
+  giveHoldReason()
+  fireEvent.click(screen.getByRole("button", { name: "Lever" }))
+  expect(api.POST).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole("button", { name: "Confirmer" }))
+  expect(await screen.findByText("Aucune retenue en cours sur cette boutique.")).toBeInTheDocument()
+  expect(api.POST).toHaveBeenCalledWith("/admin/risk/cases/{id}/decision", {
+    params: { path: { id: "c1" } },
+    body: { decision: "RELEASE_HOLD", reason: "Commerçant vérifié" },
+  })
+})
+
+it("prolonge la retenue d'au plus 7 jours, après confirmation", async () => {
+  api.POST.mockResolvedValue(ok(held))
+  await openCase(held)
+  giveHoldReason()
+  const hours = screen.getByLabelText(/Prolongation en heures/)
+  fireEvent.change(hours, { target: { value: "169" } })
+  expect(screen.getByRole("button", { name: "Prolonger" })).toBeDisabled()
+  fireEvent.change(hours, { target: { value: "72" } })
+  fireEvent.click(screen.getByRole("button", { name: "Prolonger" }))
+  expect(screen.getByText("Prolonger la retenue de 72 heures ?")).toBeInTheDocument()
+  expect(api.POST).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole("button", { name: "Confirmer" }))
+  await waitFor(() =>
+    expect(api.POST).toHaveBeenCalledWith("/admin/risk/cases/{id}/decision", {
+      params: { path: { id: "c1" } },
+      body: { decision: "EXTEND_HOLD", reason: "Commerçant vérifié", extendHours: 72 },
+    }),
+  )
+})
+
+it.each([
+  ["risk.no-hold", 409, /Aucune retenue en cours : elle a déjà été levée/],
+  ["risk.invalid-extension", 400, /La durée de prolongation n’est pas acceptée/],
+])("affiche le refus %s", async (code, status, message) => {
+  api.POST.mockResolvedValue({ error: { code }, response: { ok: false, status } })
+  await openCase(held)
+  giveHoldReason()
+  fireEvent.click(screen.getByRole("button", { name: "Prolonger" }))
+  fireEvent.click(screen.getByRole("button", { name: "Confirmer" }))
+  expect(await screen.findByText(message)).toBeInTheDocument()
+})
+
+it("nomme les actions de retenue dans l'historique", async () => {
+  const entry = (action: string) => ({
+    id: action,
+    actorId: "a1",
+    action,
+    reason: "Motif",
+    createdAt: "2026-12-20T10:00:00Z",
+  })
+  await openCase({ ...detail, decisions: ["HOLD_PLACED", "HOLD_RELEASED", "HOLD_EXTENDED"].map(entry) })
+  expect(screen.getByText("Retenue posée")).toBeInTheDocument()
+  expect(screen.getByText("Retenue levée")).toBeInTheDocument()
+  expect(screen.getByText("Retenue prolongée")).toBeInTheDocument()
 })
