@@ -1341,6 +1341,75 @@
           "feature-unavailable": "Votre offre n’inclut pas l’import de produits."
         }
       }
+    },
+    "stats": {
+      "nav": "Statistiques",
+      "title": "Statistiques",
+      "intro": "Seules les commandes réellement payées comptent : payées en ligne, ou livrées et payées à la livraison. Les commandes annulées et remboursées sont comptées à part.",
+      "createShop": "Créer ma boutique",
+      "loading": "Chargement des statistiques…",
+      "unavailable": "Statistiques indisponibles",
+      "retry": "Réessayer",
+      "period": {
+        "label": "Période",
+        "d7": "7 jours",
+        "d30": "30 jours",
+        "d90": "90 jours",
+        "custom": "Personnalisée",
+        "from": "Du",
+        "to": "Au",
+        "apply": "Afficher",
+        "invalid": "Choisissez deux dates : la première avant la seconde, pas dans le futur, sur 366 jours au plus."
+      },
+      "announce": "Période du {from} au {to} : {orders, plural, =0 {aucune vente} one {# vente} other {# ventes}}, {amount}.",
+      "metrics": {
+        "label": "Chiffres clés",
+        "revenue": "Chiffre d’affaires",
+        "orders": "Ventes",
+        "basket": "Panier moyen",
+        "paidRate": "Paiements en ligne réussis",
+        "noRate": "Aucun paiement en ligne"
+      },
+      "change": {
+        "versus": "{change} par rapport à la période précédente",
+        "none": "Aucune vente sur la période précédente"
+      },
+      "chart": {
+        "title": "Chiffre d’affaires",
+        "DAY": "Par jour",
+        "WEEK": "Par semaine",
+        "MONTH": "Par mois",
+        "alt": "Graphique du chiffre d’affaires, {unit} : {orders, plural, =0 {aucune vente} one {# vente} other {# ventes}}, {amount} au total, maximum {max}.",
+        "table": "Voir les chiffres en tableau",
+        "date": "Début",
+        "orders": "Ventes",
+        "revenue": "Chiffre d’affaires",
+        "empty": "Aucune vente sur cette période."
+      },
+      "statuses": {
+        "title": "Commandes par statut"
+      },
+      "payments": {
+        "title": "Paiements en ligne",
+        "paid": "Payés",
+        "abandoned": "Abandonnés",
+        "pending": "En attente",
+        "rate": "{rate} des paiements aboutissent",
+        "none": "Aucune commande à payer en ligne sur la période."
+      },
+      "top": {
+        "title": "Produits les plus vendus",
+        "empty": "Aucun produit vendu sur la période.",
+        "units": "{count, plural, one {# vendu} other {# vendus}}"
+      },
+      "lowStock": {
+        "title": "Stock bas",
+        "none": "Aucun produit en stock bas.",
+        "count": "{count, plural, one {# produit en stock bas} other {# produits en stock bas}}",
+        "soldOut": "{name} : épuisé",
+        "left": "{name} : {count, plural, one {# restant} other {# restants}}",
+        "see": "Voir les produits"
+      }
     }
   },
   "admin": {

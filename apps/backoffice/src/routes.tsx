@@ -19,6 +19,7 @@ import { ProductEditPage } from "./pages/product-edit"
 import { ProductImportPage } from "./pages/product-import"
 import { ProductsPage } from "./pages/products"
 import { SharePage } from "./pages/share"
+import { StatsPage } from "./pages/stats"
 import { SettingsPage } from "./pages/settings"
 import { SignInPage } from "./pages/sign-in"
 import { SignUpPage } from "./pages/sign-up"
@@ -50,6 +51,7 @@ export const routes: RouteObject[] = [
       { path: "/partager", element: <SharePage /> },
       { path: "/livraison", element: <DeliveryPage /> },
       { path: "/codes-promo", element: <PromoCodesPage /> },
+      { path: "/statistiques", element: <StatsPage /> },
       { path: "/paiements", element: <PaymentsPage /> },
       { path: "/offres", element: <PlansPage /> },
       { path: "/parametres", element: <SettingsPage /> },
