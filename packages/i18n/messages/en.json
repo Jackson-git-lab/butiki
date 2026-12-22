@@ -1510,7 +1510,7 @@
     },
     "risk": {
       "title": "Signals",
-      "observation": "Observation mode: cases are computed and opened, but no alert or hold is triggered.",
+      "observation": "Observation mode: cases marked as such are computed and opened without triggering any alert or hold.",
       "filters": {
         "status": "Status",
         "level": "Level",
@@ -1545,7 +1545,10 @@
       "action": {
         "NOTE": "Note",
         "FALSE_POSITIVE": "False positive",
-        "CONFIRMED": "Confirmed"
+        "CONFIRMED": "Confirmed",
+        "HOLD_PLACED": "Hold placed",
+        "HOLD_RELEASED": "Hold released",
+        "HOLD_EXTENDED": "Hold extended"
       },
       "rules": {
         "PHONE_BURST": "Burst of orders from the same number",
@@ -1562,10 +1565,10 @@
         "AMOUNT_MISMATCH": "Amount paid differs from the amount expected"
       },
       "detail": {
-        "title": "{{subject}} · score {{score}}",
+        "title": "{subject} · score {score}",
         "shadow": "Case opened in observation mode.",
         "rules": "Rules triggered",
-        "points": "{{count}} pts",
+        "points": "{count} pts",
         "history": "Notes and decisions",
         "noHistory": "No note or decision yet."
       },
@@ -1575,10 +1578,26 @@
         "submit": "Save note"
       },
       "decision": {
+        "noEffectOnHold": "Deciding a case neither holds nor releases any payout.",
         "legend": "Decision",
         "reason": "Reason",
         "submit": "Decide",
-        "confirm": "Mark this case “{{action}}”? The decision is final and stays in the log.",
+        "confirm": "Mark this case “{action}”? The decision is final and stays in the log.",
+        "confirmYes": "Confirm",
+        "confirmNo": "Cancel"
+      },
+      "hold": {
+        "title": "Payout hold",
+        "none": "No hold is running on this shop.",
+        "running": "Shop payouts are held until {date}.",
+        "placed": "Hold placed by this case when it opened, until {date}.",
+        "wouldHold": "Observation: this case would have held payouts.",
+        "reason": "Reason for releasing or extending",
+        "hours": "Extension in hours (168 at most, i.e. 7 days)",
+        "extend": "Extend",
+        "release": "Release",
+        "confirmRelease": "Release the hold? Pending payouts resume right away.",
+        "confirmExtend": "Extend the hold by {hours, plural, one {# hour} other {# hours}}?",
         "confirmYes": "Confirm",
         "confirmNo": "Cancel"
       },
@@ -1587,7 +1606,9 @@
         "reauthenticate": "Confirm your identity again (two-step code), then retry.",
         "forbidden": "Your role does not allow this action.",
         "notOpen": "This case has already been decided.",
-        "invalidReason": "The reason must be 3 to 500 characters."
+        "invalidReason": "The reason must be 3 to 500 characters.",
+        "noHold": "No hold is running: it has already been released or has expired.",
+        "invalidExtension": "This extension length is not accepted. Choose a shorter one."
       }
     },
     "nav": {

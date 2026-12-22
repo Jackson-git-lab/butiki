@@ -13,19 +13,24 @@ export type RiskSummary = {
   level: RiskLevel
   status: RiskStatus
   shadow: boolean
+  wouldHold: boolean
+  holdUntil: string | null
   createdAt: string
   updatedAt: string
 }
+export type RiskDecision = "FALSE_POSITIVE" | "CONFIRMED" | "RELEASE_HOLD" | "EXTEND_HOLD"
 export type RiskCaseDetail = {
   summary: RiskSummary
   signals: { rule: string; points: number; details: Record<string, unknown>; triggeredAt: string }[]
   decisions: {
     id: string
     actorId: string
-    action: "NOTE" | "FALSE_POSITIVE" | "CONFIRMED"
+    action: "NOTE" | "FALSE_POSITIVE" | "CONFIRMED" | "HOLD_PLACED" | "HOLD_RELEASED" | "HOLD_EXTENDED"
     reason: string
     createdAt: string
   }[]
+  /** Fin de la retenue en cours sur les reversements de la boutique, sinon nul. */
+  shopHoldUntil: string | null
 }
 
 /** Refus de l'API : `code` est celui du corps RFC 9457 (le texte, lui, n'est jamais affiché). */
@@ -67,12 +72,13 @@ export async function addNote(id: string, text: string): Promise<RiskCaseDetail>
 
 export async function decide(
   id: string,
-  decision: "FALSE_POSITIVE" | "CONFIRMED",
+  decision: RiskDecision,
   reason: string,
+  extendHours?: number,
 ): Promise<RiskCaseDetail> {
   const { data, error, response } = await api.payments.POST("/admin/risk/cases/{id}/decision", {
     params: { path: { id } },
-    body: { decision, reason },
+    body: { decision, reason, extendHours },
   })
   if (!response.ok || !data) throw new RiskError(response.status, code(error))
   return data as never
