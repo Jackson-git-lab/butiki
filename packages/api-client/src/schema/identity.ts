@@ -1,6 +1,26 @@
 // Généré depuis contracts/openapi/identity.json par `pnpm api:generate`. Ne pas modifier à la main.
 
 export interface paths {
+    "/admin/accounts/{id}/platform-role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Changer le rôle de plateforme d'un compte
+         * @description ADMIN seulement, avec une authentification de moins de 10 minutes. Jamais sur son propre compte, jamais en retirant le dernier ADMIN. Chaque changement est journalisé (qui, quel compte, ancien et nouveau rôle, empreinte de l'adresse). Les jetons déjà émis gardent leur ancien rôle au plus 5 minutes.
+         */
+        put: operations["change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/phone": {
         parameters: {
             query?: never;
@@ -261,10 +281,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consentements marketing du compte
+         * @description Rien n'est consenti par défaut.
+         */
+        get: operations["getConsents"];
+        /**
+         * Donner ou retirer un consentement
+         * @description Les canaux absents ne changent pas. Retirer un consentement est immédiat.
+         */
+        put: operations["updateConsents"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description role : SUPPORT ou ADMIN ; null retire le rôle de plateforme. */
+        PlatformRoleRequest: {
+            /** @enum {string} */
+            role?: "CUSTOMER" | "SHOP_OWNER" | "SHOP_STAFF" | "SUPPORT" | "ADMIN";
+        };
+        PlatformRoleResponse: {
+            /** Format: uuid */
+            accountId?: string;
+            /** @enum {string} */
+            previousRole?: "CUSTOMER" | "SHOP_OWNER" | "SHOP_STAFF" | "SUPPORT" | "ADMIN";
+            /** @enum {string} */
+            role?: "CUSTOMER" | "SHOP_OWNER" | "SHOP_STAFF" | "SUPPORT" | "ADMIN";
+            changed?: boolean;
+        };
         PhoneRequest: {
             phone: string;
         };
@@ -328,6 +386,23 @@ export interface components {
             /** Format: uuid */
             shopId?: string;
         };
+        ChannelState: {
+            granted: boolean;
+            /**
+             * Format: date-time
+             * @description Dernier changement ; absent tant que le compte ne s'est jamais prononcé
+             */
+            changedAt?: string;
+        };
+        ConsentsResponse: {
+            sms: components["schemas"]["ChannelState"];
+            email: components["schemas"]["ChannelState"];
+        };
+        /** @description Un canal absent (null) ne change pas. */
+        ConsentsRequest: {
+            sms?: boolean;
+            email?: boolean;
+        };
     };
     responses: never;
     parameters: never;
@@ -337,6 +412,60 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformRoleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformRoleResponse"];
+                };
+            };
+            /** @description role.invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.forbidden, auth.reauthentication-required, admin.self-change */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description account.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description admin.last-admin */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     requestPhoneCode: {
         parameters: {
             query?: never;
@@ -615,6 +744,59 @@ export interface operations {
                     "*/*": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    getConsents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConsentsResponse"];
+                };
+            };
+        };
+    };
+    updateConsents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConsentsResponse"];
+                };
+            };
+            /** @description Aucun canal précisé */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConsentsResponse"];
                 };
             };
         };

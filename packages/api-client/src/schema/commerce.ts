@@ -423,6 +423,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shops/{shopId}/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les clients
+         * @description Les derniers acheteurs d'abord. La recherche porte sur le nom, le téléphone et l'e-mail. Les clients effacés n'y figurent plus. 100 clients par page au plus.
+         */
+        get: operations["listCustomers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/customers/{customerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire la fiche d'un client
+         * @description Coordonnées, consentements, adresses de livraison et 50 dernières commandes.
+         */
+        get: operations["getCustomer"];
+        /**
+         * Corriger le nom et l'e-mail d'un client
+         * @description Remplace le nom et l'e-mail. Le téléphone ne change pas : il identifie le client.
+         */
+        put: operations["updateCustomer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/customers/{customerId}/erasure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Effacer un client
+         * @description Supprime nom, téléphone, e-mail, consentements, adresses et lien avec son compte, y compris dans ses commandes, qui restent pour la comptabilité avec leurs montants. Irréversible. Redemander l'effacement rend le même résultat. Réservé au propriétaire.
+         */
+        post: operations["eraseCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/customers/{customerId}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exporter les données d'un client
+         * @description Fiche, adresses et commandes complètes, en JSON à télécharger. Réservé au propriétaire.
+         */
+        get: operations["exportCustomer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/customers/{customerId}/marketing-consent/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retirer un consentement marketing
+         * @description Retire le consentement SMS ou e-mail du client (sms ou email à false). Un consentement ne se donne pas ici : seul le client le donne, à la commande. Redemander ne change rien.
+         */
+        post: operations["revokeMarketingConsent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shops/{shopId}/dashboard": {
         parameters: {
             query?: never;
@@ -1068,6 +1172,12 @@ export interface components {
             periodStart: string;
             status: string;
         };
+        ConsentRevocationRequest: {
+            /** @description false : retirer le consentement e-mail */
+            email?: boolean;
+            /** @description false : retirer le consentement SMS */
+            sms?: boolean;
+        };
         Contact: {
             address?: string;
             hours?: string;
@@ -1092,6 +1202,80 @@ export interface components {
             slug: string;
             /** @enum {string} */
             template: "FASHION" | "GROCERY" | "GENERAL";
+        };
+        CustomerAddressResponse: {
+            area: string;
+            district: string;
+            /** Format: uuid */
+            id: string;
+            landmark?: string;
+            /** Format: date-time */
+            lastUsedAt: string;
+            /** Format: int32 */
+            useCount: number;
+        };
+        CustomerDetail: {
+            addresses: components["schemas"]["CustomerAddressResponse"][];
+            customer: components["schemas"]["CustomerResponse"];
+            orders: components["schemas"]["OrderSummary"][];
+        };
+        CustomerErasureResponse: {
+            /** Format: int32 */
+            addressesDeleted: number;
+            /** Format: uuid */
+            customerId: string;
+            /** Format: date-time */
+            erasedAt: string;
+            /** Format: int32 */
+            ordersKept: number;
+        };
+        CustomerExport: {
+            addresses: components["schemas"]["CustomerAddressResponse"][];
+            customer: components["schemas"]["CustomerResponse"];
+            /** Format: date-time */
+            exportedAt: string;
+            orders: components["schemas"]["PlacedOrderResponse"][];
+        };
+        CustomerPage: {
+            items: components["schemas"]["CustomerResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        CustomerRequest: {
+            /** Format: email */
+            email?: string;
+            name?: string;
+        };
+        CustomerResponse: {
+            /** Format: date-time */
+            createdAt: string;
+            currency: string;
+            email?: string;
+            /** Format: date-time */
+            emailConsentChangedAt?: string;
+            emailMarketingConsent: boolean;
+            erased: boolean;
+            /** Format: date-time */
+            erasedAt?: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            lastOrderAt?: string;
+            name?: string;
+            /** Format: int32 */
+            ordersCount: number;
+            phone?: string;
+            /** Format: date-time */
+            smsConsentChangedAt?: string;
+            smsMarketingConsent: boolean;
+            /** Format: int64 */
+            totalSpentAmount: number;
         };
         DashboardResponse: {
             currency: string;
@@ -2974,6 +3158,246 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    listCustomers: {
+        parameters: {
+            query?: {
+                /** @description Texte cherché dans le nom, le téléphone ou l'e-mail */
+                q?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerPage"];
+                };
+            };
+        };
+    };
+    getCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                customerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerDetail"];
+                };
+            };
+            /** @description customer.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerDetail"];
+                };
+            };
+        };
+    };
+    updateCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                customerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerResponse"];
+                };
+            };
+            /** @description customer.invalid (champs dans fields) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerResponse"];
+                };
+            };
+            /** @description customer.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerResponse"];
+                };
+            };
+            /** @description customer.email-taken, customer.erased ou customer.conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerResponse"];
+                };
+            };
+        };
+    };
+    eraseCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                customerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerErasureResponse"];
+                };
+            };
+            /** @description auth.forbidden : réservé au propriétaire de la boutique */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerErasureResponse"];
+                };
+            };
+            /** @description customer.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerErasureResponse"];
+                };
+            };
+        };
+    };
+    exportCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                customerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerExport"];
+                };
+            };
+            /** @description auth.forbidden : réservé au propriétaire de la boutique */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerExport"];
+                };
+            };
+            /** @description customer.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerExport"];
+                };
+            };
+        };
+    };
+    revokeMarketingConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                customerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentRevocationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerResponse"];
+                };
+            };
+            /** @description customer.invalid (champs dans fields) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerResponse"];
+                };
+            };
+            /** @description customer.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerResponse"];
+                };
             };
         };
     };

@@ -51,6 +51,7 @@ class CustomerController {
     @Operation(
             summary = "Lire la fiche d'un client",
             description = "Coordonnées, consentements, adresses de livraison et 50 dernières commandes.")
+    @ApiResponse(responseCode = "200", description = "OK")
     @ApiResponse(responseCode = "404", description = "customer.not-found")
     CustomerDetail getCustomer(@PathVariable UUID shopId, @PathVariable UUID customerId) {
         return customers.get(customerId);
@@ -60,6 +61,7 @@ class CustomerController {
     @Operation(
             summary = "Corriger le nom et l'e-mail d'un client",
             description = "Remplace le nom et l'e-mail. Le téléphone ne change pas : il identifie le client.")
+    @ApiResponse(responseCode = "200", description = "OK")
     @ApiResponse(responseCode = "400", description = "customer.invalid (champs dans fields)")
     @ApiResponse(responseCode = "404", description = "customer.not-found")
     @ApiResponse(responseCode = "409", description = "customer.email-taken, customer.erased ou customer.conflict")
@@ -73,6 +75,7 @@ class CustomerController {
             summary = "Retirer un consentement marketing",
             description = "Retire le consentement SMS ou e-mail du client (sms ou email à false). Un consentement ne se"
                     + " donne pas ici : seul le client le donne, à la commande. Redemander ne change rien.")
+    @ApiResponse(responseCode = "200", description = "OK")
     @ApiResponse(responseCode = "400", description = "customer.invalid (champs dans fields)")
     @ApiResponse(responseCode = "404", description = "customer.not-found")
     CustomerResponse revokeMarketingConsent(
@@ -84,6 +87,7 @@ class CustomerController {
     @Operation(
             summary = "Exporter les données d'un client",
             description = "Fiche, adresses et commandes complètes, en JSON à télécharger. Réservé au propriétaire.")
+    @ApiResponse(responseCode = "200", description = "OK")
     @ApiResponse(responseCode = "403", description = "auth.forbidden : réservé au propriétaire de la boutique")
     @ApiResponse(responseCode = "404", description = "customer.not-found")
     @PreAuthorize("@shopAccess.owns(#shopId)")
@@ -99,6 +103,7 @@ class CustomerController {
             description = "Supprime nom, téléphone, e-mail, consentements, adresses et lien avec son compte, y compris"
                     + " dans ses commandes, qui restent pour la comptabilité avec leurs montants. Irréversible."
                     + " Redemander l'effacement rend le même résultat. Réservé au propriétaire.")
+    @ApiResponse(responseCode = "200", description = "OK")
     @ApiResponse(responseCode = "403", description = "auth.forbidden : réservé au propriétaire de la boutique")
     @ApiResponse(responseCode = "404", description = "customer.not-found")
     @PreAuthorize("@shopAccess.owns(#shopId)")
