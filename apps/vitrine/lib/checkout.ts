@@ -3,6 +3,13 @@ import { COUNTRIES, examplePhone, formatPhone, intlPhone, type Country } from "@
 
 export type PlacedOrder = components["schemas"]["PlacedOrderResponse"]
 
+/**
+ * Version du libellé de la case « offres par SMS » (clés payment.smsConsent et payment.smsConsentHint), envoyée avec
+ * la commande comme preuve de ce que le client a accepté. À changer dès que l'un de ces textes change ; un test
+ * épingle les textes pour l'imposer.
+ */
+export const SMS_CONSENT_VERSION = "2026-12"
+
 export type Reception = "HOME" | "PICKUP"
 
 /** Ce que le client a saisi à l'étape Livraison, gardé le temps de la visite. */

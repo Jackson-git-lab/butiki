@@ -40,6 +40,7 @@ public class ShopCustomer {
     private String email;
     private boolean smsMarketingConsent;
     private Instant smsConsentChangedAt;
+    private String smsConsentVersion;
     private boolean emailMarketingConsent;
     private Instant emailConsentChangedAt;
 
@@ -77,6 +78,7 @@ public class ShopCustomer {
         if (sms && smsMarketingConsent) {
             smsMarketingConsent = false;
             smsConsentChangedAt = now;
+            smsConsentVersion = null;
         }
         if (emailChannel && emailMarketingConsent) {
             emailMarketingConsent = false;
@@ -90,6 +92,7 @@ public class ShopCustomer {
         phone = null;
         email = null;
         smsMarketingConsent = false;
+        smsConsentVersion = null;
         emailMarketingConsent = false;
         erasedAt = now;
     }
@@ -124,6 +127,10 @@ public class ShopCustomer {
 
     public Instant getSmsConsentChangedAt() {
         return smsConsentChangedAt;
+    }
+
+    public String getSmsConsentVersion() {
+        return smsConsentVersion;
     }
 
     public boolean isEmailMarketingConsent() {

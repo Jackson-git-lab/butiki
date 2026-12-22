@@ -13,6 +13,7 @@ import {
   idempotencyKey,
   loadDraft,
   renewIdempotencyKey,
+  SMS_CONSENT_VERSION,
   storeDraft,
   validateDraft,
   type CheckoutDraft,
@@ -167,6 +168,7 @@ function Payment({
         paymentMethod: chosen,
         expectedPayableAmount: payable,
         smsMarketingConsent: draft.smsMarketingConsent,
+        ...(draft.smsMarketingConsent ? { smsConsentVersion: SMS_CONSENT_VERSION } : {}),
         // Seul un code que Commerce a accepté au dernier calcul est envoyé.
         promoCode: quote.discount?.code,
       })
@@ -304,23 +306,30 @@ function Payment({
             )}
           </section>
 
-          <div className="flex items-start gap-3 rounded-[var(--shop-radius)] bg-card p-5">
+          {/* Offres par SMS : décochée par défaut, distincte des conditions de vente, jamais exigée pour commander. */}
+          <label
+            htmlFor="sms-optin"
+            className="flex min-h-11 cursor-pointer items-start gap-3 rounded-[var(--shop-radius)] bg-card p-5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--shop-color)]"
+          >
             <input
               id="sms-optin"
               type="checkbox"
               checked={draft.smsMarketingConsent}
+              aria-describedby="sms-optin-hint"
               onChange={(e) => {
                 const next = { ...draft, smsMarketingConsent: e.target.checked }
                 setDraft(next)
                 storeDraft(slug, next)
               }}
-              className="mt-1 size-4 accent-[var(--shop-color)]"
+              className="size-6 shrink-0 accent-[var(--shop-color)]"
             />
-            <label htmlFor="sms-optin" className="flex flex-col gap-0.5">
+            <span className="flex min-w-0 flex-col gap-0.5">
               <span className="text-sm font-medium">{fill(t.smsConsent, { shop: shopName })}</span>
-              <span className="text-xs text-muted-foreground">{t.smsConsentHint}</span>
-            </label>
-          </div>
+              <span id="sms-optin-hint" className="text-xs text-muted-foreground">
+                {t.smsConsentHint}
+              </span>
+            </span>
+          </label>
         </div>
 
         <div className="flex flex-col gap-3 md:sticky md:top-8">

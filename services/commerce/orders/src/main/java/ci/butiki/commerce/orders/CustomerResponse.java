@@ -10,6 +10,7 @@ import java.util.UUID;
  * compteurs restent.
  *
  * @param ordersCount commandes ni annulées ni remboursées
+ * @param smsConsentVersion version du libellé que le client a accepté pour les SMS ; absente sans consentement
  * @param totalSpentAmount somme de leurs totaux, en unités mineures de {@code currency}
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -20,6 +21,7 @@ public record CustomerResponse(
         String email,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean smsMarketingConsent,
         Instant smsConsentChangedAt,
+        String smsConsentVersion,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean emailMarketingConsent,
         Instant emailConsentChangedAt,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int ordersCount,
@@ -38,6 +40,7 @@ public record CustomerResponse(
                 customer.getEmail(),
                 customer.isSmsMarketingConsent(),
                 customer.getSmsConsentChangedAt(),
+                customer.getSmsConsentVersion(),
                 customer.isEmailMarketingConsent(),
                 customer.getEmailConsentChangedAt(),
                 customer.getOrdersCount(),

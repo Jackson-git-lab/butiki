@@ -29,7 +29,7 @@ class CustomerRegistryTest {
     private final UUID accountId = UUID.randomUUID();
 
     private UUID reconcile(Customer buyer, String email, boolean smsConsent) {
-        return ShopContext.run(shopId, () -> registry.reconcile(buyer, email, "XOF", smsConsent, NOW));
+        return ShopContext.run(shopId, () -> registry.reconcile(buyer, email, "XOF", smsConsent, "2026-12", NOW));
     }
 
     @Test
@@ -41,7 +41,7 @@ class CustomerRegistryTest {
         assertThat(id).isEqualTo(customerId);
         verify(customers, never()).insertByPhone(any(), any(), any(), any(), any());
         verify(customers).fillContact(shopId, customerId, "Awa", PHONE, null);
-        verify(customers, never()).grantSmsConsent(any(), any(), any());
+        verify(customers, never()).grantSmsConsent(any(), any(), any(), any());
         verify(customers, never()).linkAccount(any(), any(), any());
     }
 
@@ -94,7 +94,7 @@ class CustomerRegistryTest {
 
         assertThat(id).isEqualTo(customerId);
         verify(customers, never()).findIdByPhone(any(), any());
-        verify(customers).grantSmsConsent(shopId, customerId, NOW);
+        verify(customers).grantSmsConsent(shopId, customerId, NOW, "2026-12");
         verify(customers).linkAccount(shopId, accountId, customerId);
     }
 
@@ -111,7 +111,7 @@ class CustomerRegistryTest {
     @Test
     void reconcilingNeedsAShop() {
         org.assertj.core.api.Assertions.assertThatThrownBy(
-                        () -> registry.reconcile(new Customer(null, PHONE, null), null, "XOF", false, NOW))
+                        () -> registry.reconcile(new Customer(null, PHONE, null), null, "XOF", false, null, NOW))
                 .isInstanceOf(ci.butiki.commerce.tenancy.NoShopSelectedException.class);
         verifyNoInteractions(customers);
     }
