@@ -93,7 +93,8 @@ class SubscriptionPaymentsTest {
     }
 
     private static Charge charge(UUID id, String status, UUID paymentId) {
-        return new Charge(id, status, NOW, NOW.plus(Duration.ofDays(30)), 5000, 153, 5153, "XOF", paymentId, null);
+        return new Charge(
+                id, status, NOW, NOW.plus(Duration.ofDays(30)), 5000, 153, 5153, "XOF", "ESSENTIEL", paymentId, null);
     }
 
     @Test
@@ -365,6 +366,48 @@ class SubscriptionPaymentsTest {
         assertThat(after.getValue().status).isEqualTo(SubscriptionStatus.ACTIVE);
         assertThat(after.getValue().trialEndsAt).isEqualTo(NOW);
         verify(charges).markPaid(eq(shop), eq(chargeId), eq(true), any(), any(), any(), any(), eq(false));
+    }
+
+    @Test
+    void thePaidPlanIsTheOneOfTheChargeNotTheOneOfTheSubscription() {
+        Plan annual = new Plan("ANNUEL", "Annuel", 5000, 3, 12);
+        when(plans.find("ANNUEL")).thenReturn(Optional.of(annual));
+        Subscription s = trialEnded();
+        UUID chargeId = UUID.randomUUID();
+        when(store.lock(shop)).thenReturn(Optional.of(s));
+        when(charges.find(shop, chargeId))
+                .thenReturn(Optional.of(new Charge(
+                        chargeId,
+                        "OPEN",
+                        NOW,
+                        NOW.plus(Duration.ofDays(365)),
+                        5000,
+                        153,
+                        5153,
+                        "XOF",
+                        "ANNUEL",
+                        null,
+                        null)));
+
+        payments.settle(settlement(chargeId, UUID.randomUUID()));
+
+        ArgumentCaptor<Subscription> after = ArgumentCaptor.forClass(Subscription.class);
+        verify(store).update(after.capture());
+        assertThat(after.getValue().planCode).isEqualTo("ANNUEL");
+        assertThat(after.getValue().currentPeriodEnd).isEqualTo(Lifecycle.addMonths(NOW, 12, Country.CI));
+        verify(invoices)
+                .issue(
+                        eq(shop),
+                        eq(Country.CI),
+                        eq(chargeId),
+                        any(),
+                        eq(false),
+                        eq("Annuel"),
+                        any(),
+                        any(),
+                        eq(5000L),
+                        eq(153L),
+                        eq("XOF"));
     }
 
     @Test

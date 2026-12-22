@@ -33,6 +33,6 @@ class SubscriptionAccess implements PublicationGate, PlanLimits {
     }
 
     private static Limits limits(Plan plan) {
-        return new Limits(plan.code(), plan.maxProducts(), plan.maxStaff(), plan.csvImport());
+        return new Limits(plan.code(), plan.maxProducts(), plan.maxStaff(), plan.includes(CSV_IMPORT), plan.features());
     }
 }

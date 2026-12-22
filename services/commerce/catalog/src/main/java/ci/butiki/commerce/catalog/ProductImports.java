@@ -38,9 +38,7 @@ class ProductImports {
 
     /** Refuse si l'offre de la boutique n'inclut pas l'import (ni pendant l'essai : il suit l'offre Essentiel). */
     void requireFeature(UUID shopId) {
-        boolean allowed =
-                limits.forShop(shopId).map(PlanLimits.Limits::csvImport).orElse(false);
-        if (!allowed) {
+        if (!limits.includes(shopId, PlanLimits.CSV_IMPORT)) {
             throw ImportRejectedException.featureUnavailable();
         }
     }

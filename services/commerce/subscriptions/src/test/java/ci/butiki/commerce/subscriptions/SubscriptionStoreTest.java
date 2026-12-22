@@ -113,11 +113,13 @@ class SubscriptionStoreTest {
         plan.put("max_products", 200);
         plan.put("max_staff", null);
         plan.put("period_months", 1);
+        plan.put("feature", "PROMO_CODES");
         jdbc.rows = List.of(plan);
 
         Plans.Plan found = plans.find("ESSENTIEL").orElseThrow();
         assertThat(found.maxProducts()).isEqualTo(200);
         assertThat(found.maxStaff()).isNull();
+        assertThat(found.features()).containsExactly("PROMO_CODES");
         assertThat(plans.active()).hasSize(1);
 
         jdbc.list = List.of(5000L);

@@ -255,9 +255,11 @@ class SubscriptionPayments {
     }
 
     private void pay(Subscription before, Charge charge, Settlement payment) {
-        Plan plan = plans.find(before.planCode).orElseThrow();
+        // L'offre payée est celle de l'échéance, pas celle que portait l'abonnement quand elle a été ouverte.
+        Plan plan = plans.find(charge.planCode()).orElseThrow();
         Transition paid = lifecycle.pay(before, payment.paidAt(), plan.periodMonths());
         Subscription after = paid.after();
+        after.planCode = plan.code();
         boolean late = before.status == SubscriptionStatus.PAST_DUE || before.status == SubscriptionStatus.PAUSED;
         charges.markPaid(
                 before.shopId,
@@ -300,7 +302,7 @@ class SubscriptionPayments {
                 charge.id(),
                 payment.paymentId(),
                 true,
-                plans.find(before.planCode).orElseThrow().name(),
+                plans.find(charge.planCode()).orElseThrow().name(),
                 null,
                 null,
                 charge.merchantAmount(),

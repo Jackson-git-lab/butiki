@@ -35,12 +35,13 @@ class Charges {
             long feeAmount,
             long grossAmount,
             String currency,
+            String planCode,
             UUID paymentId,
             Instant paidAt) {}
 
     private static final String CHARGE_COLUMNS = """
-            id, status, period_start, period_end, merchant_amount, fee_amount, gross_amount, currency, payment_id,
-            paid_at""";
+            id, status, period_start, period_end, merchant_amount, fee_amount, gross_amount, currency, plan_code,
+            payment_id, paid_at""";
 
     private final JdbcTemplate jdbc;
 
@@ -106,6 +107,7 @@ class Charges {
                 rs.getLong("fee_amount"),
                 rs.getLong("gross_amount"),
                 rs.getString("currency"),
+                rs.getString("plan_code"),
                 rs.getObject("payment_id", UUID.class),
                 paidAt == null ? null : paidAt.toInstant());
     }

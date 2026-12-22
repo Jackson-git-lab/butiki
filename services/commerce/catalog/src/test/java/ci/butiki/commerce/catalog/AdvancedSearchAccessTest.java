@@ -26,6 +26,15 @@ class AdvancedSearchAccessTest {
     }
 
     @Test
+    void theCatalogueFeatureIncludesItWhateverTheConfiguration() {
+        when(limits.forShop(shop))
+                .thenReturn(Optional.of(new PlanLimits.Limits(
+                        "NOUVELLE", 5000, 3, false, java.util.Set.of(PlanLimits.ADVANCED_SEARCH))));
+
+        assertThat(access.includedFor(shop)).isTrue();
+    }
+
+    @Test
     void otherPlansDoNot() {
         when(limits.forShop(shop)).thenReturn(Optional.of(new PlanLimits.Limits("ESSENTIEL", 200, null)));
 
