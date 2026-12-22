@@ -7,7 +7,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
  * Réglages du moteur de risque. {@code shadow} (vrai par défaut) calcule tout et ouvre les dossiers, sans alerte ni
- * retenue. Chaque règle se règle par {@code butiki.risk.rules.<règle>.{threshold,window,points,enabled}}.
+ * retenue ; hors observation, {@code autoHold} décide de la retenue des reversements. Chaque règle se règle par {@code butiki.risk.rules.<règle>.{threshold,window,points,enabled}}.
  */
 @ConfigurationProperties("butiki.risk")
 record RiskProperties(
@@ -38,7 +38,20 @@ record RiskProperties(
         @DefaultValue("90d") Duration observationRetention,
         @DefaultValue("365d") Duration signalRetention,
         @DefaultValue("1095d") Duration caseRetention,
-        @DefaultValue("0 30 3 * * *") String dailyCron) {
+        @DefaultValue("0 30 3 * * *") String dailyCron,
+        @DefaultValue AutoHold autoHold) {
+
+    /**
+     * Retenue automatique des reversements quand un dossier atteint le palier REVIEW. Sans effet en mode observation.
+     *
+     * @param enabled désactivée par défaut : la retenue s'allume après avoir relu les dossiers en observation
+     * @param duration durée de la retenue posée à l'ouverture du palier
+     * @param maxExtension durée maximale d'une prolongation décidée par un administrateur
+     */
+    record AutoHold(
+            @DefaultValue("false") boolean enabled,
+            @DefaultValue("48h") Duration duration,
+            @DefaultValue("7d") Duration maxExtension) {}
 
     /** Valeurs facultatives : une valeur absente garde le réglage par défaut de la règle. */
     record RuleSettings(Integer threshold, Duration window, Integer points, Boolean enabled) {}

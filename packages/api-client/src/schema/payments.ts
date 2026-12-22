@@ -276,7 +276,7 @@ export interface paths {
         put?: never;
         /**
          * Décider d'un dossier ouvert
-         * @description ADMIN seulement, avec une authentification de moins de 10 minutes. FALSE_POSITIVE ou CONFIRMED, avec un motif. Chaque décision écrit une ligne du journal en ajout seul (qui, quoi, motif, empreinte de l'adresse). Ne retient aucun reversement.
+         * @description ADMIN seulement, avec une authentification de moins de 10 minutes. FALSE_POSITIVE ou CONFIRMED, avec un motif, pour trancher un dossier ouvert ; RELEASE_HOLD ou EXTEND_HOLD (extendHours facultatif) pour lever ou prolonger la retenue des reversements de la boutique, tant qu'elle court. Chaque décision écrit une ligne du journal en ajout seul (qui, quoi, motif, empreinte de l'adresse). Trancher un dossier ne retient ni ne libère aucun reversement.
          */
         post: operations["decide_risk_case"];
         delete?: never;
@@ -423,6 +423,9 @@ export interface components {
             /** @enum {string} */
             status?: "OPEN" | "FALSE_POSITIVE" | "CONFIRMED" | "CLOSED";
             shadow?: boolean;
+            wouldHold?: boolean;
+            /** Format: date-time */
+            holdUntil?: string;
             /** Format: date-time */
             createdAt?: string;
             /** Format: date-time */
@@ -444,7 +447,7 @@ export interface components {
             /** Format: uuid */
             actorId?: string;
             /** @enum {string} */
-            action?: "NOTE" | "FALSE_POSITIVE" | "CONFIRMED";
+            action?: "NOTE" | "FALSE_POSITIVE" | "CONFIRMED" | "HOLD_PLACED" | "HOLD_RELEASED" | "HOLD_EXTENDED";
             reason?: string;
             /** Format: date-time */
             createdAt?: string;
@@ -453,14 +456,18 @@ export interface components {
             summary?: components["schemas"]["RiskSummary"];
             signals?: components["schemas"]["RiskSignal"][];
             decisions?: components["schemas"]["RiskDecisionEntry"][];
+            /** Format: date-time */
+            shopHoldUntil?: string;
         };
         RiskNoteRequest: {
             text?: string;
         };
         RiskDecisionRequest: {
             /** @enum {string} */
-            decision?: "FALSE_POSITIVE" | "CONFIRMED";
+            decision?: "FALSE_POSITIVE" | "CONFIRMED" | "RELEASE_HOLD" | "EXTEND_HOLD";
             reason?: string;
+            /** Format: int32 */
+            extendHours?: number;
         };
     };
     responses: never;
@@ -1085,7 +1092,7 @@ export interface operations {
                     "*/*": components["schemas"]["RiskCaseDetail"];
                 };
             };
-            /** @description risk.invalid-reason */
+            /** @description risk.invalid-reason, risk.invalid-extension */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1106,7 +1113,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description risk.case-not-open */
+            /** @description risk.case-not-open, risk.no-hold */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.util.List;
@@ -20,6 +21,8 @@ import java.util.UUID;
  * @param expectedPayableAmount montant à payer que le client a vu (articles après remise, livraison et frais de
  *     paiement)
  * @param promoCode code promo saisi par le client ; facultatif
+ * @param smsConsentVersion version du libellé de la case « offres par SMS » que le client a vue ; gardée comme preuve
+ *     du consentement, seulement s'il est donné ; facultatif
  */
 public record PlaceOrderRequest(
         @NotBlank @Size(max = 63) String shopSlug,
@@ -30,7 +33,31 @@ public record PlaceOrderRequest(
         @NotNull PaymentMethod paymentMethod,
         @NotNull @PositiveOrZero Long expectedPayableAmount,
         boolean smsMarketingConsent,
-        @Size(max = 64) String promoCode) {
+        @Size(max = 64) String promoCode,
+        @Pattern(regexp = "[A-Za-z0-9._-]{1,40}") String smsConsentVersion) {
+
+    public PlaceOrderRequest(
+            String shopSlug,
+            UUID cartId,
+            List<OrderItemRequest> lines,
+            OrderBuyerRequest customer,
+            OrderDeliveryRequest delivery,
+            PaymentMethod paymentMethod,
+            Long expectedPayableAmount,
+            boolean smsMarketingConsent,
+            String promoCode) {
+        this(
+                shopSlug,
+                cartId,
+                lines,
+                customer,
+                delivery,
+                paymentMethod,
+                expectedPayableAmount,
+                smsMarketingConsent,
+                promoCode,
+                null);
+    }
 
     public PlaceOrderRequest(
             String shopSlug,
@@ -50,6 +77,7 @@ public record PlaceOrderRequest(
                 paymentMethod,
                 expectedPayableAmount,
                 smsMarketingConsent,
+                null,
                 null);
     }
 

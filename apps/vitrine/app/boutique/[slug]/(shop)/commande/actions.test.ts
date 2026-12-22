@@ -58,6 +58,19 @@ it("envoie la commande avec la clé d'idempotence, sans jeton pour un invité", 
   expect(body.accountId).toBeUndefined()
 })
 
+it("transmet le consentement SMS avec sa version, et la version seulement s'il est donné", async () => {
+  fetchMock.mockResolvedValue(reply(201, { id: "o1" }))
+
+  await placeOrder({ ...input, smsMarketingConsent: true, smsConsentVersion: "2026-12" })
+  await placeOrder({ ...input, smsMarketingConsent: false, smsConsentVersion: "2026-12" })
+
+  const given = JSON.parse(fetchMock.mock.calls[0]![1].body as string)
+  expect(given).toMatchObject({ smsMarketingConsent: true, smsConsentVersion: "2026-12" })
+  const refused = JSON.parse(fetchMock.mock.calls[1]![1].body as string)
+  expect(refused.smsMarketingConsent).toBe(false)
+  expect(refused.smsConsentVersion).toBeUndefined()
+})
+
 it("envoie une commande à payer avec Wave", async () => {
   fetchMock.mockResolvedValue(reply(201, { id: "o1", nextAction: "PAY", paymentToken: "jeton" }))
 

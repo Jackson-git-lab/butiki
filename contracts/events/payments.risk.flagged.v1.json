@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/payments.risk.flagged.v1.json",
+  "title": "RisqueSignalé (payments.risk.flagged, v1)",
+  "description": "Un dossier de risque a atteint le palier MERCHANT ou REVIEW hors mode observation : le commerçant est prévenu. Une seule fois par dossier et par palier atteint. Aucune donnée personnelle : ni nom ni numéro du client, seulement des identifiants et des codes de règles.",
+  "x-producer": "Paiements",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "caseId",
+    "level",
+    "subjectType",
+    "score",
+    "rules",
+    "held"
+  ],
+  "properties": {
+    "caseId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "level": {
+      "enum": [
+        "MERCHANT",
+        "REVIEW"
+      ]
+    },
+    "subjectType": {
+      "enum": [
+        "ORDER",
+        "SHOP"
+      ]
+    },
+    "orderId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Présent seulement quand le dossier porte sur une commande"
+    },
+    "score": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "rules": {
+      "type": "array",
+      "description": "Codes des règles déclenchées (PHONE_BURST, IP_BURST...), du plus lourd au plus léger",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z_]+$"
+      }
+    },
+    "held": {
+      "type": "boolean",
+      "description": "Les reversements de la boutique sont retenus au moment de l'alerte"
+    },
+    "holdUntil": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Fin de la retenue ; présent seulement si held vaut true"
+    }
+  }
+}

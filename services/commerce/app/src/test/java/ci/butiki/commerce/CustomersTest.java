@@ -93,17 +93,29 @@ class CustomersTest {
 
     /** Commande de deux pagnes (10 000, livraison offerte) à Cocody, payée à la livraison. */
     private JsonNode order(Shop shop, String phone, String name, boolean smsConsent) throws Exception {
+        return order(shop, phone, name, smsConsent, null);
+    }
+
+    /** Idem, avec la version du libellé de consentement que la vitrine envoie ; null : le champ est omis. */
+    private JsonNode order(Shop shop, String phone, String name, boolean smsConsent, String consentVersion)
+            throws Exception {
+        String version = consentVersion == null ? "" : ",\"smsConsentVersion\":\"" + consentVersion + "\"";
+        var response = placeOrder(shop, phone, name, smsConsent, version);
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
+        return json.readTree(response.body());
+    }
+
+    private java.net.http.HttpResponse<String> placeOrder(
+            Shop shop, String phone, String name, boolean smsConsent, String extra) throws Exception {
         String body = """
                 {"shopSlug":"%s","cartId":"%s",
                  "lines":[{"productId":"%s","variantId":null,"quantity":2,"seenPriceAmount":5000}],
                  "customer":{"name":"%s","phone":"%s"},
                  "delivery":{"method":"HOME","area":"Cocody","district":"Riviera 2","landmark":"portail bleu"},
-                 "paymentMethod":"CASH_ON_DELIVERY","expectedPayableAmount":10000,"smsMarketingConsent":%s}
-                """.formatted(shop.slug(), UUID.randomUUID(), shop.productId(), name, phone, smsConsent);
-        var response = send(
+                 "paymentMethod":"CASH_ON_DELIVERY","expectedPayableAmount":10000,"smsMarketingConsent":%s%s}
+                """.formatted(shop.slug(), UUID.randomUUID(), shop.productId(), name, phone, smsConsent, extra);
+        return send(
                 "POST", "/orders", body, null, null, UUID.randomUUID(), "10.9.0." + (int) (Math.random() * 250 + 1));
-        assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
-        return json.readTree(response.body());
     }
 
     private JsonNode list(Shop shop, String query) throws Exception {
@@ -194,6 +206,38 @@ class CustomersTest {
         JsonNode customer = json.readTree(revoked.body());
         assertThat(customer.get("smsMarketingConsent").asBoolean()).isFalse();
         assertThat(customer.get("smsConsentChangedAt").asString()).isNotBlank();
+    }
+
+    @Test
+    void theConsentIsKeptWithItsProofAndTheCheckboxIsNeverRequired() throws Exception {
+        Shop shop = publishedShop();
+
+        // Case décochée : la commande passe, aucune preuve n'est gardée, même si une version est envoyée.
+        order(shop, "+2250700000001", "Awa", false, "2026-12");
+        String id = onlyCustomerId(shop);
+        JsonNode before = fiche(shop, id).get("customer");
+        assertThat(before.get("smsMarketingConsent").asBoolean()).isFalse();
+        assertThat(before.has("smsConsentVersion")).isFalse();
+        assertThat(before.has("smsConsentChangedAt")).isFalse();
+
+        order(shop, "+2250700000001", "Awa", true, "2026-12");
+        JsonNode given = fiche(shop, id).get("customer");
+        assertThat(given.get("smsMarketingConsent").asBoolean()).isTrue();
+        assertThat(given.get("smsConsentVersion").asString()).isEqualTo("2026-12");
+        assertThat(given.get("smsConsentChangedAt").asString()).isNotBlank();
+
+        // Un libellé libre n'est pas une version : la commande est refusée.
+        var invalid = placeOrder(shop, "+2250700000002", "Moussa", true, ",\"smsConsentVersion\":\"<b>x</b>\"");
+        assertThat(invalid.statusCode()).isEqualTo(400);
+
+        var revoked = send(
+                "POST",
+                shop.customers() + "/" + id + "/marketing-consent/revoke",
+                "{\"sms\":false}",
+                shop.owner(),
+                null);
+        assertThat(revoked.statusCode()).as(revoked.body()).isEqualTo(200);
+        assertThat(json.readTree(revoked.body()).has("smsConsentVersion")).isFalse();
     }
 
     @Test

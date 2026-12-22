@@ -583,6 +583,43 @@ class PayoutFlowTest {
     }
 
     @Test
+    void aRiskHoldKeepsThePayoutWaitingUntilAnAdminReleasesIt() throws Exception {
+        jdbc.update(
+                "update payments.merchant_accounts set risk_hold_until = now() + interval '2 days' where shop_id = ?",
+                shopId);
+        publish(10_000);
+        awaitStatus("HOLD");
+        assertThat(count("payments.payout_attempts")).isZero();
+        JEKO.verify(0, postRequestedFor(urlEqualTo(TRANSFERS)));
+        due();
+        job.processDue();
+        assertThat(column("status")).isEqualTo("HOLD");
+        JEKO.verify(0, postRequestedFor(urlEqualTo(TRANSFERS)));
+
+        UUID caseId = UUID.randomUUID();
+        jdbc.update("""
+                insert into payments.risk_cases (shop_id, id, subject_type, subject_id, score, level, shadow)
+                values (?, ?, 'ORDER', ?, 85, 'REVIEW', false)
+                """, shopId, caseId, orderId);
+        String admin = issuer.platform(UUID.randomUUID(), "ADMIN", true, Instant.now());
+        var request = HttpRequest.newBuilder(
+                        URI.create("http://localhost:" + port + "/admin/risk/cases/" + caseId + "/decision"))
+                .POST(HttpRequest.BodyPublishers.ofString(
+                        "{\"decision\":\"RELEASE_HOLD\",\"reason\":\"Commerçant joint par téléphone\"}"))
+                .header("Authorization", "Bearer " + admin)
+                .header("Content-Type", "application/json")
+                .build();
+        assertThat(http.send(request, HttpResponse.BodyHandlers.ofString()).statusCode())
+                .isEqualTo(200);
+
+        accept("success");
+        job.processDue();
+
+        assertThat(column("status")).isEqualTo("PAID_OUT");
+        JEKO.verify(1, postRequestedFor(urlEqualTo(TRANSFERS)));
+    }
+
+    @Test
     void aSuspendedAccountBlocksAndACancelledOrderIsNotPaidOut() {
         jdbc.update("update payments.merchant_accounts set status = 'SUSPENDED' where shop_id = ?", shopId);
         publish(10_000);

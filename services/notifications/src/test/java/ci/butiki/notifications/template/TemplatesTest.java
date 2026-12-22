@@ -25,7 +25,8 @@ class TemplatesTest {
                 "total", "1 000 000 FCFA",
                 "trackingUrl", link,
                 "ordersUrl", "pro.butiki.ci/commandes",
-                "paymentsUrl", "pro.butiki.ci/paiements");
+                "paymentsUrl", "pro.butiki.ci/paiements",
+                "holdUntil", "30 sept. 2026, 23:59");
         for (String template : catalog.templates()) {
             for (String locale : PropertiesTemplateCatalog.LOCALES) {
                 String sms = catalog.sms(template, locale, worst);

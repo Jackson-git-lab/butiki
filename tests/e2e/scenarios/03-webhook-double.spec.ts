@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test"
 import { merchantOrder } from "../support/api"
 import { env } from "../support/env"
 import { injectFault, paymentIdOf, webhooksFor } from "../support/jeko"
-import { messagesTo } from "../support/mailbox"
+import { messagesTo, subjectOfMailTo } from "../support/mailbox"
 import { placeWaveOrder } from "../support/order"
 import { seedShop, type SeededShop } from "../support/seed"
 import { eventually } from "../support/wait"
@@ -47,6 +47,12 @@ test("un webhook reçu en double ne paie ni ne notifie deux fois", async () => {
   // Un seul passage à « payée », et un seul e-mail de nouvelle commande, malgré le doublon.
   const detail = await merchantOrder(shop.api, shop.shopId, order.id)
   expect(detail.history.filter((change) => change.to === "PAID")).toHaveLength(1)
+  // L'e-mail part en différé (événement, puis passage du répartiteur) : on l'attend avant de compter.
+  await subjectOfMailTo(
+    shop.email,
+    (subject) => subject.includes(order.number) && subject.includes("nouvelle commande"),
+    `l'e-mail de nouvelle commande ${order.number}`,
+  )
   const alerts = (await messagesTo(shop.email)).filter((m) => m.Subject.includes(order.number))
   expect(alerts.filter((m) => m.Subject.includes("nouvelle commande"))).toHaveLength(1)
   expect(alerts.filter((m) => m.Subject.includes("reversement")).length).toBeLessThanOrEqual(1)

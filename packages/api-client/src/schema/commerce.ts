@@ -1353,6 +1353,7 @@ export interface components {
             phone?: string;
             /** Format: date-time */
             smsConsentChangedAt?: string;
+            smsConsentVersion?: string;
             smsMarketingConsent: boolean;
             /** Format: int64 */
             totalSpentAmount: number;
@@ -1646,6 +1647,7 @@ export interface components {
             paymentMethod: "WAVE" | "CARD" | "CASH_ON_DELIVERY";
             promoCode?: string;
             shopSlug: string;
+            smsConsentVersion?: string;
             smsMarketingConsent?: boolean;
         };
         PlacedOrderBuyer: {

@@ -32,6 +32,8 @@ export interface PlaceOrderInput {
   paymentMethod: PaymentMethod
   expectedPayableAmount: number
   smsMarketingConsent: boolean
+  /** Version du libellé de consentement vue par le client ; facultative. */
+  smsConsentVersion?: string
   /** Code promo que Commerce a accepté au dernier calcul du panier. */
   promoCode?: string
 }
@@ -120,6 +122,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
     paymentMethod: input.paymentMethod === "WAVE" ? "WAVE" : "CASH_ON_DELIVERY",
     expectedPayableAmount: input.expectedPayableAmount,
     smsMarketingConsent: input.smsMarketingConsent,
+    ...(input.smsMarketingConsent && input.smsConsentVersion ? { smsConsentVersion: input.smsConsentVersion } : {}),
     ...(input.promoCode ? { promoCode: input.promoCode } : {}),
   })
   const send = (token?: string) =>

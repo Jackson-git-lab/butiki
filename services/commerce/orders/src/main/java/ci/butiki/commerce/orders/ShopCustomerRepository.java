@@ -97,14 +97,21 @@ interface ShopCustomerRepository extends JpaRepository<ShopCustomer, ShopCustome
             @Param("phone") String phone,
             @Param("email") String email);
 
-    /** Enregistre le consentement donné à la commande ; la date ne change que si le consentement n'était pas donné. */
+    /**
+     * Enregistre le consentement donné à la commande, avec la version du libellé vue par le client ; la date et la
+     * version ne changent que si le consentement n'était pas donné.
+     */
     @Modifying(flushAutomatically = true)
     @Query(value = """
             update orders.shop_customers
-            set sms_marketing_consent = true, sms_consent_changed_at = :now
+            set sms_marketing_consent = true, sms_consent_changed_at = :now, sms_consent_version = :version
             where shop_id = :shopId and id = :id and not sms_marketing_consent and erased_at is null
             """, nativeQuery = true)
-    int grantSmsConsent(@Param("shopId") UUID shopId, @Param("id") UUID id, @Param("now") Instant now);
+    int grantSmsConsent(
+            @Param("shopId") UUID shopId,
+            @Param("id") UUID id,
+            @Param("now") Instant now,
+            @Param("version") String version);
 
     @Modifying(flushAutomatically = true)
     @Query(value = """

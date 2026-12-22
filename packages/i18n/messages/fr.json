@@ -1802,7 +1802,7 @@
         "needDelivery": "Indiquez d’abord où recevoir la commande",
         "fillDelivery": "Renseigner la livraison",
         "smsConsent": "Recevoir les nouveautés et les offres de {shop} par SMS",
-        "smsConsentHint": "Facultatif. Deux messages par mois au plus. Répondez STOP pour arrêter.",
+        "smsConsentHint": "Facultatif : vous commandez sans cocher cette case. Deux messages par mois au plus. Vous pouvez retirer votre accord à tout moment en répondant STOP ou en contactant la boutique.",
         "confirm": "Confirmer la commande",
         "confirming": "Envoi…",
         "offline": "Pas de connexion. Reconnectez-vous pour commander : votre panier est conservé.",

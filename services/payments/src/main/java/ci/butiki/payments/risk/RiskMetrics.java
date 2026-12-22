@@ -52,4 +52,19 @@ class RiskMetrics {
                 .register(registry)
                 .increment();
     }
+
+    void hold() {
+        Counter.builder("butiki.risk.holds")
+                .description("Retenues de reversement posées par le moteur")
+                .register(registry)
+                .increment();
+    }
+
+    void flagged(RiskLevel level) {
+        Counter.builder("butiki.risk.flagged")
+                .tag("level", level.name())
+                .description("Alertes de risque publiées pour le commerçant")
+                .register(registry)
+                .increment();
+    }
 }
