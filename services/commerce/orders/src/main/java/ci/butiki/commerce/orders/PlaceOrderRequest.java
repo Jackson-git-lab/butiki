@@ -60,7 +60,10 @@ public record PlaceOrderRequest(
     public record OrderItemRequest(
             @NotNull UUID productId,
             UUID variantId,
-            @Min(1) @Max(Carts.MAX_QUANTITY) int quantity,
+
+            @Min(1) @Max(Carts.MAX_QUANTITY) @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            int quantity,
+
             @NotNull @PositiveOrZero Long seenPriceAmount) {}
 
     public record OrderBuyerRequest(

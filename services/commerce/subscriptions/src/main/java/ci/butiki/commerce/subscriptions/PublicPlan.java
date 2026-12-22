@@ -1,5 +1,7 @@
 package ci.butiki.commerce.subscriptions;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * Une offre pour un pays, en unités mineures de sa devise.
  *
@@ -9,13 +11,13 @@ package ci.butiki.commerce.subscriptions;
  * @param grossAmount total payé, frais compris ; {@code null} comme {@code feeAmount}
  */
 public record PublicPlan(
-        String code,
-        String name,
-        int maxProducts,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String code,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String name,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int maxProducts,
         Integer maxStaff,
-        int periodMonths,
-        boolean available,
-        String currency,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int periodMonths,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean available,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String currency,
         Long amount,
         Long feeAmount,
         Long grossAmount) {}
