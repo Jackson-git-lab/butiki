@@ -93,7 +93,7 @@ public class Orders {
         orders.flush();
         customers.rememberAddress(customerId, request.delivery());
         customers.refreshStats(order);
-        publish(order, ORDER_CREATED, created(order, request.shop()));
+        publish(order, ORDER_CREATED, created(order, request.shop(), request.clientIpHash()));
         return order;
     }
 
@@ -297,7 +297,7 @@ public class Orders {
         outbox.save(new OrderEvent(order.getShopId(), type, 1, data, clock.instant()));
     }
 
-    private static Map<String, Object> created(Order order, ShopProfile shop) {
+    private static Map<String, Object> created(Order order, ShopProfile shop, String clientIpHash) {
         List<Map<String, Object>> lines = order.getLines().stream()
                 .map(line -> {
                     Map<String, Object> item = new LinkedHashMap<>();
@@ -331,6 +331,9 @@ public class Orders {
         data.put("currency", order.getCurrency());
         data.put("paymentMethod", order.getPaymentMethod().name());
         data.put("customer", buyer);
+        if (clientIpHash != null) {
+            data.put("clientIpHash", clientIpHash);
+        }
         if (shop != null) {
             // Ce qu'il faut pour écrire au client et au commerçant sans rappeler Commerce.
             data.put("shopName", shop.name());

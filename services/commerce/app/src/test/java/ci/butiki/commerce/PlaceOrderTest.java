@@ -179,6 +179,44 @@ class PlaceOrderTest {
     }
 
     @Test
+    void theEventCarriesAFingerprintOfTheClientAddressNeverTheAddress() throws Exception {
+        Shop shop = publishedShop();
+        String ip = "203.0.113.77";
+        for (String phone : List.of("07 12 34 56 78", "07 12 34 56 79")) {
+            UUID cartId = UUID.randomUUID();
+            send(
+                    "PUT",
+                    "/public/shops/" + shop.slug() + "/carts/" + cartId,
+                    """
+                    {"lines":[{"productId":"%s","quantity":2,"seenPriceAmount":5000}]}
+                    """.formatted(shop.productId()),
+                    null,
+                    null);
+            var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/orders"))
+                    .POST(HttpRequest.BodyPublishers.ofString(standardBody(shop, cartId, phone)))
+                    .header("Content-Type", "application/json")
+                    .header("Idempotency-Key", UUID.randomUUID().toString())
+                    .header("X-Client-Ip", ip)
+                    .build();
+            assertThat(http.send(request, HttpResponse.BodyHandlers.ofString()).statusCode())
+                    .isEqualTo(201);
+        }
+
+        List<String> events = jdbc.queryForList(
+                "select payload::text from orders.outbox_events where shop_id = ? and type = 'commerce.order.created'",
+                String.class,
+                shop.id());
+        assertThat(events).hasSize(2);
+        JsonNode first = json.readTree(events.get(0));
+        JsonNode second = json.readTree(events.get(1));
+        assertThat(first.get("clientIpHash").asString()).matches("[0-9a-f]{64}");
+        assertThat(second.get("clientIpHash").asString())
+                .isEqualTo(first.get("clientIpHash").asString());
+        assertMatchesEventSchema(first);
+        assertThat(events).noneMatch(payload -> payload.contains(ip));
+    }
+
+    @Test
     void aConnectedCustomerOrderIsLinkedToTheAccountOfTheToken() throws Exception {
         Shop shop = publishedShop();
         UUID account = UUID.randomUUID();
@@ -465,6 +503,13 @@ class PlaceOrderTest {
             assertThat(schema.get("properties").has(field))
                     .as("propriété " + field)
                     .isTrue();
+        }
+        if (data.has("clientIpHash")) {
+            assertThat(data.get("clientIpHash").asString())
+                    .matches(schema.get("properties")
+                            .get("clientIpHash")
+                            .get("pattern")
+                            .asString());
         }
         JsonNode deliverySchema = schema.get("properties").get("delivery");
         for (JsonNode required : deliverySchema.get("required")) {
