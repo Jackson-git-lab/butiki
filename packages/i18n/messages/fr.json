@@ -774,6 +774,121 @@
         }
       }
     },
+    "customers": {
+      "nav": "Clients",
+      "title": "Clients",
+      "createShop": "Créer ma boutique",
+      "loading": "Chargement des clients…",
+      "retry": "Réessayer",
+      "search": "Nom, téléphone ou e-mail",
+      "searchLabel": "Rechercher un client",
+      "noName": "Client sans nom",
+      "count": "{count, plural, one {# client} other {# clients}}",
+      "ordersCount": "{count, plural, =0 {Aucune commande} one {# commande} other {# commandes}}",
+      "pagination": "Pages de clients",
+      "previous": "Précédente",
+      "next": "Suivante",
+      "pageOf": "Page {page} sur {total}",
+      "columns": {
+        "customer": "Client",
+        "contact": "Contact",
+        "orders": "Commandes",
+        "spent": "Total dépensé",
+        "last": "Dernière commande"
+      },
+      "empty": {
+        "title": "Pas encore de client",
+        "description": "Vos clients apparaîtront ici dès leur première commande."
+      },
+      "noMatch": {
+        "title": "Aucun client trouvé",
+        "description": "Essayez avec une partie du nom, du téléphone ou de l’e-mail."
+      },
+      "errors": {
+        "generic": "Une erreur est survenue. Réessayez dans un instant.",
+        "offline": "Vous êtes hors connexion. Vérifiez votre réseau puis réessayez.",
+        "unavailable": "Le serveur ne répond pas. Réessayez dans un instant.",
+        "ownerOnly": "Cette action est réservée au propriétaire de la boutique.",
+        "notFound": "Ce client n’existe pas.",
+        "emailTaken": "Un autre client utilise déjà cette adresse e-mail.",
+        "erased": "Ce client a été effacé : sa fiche ne peut plus être modifiée.",
+        "conflict": "La fiche vient d’être modifiée ailleurs. Rechargez la page puis réessayez.",
+        "invalid": "Certaines informations sont refusées. Vérifiez-les puis réessayez."
+      },
+      "detail": {
+        "back": "Retour aux clients",
+        "notFound": "Ce client n’existe pas.",
+        "orders": "Commandes",
+        "spent": "Total dépensé",
+        "lastOrder": "Dernière commande",
+        "erased": "Ce client a été effacé le {date}. Ses commandes et leurs montants sont gardés, sans son identité."
+      },
+      "form": {
+        "title": "Coordonnées",
+        "name": "Nom",
+        "email": "Adresse e-mail",
+        "phone": "Téléphone",
+        "phoneHint": "Le téléphone ne change pas : il identifie le client.",
+        "save": "Enregistrer",
+        "saving": "Enregistrement…",
+        "saved": "Fiche mise à jour",
+        "errors": {
+          "name": "Le nom doit faire {max} caractères au plus.",
+          "email": "Saisissez une adresse e-mail valide.",
+          "contact": "Ce client n’a pas de téléphone : gardez son adresse e-mail."
+        }
+      },
+      "consent": {
+        "title": "Consentement marketing",
+        "hint": "Seul le client donne son consentement, à la commande. Vous pouvez seulement le retirer.",
+        "channel": {
+          "sms": "SMS",
+          "email": "E-mail"
+        },
+        "given": "Donné le {date}",
+        "withdrawn": "Retiré le {date}",
+        "never": "Jamais donné",
+        "revoke": "Retirer",
+        "revokeLabel": "Retirer le consentement {channel}",
+        "revoked": "Consentement retiré : {channel}"
+      },
+      "addresses": {
+        "title": "Adresses de livraison",
+        "empty": "Aucune adresse enregistrée.",
+        "landmark": "Repère : {landmark}",
+        "used": "{count, plural, one {Utilisée # fois} other {Utilisée # fois}}, dernière fois le {date}"
+      },
+      "history": {
+        "title": "Commandes",
+        "description": "Les 50 plus récentes.",
+        "empty": "Aucune commande pour ce client.",
+        "order": "n° {number}"
+      },
+      "owner": {
+        "title": "Données du client",
+        "description": "Réservé au propriétaire de la boutique. L’export télécharge un fichier avec toutes les données gardées sur ce client.",
+        "export": "Exporter les données",
+        "exporting": "Export en cours…",
+        "exported": "Export téléchargé",
+        "erase": "Effacer ce client"
+      },
+      "erase": {
+        "title": "Effacer {name} ?",
+        "intro": "Cette action protège la vie privée du client, mais elle est irréversible.",
+        "erasedTitle": "Ce qui est effacé",
+        "erasedList": "Le nom, le téléphone, l’e-mail, les consentements, les adresses et le lien avec son compte, y compris dans ses commandes.",
+        "keptTitle": "Ce qui est gardé",
+        "keptList": "Les commandes et leurs montants, pour votre comptabilité, sans aucune identité.",
+        "cancel": "Annuler",
+        "continue": "Continuer",
+        "confirmTitle": "Effacer définitivement ?",
+        "confirmIntro": "Vous ne pourrez pas revenir en arrière. Confirmez pour effacer l’identité de ce client.",
+        "back": "Retour",
+        "confirm": "Effacer définitivement",
+        "erasing": "Effacement…",
+        "done": "Client effacé. {orders, plural, one {# commande gardée} other {# commandes gardées}}, {addresses, plural, one {# adresse supprimée} other {# adresses supprimées}}."
+      }
+    },
     "media": {
       "choose": "Choisir une image",
       "replace": "Remplacer",
