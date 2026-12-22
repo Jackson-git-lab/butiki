@@ -46,6 +46,11 @@ const ISSUES = [
   "variants-exist",
   "batch-failed",
   "image-ignored",
+  "image-blocked",
+  "image-too-large",
+  "image-unreachable",
+  "image-invalid",
+  "image-limit",
   "stock-ignored",
   "product-skipped",
 ] as const

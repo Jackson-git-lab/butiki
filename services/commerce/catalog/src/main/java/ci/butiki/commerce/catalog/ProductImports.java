@@ -29,11 +29,13 @@ class ProductImports {
     private final ProductImportStore store;
     private final PlanLimits limits;
     private final ShopCountries countries;
+    private final ImportImages images;
 
-    ProductImports(ProductImportStore store, PlanLimits limits, ShopCountries countries) {
+    ProductImports(ProductImportStore store, PlanLimits limits, ShopCountries countries, ImportImages images) {
         this.store = store;
         this.limits = limits;
         this.countries = countries;
+        this.images = images;
     }
 
     /** Refuse si l'offre de la boutique n'inclut pas l'import (ni pendant l'essai : il suit l'offre Essentiel). */
@@ -63,6 +65,9 @@ class ProductImports {
         for (ImportPlan.Product product : plan.products()) {
             var found = existing.get(product.sku().toLowerCase(Locale.ROOT));
             Status status = classify(plan, product, found, categories);
+            if (status == Status.UNCHANGED && !product.images().isEmpty() && images.available()) {
+                status = Status.UPDATED;
+            }
             outcomes.put(product, status);
             if (status == Status.CREATED || status == Status.UPDATED) {
                 toWrite.add(product);
@@ -76,8 +81,26 @@ class ProductImports {
             throw ImportRejectedException.quotaReached(remaining, (int) newProducts);
         }
 
+        Map<String, List<ProductImage>> imported = Map.of();
+        if (!images.available()) {
+            toWrite.forEach(p -> p.images().forEach(i -> warnImage(plan, i.line(), "image-ignored")));
+        } else if (dryRun) {
+            // La simulation ne télécharge rien : elle vérifie seulement la forme des adresses.
+            toWrite.forEach(p -> p.images().forEach(i -> {
+                String code = images.check(i.url());
+                if (code != null) {
+                    warnImage(plan, i.line(), code);
+                }
+            }));
+        } else {
+            // Hors de toute transaction : un téléchargement lent ne garde aucune connexion à la base.
+            var result = images.importFor(shopId, toWrite);
+            result.problems().forEach(p -> warnImage(plan, p.line(), p.code()));
+            imported = result.bySku();
+        }
+
         if (!dryRun) {
-            write(plan, toWrite, outcomes, new HashMap<>(categories), currency);
+            write(plan, toWrite, outcomes, new HashMap<>(categories), currency, imported);
         }
         apply(plan, outcomes);
 
@@ -122,6 +145,13 @@ class ProductImports {
         return categoryKnown && ImportMerge.sameContent(found.content(), merged) ? Status.UNCHANGED : Status.UPDATED;
     }
 
+    private static void warnImage(ImportPlan plan, int line, String code) {
+        String message = code.equals("image-ignored")
+                ? "Les images ne sont pas importées : ajoutez-les depuis la fiche du produit"
+                : ImportImages.message(code);
+        plan.line(line).warn(ImportColumn.IMAGE, code, message);
+    }
+
     /** Erreur sur la première ligne du produit ; les autres sont laissées de côté avec lui. */
     private static void fail(ImportPlan plan, ImportPlan.Product product, String code, String message) {
         var first = plan.line(product.ownedLines().getFirst());
@@ -140,11 +170,12 @@ class ProductImports {
             List<ImportPlan.Product> toWrite,
             Map<ImportPlan.Product, Status> outcomes,
             Map<String, UUID> categories,
-            Currency currency) {
+            Currency currency,
+            Map<String, List<ProductImage>> imported) {
         for (int from = 0; from < toWrite.size(); from += ImportLimits.BATCH_SIZE) {
             var batch = toWrite.subList(from, Math.min(toWrite.size(), from + ImportLimits.BATCH_SIZE));
             try {
-                var result = store.write(batch, categories, currency);
+                var result = store.write(batch, categories, currency, imported);
                 categories.putAll(result.newCategories());
             } catch (RuntimeException e) {
                 log.warn("Groupe d'import de {} produits annulé", batch.size(), e);

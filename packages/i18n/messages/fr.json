@@ -1123,7 +1123,7 @@
       },
       "step2": {
         "title": "2. Choisir votre fichier",
-        "hint": "CSV de 2 Mo et 2 000 lignes au plus. Les images ne sont pas importées : ajoutez-les depuis la fiche de chaque produit.",
+        "hint": "CSV de 2 Mo et 2 000 lignes au plus. Les images sont téléchargées depuis leurs adresses publiques (https, JPEG, PNG ou WebP), séparées par « | ».",
         "choose": "Choisir un fichier",
         "change": "Choisir un autre fichier",
         "selected": "Fichier choisi : {name}",
@@ -1196,6 +1196,11 @@
         "variants-exist": "Ce produit a des variantes : indiquez-les (colonnes option et valeur).",
         "batch-failed": "Groupe non enregistré : relancez l’import, rien ne sera dupliqué.",
         "image-ignored": "Image non importée : ajoutez-la depuis la fiche du produit.",
+        "image-blocked": "Adresse d’image refusée : seules les adresses publiques en https sont acceptées.",
+        "image-too-large": "Image trop lourde.",
+        "image-unreachable": "Image injoignable.",
+        "image-invalid": "Image invalide : JPEG, PNG ou WebP attendu.",
+        "image-limit": "Trop d’images : celles au-delà de la limite ne sont pas importées.",
         "stock-ignored": "Stock ignoré : celui d’un produit à variantes est la somme de ses variantes.",
         "product-skipped": "Produit non importé : une autre ligne de cette référence est en erreur.",
         "unknown": "Ligne invalide."

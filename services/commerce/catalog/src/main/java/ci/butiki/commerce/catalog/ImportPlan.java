@@ -25,6 +25,7 @@ final class ImportPlan {
      * @param categoryName {@code null} : cellule vide, la catégorie existante reste
      * @param stock {@code null} : cellule vide ; produit sans variantes seulement
      * @param ownedLines numéros des lignes du fichier qui forment ce produit
+     * @param images adresses d'images demandées, sans doublon, avec la ligne qui les porte
      */
     record Product(
             String sku,
@@ -34,7 +35,27 @@ final class ImportPlan {
             String categoryName,
             Integer stock,
             List<Variant> variants,
-            List<Integer> ownedLines) {}
+            List<Integer> ownedLines,
+            List<ImageRef> images) {
+
+        Product(
+                String sku,
+                String name,
+                String description,
+                long price,
+                String categoryName,
+                Integer stock,
+                List<Variant> variants,
+                List<Integer> ownedLines) {
+            this(sku, name, description, price, categoryName, stock, variants, ownedLines, List.of());
+        }
+    }
+
+    /** Adresse d'une image et ligne du fichier où elle figure. */
+    record ImageRef(int line, String url) {}
+
+    /** Au plus ce nombre d'adresses lues par cellule : le reste est ignoré (le plafond par produit est plus bas). */
+    static final int MAX_IMAGES_PER_CELL = 20;
 
     /** État d'une ligne du fichier, complété par l'import. */
     static final class Line {
@@ -189,6 +210,7 @@ final class ImportPlan {
         Line productRowLine;
         boolean variantRows;
         final List<Variant> variants = new ArrayList<>();
+        final List<ImageRef> images = new ArrayList<>();
         final Set<Map<String, String>> seenOptions = new java.util.HashSet<>();
 
         Group(String sku) {
@@ -252,11 +274,10 @@ final class ImportPlan {
 
             Map<String, String> options = parseOptions(line, optionText, valueText);
 
-            if (!cells.text(ImportColumn.IMAGE).isEmpty()) {
-                line.warn(
-                        ImportColumn.IMAGE,
-                        "image-ignored",
-                        "Les images ne sont pas importées : ajoutez-les depuis la fiche du produit");
+            for (String url : imageUrls(cells.text(ImportColumn.IMAGE))) {
+                if (images.stream().noneMatch(i -> i.url().equals(url))) {
+                    images.add(new ImageRef(line.number, url));
+                }
             }
 
             if (options != null && options.isEmpty()) {
@@ -333,7 +354,19 @@ final class ImportPlan {
                     category,
                     variants.isEmpty() ? simpleStock : null,
                     List.copyOf(variants),
-                    lines.stream().map(l -> l.number).toList()));
+                    lines.stream().map(l -> l.number).toList(),
+                    List.copyOf(images)));
+        }
+
+        /** Adresses d'une cellule, séparées par « | » ou des espaces (une adresse n'en contient pas). */
+        private static List<String> imageUrls(String cell) {
+            if (cell.isEmpty()) {
+                return List.of();
+            }
+            return java.util.Arrays.stream(cell.split("[|\\s]+"))
+                    .filter(u -> !u.isEmpty())
+                    .limit(MAX_IMAGES_PER_CELL)
+                    .toList();
         }
 
         private static Map<String, String> lower(Map<String, String> options) {

@@ -30,7 +30,9 @@ class InMemoryMediaStorage implements MediaStorage {
     @Override
     public void write(String key, byte[] content, String contentType, String cacheControl) {
         files.put(key, content);
-        this.cacheControl.put(key, cacheControl);
+        if (cacheControl != null) {
+            this.cacheControl.put(key, cacheControl);
+        }
     }
 
     @Override

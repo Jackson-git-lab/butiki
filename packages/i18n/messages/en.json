@@ -1123,7 +1123,7 @@
       },
       "step2": {
         "title": "2. Choose your file",
-        "hint": "CSV file, 2 MB and 2,000 rows at most. Images are not imported: add them from each product page.",
+        "hint": "CSV file, 2 MB and 2,000 rows at most. Images are downloaded from their public addresses (https, JPEG, PNG or WebP), separated by “|”.",
         "choose": "Choose a file",
         "change": "Choose another file",
         "selected": "Selected file: {name}",
@@ -1196,6 +1196,11 @@
         "variants-exist": "This product has variants: list them (option and value columns).",
         "batch-failed": "Batch not saved: run the import again, nothing will be duplicated.",
         "image-ignored": "Image not imported: add it from the product page.",
+        "image-blocked": "Image address refused: only public https addresses are accepted.",
+        "image-too-large": "Image too large.",
+        "image-unreachable": "Image unreachable.",
+        "image-invalid": "Invalid image: JPEG, PNG or WebP expected.",
+        "image-limit": "Too many images: those beyond the limit are not imported.",
         "stock-ignored": "Stock ignored: a product with variants has the sum of its variants’ stock.",
         "product-skipped": "Product not imported: another row of this reference has an error.",
         "unknown": "Invalid row."

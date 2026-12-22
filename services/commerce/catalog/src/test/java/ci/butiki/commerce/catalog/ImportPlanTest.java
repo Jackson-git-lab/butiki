@@ -181,12 +181,34 @@ class ImportPlanTest {
     }
 
     @Test
-    void warnsThatImagesAreIgnored() {
-        var plan = plan("sku;nom;prix;image\nA;Robe;1500;https://exemple.test/a.jpg\n");
+    void collectsImageAddressesWithoutJudgingThem() {
+        var plan = plan("sku;nom;prix;option;valeur;image\n"
+                + "A;Robe;1500;Taille;M;https://exemple.test/a.jpg | http://127.0.0.1/x.png https://exemple.test/a.jpg\n"
+                + "A;Robe;1500;Taille;L;https://exemple.test/b.jpg\n");
 
         assertThat(plan.line(2).errors).isEmpty();
-        assertThat(plan.line(2).warnings).extracting(Issue::code).containsExactly("image-ignored");
-        assertThat(plan.products()).hasSize(1);
+        assertThat(plan.line(2).warnings).isEmpty();
+        assertThat(plan.products())
+                .singleElement()
+                .satisfies(p -> assertThat(p.images())
+                        .extracting(ImportPlan.ImageRef::line, ImportPlan.ImageRef::url)
+                        .containsExactly(
+                                org.assertj.core.groups.Tuple.tuple(2, "https://exemple.test/a.jpg"),
+                                org.assertj.core.groups.Tuple.tuple(2, "http://127.0.0.1/x.png"),
+                                org.assertj.core.groups.Tuple.tuple(3, "https://exemple.test/b.jpg")));
+    }
+
+    @Test
+    void readsAtMostTwentyAddressesPerCell() {
+        var cell = java.util.stream.IntStream.range(0, 30)
+                .mapToObj(i -> "https://exemple.test/" + i + ".jpg")
+                .collect(java.util.stream.Collectors.joining("|"));
+
+        assertThat(plan("sku;nom;prix;image\nA;Robe;1500;" + cell + "\n")
+                        .products()
+                        .getFirst()
+                        .images())
+                .hasSize(ImportPlan.MAX_IMAGES_PER_CELL);
     }
 
     @Test
