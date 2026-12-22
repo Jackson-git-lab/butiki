@@ -24,7 +24,13 @@ public class ShopRejectedException extends RuntimeException {
         /** Publication refusée : boutique suspendue ou fermée. */
         NOT_PUBLISHABLE,
         /** Publication refusée : l'abonnement n'est pas actif (essai, essai terminé ou boutique en pause). */
-        SUBSCRIPTION_REQUIRED
+        SUBSCRIPTION_REQUIRED,
+        /** Motif de modération absent ou hors de 3 à 500 caractères. */
+        INVALID_MODERATION_REASON,
+        /** Action de modération impossible depuis le statut actuel (déjà suspendue, déjà active…). */
+        MODERATION_NOT_ALLOWED,
+        /** Filtre ou action de l'administration invalide. */
+        INVALID_FILTER
     }
 
     private final Reason reason;

@@ -11,15 +11,21 @@ import { getSubscription, type Subscription } from "./subscription-api"
 
 /** L'abonnement de la boutique et le droit de payer, pour les bandeaux ; rien si l'un des appels échoue. */
 function useSubscriptionNotice() {
-  const [state, setState] = useState<{ subscription: Subscription; owner: boolean }>()
+  const [state, setState] = useState<{ subscription?: Subscription; owner: boolean; moderated: boolean }>()
   useEffect(() => {
     let active = true
     void (async () => {
       try {
         const shop = await currentShop()
         if (!shop?.id) return
+        // La modération passe avant l'abonnement, même si celui-ci ne répond pas.
+        const moderated = !!shop.moderation && shop.moderation !== "ACTIVE"
+        if (moderated) {
+          if (active) setState({ owner: false, moderated })
+          return
+        }
         const [subscription, owner] = await Promise.all([getSubscription(shop.id), isShopOwner()])
-        if (active) setState({ subscription, owner })
+        if (active) setState({ subscription, owner, moderated })
       } catch {
         // Un bandeau manquant ne doit jamais gêner le reste du back-office.
       }
@@ -32,7 +38,7 @@ function useSubscriptionNotice() {
 }
 
 /**
- * Bandeau d'essai, de grâce ou de pause sous la barre du haut. Les employés le voient ; seul le propriétaire a le
+ * Bandeau de modération, d'essai, de grâce ou de pause sous la barre du haut (un seul à la fois). Les employés le voient ; seul le propriétaire a le
  * bouton qui mène au paiement.
  */
 export function SubscriptionNotice() {
@@ -40,7 +46,15 @@ export function SubscriptionNotice() {
   const state = useSubscriptionNotice()
   const { pathname } = useLocation()
   if (!state || pathname === "/offres") return null
-  const { subscription, owner } = state
+  const { subscription, owner, moderated } = state
+  if (moderated) {
+    return (
+      <NoticeBar tone="warning" icon={Alert02Icon}>
+        {t("moderated")}
+      </NoticeBar>
+    )
+  }
+  if (!subscription) return null
   const action = owner && (
     <Button asChild size="sm" variant="outline">
       <Link to="/offres">{t("action")}</Link>

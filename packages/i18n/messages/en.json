@@ -1144,7 +1144,8 @@
         "TRIAL_ENDED": "Your trial is over. Pay for your plan to publish the shop.",
         "PAST_DUE": "Your payment is overdue. The shop stays online until {date}, then it will be paused.",
         "PAUSED": "Your shop is paused: customers cannot order. Pay to reopen it.",
-        "action": "See plan"
+        "action": "See plan",
+        "moderated": "Your shop has been suspended by Butiki: the storefront, cart and orders are closed. Your data is kept. Contact support to find out more."
       }
     },
     "renewal": {
@@ -1429,8 +1430,83 @@
     },
     "shops": {
       "title": "Shops",
-      "emptyTitle": "No shops yet",
-      "emptyDescription": "Shops created on Butiki will appear here, with their identity check status."
+      "emptyTitle": "No shop for these filters",
+      "emptyDescription": "Change the search or the filters to see other shops.",
+      "loading": "Loading…",
+      "search": {
+        "label": "Search by name or address",
+        "submit": "Search"
+      },
+      "filters": {
+        "moderation": "Moderation",
+        "status": "Publication",
+        "country": "Country",
+        "all": "All"
+      },
+      "columns": {
+        "name": "Shop",
+        "country": "Country",
+        "status": "Publication",
+        "moderation": "Moderation",
+        "created": "Created on",
+        "actions": "Actions"
+      },
+      "moderation": {
+        "ACTIVE": "Active",
+        "SUSPENDED": "Suspended",
+        "BANNED": "Banned"
+      },
+      "publication": {
+        "DRAFT": "Draft",
+        "PUBLISHED": "Online",
+        "SUSPENDED": "Suspended",
+        "CLOSED": "Closed"
+      },
+      "paused": "Paused (unpaid)",
+      "open": "Open",
+      "pagination": {
+        "label": "Pages",
+        "previous": "Previous",
+        "next": "Next",
+        "range": "{from} to {to} of {total}"
+      },
+      "detail": {
+        "title": "{name} record",
+        "close": "Close the record",
+        "address": "Address",
+        "owner": "Owner account",
+        "category": "Category",
+        "published": "Went online",
+        "none": "Never",
+        "reason": "Current reason",
+        "history": "Moderation history",
+        "noHistory": "No moderation decision yet.",
+        "entry": "{action}, from {from} to {to}",
+        "by": "By account {id}"
+      },
+      "action": {
+        "SUSPEND": "Suspend",
+        "BAN": "Ban",
+        "REACTIVATE": "Reactivate"
+      },
+      "decision": {
+        "legend": "Decision",
+        "reason": "Reason",
+        "hint": "3 to 500 characters, with no name, number or address. The shop's data is never deleted.",
+        "submit": "Decide",
+        "confirm": "Apply the “{action}” action to this shop? Its storefront, cart and orders will be closed. The decision stays in the log.",
+        "confirmYes": "Confirm",
+        "confirmNo": "Cancel",
+        "reauthenticate": "This action needs a recent sign-in. If the server refuses it, enter your two-step verification code again."
+      },
+      "errors": {
+        "generic": "Something went wrong. Please try again.",
+        "reauthenticate": "Confirm your identity again (two-step verification code), then try again.",
+        "forbidden": "Your role does not allow this action.",
+        "notAllowed": "This action is not possible from the shop's current state. Reload the record.",
+        "invalidReason": "The reason must be 3 to 500 characters long.",
+        "notFound": "This shop no longer exists."
+      }
     },
     "risk": {
       "title": "Signals",

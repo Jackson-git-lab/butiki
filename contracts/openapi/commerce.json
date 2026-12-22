@@ -882,6 +882,81 @@
         },
         "type": "object"
       },
+      "ModerationEntry": {
+        "properties": {
+          "action": {
+            "enum": [
+              "SUSPEND",
+              "BAN",
+              "REACTIVATE"
+            ],
+            "type": "string"
+          },
+          "actorAccountId": {
+            "description": "Identifiant interne du compte de l'équipe",
+            "format": "uuid",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "newStatus": {
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED",
+              "BANNED"
+            ],
+            "type": "string"
+          },
+          "previousStatus": {
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED",
+              "BANNED"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "actorAccountId",
+          "createdAt",
+          "id",
+          "newStatus",
+          "previousStatus",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "ModerationRequest": {
+        "properties": {
+          "action": {
+            "enum": [
+              "SUSPEND",
+              "BAN",
+              "REACTIVATE"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "description": "3 à 500 caractères, sans donnée personnelle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "reason"
+        ],
+        "type": "object"
+      },
       "OnlineMethod": {
         "properties": {
           "collectionRateBps": {
@@ -2607,6 +2682,90 @@
         ],
         "type": "object"
       },
+      "ShopDetail": {
+        "properties": {
+          "category": {
+            "enum": [
+              "FASHION_BEAUTY",
+              "FOOD",
+              "CRAFTS",
+              "ELECTRONICS",
+              "HOME",
+              "OTHER"
+            ],
+            "type": "string"
+          },
+          "history": {
+            "description": "Du plus récent au plus ancien",
+            "items": {
+              "$ref": "#/components/schemas/ModerationEntry"
+            },
+            "type": "array"
+          },
+          "moderationReason": {
+            "description": "Motif de la dernière décision",
+            "type": "string"
+          },
+          "ownerAccountId": {
+            "description": "Identifiant interne du compte propriétaire",
+            "format": "uuid",
+            "type": "string"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ShopSummary"
+          },
+          "template": {
+            "enum": [
+              "FASHION",
+              "GROCERY",
+              "GENERAL"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "history",
+          "ownerAccountId",
+          "summary",
+          "template"
+        ],
+        "type": "object"
+      },
+      "ShopPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ShopSummary"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "offset": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "description": "Total des boutiques qui correspondent",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "offset",
+          "total"
+        ],
+        "type": "object"
+      },
       "ShopResponse": {
         "properties": {
           "category": {
@@ -2638,6 +2797,14 @@
             "type": "boolean"
           },
           "locale": {
+            "type": "string"
+          },
+          "moderation": {
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED",
+              "BANNED"
+            ],
             "type": "string"
           },
           "name": {
@@ -2674,6 +2841,65 @@
             "$ref": "#/components/schemas/ShopTheme"
           }
         },
+        "type": "object"
+      },
+      "ShopSummary": {
+        "properties": {
+          "country": {
+            "description": "Code ISO du pays",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "moderatedAt": {
+            "description": "Date de la dernière décision de modération",
+            "format": "date-time",
+            "type": "string"
+          },
+          "moderation": {
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED",
+              "BANNED"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "paused": {
+            "description": "En pause pour impayé",
+            "type": "boolean"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "SUSPENDED",
+              "CLOSED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "country",
+          "createdAt",
+          "id",
+          "moderation",
+          "name",
+          "paused",
+          "slug",
+          "status"
+        ],
         "type": "object"
       },
       "ShopTheme": {
@@ -3289,6 +3515,249 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/admin/shops": {
+      "get": {
+        "description": "SUPPORT ou ADMIN. De la plus récente à la plus ancienne ; filtres facultatifs par modération (ACTIVE, SUSPENDED, BANNED), statut de publication et pays ; recherche q sur le nom ou l'adresse (60 caractères au plus). Aucune information légale ni contact dans la liste.",
+        "operationId": "list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "moderationStatus",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ACTIVE",
+                "SUSPENDED",
+                "BANNED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "DRAFT",
+                "PUBLISHED",
+                "SUSPENDED",
+                "CLOSED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopPage"
+                }
+              }
+            },
+            "description": "Une page de boutiques"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopPage"
+                }
+              }
+            },
+            "description": "shop.invalid-filter"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopPage"
+                }
+              }
+            },
+            "description": "auth.forbidden"
+          }
+        },
+        "summary": "Lister les boutiques",
+        "tags": [
+          "Modération"
+        ]
+      }
+    },
+    "/admin/shops/{id}": {
+      "get": {
+        "description": "SUPPORT ou ADMIN. La fiche et l'historique des décisions de modération, du plus récent au plus ancien.",
+        "operationId": "get_2",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopDetail"
+                }
+              }
+            },
+            "description": "La fiche et son historique"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopDetail"
+                }
+              }
+            },
+            "description": "auth.forbidden"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopDetail"
+                }
+              }
+            },
+            "description": "Boutique inconnue"
+          }
+        },
+        "summary": "Voir une boutique",
+        "tags": [
+          "Modération"
+        ]
+      }
+    },
+    "/admin/shops/{id}/moderation": {
+      "post": {
+        "description": "ADMIN seulement, avec une authentification de moins de 10 minutes et un motif de 3 à 500 caractères. La vitrine, le panier et les commandes sont fermés ; rien n'est supprimé. SUSPEND depuis ACTIVE, BAN depuis ACTIVE ou SUSPENDED, REACTIVATE depuis SUSPENDED ou BANNED. Chaque décision écrit une ligne du journal en ajout seul et publie commerce.shop.moderated.",
+        "operationId": "moderate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopDetail"
+                }
+              }
+            },
+            "description": "La fiche à jour"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopDetail"
+                }
+              }
+            },
+            "description": "shop.moderation-reason-invalid"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopDetail"
+                }
+              }
+            },
+            "description": "auth.forbidden, auth.reauthentication-required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopDetail"
+                }
+              }
+            },
+            "description": "Boutique inconnue"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopDetail"
+                }
+              }
+            },
+            "description": "shop.moderation-not-allowed"
+          }
+        },
+        "summary": "Suspendre, bannir ou réactiver une boutique",
+        "tags": [
+          "Modération"
+        ]
+      }
+    },
     "/admin/shops/{shopId}/subscription/manual-period": {
       "post": {
         "description": "Réservé à l'équipe Butiki : pays sans paiement en ligne, ou incident. La période est payée tout de suite, sans frais de paiement ; la boutique redevient publiable et sa pause est levée.",

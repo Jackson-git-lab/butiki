@@ -258,6 +258,19 @@ describe("bandeaux", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(/reste en ligne jusqu’au 25 décembre 2026/)
   })
 
+  it("annonce la suspension par la plateforme, avant l'abonnement", async () => {
+    fakeApi({
+      [`/shops/${SHOP_ID}`]: () =>
+        Response.json({ id: SHOP_ID, slug: "chez-awa", name: "Chez Awa", country: "CI", moderation: "SUSPENDED" }),
+      [SUBSCRIPTION]: () => Response.json(subscription({ status: "PAUSED" })),
+    })
+    open("/parametres")
+
+    const notice = await screen.findByRole("status")
+    expect(notice).toHaveTextContent("Votre boutique est suspendue par Butiki")
+    expect(screen.queryByRole("link", { name: "Voir l’offre" })).not.toBeInTheDocument()
+  })
+
   it("annonce la pause, sans bouton pour un employé", async () => {
     fakeApi({ [SUBSCRIPTION]: () => Response.json(subscription({ status: "PAUSED" })) }, ["SHOP_STAFF"])
     open("/parametres")

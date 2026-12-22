@@ -1,6 +1,66 @@
 // Généré depuis contracts/openapi/commerce.json par `pnpm api:generate`. Ne pas modifier à la main.
 
 export interface paths {
+    "/admin/shops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les boutiques
+         * @description SUPPORT ou ADMIN. De la plus récente à la plus ancienne ; filtres facultatifs par modération (ACTIVE, SUSPENDED, BANNED), statut de publication et pays ; recherche q sur le nom ou l'adresse (60 caractères au plus). Aucune information légale ni contact dans la liste.
+         */
+        get: operations["list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/shops/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Voir une boutique
+         * @description SUPPORT ou ADMIN. La fiche et l'historique des décisions de modération, du plus récent au plus ancien.
+         */
+        get: operations["get_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/shops/{id}/moderation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspendre, bannir ou réactiver une boutique
+         * @description ADMIN seulement, avec une authentification de moins de 10 minutes et un motif de 3 à 500 caractères. La vitrine, le panier et les commandes sont fermés ; rien n'est supprimé. SUSPEND depuis ACTIVE, BAN depuis ACTIVE ou SUSPENDED, REACTIVATE depuis SUSPENDED ou BANNED. Chaque décision écrit une ligne du journal en ajout seul et publie commerce.shop.moderated.
+         */
+        post: operations["moderate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/shops/{shopId}/subscription/manual-period": {
         parameters: {
             query?: never;
@@ -1424,6 +1484,30 @@ export interface components {
             /** Format: int32 */
             width?: number;
         };
+        ModerationEntry: {
+            /** @enum {string} */
+            action: "SUSPEND" | "BAN" | "REACTIVATE";
+            /**
+             * Format: uuid
+             * @description Identifiant interne du compte de l'équipe
+             */
+            actorAccountId: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            newStatus: "ACTIVE" | "SUSPENDED" | "BANNED";
+            /** @enum {string} */
+            previousStatus: "ACTIVE" | "SUSPENDED" | "BANNED";
+            reason: string;
+        };
+        ModerationRequest: {
+            /** @enum {string} */
+            action: "SUSPEND" | "BAN" | "REACTIVATE";
+            /** @description 3 à 500 caractères, sans donnée personnelle */
+            reason: string;
+        };
         OnlineMethod: {
             /** Format: int32 */
             collectionRateBps: number;
@@ -2012,6 +2096,36 @@ export interface components {
             taxesIncluded?: boolean;
             taxpayerNumber?: string;
         };
+        ShopDetail: {
+            /** @enum {string} */
+            category: "FASHION_BEAUTY" | "FOOD" | "CRAFTS" | "ELECTRONICS" | "HOME" | "OTHER";
+            /** @description Du plus récent au plus ancien */
+            history: components["schemas"]["ModerationEntry"][];
+            /** @description Motif de la dernière décision */
+            moderationReason?: string;
+            /**
+             * Format: uuid
+             * @description Identifiant interne du compte propriétaire
+             */
+            ownerAccountId: string;
+            /** Format: date-time */
+            publishedAt?: string;
+            summary: components["schemas"]["ShopSummary"];
+            /** @enum {string} */
+            template: "FASHION" | "GROCERY" | "GENERAL";
+        };
+        ShopPage: {
+            items: components["schemas"]["ShopSummary"][];
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            offset: number;
+            /**
+             * Format: int64
+             * @description Total des boutiques qui correspondent
+             */
+            total: number;
+        };
         ShopResponse: {
             /** @enum {string} */
             category?: "FASHION_BEAUTY" | "FOOD" | "CRAFTS" | "ELECTRONICS" | "HOME" | "OTHER";
@@ -2023,6 +2137,8 @@ export interface components {
             id?: string;
             legalComplete?: boolean;
             locale?: string;
+            /** @enum {string} */
+            moderation?: "ACTIVE" | "SUSPENDED" | "BANNED";
             name?: string;
             paused?: boolean;
             /** Format: date-time */
@@ -2033,6 +2149,27 @@ export interface components {
             /** @enum {string} */
             template?: "FASHION" | "GROCERY" | "GENERAL";
             theme?: components["schemas"]["ShopTheme"];
+        };
+        ShopSummary: {
+            /** @description Code ISO du pays */
+            country: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: date-time
+             * @description Date de la dernière décision de modération
+             */
+            moderatedAt?: string;
+            /** @enum {string} */
+            moderation: "ACTIVE" | "SUSPENDED" | "BANNED";
+            name: string;
+            /** @description En pause pour impayé */
+            paused: boolean;
+            slug: string;
+            /** @enum {string} */
+            status: "DRAFT" | "PUBLISHED" | "SUSPENDED" | "CLOSED";
         };
         ShopTheme: {
             about?: string;
@@ -2255,6 +2392,153 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list: {
+        parameters: {
+            query?: {
+                q?: string;
+                moderationStatus?: "ACTIVE" | "SUSPENDED" | "BANNED";
+                status?: "DRAFT" | "PUBLISHED" | "SUSPENDED" | "CLOSED";
+                country?: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Une page de boutiques */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopPage"];
+                };
+            };
+            /** @description shop.invalid-filter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopPage"];
+                };
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopPage"];
+                };
+            };
+        };
+    };
+    get_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La fiche et son historique */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopDetail"];
+                };
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopDetail"];
+                };
+            };
+            /** @description Boutique inconnue */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopDetail"];
+                };
+            };
+        };
+    };
+    moderate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModerationRequest"];
+            };
+        };
+        responses: {
+            /** @description La fiche à jour */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopDetail"];
+                };
+            };
+            /** @description shop.moderation-reason-invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopDetail"];
+                };
+            };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopDetail"];
+                };
+            };
+            /** @description Boutique inconnue */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopDetail"];
+                };
+            };
+            /** @description shop.moderation-not-allowed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopDetail"];
+                };
+            };
+        };
+    };
     activate: {
         parameters: {
             query?: never;
