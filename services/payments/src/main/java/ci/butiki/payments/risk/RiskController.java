@@ -3,6 +3,7 @@ package ci.butiki.payments.risk;
 import ci.butiki.payments.secrets.NumberFingerprint;
 import ci.butiki.security.RecentAuth;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -33,9 +34,11 @@ class RiskController {
 
     static final int MAX_PAGE = 100;
 
+    @Schema(name = "RiskNoteRequest")
     record NoteRequest(String text) {}
 
     /** @param extendHours EXTEND_HOLD seulement : durée de la prolongation en heures, sinon celle de la retenue automatique */
+    @Schema(name = "RiskDecisionRequest")
     record DecisionRequest(RiskCases.Decision decision, String reason, Integer extendHours) {}
 
     private final RiskCases cases;

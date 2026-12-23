@@ -1,7 +1,7 @@
 package ci.butiki.payments.refund;
 
 /** États d'un remboursement. */
-enum RefundStatus {
+public enum RefundStatus {
     /** Transfert à envoyer. */
     PENDING,
     /** Ordre en cours d'envoi à Jèko. */

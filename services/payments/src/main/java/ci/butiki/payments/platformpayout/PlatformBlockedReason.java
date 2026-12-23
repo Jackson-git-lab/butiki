@@ -1,7 +1,7 @@
 package ci.butiki.payments.platformpayout;
 
 /** Pourquoi un virement attend l'équipe. */
-enum PlatformBlockedReason {
+public enum PlatformBlockedReason {
     COMPLIANCE_REQUIRED,
     INSUFFICIENT_BALANCE,
     /** Autre refus de Jèko, par exemple un numéro invalide. */

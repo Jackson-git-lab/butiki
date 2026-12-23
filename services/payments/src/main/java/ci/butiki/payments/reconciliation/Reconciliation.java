@@ -5,7 +5,9 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.binder.MeterBinder;
 import java.sql.Timestamp;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.ToDoubleFunction;
 import org.slf4j.Logger;
@@ -22,7 +24,7 @@ import org.springframework.stereotype.Component;
  * y a une anomalie, une ligne d'erreur dans le journal.
  */
 @Component
-class Reconciliation implements MeterBinder {
+public class Reconciliation implements MeterBinder {
 
     private static final Logger LOG = LoggerFactory.getLogger(Reconciliation.class);
 
@@ -38,7 +40,8 @@ class Reconciliation implements MeterBinder {
             select count(*) from payments.payments where status = 'AMOUNT_MISMATCH' and updated_at >= ?
             """;
 
-    static final String ORPHANS = """
+    /** Aussi compté en direct pour l'équipe (administration des paiements). */
+    public static final String ORPHANS = """
             select count(*) from payments.payments p
             where p.status = 'SUCCEEDED' and p.purpose = 'ORDER' and p.updated_at < ?
               and not exists (select 1 from payments.payouts o where o.shop_id = p.shop_id and o.payment_id = p.id)
@@ -166,6 +169,21 @@ class Reconciliation implements MeterBinder {
 
     ReconciliationReport last() {
         return last.get();
+    }
+
+    /** Vide tant que cette instance n'a pas terminé de rapprochement. */
+    public Optional<Instant> lastRunAt() {
+        return Optional.of(last.get().at()).filter(at -> !at.equals(Instant.EPOCH));
+    }
+
+    /** Délai avant de tenir un paiement pour orphelin. */
+    public Duration grace() {
+        return settings.grace();
+    }
+
+    /** Âge à partir duquel un transfert sans résultat est tenu pour coincé. */
+    public Duration stuckAfter() {
+        return settings.stuckAfter();
     }
 
     @Override

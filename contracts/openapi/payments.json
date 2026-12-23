@@ -864,6 +864,454 @@
           }
         }
       }
+    },
+    "/admin/payments/summary": {
+      "get": {
+        "tags": [
+          "Administration des paiements"
+        ],
+        "summary": "Voir ce qui attend l'équipe",
+        "description": "SUPPORT ou ADMIN. Compté au moment de l'appel : transferts bloqués par cause ou sans résultat, montants divergents, paiements ni reversés ni remboursés.",
+        "operationId": "summary",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSummary"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden"
+          }
+        }
+      }
+    },
+    "/admin/payments/transactions": {
+      "get": {
+        "tags": [
+          "Administration des paiements"
+        ],
+        "summary": "Lister les paiements",
+        "description": "SUPPORT ou ADMIN. Du plus récent au plus ancien, from inclus et to exclu. Sans shopId ni orderNumber, les 30 derniers jours, 90 au plus ; les montants divergents (status AMOUNT_MISMATCH) sont listés quelle que soit leur date.",
+        "operationId": "transactions",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "orderNumber",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "CREATED",
+                "REQUESTED",
+                "SUCCEEDED",
+                "FAILED",
+                "EXPIRED",
+                "REQUEST_FAILED",
+                "AMOUNT_MISMATCH",
+                "ABANDONED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "purpose",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ORDER",
+                "SUBSCRIPTION"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTransactionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "payment.invalid-filter"
+          },
+          "403": {
+            "description": "auth.forbidden"
+          }
+        }
+      }
+    },
+    "/admin/payments/shops/{shopId}/transactions/{id}": {
+      "get": {
+        "tags": [
+          "Administration des paiements"
+        ],
+        "summary": "Voir un paiement",
+        "description": "SUPPORT ou ADMIN. Le paiement, son journal, son reversement avec ses essais et son remboursement. Le numéro du payeur est masqué.",
+        "operationId": "transaction",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTransactionDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden"
+          },
+          "404": {
+            "description": "payment.not-found"
+          }
+        }
+      }
+    },
+    "/admin/payments/payouts": {
+      "get": {
+        "tags": [
+          "Administration des paiements"
+        ],
+        "summary": "Lister les reversements",
+        "description": "SUPPORT ou ADMIN. Du plus récent au plus ancien.",
+        "operationId": "payouts",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "PENDING",
+                "SUBMITTING",
+                "SUBMITTED",
+                "UNKNOWN",
+                "PAID_OUT",
+                "BLOCKED",
+                "HOLD",
+                "CANCELLED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "blockedReason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ACCOUNT_NOT_READY",
+                "COMPLIANCE_REQUIRED",
+                "INSUFFICIENT_BALANCE",
+                "TRANSFER_REFUSED",
+                "FAILED_TOO_OFTEN",
+                "REVIEW_REQUIRED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPayoutPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "payment.invalid-filter"
+          },
+          "403": {
+            "description": "auth.forbidden"
+          }
+        }
+      }
+    },
+    "/admin/payments/refunds": {
+      "get": {
+        "tags": [
+          "Administration des paiements"
+        ],
+        "summary": "Lister les remboursements",
+        "description": "SUPPORT ou ADMIN. Du plus récent au plus ancien.",
+        "operationId": "refunds",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "PENDING",
+                "SUBMITTING",
+                "SUBMITTED",
+                "UNKNOWN",
+                "COMPLETED",
+                "BLOCKED",
+                "DECLARED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "blockedReason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "PAYER_NUMBER_UNAVAILABLE",
+                "PAYOUT_ALREADY_SENT",
+                "ACCOUNT_NOT_READY",
+                "INSUFFICIENT_BALANCE",
+                "TRANSFER_REFUSED",
+                "FAILED_TOO_OFTEN",
+                "REVIEW_REQUIRED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRefundPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "payment.invalid-filter"
+          },
+          "403": {
+            "description": "auth.forbidden"
+          }
+        }
+      }
+    },
+    "/admin/payments/platform-payouts": {
+      "get": {
+        "tags": [
+          "Administration des paiements"
+        ],
+        "summary": "Lister les virements vers Butiki",
+        "description": "SUPPORT ou ADMIN. Du plus récent au plus ancien.",
+        "operationId": "platformPayouts",
+        "parameters": [
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "PENDING",
+                "SUBMITTING",
+                "SUBMITTED",
+                "UNKNOWN",
+                "PAID_OUT",
+                "BLOCKED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlatformPayoutPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "payment.invalid-filter"
+          },
+          "403": {
+            "description": "auth.forbidden"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1411,6 +1859,784 @@
           "extendHours": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "AdminJournalEntry": {
+        "type": "object",
+        "required": [
+          "at",
+          "detail",
+          "type"
+        ],
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "detail": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "type": {
+            "type": "string"
+          }
+        }
+      },
+      "AdminPayment": {
+        "type": "object",
+        "required": [
+          "deadlineAt",
+          "feeAmount",
+          "late",
+          "transaction"
+        ],
+        "properties": {
+          "deadlineAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "failureReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "feeAmount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lastCheckedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "payerNumberMasked": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "platformCountry": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "providerFeeAmount": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "providerRequestId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "providerTransactionId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requestedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "transaction": {
+            "$ref": "#/components/schemas/AdminTransaction"
+          }
+        }
+      },
+      "AdminPayout": {
+        "type": "object",
+        "required": [
+          "amount",
+          "attemptCount",
+          "createdAt",
+          "currency",
+          "id",
+          "orderNumber",
+          "paymentId",
+          "shopId",
+          "status"
+        ],
+        "properties": {
+          "amount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "attemptCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "blockedReason": {
+            "enum": [
+              "ACCOUNT_NOT_READY",
+              "COMPLIANCE_REQUIRED",
+              "INSUFFICIENT_BALANCE",
+              "TRANSFER_REFUSED",
+              "FAILED_TOO_OFTEN",
+              "REVIEW_REQUIRED"
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "paidAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paymentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "providerTransferId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reference": {
+            "description": "Référence du dernier essai",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "shopName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "SUBMITTING",
+              "SUBMITTED",
+              "UNKNOWN",
+              "PAID_OUT",
+              "BLOCKED",
+              "HOLD",
+              "CANCELLED"
+            ],
+            "type": "string"
+          }
+        }
+      },
+      "AdminPayoutDetail": {
+        "type": "object",
+        "required": [
+          "attempts",
+          "payout"
+        ],
+        "properties": {
+          "attempts": {
+            "items": {
+              "$ref": "#/components/schemas/AdminTransferAttempt"
+            },
+            "type": "array"
+          },
+          "payout": {
+            "$ref": "#/components/schemas/AdminPayout"
+          }
+        }
+      },
+      "AdminPayoutPage": {
+        "type": "object",
+        "required": [
+          "hasMore",
+          "items",
+          "limit",
+          "offset"
+        ],
+        "properties": {
+          "hasMore": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminPayout"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "offset": {
+            "format": "int32",
+            "type": "integer"
+          }
+        }
+      },
+      "AdminPlatformPayout": {
+        "type": "object",
+        "required": [
+          "amount",
+          "attemptCount",
+          "businessDay",
+          "chunk",
+          "country",
+          "createdAt",
+          "currency",
+          "id",
+          "status"
+        ],
+        "properties": {
+          "amount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "attemptCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "blockedReason": {
+            "enum": [
+              "COMPLIANCE_REQUIRED",
+              "INSUFFICIENT_BALANCE",
+              "TRANSFER_REFUSED",
+              "FAILED_TOO_OFTEN",
+              "REVIEW_REQUIRED"
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "businessDay": {
+            "format": "date",
+            "type": "string"
+          },
+          "chunk": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "country": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "paidAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "providerTransferId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reference": {
+            "description": "Référence du dernier essai",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "SUBMITTING",
+              "SUBMITTED",
+              "UNKNOWN",
+              "PAID_OUT",
+              "BLOCKED"
+            ],
+            "type": "string"
+          }
+        }
+      },
+      "AdminPlatformPayoutPage": {
+        "type": "object",
+        "required": [
+          "hasMore",
+          "items",
+          "limit",
+          "offset"
+        ],
+        "properties": {
+          "hasMore": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminPlatformPayout"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "offset": {
+            "format": "int32",
+            "type": "integer"
+          }
+        }
+      },
+      "AdminRefund": {
+        "type": "object",
+        "required": [
+          "amount",
+          "attemptCount",
+          "cause",
+          "createdAt",
+          "currency",
+          "id",
+          "mode",
+          "orderNumber",
+          "paymentId",
+          "shopId",
+          "status"
+        ],
+        "properties": {
+          "amount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "attemptCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "blockedReason": {
+            "enum": [
+              "PAYER_NUMBER_UNAVAILABLE",
+              "PAYOUT_ALREADY_SENT",
+              "ACCOUNT_NOT_READY",
+              "INSUFFICIENT_BALANCE",
+              "TRANSFER_REFUSED",
+              "FAILED_TOO_OFTEN",
+              "REVIEW_REQUIRED"
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cause": {
+            "enum": [
+              "ORDER_REFUNDED",
+              "PAYMENT_DECLINED"
+            ],
+            "type": "string"
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "declaredOn": {
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "TRANSFER_FROM_STORE",
+              "DECLARED_BY_MERCHANT"
+            ],
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "paymentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "providerTransferId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reference": {
+            "description": "Référence du transfert ouvert",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "shopName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "SUBMITTING",
+              "SUBMITTED",
+              "UNKNOWN",
+              "COMPLETED",
+              "BLOCKED",
+              "DECLARED"
+            ],
+            "type": "string"
+          }
+        }
+      },
+      "AdminRefundPage": {
+        "type": "object",
+        "required": [
+          "hasMore",
+          "items",
+          "limit",
+          "offset"
+        ],
+        "properties": {
+          "hasMore": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminRefund"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "offset": {
+            "format": "int32",
+            "type": "integer"
+          }
+        }
+      },
+      "AdminSummary": {
+        "type": "object",
+        "required": [
+          "amountMismatches",
+          "orphanPayments",
+          "payouts",
+          "platformPayouts",
+          "refunds"
+        ],
+        "properties": {
+          "amountMismatches": {
+            "description": "Paiements reçus pour un autre montant",
+            "format": "int64",
+            "type": "integer"
+          },
+          "lastReconciliationAt": {
+            "description": "Dernier rapprochement de l'instance qui répond",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "orphanPayments": {
+            "description": "Paiements de commande ni reversés ni remboursés",
+            "format": "int64",
+            "type": "integer"
+          },
+          "payouts": {
+            "$ref": "#/components/schemas/AdminTransferSummary"
+          },
+          "platformPayouts": {
+            "$ref": "#/components/schemas/AdminTransferSummary"
+          },
+          "refunds": {
+            "$ref": "#/components/schemas/AdminTransferSummary"
+          }
+        }
+      },
+      "AdminTransaction": {
+        "type": "object",
+        "required": [
+          "attempt",
+          "createdAt",
+          "currency",
+          "grossAmount",
+          "id",
+          "merchantAmount",
+          "orderId",
+          "orderNumber",
+          "purpose",
+          "reference",
+          "shopId",
+          "status"
+        ],
+        "properties": {
+          "attempt": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "grossAmount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "merchantAmount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "orderId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "paidAmount": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "purpose": {
+            "enum": [
+              "ORDER",
+              "SUBSCRIPTION"
+            ],
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "shopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "shopName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "CREATED",
+              "REQUESTED",
+              "SUCCEEDED",
+              "FAILED",
+              "EXPIRED",
+              "REQUEST_FAILED",
+              "AMOUNT_MISMATCH",
+              "ABANDONED"
+            ],
+            "type": "string"
+          }
+        }
+      },
+      "AdminTransactionDetail": {
+        "type": "object",
+        "required": [
+          "journal",
+          "payment"
+        ],
+        "properties": {
+          "journal": {
+            "items": {
+              "$ref": "#/components/schemas/AdminJournalEntry"
+            },
+            "type": "array"
+          },
+          "payment": {
+            "$ref": "#/components/schemas/AdminPayment"
+          },
+          "payout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminPayoutDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refund": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminRefund"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "AdminTransactionPage": {
+        "type": "object",
+        "required": [
+          "hasMore",
+          "items",
+          "limit",
+          "offset"
+        ],
+        "properties": {
+          "hasMore": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminTransaction"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "offset": {
+            "format": "int32",
+            "type": "integer"
+          }
+        }
+      },
+      "AdminTransferAttempt": {
+        "type": "object",
+        "required": [
+          "amount",
+          "createdAt",
+          "maybeSent",
+          "number",
+          "reference",
+          "status"
+        ],
+        "properties": {
+          "amount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "errorCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "maybeSent": {
+            "description": "Faux seulement si Jèko n'a sûrement rien reçu",
+            "type": "boolean"
+          },
+          "number": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "providerTransferId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reference": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "SUCCEEDED",
+              "FAILED"
+            ],
+            "type": "string"
+          }
+        }
+      },
+      "AdminTransferSummary": {
+        "type": "object",
+        "required": [
+          "blocked",
+          "stuck"
+        ],
+        "properties": {
+          "blocked": {
+            "additionalProperties": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "description": "Nombre de transferts bloqués, par cause",
+            "type": "object"
+          },
+          "stuck": {
+            "description": "Envoyés ou incertains depuis trop longtemps",
+            "format": "int64",
+            "type": "integer"
           }
         }
       }

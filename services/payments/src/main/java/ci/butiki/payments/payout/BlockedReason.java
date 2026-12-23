@@ -1,7 +1,7 @@
 package ci.butiki.payments.payout;
 
 /** Pourquoi un reversement attend une action. */
-enum BlockedReason {
+public enum BlockedReason {
     ACCOUNT_NOT_READY,
     COMPLIANCE_REQUIRED,
     INSUFFICIENT_BALANCE,

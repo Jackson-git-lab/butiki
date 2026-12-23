@@ -1,7 +1,7 @@
 package ci.butiki.payments.payment;
 
 /** États d'un essai de paiement. */
-enum PaymentStatus {
+public enum PaymentStatus {
     /** Demande pas encore confirmée par Jèko. */
     CREATED,
     /** Page de paiement ouverte. */
