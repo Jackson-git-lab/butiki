@@ -1789,7 +1789,14 @@
       "pagination": "Pages",
       "previous": "Page précédente",
       "next": "Page suivante",
-      "pageOf": "Page {page} sur {total}"
+      "pageOf": "Page {page} sur {total}",
+      "collection": "Nouvelle collection",
+      "sales": "Promotions",
+      "story": "Notre histoire",
+      "readMore": "En savoir plus",
+      "askTitle": "Une question sur un produit ?",
+      "askText": "Taille, coloris, délai : contactez la boutique.",
+      "askCta": "Nous contacter"
     },
     "search": {
       "suggestions": "Suggestions de recherche",

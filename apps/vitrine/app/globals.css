@@ -12,3 +12,16 @@
 :root {
   --background: #ffffff;
 }
+
+/*
+ * Titres des modèles. Polices du système uniquement : la vitrine ne télécharge aucune police (budget de performance).
+ */
+[data-template="FASHION"] :is(h1, h2) {
+  font-family: Didot, "Bodoni 72", "Bodoni MT", "Playfair Display", "Noto Serif", Georgia, serif;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+[data-template="GENERAL"] :is(h1, h2) {
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}

@@ -1,7 +1,7 @@
 import { messages } from "@butiki/i18n"
 import { render, screen } from "@testing-library/react"
 import { NextIntlClientProvider } from "next-intl"
-import { expect, it } from "vitest"
+import { describe, expect, it } from "vitest"
 import type { PublicProduct, PublicShop } from "../lib/storefront"
 import { CartProvider } from "./cart-provider"
 import { ShopFrame } from "./shop-frame"
@@ -34,7 +34,8 @@ const products: PublicProduct[] = [
   { id: "p2", name: "Sac cabas", priceAmount: 9000, inStock: false, images: [] },
 ]
 
-function renderShop() {
+function renderShop(override: Partial<PublicShop> = {}) {
+  const current = { ...shop, ...override }
   render(
     <NextIntlClientProvider locale="fr" messages={messages.fr}>
       <CartProvider
@@ -44,8 +45,8 @@ function renderShop() {
         currency="XOF"
         labels={{ cart: messages.fr.vitrine.cart, product: messages.fr.vitrine.product }}
       >
-        <ShopFrame shop={shop}>
-          <ShopHome shop={shop} products={products} />
+        <ShopFrame shop={current}>
+          <ShopHome shop={current} products={products} />
         </ShopFrame>
       </CartProvider>
     </NextIntlClientProvider>,
@@ -66,4 +67,34 @@ it("affiche la boutique avec son thème, ses produits et ses coordonnées", () =
   expect(screen.getByText(/Awa Koné\. Boutique créée avec Butiki\./)).toBeInTheDocument()
   expect(container.querySelector("img[srcset]")).toHaveAttribute("sizes", "(min-width: 1024px) 25vw, 50vw")
   expect((container.querySelector("[style]") as HTMLElement).style.getPropertyValue("--shop-color")).toBe("#0f766e")
+})
+
+describe("modèles de boutique", () => {
+  const theme = { ...shop.theme, about: "Atelier à Cocody", bannerUrl: "https://img.test/banniere.webp" }
+
+  it("Élégance présente la collection et l'histoire de la boutique", () => {
+    renderShop({ theme })
+
+    expect(document.querySelector("[data-template='FASHION']")).toBeInTheDocument()
+    expect(screen.getByRole("heading", { level: 2, name: "Nouvelle collection" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { level: 2, name: "Notre histoire" })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "En savoir plus" })).toHaveAttribute("href", "/a-propos")
+    expect(screen.queryByRole("heading", { name: "Promotions" })).not.toBeInTheDocument()
+  })
+
+  it("Galerie ajoute les promotions, sans charger leurs photos en avance", () => {
+    renderShop({ template: "GENERAL", theme })
+
+    expect(screen.getByRole("heading", { level: 2, name: "Promotions" })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Nous contacter" })).toHaveAttribute("href", "/contact")
+    const photos = [...document.querySelectorAll("img[srcset]")]
+    expect(photos.map((img) => img.getAttribute("loading"))).toEqual(["eager", "lazy"])
+  })
+
+  it("Marché garde son accueil court", () => {
+    renderShop({ template: "GROCERY", theme })
+
+    expect(screen.queryByRole("heading", { name: "Notre histoire" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: "Promotions" })).not.toBeInTheDocument()
+  })
 })

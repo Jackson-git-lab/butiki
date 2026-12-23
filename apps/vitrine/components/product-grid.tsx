@@ -7,10 +7,13 @@ export function ProductGrid({
   products,
   template,
   currency,
+  eager = true,
 }: {
   products: PublicProduct[]
   template: Template
   currency: string
+  /** Charge tout de suite les premières photos : à couper pour une grille située plus bas dans la page. */
+  eager?: boolean
 }) {
   return (
     <ul
@@ -21,7 +24,7 @@ export function ProductGrid({
     >
       {products.map((p, i) => (
         <li key={p.id}>
-          <ProductCard product={p} template={template} currency={currency} priority={i < 2} />
+          <ProductCard product={p} template={template} currency={currency} priority={eager && i < 2} />
         </li>
       ))}
     </ul>
