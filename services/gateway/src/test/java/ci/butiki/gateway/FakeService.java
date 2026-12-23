@@ -5,27 +5,36 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** Faux service en aval : répond 200 en renvoyant le chemin, le contexte de trace, l'adresse du client et l'identifiant de corrélation reçus. */
 final class FakeService {
 
-    private static final HttpServer SERVER = start();
+    private static final Map<String, HttpServer> SERVERS = new ConcurrentHashMap<>();
 
     private FakeService() {}
 
+    /** Une adresse sans nom, pour les tests qui ne regardent pas quel service répond. */
     static String url() {
-        return "http://localhost:" + SERVER.getAddress().getPort();
+        return url("service");
     }
 
-    private static HttpServer start() {
+    /** Une adresse par service, qui ajoute son nom à la réponse pour vérifier le routage. */
+    static String url(String name) {
+        return "http://localhost:"
+                + SERVERS.computeIfAbsent(name, FakeService::start).getAddress().getPort();
+    }
+
+    private static HttpServer start(String name) {
         try {
             var server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
             server.createContext("/", exchange -> {
                 String correlation = exchange.getRequestHeaders().getFirst(CorrelationIdFilter.HEADER);
                 String traceparent = exchange.getRequestHeaders().getFirst("traceparent");
                 String clientIp = exchange.getRequestHeaders().getFirst(ClientIpFilter.HEADER);
-                byte[] body = ("path=" + exchange.getRequestURI().getPath() + " traceparent=" + traceparent + " client="
-                                + clientIp + " correlation=" + correlation)
+                byte[] body = ("path=" + exchange.getRequestURI().getPath() + " service=" + name + " traceparent="
+                                + traceparent + " client=" + clientIp + " correlation=" + correlation)
                         .getBytes(StandardCharsets.UTF_8);
                 exchange.sendResponseHeaders(200, body.length);
                 try (var out = exchange.getResponseBody()) {

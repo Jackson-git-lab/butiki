@@ -8,7 +8,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -26,9 +26,9 @@ class GatewayApplicationTest {
 
     @DynamicPropertySource
     static void services(DynamicPropertyRegistry registry) {
-        registry.add("IDENTITY_URL", FakeService::url);
-        registry.add("COMMERCE_URL", FakeService::url);
-        registry.add("PAYMENTS_URL", FakeService::url);
+        registry.add("IDENTITY_URL", () -> FakeService.url("identity"));
+        registry.add("COMMERCE_URL", () -> FakeService.url("commerce"));
+        registry.add("PAYMENTS_URL", () -> FakeService.url("payments"));
     }
 
     private HttpResponse<String> send(HttpRequest.Builder request) throws Exception {
@@ -48,24 +48,27 @@ class GatewayApplicationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(
-            strings = {
-                "/auth/otp",
-                "/.well-known/jwks.json",
-                "/me",
-                "/shops/42",
-                "/orders/7",
-                "/payments/3",
-                "/payments/public/jeton/attempts",
-                "/shops/42/payment-account",
-                "/shops/42/payouts",
-                "/webhooks/jeko/42"
-            })
-    void routesEachPrefixToItsService(String path) throws Exception {
+    @CsvSource({
+        "/auth/otp, identity",
+        "/.well-known/jwks.json, identity",
+        "/me, identity",
+        "/me/phone, identity",
+        "/me/consents, identity",
+        "/shops/42, commerce",
+        "/orders/7, commerce",
+        "/payments/3, payments",
+        "/payments/public/jeton/attempts, payments",
+        "/shops/42/payment-account, payments",
+        "/shops/42/payouts, payments",
+        "/shops/42/refunds, payments",
+        "/shops/42/transactions/7, payments",
+        "/webhooks/jeko/42, payments"
+    })
+    void routesEachPrefixToItsService(String path, String service) throws Exception {
         var response = send(get(path));
 
         assertThat(response.statusCode()).isEqualTo(200);
-        assertThat(response.body()).startsWith("path=" + path + " ");
+        assertThat(response.body()).startsWith("path=" + path + " service=" + service + " ");
     }
 
     @Test
