@@ -2,25 +2,24 @@ package ci.butiki.commerce.subscriptions;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.reset;
-import static org.mockito.Mockito.timeout;
-import static org.mockito.Mockito.verify;
+import static org.awaitility.Awaitility.await;
 
 import ci.butiki.commerce.TestcontainersConfiguration;
 import ci.butiki.commerce.tenancy.Country;
 import ci.butiki.commerce.tenancy.Ids;
 import ci.butiki.commerce.tenancy.ShopContext;
+import java.net.URI;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,7 +28,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** Factures sur PostgreSQL réel : numérotation sans trou sous concurrence, ajout seul, isolation, rattrapage du PDF. */
@@ -50,14 +49,57 @@ class InvoicesDatabaseTest {
     @Autowired
     TransactionTemplate tx;
 
-    @MockitoBean
+    private static final FakeGarage GARAGE = new FakeGarage();
+
+    @TestBean
     InvoiceStorage storage;
+
+    static InvoiceStorage storage() {
+        return GARAGE;
+    }
+
+    /**
+     * Garage simulé. L'écriture des PDF tourne sur d'autres fils, y compris d'un test à l'autre : un mock reprogrammé
+     * pendant ces appels casse, ici seul un drapeau change.
+     */
+    private static final class FakeGarage implements InvoiceStorage {
+
+        private final Map<String, AtomicInteger> writes = new ConcurrentHashMap<>();
+        private volatile boolean down = true;
+
+        @Override
+        public void write(String key, byte[] content) {
+            // L'état se lit avant de compter : un test qui voit l'essai sait que son issue est déjà fixée.
+            boolean broken = down;
+            writes.computeIfAbsent(key, k -> new AtomicInteger()).incrementAndGet();
+            if (broken) {
+                throw new IllegalStateException("Garage indisponible");
+            }
+        }
+
+        /** Nombre d'essais d'écriture, réussis ou non, pour cette clé. */
+        int writes(String key) {
+            AtomicInteger count = writes.get(key);
+            return count == null ? 0 : count.get();
+        }
+
+        @Override
+        public URI presignDownload(String key, String fileName, Duration ttl) {
+            return URI.create("https://garage.test/" + key);
+        }
+    }
 
     /** Garage est en panne par défaut : l'écriture lancée après chaque émission échoue, la facture reste à rattraper. */
     @BeforeEach
     void garageIsDown() {
-        reset(storage);
-        doThrow(new IllegalStateException("Garage indisponible")).when(storage).write(anyString(), any());
+        GARAGE.down = true;
+    }
+
+    /** Attend l'essai lancé après la validation pour cette facture, et pas celui d'une autre. */
+    private String awaitFirstAttempt(String number) {
+        String key = "invoices/" + number.split("-")[1] + "/" + number + ".pdf";
+        await().atMost(Duration.ofSeconds(10)).until(() -> GARAGE.writes(key) > 0);
+        return key;
     }
 
     /** Une boutique avec une échéance payée, prête à être facturée. */
@@ -333,38 +375,38 @@ class InvoicesDatabaseTest {
     @Test
     void theCatchUpClaimsEachInvoiceOnceAndWritesItsPdfOnceGarageIsBack() {
         Charged c = chargedShop();
-        issue(c);
+        String number = issue(c);
         UUID id = invoiceId(c);
-        verify(storage, timeout(10_000).atLeastOnce()).write(anyString(), any());
+        String key = awaitFirstAttempt(number);
         jdbc.update(
                 "update subscriptions.invoice_pdf_backlog set created_at = now() - interval '10 minutes' where invoice_id = ?",
                 id);
-        reset(storage);
-        doNothing().when(storage).write(anyString(), any());
+        GARAGE.down = false;
+        int before = GARAGE.writes(key);
 
         assertThat(invoices.catchUp(100)).isGreaterThanOrEqualTo(1);
 
         assertThat(pdfKey(c)).startsWith("invoices/").endsWith(".pdf");
         assertThat(backlog(id)).isZero();
-        assertThat(invoices.catchUp(100))
-                .as("plus rien à reprendre pour cette facture")
-                .isGreaterThanOrEqualTo(0);
+        invoices.catchUp(100);
+        assertThat(GARAGE.writes(key))
+                .as("une seule écriture depuis le retour de Garage : la facture n'est pas reprise une seconde fois")
+                .isEqualTo(before + 1);
     }
 
     @Test
     void theCatchUpWritesTheMissingPdfOnceGarageIsBack() throws Exception {
         Charged c = chargedShop();
-        issue(c);
+        String number = issue(c);
         UUID id = invoiceId(c);
         // L'essai lancé juste après la validation a échoué lui aussi.
-        verify(storage, timeout(10_000).atLeastOnce()).write(anyString(), any());
+        awaitFirstAttempt(number);
 
         assertThat(storeFailed(c, id)).isTrue();
         assertThat(pdfKey(c)).isNull();
         assertThat(backlog(id)).isEqualTo(1L);
 
-        reset(storage);
-        doNothing().when(storage).write(anyString(), any());
+        GARAGE.down = false;
         assertThat(invoices.storePdf(c.shop(), id)).isTrue();
         assertThat(invoices.storePdf(c.shop(), id)).as("une seule pose").isFalse();
 
