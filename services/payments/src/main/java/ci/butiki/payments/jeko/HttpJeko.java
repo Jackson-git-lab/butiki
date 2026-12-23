@@ -262,6 +262,7 @@ class HttpJeko implements JekoPartner, JekoMerchant {
     public Optional<Transaction> findTransfer(MerchantKey key, String reference, LocalDate since) {
         // Un jour de marge pour les fuseaux ; sans date, Jèko ne remonterait que sept jours.
         LocalDate start = since.minusDays(1);
+        long seen = 0;
         for (int page = 1; page <= MAX_PAGES; page++) {
             int current = page;
             TransactionPage result = required(calls.read(
@@ -281,11 +282,15 @@ class HttpJeko implements JekoPartner, JekoMerchant {
             if (found.isPresent()) {
                 return found.map(this::transaction);
             }
-            if (data.isEmpty() || (long) current * result.perPage() >= result.total()) {
+            seen += data.size();
+            // Ne jamais répondre « introuvable » sans avoir tout lu : un second reversement pourrait partir.
+            if (seen >= required(result.total())) {
                 return Optional.empty();
             }
+            if (data.isEmpty()) {
+                throw JekoException.unreadable("incomplete-transactions");
+            }
         }
-        // Ne jamais répondre « introuvable » sans avoir tout lu : un second reversement pourrait partir.
         throw JekoException.unreadable("too-many-transactions");
     }
 
@@ -445,7 +450,7 @@ class HttpJeko implements JekoPartner, JekoMerchant {
 
     private record TransferResponse(String id, String reference, String status, MoneyBody amount, MoneyBody fees) {}
 
-    private record TransactionPage(long total, long perPage, List<TransactionBody> data) {}
+    private record TransactionPage(Long total, List<TransactionBody> data) {}
 
     private record TransactionBody(
             String id,

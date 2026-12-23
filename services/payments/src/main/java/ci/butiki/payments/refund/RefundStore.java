@@ -1,5 +1,8 @@
 package ci.butiki.payments.refund;
 
+import ci.butiki.payments.review.TakenOverException;
+import ci.butiki.payments.review.TransferReview;
+import ci.butiki.payments.review.TransferReviews;
 import ci.butiki.payments.secrets.EncryptedSecret;
 import java.sql.Date;
 import java.sql.ResultSet;
@@ -152,7 +155,8 @@ class RefundStore {
             update payments.refunds set
                 status = ?, blocked_reason = ?, reference = ?, attempt_started_at = ?, contact_id = ?,
                 maybe_sent = ?, provider_transfer_id = ?, provider_fee_amount = ?, attempt_count = ?,
-                failure_count = ?, check_count = ?, next_attempt_at = ?, completed_at = ?
+                failure_count = ?, check_count = ?, next_attempt_at = ?, completed_at = ?,
+                last_sent_at = ?
             where shop_id = ? and id = ? and version = ?
             """;
 
@@ -178,12 +182,19 @@ class RefundStore {
 
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transactions;
+    private final TransferReviews reviews;
     private final Clock clock;
     private final JsonMapper json;
 
-    RefundStore(JdbcTemplate jdbc, TransactionTemplate transactions, Clock clock, JsonMapper json) {
+    RefundStore(
+            JdbcTemplate jdbc,
+            TransactionTemplate transactions,
+            TransferReviews reviews,
+            Clock clock,
+            JsonMapper json) {
         this.jdbc = jdbc;
         this.transactions = transactions;
+        this.reviews = reviews;
         this.clock = clock;
         this.json = json;
     }
@@ -443,8 +454,7 @@ class RefundStore {
                             r.version)
                     .stream()
                     .findFirst()
-                    .orElseThrow(() ->
-                            new IllegalStateException("Remboursement " + r.id + " repris par un autre traitement"));
+                    .orElseThrow(() -> new TakenOverException("Remboursement " + r.id));
             jdbc.update(
                     UPDATE,
                     r.status.name(),
@@ -460,6 +470,7 @@ class RefundStore {
                     r.checkCount,
                     timestamp(r.nextAttemptAt),
                     timestamp(r.completedAt),
+                    timestamp(r.lastSentAt),
                     r.shopId,
                     r.id,
                     r.version);
@@ -467,6 +478,18 @@ class RefundStore {
                 journal(r, previous);
                 publish(r);
             }
+        });
+    }
+
+    /** Enregistre l'effet d'une décision de l'équipe et sa trace, ensemble ou pas du tout. */
+    void saveReviewed(Refund r, TransferReview review) {
+        transactions.executeWithoutResult(tx -> {
+            save(r);
+            // Toujours bloqué, mais le propriétaire peut maintenant relancer : save ne voit pas ce changement.
+            if (r.status == RefundStatus.BLOCKED && r.blockedReason != RefundBlockedReason.REVIEW_REQUIRED) {
+                journal(r, RefundStatus.BLOCKED, "REFUND_REVIEWED", review.reference());
+            }
+            reviews.record(review);
         });
     }
 
@@ -510,6 +533,10 @@ class RefundStore {
     }
 
     private void journal(Refund r, RefundStatus previous) {
+        journal(r, previous, "REFUND_" + r.status.name(), r.reference);
+    }
+
+    private void journal(Refund r, RefundStatus previous, String type, String reference) {
         Map<String, Object> detail = new LinkedHashMap<>();
         detail.put("refundId", r.id.toString());
         detail.put("mode", r.mode.name());
@@ -520,17 +547,11 @@ class RefundStore {
         if (r.blockedReason != null) {
             detail.put("reason", r.blockedReason.name());
         }
-        if (r.reference != null) {
-            detail.put("reference", r.reference);
+        if (reference != null) {
+            detail.put("reference", reference);
         }
         jdbc.update(
-                INSERT_JOURNAL,
-                r.shopId,
-                r.paymentId,
-                "REFUND_" + r.status.name(),
-                json.writeValueAsString(detail),
-                r.shopId,
-                r.paymentId);
+                INSERT_JOURNAL, r.shopId, r.paymentId, type, json.writeValueAsString(detail), r.shopId, r.paymentId);
     }
 
     private Refund read(ResultSet rs, int row) throws SQLException {
@@ -549,6 +570,7 @@ class RefundStore {
         r.declaredOn = declared == null ? null : declared.toLocalDate();
         r.reference = rs.getString("reference");
         r.attemptStartedAt = instant(rs, "attempt_started_at");
+        r.lastSentAt = instant(rs, "last_sent_at");
         r.contactId = rs.getString("contact_id");
         r.maybeSent = rs.getBoolean("maybe_sent");
         r.providerTransferId = rs.getString("provider_transfer_id");

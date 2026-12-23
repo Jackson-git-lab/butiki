@@ -18,6 +18,10 @@ tests:
         values: '0x22'
       - series: 'butiki_payments_reconciliation_platform_payouts_late'
         values: '0 0 2x80'
+      - series: 'butiki_payments_reviews_contradicted_total{kind="PAYOUT", instance="payments-bleu:8083"}'
+        values: '0x20 1x60'
+      - series: 'butiki_payments_reviews_contradicted_total{kind="REFUND", instance="payments-bleu:8083"}'
+        values: '0x80'
       - series: 'butiki_backup_postgres_last_success_timestamp_seconds'
         values: '0x100'
     alert_rule_test:
@@ -38,3 +42,13 @@ tests:
             exp_annotations:
               resume: "Reversement en retard, coincé ou bloqué"
               action: "Ouvrir le tableau Commandes et paiements ; rapprocher avec Jèko avant toute relance."
+      - eval_time: 9m
+        alertname: TransfertDeclareAbsentReussi
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: TransfertDeclareAbsentReussi
+        exp_alerts:
+          - exp_labels: {severity: critique, kind: PAYOUT}
+            exp_annotations:
+              resume: "Double paiement probable (PAYOUT)"
+              action: "Un transfert déclaré jamais parti est annoncé par Jèko : chercher « Double paiement » dans les journaux de payments et vérifier chez Jèko."

@@ -41,6 +41,8 @@ class Refund {
     Instant createdAt;
     /** Début de l'essai ouvert. */
     Instant attemptStartedAt;
+    /** Dernier envoi de l'essai ouvert, renvois compris ; {@code null} s'il n'a pas été noté. */
+    Instant lastSentAt;
 
     Refund(UUID shopId, UUID id, long version) {
         this.shopId = shopId;

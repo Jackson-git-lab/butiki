@@ -24,6 +24,8 @@ class PlatformPayoutAttempt {
     Status status = Status.OPEN;
     /** Faux seulement si Jèko n'a sûrement rien reçu. */
     boolean maybeSent;
+    /** Dernier envoi, renvois compris ; {@code null} pour un essai jamais envoyé ou antérieur à cette donnée. */
+    Instant lastSentAt;
 
     String providerTransferId;
     String errorCode;

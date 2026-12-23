@@ -302,12 +302,12 @@ class HttpJekoTest {
         JEKO.stubFor(get(urlPathEqualTo("/partner_api/transactions"))
                 .withQueryParam("page", equalTo("1"))
                 .willReturn(okJson("""
-                        {"total":101,"perPage":100,"currentPage":1,"data":[{"id":"t-1","type":"payment",
+                        {"total":2,"perPage":1,"currentPage":1,"data":[{"id":"t-1","type":"payment",
                          "status":"success","reference":"V-reference-1"}]}""")));
         JEKO.stubFor(get(urlPathEqualTo("/partner_api/transactions"))
                 .withQueryParam("page", equalTo("2"))
                 .willReturn(okJson("""
-                        {"total":101,"perPage":100,"currentPage":2,"data":[{"id":"t-2","type":"transfer",
+                        {"total":2,"perPage":1,"currentPage":2,"data":[{"id":"t-2","type":"transfer",
                          "status":"success","reference":"V-reference-1",
                          "amount":{"amount":1000000,"currency":"XOF"},"fees":{"amount":15000,"currency":"XOF"}}]}""")));
 
@@ -329,6 +329,19 @@ class HttpJekoTest {
                 JekoException.class, () -> jeko.findTransfer(KEY, "V-reference-1", LocalDate.parse("2026-12-01")));
 
         assertThat(e.errorId()).isEqualTo("too-many-transactions");
+    }
+
+    @Test
+    void neverSaysAbsentWhenTheListContradictsItself() {
+        for (String page : List.of("{\"total\":3,\"perPage\":100,\"data\":[]}", "{\"perPage\":100,\"data\":[]}")) {
+            JEKO.stubFor(get(urlPathEqualTo("/partner_api/transactions")).willReturn(okJson(page)));
+
+            assertThat(catchThrowableOfType(
+                            JekoException.class,
+                            () -> jeko.findTransfer(KEY, "V-reference-1", LocalDate.parse("2026-12-01"))))
+                    .as(page)
+                    .isNotNull();
+        }
     }
 
     @Test

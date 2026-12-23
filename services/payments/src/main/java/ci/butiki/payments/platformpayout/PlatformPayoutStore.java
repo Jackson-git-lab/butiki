@@ -1,5 +1,9 @@
 package ci.butiki.payments.platformpayout;
 
+import ci.butiki.payments.review.Reviewer;
+import ci.butiki.payments.review.TakenOverException;
+import ci.butiki.payments.review.TransferReview;
+import ci.butiki.payments.review.TransferReviews;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -51,8 +55,23 @@ class PlatformPayoutStore {
 
     static final String FIND = "select * from payments.platform_payouts where id = ?";
 
+    static final String NOTIFIED = "select payout_id from payments.platform_payout_attempts where reference = ?";
+
     static final String OPEN_ATTEMPT = """
             select * from payments.platform_payout_attempts where payout_id = ? and status = 'OPEN'
+            """;
+
+    static final String FAILED_ATTEMPT = """
+            select * from payments.platform_payout_attempts where payout_id = ? and reference = ? and status = 'FAILED'
+            """;
+
+    /** Atomique : deux relances en même temps n'en font qu'une. */
+    static final String RETRY = """
+            update payments.platform_payouts set
+                status = 'PENDING', blocked_reason = null, failure_count = 0, check_count = 0,
+                next_attempt_at = ?, locked_until = null, version = version + 1
+            where id = ? and status = 'BLOCKED' and blocked_reason <> 'REVIEW_REQUIRED'
+            returning *
             """;
 
     static final String CLAIM = """
@@ -85,11 +104,12 @@ class PlatformPayoutStore {
     static final String SAVE_ATTEMPT = """
             insert into payments.platform_payout_attempts
                 (payout_id, number, reference, contact_id, amount, status, maybe_sent, provider_transfer_id,
-                 error_code, created_at)
-            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 error_code, created_at, last_sent_at)
+            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             on conflict (payout_id, number) do update set
                 status = excluded.status, maybe_sent = excluded.maybe_sent,
-                provider_transfer_id = excluded.provider_transfer_id, error_code = excluded.error_code
+                provider_transfer_id = excluded.provider_transfer_id, error_code = excluded.error_code,
+                last_sent_at = excluded.last_sent_at
             """;
 
     static final String ACCOUNT = "select * from payments.platform_accounts where country = ?";
@@ -107,11 +127,13 @@ class PlatformPayoutStore {
 
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transactions;
+    private final TransferReviews reviews;
     private final Clock clock;
 
-    PlatformPayoutStore(JdbcTemplate jdbc, TransactionTemplate transactions, Clock clock) {
+    PlatformPayoutStore(JdbcTemplate jdbc, TransactionTemplate transactions, TransferReviews reviews, Clock clock) {
         this.jdbc = jdbc;
         this.transactions = transactions;
+        this.reviews = reviews;
         this.clock = clock;
     }
 
@@ -186,6 +208,11 @@ class PlatformPayoutStore {
         return jdbc.query(FIND, this::read, id).stream().findFirst().map(this::withAttempt);
     }
 
+    /** Le virement désigné par un webhook. */
+    Optional<UUID> findNotified(String reference) {
+        return jdbc.queryForList(NOTIFIED, UUID.class, reference).stream().findFirst();
+    }
+
     /** Vide si un autre traitement tient la ligne. */
     Optional<PlatformPayout> claim(UUID id, Duration lease) {
         Instant now = clock.instant();
@@ -221,24 +248,66 @@ class PlatformPayoutStore {
                     p.id,
                     p.version);
             if (updated != 1) {
-                throw new IllegalStateException("Virement " + p.id + " repris par un autre traitement");
+                throw new TakenOverException("Virement " + p.id);
             }
-            PlatformPayoutAttempt a = p.attempt;
-            if (a != null) {
-                jdbc.update(
-                        SAVE_ATTEMPT,
-                        p.id,
-                        a.number,
-                        a.reference,
-                        a.contactId,
-                        a.amount,
-                        a.status.name(),
-                        a.maybeSent,
-                        a.providerTransferId,
-                        a.errorCode,
-                        timestamp(a.createdAt));
+            if (p.attempt != null) {
+                saveAttempt(p, p.attempt);
             }
         });
+    }
+
+    private void saveAttempt(PlatformPayout p, PlatformPayoutAttempt a) {
+        jdbc.update(
+                SAVE_ATTEMPT,
+                p.id,
+                a.number,
+                a.reference,
+                a.contactId,
+                a.amount,
+                a.status.name(),
+                a.maybeSent,
+                a.providerTransferId,
+                a.errorCode,
+                timestamp(a.createdAt),
+                timestamp(a.lastSentAt));
+    }
+
+    /** Enregistre l'effet d'une décision de l'équipe et sa trace, ensemble ou pas du tout. */
+    void saveReviewed(PlatformPayout p, TransferReview review) {
+        transactions.executeWithoutResult(tx -> {
+            save(p);
+            reviews.record(review);
+        });
+    }
+
+    /**
+     * Rend au virement un essai écarté à tort.
+     *
+     * @param dropped essai ouvert depuis, sûrement pas parti, ou {@code null}
+     */
+    void reattach(PlatformPayout p, PlatformPayoutAttempt dropped) {
+        transactions.executeWithoutResult(tx -> {
+            if (dropped != null) {
+                saveAttempt(p, dropped);
+            }
+            save(p);
+        });
+    }
+
+    /** Remet un virement bloqué dans la file, avec la trace de qui l'a demandé ; vide s'il ne peut pas être relancé. */
+    Optional<PlatformPayout> retry(UUID id, String reason, Reviewer reviewer) {
+        return transactions.execute(tx -> {
+            Optional<PlatformPayout> retried = jdbc.query(RETRY, this::read, timestamp(clock.instant()), id).stream()
+                    .findFirst();
+            retried.ifPresent(p -> reviews.recordRetry(p.id, reason, reviewer));
+            return retried;
+        });
+    }
+
+    /** L'essai de cette référence, s'il est connu comme échoué ou jamais parti. */
+    Optional<PlatformPayoutAttempt> failedAttempt(UUID payoutId, String reference) {
+        return jdbc.query(FAILED_ATTEMPT, this::readAttempt, payoutId, reference).stream()
+                .findFirst();
     }
 
     /** Contact Wave de Butiki d'un pays. */
@@ -277,23 +346,25 @@ class PlatformPayoutStore {
     }
 
     private PlatformPayout withAttempt(PlatformPayout p) {
-        jdbc.query(
-                OPEN_ATTEMPT,
-                (org.springframework.jdbc.core.RowCallbackHandler) rs -> {
-                    var a = new PlatformPayoutAttempt(
-                            rs.getInt("number"),
-                            rs.getString("reference"),
-                            rs.getString("contact_id"),
-                            rs.getLong("amount"),
-                            instant(rs, "created_at"));
-                    a.status = PlatformPayoutAttempt.Status.valueOf(rs.getString("status"));
-                    a.maybeSent = rs.getBoolean("maybe_sent");
-                    a.providerTransferId = rs.getString("provider_transfer_id");
-                    a.errorCode = rs.getString("error_code");
-                    p.attempt = a;
-                },
-                p.id);
+        p.attempt = jdbc.query(OPEN_ATTEMPT, this::readAttempt, p.id).stream()
+                .findFirst()
+                .orElse(null);
         return p;
+    }
+
+    private PlatformPayoutAttempt readAttempt(ResultSet rs, int row) throws SQLException {
+        var a = new PlatformPayoutAttempt(
+                rs.getInt("number"),
+                rs.getString("reference"),
+                rs.getString("contact_id"),
+                rs.getLong("amount"),
+                instant(rs, "created_at"));
+        a.status = PlatformPayoutAttempt.Status.valueOf(rs.getString("status"));
+        a.maybeSent = rs.getBoolean("maybe_sent");
+        a.providerTransferId = rs.getString("provider_transfer_id");
+        a.errorCode = rs.getString("error_code");
+        a.lastSentAt = instant(rs, "last_sent_at");
+        return a;
     }
 
     private PlatformPayout read(ResultSet rs, int row) throws SQLException {
