@@ -1,0 +1,54 @@
+# Guide du commerçant
+
+Ce guide couvre l'espace de gestion de votre boutique (le back-office). Votre boutique a une adresse publique `https://<votre-boutique>` ; vos clients y commandent et paient sans compte.
+
+## Créer votre boutique
+
+1. Ouvrez **Bienvenue** et inscrivez-vous. Vous pouvez utiliser un code reçu par SMS ou par e-mail, ou votre compte Google.
+2. L'assistant vous demande le nom de la boutique, son adresse et son **pays**. Le pays fixe la devise, le format des numéros de téléphone et la langue de la vitrine. Il ne se change plus après l'inscription.
+3. Ajoutez vos premiers produits, puis publiez la boutique depuis **Paramètres**.
+
+Pour vous reconnecter, ouvrez **Connexion**.
+
+## Menu
+
+| Écran | À quoi il sert |
+| --- | --- |
+| Tableau de bord | Vue d'ensemble de l'activité |
+| Commandes | Liste des commandes, détail, changement de statut, bon de commande imprimable, remboursement |
+| Clients | Fiches clients, consentements, export et effacement des données d'un client |
+| Produits | Catalogue, photos, catégories ; import d'un fichier CSV (le modèle est téléchargeable sur la page) |
+| Apparence | Couleurs, logo et présentation de la vitrine |
+| Partager | Lien, QR code et affiche imprimable pour faire connaître la boutique |
+| Livraison | Options de livraison et zones de livraison |
+| Codes promo | Création, activation, désactivation et suppression de codes |
+| Statistiques | Ventes dans le temps |
+| Paiements | Moyens de paiement et numéro Wave qui reçoit les versements |
+| Offres | Abonnement de votre boutique à Butiki |
+| Paramètres | Mentions légales, publication ou mise hors ligne de la boutique |
+
+## Commandes
+
+Une commande passe par les statuts suivants : **en attente de paiement**, **payée**, **en préparation**, **expédiée**, **livrée**, puis éventuellement **annulée** ou **remboursée**. Les statuts possibles dépendent du moyen de paiement choisi par le client.
+
+Les moyens de paiement proposés aux clients sont :
+
+- **Wave**, payé via l'agrégateur Jèko ;
+- **paiement à la livraison**, encaissé par votre livreur.
+
+Le paiement par carte n'est pas encore disponible.
+
+Le remboursement d'une commande payée en ligne est réservé au propriétaire de la boutique.
+
+## Paiements et versements
+
+- Le prix des commandes payées par Wave est reversé sur votre compte Wave, par l'intermédiaire de Jèko. Butiki ne garde pas l'argent de vos ventes.
+- Le numéro Wave de versement se confirme avec un code reçu sur ce numéro, depuis **Paiements**.
+
+## Abonnement
+
+La boutique se prépare gratuitement. Pour la publier, choisissez une offre mensuelle dans **Offres** et réglez-la par lien de paiement. Les factures sont listées dans la même page.
+
+À l'échéance, la boutique reste active pendant 7 jours de grâce. Chaque renouvellement se paie par un nouveau lien : il n'y a pas de prélèvement automatique.
+
+Les abonnements sont encaissés sur le compte de Butiki. Un paiement en panne ne met jamais la boutique en pause.
