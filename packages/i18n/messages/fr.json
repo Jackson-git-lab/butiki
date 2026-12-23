@@ -1613,7 +1613,142 @@
     },
     "nav": {
       "shops": "Boutiques",
-      "risk": "Signaux"
+      "risk": "Signaux",
+      "payments": "Paiements"
+    },
+    "payments": {
+      "title": "Paiements",
+      "loading": "Chargement…",
+      "empty": "Aucune ligne pour ces filtres",
+      "open": "Ouvrir",
+      "openPayment": "Ouvrir le paiement de la commande {order}",
+      "yes": "Oui",
+      "views": {
+        "label": "Listes",
+        "transactions": "Paiements",
+        "payouts": "Reversements",
+        "refunds": "Remboursements",
+        "platformPayouts": "Virements Butiki"
+      },
+      "pending": {
+        "title": "À traiter",
+        "none": "Rien n’attend l’équipe.",
+        "blocked": "{kind} bloqués : {reason}",
+        "stuck": "{kind} sans résultat depuis trop longtemps",
+        "mismatches": "Paiements d’un montant différent",
+        "orphans": "Paiements ni reversés ni remboursés",
+        "reconciled": "Dernier rapprochement : {date}",
+        "notReconciled": "Aucun rapprochement récent."
+      },
+      "filters": {
+        "shopId": "Identifiant de boutique",
+        "orderNumber": "Numéro de commande",
+        "status": "État",
+        "purpose": "Objet",
+        "from": "Du",
+        "to": "Au",
+        "blockedReason": "Cause du blocage",
+        "country": "Pays",
+        "all": "Tous",
+        "submit": "Filtrer"
+      },
+      "columns": {
+        "order": "Commande",
+        "country": "Pays",
+        "amount": "Montant",
+        "status": "État",
+        "created": "Créé le",
+        "actions": "Actions"
+      },
+      "status": {
+        "CREATED": "Créé",
+        "REQUESTED": "Demandé",
+        "SUCCEEDED": "Réussi",
+        "FAILED": "Échoué",
+        "EXPIRED": "Expiré",
+        "REQUEST_FAILED": "Demande échouée",
+        "AMOUNT_MISMATCH": "Montant différent",
+        "ABANDONED": "Abandonné",
+        "PENDING": "En attente",
+        "SUBMITTING": "Envoi en cours",
+        "SUBMITTED": "Envoyé",
+        "UNKNOWN": "Résultat inconnu",
+        "PAID_OUT": "Versé",
+        "BLOCKED": "Bloqué",
+        "HOLD": "Retenu",
+        "CANCELLED": "Annulé",
+        "COMPLETED": "Remboursé",
+        "DECLARED": "Déclaré par le commerçant"
+      },
+      "reason": {
+        "ACCOUNT_NOT_READY": "Compte non prêt",
+        "COMPLIANCE_REQUIRED": "Conformité requise",
+        "INSUFFICIENT_BALANCE": "Solde insuffisant",
+        "TRANSFER_REFUSED": "Transfert refusé",
+        "FAILED_TOO_OFTEN": "Trop d’échecs",
+        "REVIEW_REQUIRED": "À vérifier",
+        "PAYER_NUMBER_UNAVAILABLE": "Numéro du payeur indisponible",
+        "PAYOUT_ALREADY_SENT": "Reversement déjà envoyé"
+      },
+      "purpose": {
+        "ORDER": "Commande",
+        "SUBSCRIPTION": "Abonnement"
+      },
+      "attemptStatus": {
+        "OPEN": "En cours",
+        "SUCCEEDED": "Réussi",
+        "FAILED": "Échoué"
+      },
+      "cause": {
+        "ORDER_REFUNDED": "Commande remboursée",
+        "PAYMENT_DECLINED": "Paiement refusé"
+      },
+      "mode": {
+        "TRANSFER_FROM_STORE": "Transfert depuis Butiki",
+        "DECLARED_BY_MERCHANT": "Déclaré par le commerçant"
+      },
+      "pagination": {
+        "label": "Pages",
+        "previous": "Précédent",
+        "next": "Suivant"
+      },
+      "detail": {
+        "title": "Paiement de la commande {order}",
+        "close": "Fermer le détail",
+        "shop": "Boutique",
+        "attempt": "Tentative",
+        "merchantAmount": "Montant du commerçant",
+        "fee": "Frais",
+        "providerFee": "Frais Jèko",
+        "paidAmount": "Montant reçu",
+        "payer": "Numéro du payeur",
+        "failure": "Cause de l’échec",
+        "late": "Payé en retard",
+        "reference": "Référence",
+        "providerRequest": "Demande Jèko",
+        "providerTransaction": "Transaction Jèko",
+        "providerTransfer": "Transfert Jèko",
+        "payout": "Reversement",
+        "noPayout": "Aucun reversement.",
+        "paidAt": "Versé le",
+        "attempts": "Essais du reversement",
+        "attemptLine": "Essai {number} : {status}",
+        "notSent": "Jèko n’a rien reçu.",
+        "refund": "Remboursement",
+        "noRefund": "Aucun remboursement.",
+        "cause": "Origine",
+        "mode": "Mode",
+        "declaredOn": "Déclaré le",
+        "completedAt": "Terminé le",
+        "journal": "Journal",
+        "noJournal": "Aucune entrée."
+      },
+      "errors": {
+        "generic": "Une erreur est survenue. Réessayez.",
+        "forbidden": "Votre rôle ne permet pas de consulter les paiements.",
+        "notFound": "Ce paiement est introuvable.",
+        "invalidFilter": "Filtre invalide. Sans boutique ni commande, la période est limitée à 90 jours."
+      }
     }
   },
   "vitrine": {

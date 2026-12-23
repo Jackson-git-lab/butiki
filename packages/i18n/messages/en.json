@@ -1613,7 +1613,142 @@
     },
     "nav": {
       "shops": "Shops",
-      "risk": "Signals"
+      "risk": "Signals",
+      "payments": "Payments"
+    },
+    "payments": {
+      "title": "Payments",
+      "loading": "Loading…",
+      "empty": "No rows for these filters",
+      "open": "Open",
+      "openPayment": "Open the payment for order {order}",
+      "yes": "Yes",
+      "views": {
+        "label": "Lists",
+        "transactions": "Payments",
+        "payouts": "Payouts",
+        "refunds": "Refunds",
+        "platformPayouts": "Butiki transfers"
+      },
+      "pending": {
+        "title": "To handle",
+        "none": "Nothing is waiting for the team.",
+        "blocked": "{kind} blocked: {reason}",
+        "stuck": "{kind} without a result for too long",
+        "mismatches": "Payments with a different amount",
+        "orphans": "Payments neither paid out nor refunded",
+        "reconciled": "Last reconciliation: {date}",
+        "notReconciled": "No recent reconciliation."
+      },
+      "filters": {
+        "shopId": "Shop ID",
+        "orderNumber": "Order number",
+        "status": "Status",
+        "purpose": "Purpose",
+        "from": "From",
+        "to": "To",
+        "blockedReason": "Blocking reason",
+        "country": "Country",
+        "all": "All",
+        "submit": "Filter"
+      },
+      "columns": {
+        "order": "Order",
+        "country": "Country",
+        "amount": "Amount",
+        "status": "Status",
+        "created": "Created",
+        "actions": "Actions"
+      },
+      "status": {
+        "CREATED": "Created",
+        "REQUESTED": "Requested",
+        "SUCCEEDED": "Succeeded",
+        "FAILED": "Failed",
+        "EXPIRED": "Expired",
+        "REQUEST_FAILED": "Request failed",
+        "AMOUNT_MISMATCH": "Amount mismatch",
+        "ABANDONED": "Abandoned",
+        "PENDING": "Pending",
+        "SUBMITTING": "Submitting",
+        "SUBMITTED": "Submitted",
+        "UNKNOWN": "Unknown outcome",
+        "PAID_OUT": "Paid out",
+        "BLOCKED": "Blocked",
+        "HOLD": "On hold",
+        "CANCELLED": "Cancelled",
+        "COMPLETED": "Refunded",
+        "DECLARED": "Declared by merchant"
+      },
+      "reason": {
+        "ACCOUNT_NOT_READY": "Account not ready",
+        "COMPLIANCE_REQUIRED": "Compliance required",
+        "INSUFFICIENT_BALANCE": "Insufficient balance",
+        "TRANSFER_REFUSED": "Transfer refused",
+        "FAILED_TOO_OFTEN": "Too many failures",
+        "REVIEW_REQUIRED": "Review required",
+        "PAYER_NUMBER_UNAVAILABLE": "Payer number unavailable",
+        "PAYOUT_ALREADY_SENT": "Payout already sent"
+      },
+      "purpose": {
+        "ORDER": "Order",
+        "SUBSCRIPTION": "Subscription"
+      },
+      "attemptStatus": {
+        "OPEN": "Open",
+        "SUCCEEDED": "Succeeded",
+        "FAILED": "Failed"
+      },
+      "cause": {
+        "ORDER_REFUNDED": "Order refunded",
+        "PAYMENT_DECLINED": "Payment declined"
+      },
+      "mode": {
+        "TRANSFER_FROM_STORE": "Transfer by Butiki",
+        "DECLARED_BY_MERCHANT": "Declared by merchant"
+      },
+      "pagination": {
+        "label": "Pages",
+        "previous": "Previous",
+        "next": "Next"
+      },
+      "detail": {
+        "title": "Payment for order {order}",
+        "close": "Close details",
+        "shop": "Shop",
+        "attempt": "Attempt",
+        "merchantAmount": "Merchant amount",
+        "fee": "Fee",
+        "providerFee": "Jèko fee",
+        "paidAmount": "Amount received",
+        "payer": "Payer number",
+        "failure": "Failure reason",
+        "late": "Paid late",
+        "reference": "Reference",
+        "providerRequest": "Jèko request",
+        "providerTransaction": "Jèko transaction",
+        "providerTransfer": "Jèko transfer",
+        "payout": "Payout",
+        "noPayout": "No payout.",
+        "paidAt": "Paid on",
+        "attempts": "Payout attempts",
+        "attemptLine": "Attempt {number}: {status}",
+        "notSent": "Jèko received nothing.",
+        "refund": "Refund",
+        "noRefund": "No refund.",
+        "cause": "Origin",
+        "mode": "Method",
+        "declaredOn": "Declared on",
+        "completedAt": "Completed on",
+        "journal": "Log",
+        "noJournal": "No entry."
+      },
+      "errors": {
+        "generic": "Something went wrong. Please try again.",
+        "forbidden": "Your role does not allow viewing payments.",
+        "notFound": "This payment cannot be found.",
+        "invalidFilter": "Invalid filter. Without a shop or an order, the period is limited to 90 days."
+      }
     }
   },
   "vitrine": {
