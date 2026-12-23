@@ -24,6 +24,12 @@ export function Layout() {
             >
               {t("admin.nav.risk")}
             </NavLink>
+            <NavLink
+              to="/paiements"
+              className="inline-flex min-h-11 items-center px-3 text-sm font-medium underline-offset-4 aria-[current=page]:underline"
+            >
+              {t("admin.nav.payments")}
+            </NavLink>
           </nav>
         </div>
       </header>
