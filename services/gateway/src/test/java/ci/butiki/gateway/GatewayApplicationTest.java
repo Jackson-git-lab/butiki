@@ -68,7 +68,7 @@ class GatewayApplicationTest {
         var response = send(get(path));
 
         assertThat(response.statusCode()).isEqualTo(200);
-        assertThat(response.body()).startsWith("path=" + path + " ").endsWith(" service=" + service);
+        assertThat(response.body()).startsWith("path=" + path + " service=" + service + " ");
     }
 
     @Test

@@ -33,8 +33,8 @@ final class FakeService {
                 String correlation = exchange.getRequestHeaders().getFirst(CorrelationIdFilter.HEADER);
                 String traceparent = exchange.getRequestHeaders().getFirst("traceparent");
                 String clientIp = exchange.getRequestHeaders().getFirst(ClientIpFilter.HEADER);
-                byte[] body = ("path=" + exchange.getRequestURI().getPath() + " traceparent=" + traceparent + " client="
-                                + clientIp + " correlation=" + correlation + " service=" + name)
+                byte[] body = ("path=" + exchange.getRequestURI().getPath() + " service=" + name + " traceparent=" + traceparent + " client="
+                                + clientIp + " correlation=" + correlation)
                         .getBytes(StandardCharsets.UTF_8);
                 exchange.sendResponseHeaders(200, body.length);
                 try (var out = exchange.getResponseBody()) {
