@@ -285,6 +285,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/payments/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Voir ce qui attend l'équipe
+         * @description SUPPORT ou ADMIN. Compté au moment de l'appel : transferts bloqués par cause ou sans résultat, montants divergents, paiements ni reversés ni remboursés.
+         */
+        get: operations["summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/payments/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les paiements
+         * @description SUPPORT ou ADMIN. Du plus récent au plus ancien, from inclus et to exclu. Sans shopId ni orderNumber, les 30 derniers jours, 90 au plus ; les montants divergents (status AMOUNT_MISMATCH) sont listés quelle que soit leur date.
+         */
+        get: operations["transactions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/payments/shops/{shopId}/transactions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Voir un paiement
+         * @description SUPPORT ou ADMIN. Le paiement, son journal, son reversement avec ses essais et son remboursement. Le numéro du payeur est masqué.
+         */
+        get: operations["transaction"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/payments/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les reversements
+         * @description SUPPORT ou ADMIN. Du plus récent au plus ancien.
+         */
+        get: operations["payouts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/payments/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les remboursements
+         * @description SUPPORT ou ADMIN. Du plus récent au plus ancien.
+         */
+        get: operations["refunds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/payments/platform-payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les virements vers Butiki
+         * @description SUPPORT ou ADMIN. Du plus récent au plus ancien.
+         */
+        get: operations["platformPayouts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -468,6 +588,230 @@ export interface components {
             reason?: string;
             /** Format: int32 */
             extendHours?: number;
+        };
+        AdminJournalEntry: {
+            /** Format: date-time */
+            at: string;
+            detail: {
+                [key: string]: unknown;
+            };
+            type: string;
+        };
+        AdminPayment: {
+            /** Format: date-time */
+            deadlineAt: string;
+            failureReason?: string | null;
+            /** Format: int64 */
+            feeAmount: number;
+            /** Format: date-time */
+            lastCheckedAt?: string | null;
+            late: boolean;
+            payerNumberMasked?: string | null;
+            platformCountry?: string | null;
+            /** Format: int64 */
+            providerFeeAmount?: number | null;
+            providerRequestId?: string | null;
+            providerTransactionId?: string | null;
+            /** Format: date-time */
+            requestedAt?: string | null;
+            transaction: components["schemas"]["AdminTransaction"];
+        };
+        AdminPayout: {
+            /** Format: int64 */
+            amount: number;
+            /** Format: int32 */
+            attemptCount: number;
+            /** @enum {string|null} */
+            blockedReason?: "ACCOUNT_NOT_READY" | "COMPLIANCE_REQUIRED" | "INSUFFICIENT_BALANCE" | "TRANSFER_REFUSED" | "FAILED_TOO_OFTEN" | "REVIEW_REQUIRED" | null;
+            /** Format: date-time */
+            createdAt: string;
+            currency: string;
+            /** Format: uuid */
+            id: string;
+            orderNumber: string;
+            /** Format: date-time */
+            paidAt?: string | null;
+            /** Format: uuid */
+            paymentId: string;
+            providerTransferId?: string | null;
+            /** @description Référence du dernier essai */
+            reference?: string | null;
+            /** Format: uuid */
+            shopId: string;
+            shopName?: string | null;
+            /** @enum {string} */
+            status: "PENDING" | "SUBMITTING" | "SUBMITTED" | "UNKNOWN" | "PAID_OUT" | "BLOCKED" | "HOLD" | "CANCELLED";
+        };
+        AdminPayoutDetail: {
+            attempts: components["schemas"]["AdminTransferAttempt"][];
+            payout: components["schemas"]["AdminPayout"];
+        };
+        AdminPayoutPage: {
+            hasMore: boolean;
+            items: components["schemas"]["AdminPayout"][];
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            offset: number;
+        };
+        AdminPlatformPayout: {
+            /** Format: int64 */
+            amount: number;
+            /** Format: int32 */
+            attemptCount: number;
+            /** @enum {string|null} */
+            blockedReason?: "COMPLIANCE_REQUIRED" | "INSUFFICIENT_BALANCE" | "TRANSFER_REFUSED" | "FAILED_TOO_OFTEN" | "REVIEW_REQUIRED" | null;
+            /** Format: date */
+            businessDay: string;
+            /** Format: int32 */
+            chunk: number;
+            country: string;
+            /** Format: date-time */
+            createdAt: string;
+            currency: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            paidAt?: string | null;
+            providerTransferId?: string | null;
+            /** @description Référence du dernier essai */
+            reference?: string | null;
+            /** @enum {string} */
+            status: "PENDING" | "SUBMITTING" | "SUBMITTED" | "UNKNOWN" | "PAID_OUT" | "BLOCKED";
+        };
+        AdminPlatformPayoutPage: {
+            hasMore: boolean;
+            items: components["schemas"]["AdminPlatformPayout"][];
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            offset: number;
+        };
+        AdminRefund: {
+            /** Format: int64 */
+            amount: number;
+            /** Format: int32 */
+            attemptCount: number;
+            /** @enum {string|null} */
+            blockedReason?: "PAYER_NUMBER_UNAVAILABLE" | "PAYOUT_ALREADY_SENT" | "ACCOUNT_NOT_READY" | "INSUFFICIENT_BALANCE" | "TRANSFER_REFUSED" | "FAILED_TOO_OFTEN" | "REVIEW_REQUIRED" | null;
+            /** @enum {string} */
+            cause: "ORDER_REFUNDED" | "PAYMENT_DECLINED";
+            /** Format: date-time */
+            completedAt?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            currency: string;
+            /** Format: date */
+            declaredOn?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            mode: "TRANSFER_FROM_STORE" | "DECLARED_BY_MERCHANT";
+            orderNumber: string;
+            /** Format: uuid */
+            paymentId: string;
+            providerTransferId?: string | null;
+            /** @description Référence du transfert ouvert */
+            reference?: string | null;
+            /** Format: uuid */
+            shopId: string;
+            shopName?: string | null;
+            /** @enum {string} */
+            status: "PENDING" | "SUBMITTING" | "SUBMITTED" | "UNKNOWN" | "COMPLETED" | "BLOCKED" | "DECLARED";
+        };
+        AdminRefundPage: {
+            hasMore: boolean;
+            items: components["schemas"]["AdminRefund"][];
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            offset: number;
+        };
+        AdminSummary: {
+            /**
+             * Format: int64
+             * @description Paiements reçus pour un autre montant
+             */
+            amountMismatches: number;
+            /**
+             * Format: date-time
+             * @description Dernier rapprochement de l'instance qui répond
+             */
+            lastReconciliationAt?: string | null;
+            /**
+             * Format: int64
+             * @description Paiements de commande ni reversés ni remboursés
+             */
+            orphanPayments: number;
+            payouts: components["schemas"]["AdminTransferSummary"];
+            platformPayouts: components["schemas"]["AdminTransferSummary"];
+            refunds: components["schemas"]["AdminTransferSummary"];
+        };
+        AdminTransaction: {
+            /** Format: int32 */
+            attempt: number;
+            /** Format: date-time */
+            createdAt: string;
+            currency: string;
+            /** Format: int64 */
+            grossAmount: number;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            merchantAmount: number;
+            /** Format: uuid */
+            orderId: string;
+            orderNumber: string;
+            /** Format: int64 */
+            paidAmount?: number | null;
+            /** @enum {string} */
+            purpose: "ORDER" | "SUBSCRIPTION";
+            reference: string;
+            /** Format: uuid */
+            shopId: string;
+            shopName?: string | null;
+            /** @enum {string} */
+            status: "CREATED" | "REQUESTED" | "SUCCEEDED" | "FAILED" | "EXPIRED" | "REQUEST_FAILED" | "AMOUNT_MISMATCH" | "ABANDONED";
+        };
+        AdminTransactionDetail: {
+            journal: components["schemas"]["AdminJournalEntry"][];
+            payment: components["schemas"]["AdminPayment"];
+            payout?: components["schemas"]["AdminPayoutDetail"] | null;
+            refund?: components["schemas"]["AdminRefund"] | null;
+        };
+        AdminTransactionPage: {
+            hasMore: boolean;
+            items: components["schemas"]["AdminTransaction"][];
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            offset: number;
+        };
+        AdminTransferAttempt: {
+            /** Format: int64 */
+            amount: number;
+            /** Format: date-time */
+            createdAt: string;
+            errorCode?: string | null;
+            /** @description Faux seulement si Jèko n'a sûrement rien reçu */
+            maybeSent: boolean;
+            /** Format: int32 */
+            number: number;
+            providerTransferId?: string | null;
+            reference: string;
+            /** @enum {string} */
+            status: "OPEN" | "SUCCEEDED" | "FAILED";
+        };
+        AdminTransferSummary: {
+            /** @description Nombre de transferts bloqués, par cause */
+            blocked: {
+                [key: string]: number;
+            };
+            /**
+             * Format: int64
+             * @description Envoyés ou incertains depuis trop longtemps
+             */
+            stuck: number;
         };
     };
     responses: never;
@@ -1115,6 +1459,232 @@ export interface operations {
             };
             /** @description risk.case-not-open, risk.no-hold */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminSummary"];
+                };
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    transactions: {
+        parameters: {
+            query?: {
+                shopId?: string;
+                orderNumber?: string;
+                status?: "CREATED" | "REQUESTED" | "SUCCEEDED" | "FAILED" | "EXPIRED" | "REQUEST_FAILED" | "AMOUNT_MISMATCH" | "ABANDONED";
+                purpose?: "ORDER" | "SUBSCRIPTION";
+                from?: string;
+                to?: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminTransactionPage"];
+                };
+            };
+            /** @description payment.invalid-filter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    transaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminTransactionDetail"];
+                };
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description payment.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    payouts: {
+        parameters: {
+            query?: {
+                shopId?: string;
+                status?: "PENDING" | "SUBMITTING" | "SUBMITTED" | "UNKNOWN" | "PAID_OUT" | "BLOCKED" | "HOLD" | "CANCELLED";
+                blockedReason?: "ACCOUNT_NOT_READY" | "COMPLIANCE_REQUIRED" | "INSUFFICIENT_BALANCE" | "TRANSFER_REFUSED" | "FAILED_TOO_OFTEN" | "REVIEW_REQUIRED";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPayoutPage"];
+                };
+            };
+            /** @description payment.invalid-filter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    refunds: {
+        parameters: {
+            query?: {
+                shopId?: string;
+                status?: "PENDING" | "SUBMITTING" | "SUBMITTED" | "UNKNOWN" | "COMPLETED" | "BLOCKED" | "DECLARED";
+                blockedReason?: "PAYER_NUMBER_UNAVAILABLE" | "PAYOUT_ALREADY_SENT" | "ACCOUNT_NOT_READY" | "INSUFFICIENT_BALANCE" | "TRANSFER_REFUSED" | "FAILED_TOO_OFTEN" | "REVIEW_REQUIRED";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminRefundPage"];
+                };
+            };
+            /** @description payment.invalid-filter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    platformPayouts: {
+        parameters: {
+            query?: {
+                country?: string;
+                status?: "PENDING" | "SUBMITTING" | "SUBMITTED" | "UNKNOWN" | "PAID_OUT" | "BLOCKED";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlatformPayoutPage"];
+                };
+            };
+            /** @description payment.invalid-filter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

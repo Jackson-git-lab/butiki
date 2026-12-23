@@ -1,7 +1,7 @@
 package ci.butiki.payments.platformpayout;
 
 /** États d'un virement quotidien, comme ceux d'un reversement sans retenue ni annulation. */
-enum PlatformPayoutStatus {
+public enum PlatformPayoutStatus {
     /** À envoyer. */
     PENDING,
     /** Ordre en cours d'envoi à Jèko. */

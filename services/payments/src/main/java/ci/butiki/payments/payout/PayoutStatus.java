@@ -1,7 +1,7 @@
 package ci.butiki.payments.payout;
 
 /** États d'un reversement. */
-enum PayoutStatus {
+public enum PayoutStatus {
     /** À envoyer. */
     PENDING,
     /** Ordre en cours d'envoi à Jèko. */

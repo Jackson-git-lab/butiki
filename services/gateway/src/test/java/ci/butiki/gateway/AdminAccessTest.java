@@ -96,6 +96,14 @@ class AdminAccessTest {
     }
 
     @Test
+    void paymentsAdministrationFollowsTheSameRules() throws Exception {
+        String path = "/admin/payments/summary";
+        assertThat(get(path, "198.51.100.9", staff("ADMIN", FULL)).statusCode()).isEqualTo(404);
+        assertThat(get(path, VPN, null).statusCode()).isEqualTo(401);
+        assertThat(get(path, VPN, staff("SUPPORT", FULL)).statusCode()).isEqualTo(200);
+    }
+
+    @Test
     void otherRoutesAreNotAffected() throws Exception {
         assertThat(get("/shops/42", "198.51.100.9", null).statusCode()).isEqualTo(200);
     }

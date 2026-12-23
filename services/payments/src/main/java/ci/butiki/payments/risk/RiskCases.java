@@ -1,5 +1,6 @@
 package ci.butiki.payments.risk;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -32,6 +33,7 @@ class RiskCases {
         }
     }
 
+    @Schema(name = "RiskSummary")
     record Summary(
             UUID id,
             UUID shopId,
@@ -46,11 +48,14 @@ class RiskCases {
             Instant createdAt,
             Instant updatedAt) {}
 
+    @Schema(name = "RiskSignal")
     record SignalView(String rule, int points, Map<String, Object> details, Instant triggeredAt) {}
 
+    @Schema(name = "RiskDecisionEntry")
     record DecisionView(UUID id, UUID actorId, String action, String reason, Instant createdAt) {}
 
     /** @param shopHoldUntil fin de la retenue en cours sur les reversements de la boutique, sinon nul */
+    @Schema(name = "RiskCaseDetail")
     record Detail(Summary summary, List<SignalView> signals, List<DecisionView> decisions, Instant shopHoldUntil) {}
 
     static class NotFoundException extends RuntimeException {}

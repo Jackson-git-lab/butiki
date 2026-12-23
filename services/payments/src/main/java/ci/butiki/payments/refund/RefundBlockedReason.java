@@ -1,7 +1,7 @@
 package ci.butiki.payments.refund;
 
 /** Pourquoi un remboursement par transfert attend une action. */
-enum RefundBlockedReason {
+public enum RefundBlockedReason {
     /** Numéro du payeur absent ou effacé : le client doit être remboursé autrement, par le commerçant. */
     PAYER_NUMBER_UNAVAILABLE,
     /** Le reversement est déjà parti ou peut l'être : l'argent n'est plus dans le magasin. */
