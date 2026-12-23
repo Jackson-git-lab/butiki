@@ -1,5 +1,12 @@
-@import "@butiki/ui/globals.css";
+/*
+ * La vitrine n'embarque que les styles des composants qu'elle affiche : la feuille de style bloque le premier
+ * affichage. Ajouter une ligne @source pour tout nouveau composant de @butiki/ui (vérifié par styles.test.ts).
+ */
+@import "@butiki/ui/theme.css";
 @source "./";
+@source "../../../packages/ui/src/components/ui/button.tsx";
+@source "../../../packages/ui/src/components/logo.tsx";
+@source "../../../packages/ui/src/components/pwa-prompts.tsx";
 
 /* La vitrine est sur fond blanc : les photos des produits ressortent mieux. */
 :root {
