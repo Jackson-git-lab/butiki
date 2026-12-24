@@ -73,6 +73,13 @@ Le code (entités, API) est en anglais ; les commentaires SQL (`COMMENT ON`) et 
 
 - `identity.account_consents` : consentement marketing d'un compte par canal (`SMS`, `EMAIL`), avec la date du dernier changement. Sans ligne, rien n'est consenti. Supprimé avec le compte.
 
+## Identité : équipe d'une boutique
+
+- `identity.shop_memberships.staff_profile` (`SELLER`, `ORDER_PREPARER`, `MANAGER`) : vide pour le propriétaire ; un employé sans profil n'a aucune permission. `shop_name` est une copie, pour le choix de boutique.
+- `identity.shop_invitations` : seule l'empreinte SHA-256 du jeton est gardée ; l'e-mail ou le numéro invité n'est présent que tant que l'invitation est en attente, et il n'y en a qu'une par contact et par boutique.
+- `identity.shop_team_events` : journal de l'équipe en ajout seul, sans nom ni contact.
+- Identité n'a pas de RLS : chaque requête sur ces tables filtre sur `shop_id`.
+
 ## Types
 
 | Donnée                 | Type                       | Règle                                                                                                                                                                                                                    |

@@ -12,7 +12,9 @@ public class SessionRejectedException extends RuntimeException {
         SUPERSEDED,
         /** Jeton déjà échangé qui revient : la session est fermée. */
         REUSED,
-        ACCOUNT_SUSPENDED
+        ACCOUNT_SUSPENDED,
+        /** La boutique demandée n'est pas l'une de celles du compte. */
+        NOT_MEMBER
     }
 
     private final Reason reason;
@@ -26,8 +28,11 @@ public class SessionRejectedException extends RuntimeException {
         return reason;
     }
 
-    /** Faut-il effacer les cookies ? Pas pour {@link Reason#SUPERSEDED} : ils contiennent déjà le bon jeton. */
+    /**
+     * Faut-il effacer les cookies ? Pas pour {@link Reason#SUPERSEDED} : ils contiennent déjà le bon jeton. Ni pour
+     * {@link Reason#NOT_MEMBER} : la session reste valable.
+     */
     public boolean clearsCookies() {
-        return reason != Reason.SUPERSEDED;
+        return reason != Reason.SUPERSEDED && reason != Reason.NOT_MEMBER;
     }
 }
