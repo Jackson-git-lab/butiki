@@ -1,5 +1,8 @@
 package ci.butiki.payments.payout;
 
+import ci.butiki.payments.review.TakenOverException;
+import ci.butiki.payments.review.TransferReview;
+import ci.butiki.payments.review.TransferReviews;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -93,6 +96,11 @@ class PayoutStore {
             select * from payments.payout_attempts where shop_id = ? and payout_id = ? and status = 'OPEN'
             """;
 
+    static final String FAILED_ATTEMPT = """
+            select * from payments.payout_attempts
+            where shop_id = ? and payout_id = ? and reference = ? and status = 'FAILED'
+            """;
+
     static final String CLAIM = """
             update payments.payouts set version = version + 1, locked_until = ?
             where shop_id = ? and id = ? and (locked_until is null or locked_until < ?)
@@ -129,11 +137,12 @@ class PayoutStore {
     static final String SAVE_ATTEMPT = """
             insert into payments.payout_attempts
                 (shop_id, payout_id, number, reference, contact_id, amount, status, maybe_sent,
-                 provider_transfer_id, error_code, created_at)
-            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 provider_transfer_id, error_code, created_at, last_sent_at)
+            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             on conflict (shop_id, payout_id, number) do update set
                 status = excluded.status, maybe_sent = excluded.maybe_sent,
-                provider_transfer_id = excluded.provider_transfer_id, error_code = excluded.error_code
+                provider_transfer_id = excluded.provider_transfer_id, error_code = excluded.error_code,
+                last_sent_at = excluded.last_sent_at
             """;
 
     /** Atomique : deux relances en même temps n'en font qu'une. */
@@ -158,12 +167,19 @@ class PayoutStore {
 
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transactions;
+    private final TransferReviews reviews;
     private final Clock clock;
     private final JsonMapper json;
 
-    PayoutStore(JdbcTemplate jdbc, TransactionTemplate transactions, Clock clock, JsonMapper json) {
+    PayoutStore(
+            JdbcTemplate jdbc,
+            TransactionTemplate transactions,
+            TransferReviews reviews,
+            Clock clock,
+            JsonMapper json) {
         this.jdbc = jdbc;
         this.transactions = transactions;
+        this.reviews = reviews;
         this.clock = clock;
         this.json = json;
     }
@@ -223,6 +239,12 @@ class PayoutStore {
                 .findFirst();
     }
 
+    /** L'essai de cette référence, s'il est connu comme échoué ou jamais parti. */
+    Optional<PayoutAttempt> failedAttempt(UUID shopId, UUID payoutId, String reference) {
+        return jdbc.query(FAILED_ATTEMPT, this::readAttempt, shopId, payoutId, reference).stream()
+                .findFirst();
+    }
+
     /** Vide si un autre traitement tient la ligne. */
     Optional<Payout> claim(UUID shopId, UUID id, Duration lease) {
         Instant now = clock.instant();
@@ -254,8 +276,7 @@ class PayoutStore {
                             p.version)
                     .stream()
                     .findFirst()
-                    .orElseThrow(
-                            () -> new IllegalStateException("Reversement " + p.id + " repris par un autre traitement"));
+                    .orElseThrow(() -> new TakenOverException("Reversement " + p.id));
             jdbc.update(
                     UPDATE,
                     p.status.name(),
@@ -276,6 +297,33 @@ class PayoutStore {
                 journal(p, previous);
                 publish(p);
             }
+        });
+    }
+
+    /** Enregistre l'effet d'une décision de l'équipe et sa trace, ensemble ou pas du tout. */
+    void saveReviewed(Payout p, TransferReview review) {
+        transactions.executeWithoutResult(tx -> {
+            save(p);
+            // Toujours bloqué, mais le commerçant peut maintenant relancer : save ne voit pas ce changement.
+            if (p.status == PayoutStatus.BLOCKED && p.blockedReason != BlockedReason.REVIEW_REQUIRED) {
+                journal(p, PayoutStatus.BLOCKED, "PAYOUT_REVIEWED");
+                publish(p);
+            }
+            reviews.record(review);
+        });
+    }
+
+    /**
+     * Rend au reversement un essai écarté à tort.
+     *
+     * @param dropped essai ouvert depuis, sûrement pas parti, ou {@code null}
+     */
+    void reattach(Payout p, PayoutAttempt dropped) {
+        transactions.executeWithoutResult(tx -> {
+            if (dropped != null) {
+                saveAttempt(p, dropped);
+            }
+            save(p);
         });
     }
 
@@ -302,7 +350,8 @@ class PayoutStore {
                 a.maybeSent,
                 a.providerTransferId,
                 a.errorCode,
-                timestamp(a.createdAt));
+                timestamp(a.createdAt),
+                timestamp(a.lastSentAt));
     }
 
     private Payout withAttempt(Payout p) {
@@ -313,6 +362,10 @@ class PayoutStore {
     }
 
     private void journal(Payout p, PayoutStatus previous) {
+        journal(p, previous, "PAYOUT_" + p.status.name());
+    }
+
+    private void journal(Payout p, PayoutStatus previous, String type) {
         Map<String, Object> detail = new LinkedHashMap<>();
         detail.put("payoutId", p.id.toString());
         detail.put("attempt", p.attemptCount);
@@ -329,13 +382,7 @@ class PayoutStore {
             }
         }
         jdbc.update(
-                INSERT_JOURNAL,
-                p.shopId,
-                p.paymentId,
-                "PAYOUT_" + p.status.name(),
-                json.writeValueAsString(detail),
-                p.shopId,
-                p.paymentId);
+                INSERT_JOURNAL, p.shopId, p.paymentId, type, json.writeValueAsString(detail), p.shopId, p.paymentId);
     }
 
     /** Seuls le reversement fait et le blocage intéressent les autres services. */
@@ -398,6 +445,7 @@ class PayoutStore {
         attempt.maybeSent = rs.getBoolean("maybe_sent");
         attempt.providerTransferId = rs.getString("provider_transfer_id");
         attempt.errorCode = rs.getString("error_code");
+        attempt.lastSentAt = instant(rs, "last_sent_at");
         return attempt;
     }
 

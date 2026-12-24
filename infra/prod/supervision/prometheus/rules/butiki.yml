@@ -160,6 +160,13 @@ groups:
           resume: "Reversement en retard, coincé ou bloqué"
           action: "Ouvrir le tableau Commandes et paiements ; rapprocher avec Jèko avant toute relance."
 
+      - alert: TransfertDeclareAbsentReussi
+        expr: sum by (kind) (increase(butiki_payments_reviews_contradicted_total[24h])) > 0
+        labels: {severity: critique}
+        annotations:
+          resume: "Double paiement probable ({{ $labels.kind }})"
+          action: "Un transfert déclaré jamais parti est annoncé par Jèko : chercher « Double paiement » dans les journaux de payments et vérifier chez Jèko."
+
       - alert: NumeroButikiRetenu
         expr: max(butiki_payments_reconciliation_platform_contact_held) > 0
         for: 30m

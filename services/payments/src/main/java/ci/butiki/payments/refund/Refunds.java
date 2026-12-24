@@ -11,6 +11,15 @@ import ci.butiki.payments.jeko.PaymentMethod;
 import ci.butiki.payments.jeko.Transaction;
 import ci.butiki.payments.jeko.Transfer;
 import ci.butiki.payments.jeko.TransferAlreadyExistsException;
+import ci.butiki.payments.review.Observed;
+import ci.butiki.payments.review.ReviewDecision;
+import ci.butiki.payments.review.ReviewRejectedException;
+import ci.butiki.payments.review.ReviewRequest;
+import ci.butiki.payments.review.ReviewRules;
+import ci.butiki.payments.review.Reviewer;
+import ci.butiki.payments.review.TransferKind;
+import ci.butiki.payments.review.TransferReview;
+import ci.butiki.payments.review.TransferReviews;
 import ci.butiki.payments.secrets.SecretCipher;
 import java.time.Clock;
 import java.time.Duration;
@@ -46,6 +55,8 @@ class Refunds {
     private final JekoMerchant jeko;
     private final MerchantKeys merchants;
     private final SecretCipher cipher;
+    private final TransferReviews reviews;
+    private final ReviewRules rules;
     private final RefundProperties settings;
     private final Clock clock;
 
@@ -54,12 +65,16 @@ class Refunds {
             JekoMerchant jeko,
             MerchantKeys merchants,
             SecretCipher cipher,
+            TransferReviews reviews,
+            ReviewRules rules,
             RefundProperties settings,
             Clock clock) {
         this.store = store;
         this.jeko = jeko;
         this.merchants = merchants;
         this.cipher = cipher;
+        this.reviews = reviews;
+        this.rules = rules;
         this.settings = settings;
         this.clock = clock;
     }
@@ -93,7 +108,9 @@ class Refunds {
      * @return faux s'il faudra recommencer : remboursement occupé ou résultat pas encore lisible
      */
     boolean notified(UUID shopId, String reference, String transferId) {
-        Optional<UUID> id = store.findNotified(shopId, reference, transferId);
+        // Un essai déclaré jamais parti a laissé sa référence : seul le journal des décisions la connaît encore.
+        Optional<UUID> id = store.findNotified(shopId, reference, transferId)
+                .or(() -> reviews.declaredNotSent(TransferKind.REFUND, shopId, reference));
         if (id.isEmpty()) {
             return true;
         }
@@ -103,7 +120,12 @@ class Refunds {
         }
         Refund refund = claimed.get();
         boolean settled = true;
-        if (refund.reference != null && refund.maybeSent && refund.status != RefundStatus.COMPLETED) {
+        // Relu après la réservation : la décision a pu passer entre-temps.
+        if (!reference.equals(refund.reference)
+                && reviews.declaredNotSent(TransferKind.REFUND, shopId, reference)
+                        .isPresent()) {
+            settled = late(refund, reference);
+        } else if (refund.reference != null && refund.maybeSent && refund.status != RefundStatus.COMPLETED) {
             var merchant = merchants.find(shopId);
             Reading reading = merchant.isEmpty() ? Reading.NONE : read(merchant.get(), refund);
             settled = reading.status != null && reading.status != OperationStatus.PENDING;
@@ -114,6 +136,107 @@ class Refunds {
         }
         store.release(refund);
         return settled;
+    }
+
+    /**
+     * Un transfert que l'équipe a déclaré jamais parti existe chez Jèko. Si rien n'est peut-être parti depuis, il
+     * redevient l'essai du remboursement ; sinon l'argent est sans doute parti deux fois, et l'équipe est alertée.
+     */
+    private boolean late(Refund refund, String reference) {
+        boolean replaced = (refund.status != RefundStatus.PENDING && refund.status != RefundStatus.BLOCKED)
+                || (refund.reference != null && refund.maybeSent);
+        takeBack(refund, reference);
+        Reading reading = merchants
+                .find(refund.shopId)
+                .map(merchant -> read(merchant, refund))
+                .orElse(Reading.NONE);
+        if (reading.status == null) {
+            LOG.error("Transfert {} annoncé après avoir été déclaré jamais parti, illisible", reference);
+            return false;
+        }
+        if (reading.status == OperationStatus.ERROR) {
+            return true;
+        }
+        if (replaced) {
+            if (reading.status == OperationStatus.PENDING) {
+                return false;
+            }
+            reviews.contradicted(TransferKind.REFUND, refund.id, reference);
+            return true;
+        }
+        apply(refund, reading);
+        store.save(refund);
+        return true;
+    }
+
+    private static void takeBack(Refund refund, String reference) {
+        refund.reference = reference;
+        refund.providerTransferId = null;
+        refund.maybeSent = true;
+        // Le début de cet essai n'est plus connu : la création du remboursement le précède toujours.
+        refund.attemptStartedAt = refund.createdAt;
+    }
+
+    /** @param observed ce que Jèko a répondu */
+    record Reviewed(Refund refund, Observed observed) {}
+
+    /**
+     * Décision de l'équipe sur un remboursement au sort incertain. Elle n'envoie jamais d'argent : au mieux elle permet
+     * au propriétaire de relancer.
+     *
+     * @throws ReviewRejectedException décision refusée ; rien n'est modifié
+     */
+    Reviewed review(UUID shopId, UUID refundId, ReviewRequest asked, Reviewer reviewer) {
+        ReviewRequest request = asked.checked();
+        requireInReview(store.find(shopId, refundId)
+                .orElseThrow(() -> new ReviewRejectedException(ReviewRejectedException.Reason.NOT_FOUND)));
+        Refund refund = store.claim(shopId, refundId, settings.lease())
+                .orElseThrow(() -> new ReviewRejectedException(ReviewRejectedException.Reason.BUSY));
+        try {
+            // Un webhook ou une autre décision a pu passer avant la réservation.
+            requireInReview(refund);
+            rules.checkAge(request, refund.attemptStartedAt, refund.lastSentAt);
+            if (request.providerTransferId() != null) {
+                refund.providerTransferId = request.providerTransferId();
+            }
+            // Un essai échoué ou jamais parti efface ces deux valeurs.
+            String reference = refund.reference;
+            String providerTransferId = refund.providerTransferId;
+            Reading reading = merchants
+                    .find(shopId)
+                    .map(merchant -> read(merchant, refund))
+                    .orElse(Reading.NONE);
+            Observed observed = rules.judge(request, reading.complete, reading.mismatched, reading.status);
+            if (request.decision() == ReviewDecision.NOT_SENT) {
+                refund.reference = null;
+                refund.maybeSent = false;
+                refund.providerTransferId = null;
+                block(refund, RefundBlockedReason.TRANSFER_REFUSED);
+            } else if (reading.status != null) {
+                apply(refund, reading);
+            }
+            store.saveReviewed(
+                    refund,
+                    new TransferReview(
+                            TransferKind.REFUND,
+                            shopId,
+                            refundId,
+                            request.decision(),
+                            observed,
+                            reference,
+                            providerTransferId,
+                            request.reason(),
+                            reviewer));
+            return new Reviewed(refund, observed);
+        } finally {
+            store.release(refund);
+        }
+    }
+
+    private static void requireInReview(Refund refund) {
+        if (refund.status != RefundStatus.BLOCKED || refund.blockedReason != RefundBlockedReason.REVIEW_REQUIRED) {
+            throw new ReviewRejectedException(ReviewRejectedException.Reason.NOT_IN_REVIEW);
+        }
     }
 
     List<Refund> list(UUID shopId) {
@@ -165,6 +288,10 @@ class Refunds {
             store.save(refund);
             return;
         }
+        if (!stillAbsent(refund, merchant)) {
+            store.save(refund);
+            return;
+        }
         Optional<String> payer = payerNumber(refund);
         if (payer.isEmpty()) {
             block(refund, RefundBlockedReason.PAYER_NUMBER_UNAVAILABLE);
@@ -182,6 +309,40 @@ class Refunds {
         refund.maybeSent = false;
         refund.providerTransferId = null;
         send(refund, merchant);
+    }
+
+    /**
+     * Relit, avant tout nouvel envoi, les essais que l'équipe a déclarés jamais partis : l'un d'eux a pu apparaître
+     * depuis. Il redevient alors l'essai du remboursement ; illisible, rien ne part.
+     *
+     * @return faux si rien ne doit partir maintenant ; le remboursement est à enregistrer
+     */
+    private boolean stillAbsent(Refund refund, MerchantKeys.Merchant merchant) {
+        for (String reference : reviews.referencesDeclaredNotSent(TransferKind.REFUND, refund.shopId, refund.id)) {
+            takeBack(refund, reference);
+            Reading reading = read(merchant, refund);
+            if (reading.status == OperationStatus.SUCCESS || reading.status == OperationStatus.PENDING) {
+                apply(refund, reading);
+                LOG.warn(
+                        "Remboursement {} : le transfert {}, déclaré jamais parti, existe chez Jèko",
+                        refund.id,
+                        reference);
+                return false;
+            }
+            refund.reference = null;
+            refund.maybeSent = false;
+            if (reading.status == null && !reading.complete) {
+                LOG.error(
+                        "Remboursement {} retenu : l'essai {}, déclaré jamais parti, est illisible",
+                        refund.id,
+                        reference);
+                refund.status = RefundStatus.PENDING;
+                refund.checkCount++;
+                refund.nextAttemptAt = clock.instant().plus(delay(refund.checkCount));
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Faux si le contact n'a pas pu être créé : le remboursement attend ou est bloqué. */
@@ -216,6 +377,7 @@ class Refunds {
         boolean resend = refund.maybeSent;
         // Écrit avant l'appel : après une panne, l'essai est connu et sera renvoyé avec la même référence.
         refund.maybeSent = true;
+        refund.lastSentAt = clock.instant();
         refund.status = RefundStatus.SUBMITTING;
         refund.nextAttemptAt = clock.instant();
         store.save(refund);
@@ -241,6 +403,7 @@ class Refunds {
                 refund,
                 new Reading(
                         true,
+                        false,
                         transfer.status(),
                         transfer.fees() == null ? null : transfer.fees().amount()));
         store.save(refund);
@@ -294,10 +457,17 @@ class Refunds {
 
     /**
      * @param complete Jèko a répondu : sans statut, le transfert n'existe pas dans sa liste
+     * @param mismatched un transfert a été lu, mais ce n'est pas celui de l'ordre donné
      * @param status {@code null} si le transfert n'a pas été trouvé ou lu
      */
-    private record Reading(boolean complete, OperationStatus status, Long fees) {
-        static final Reading NONE = new Reading(false, null, null);
+    private record Reading(boolean complete, boolean mismatched, OperationStatus status, Long fees) {
+        static final Reading NONE = new Reading(false, false, null, null);
+        static final Reading MISMATCH = new Reading(false, true, null, null);
+    }
+
+    /** Un identifiant que Jèko ne connaît pas ; sans identifiant, son refus ne dit rien du transfert. */
+    private static boolean unknownId(String providerTransferId, JekoException e) {
+        return providerTransferId != null && (e.status() == 404 || e.status() == 400);
     }
 
     private Reading read(MerchantKeys.Merchant merchant, Refund refund) {
@@ -314,13 +484,13 @@ class Refunds {
             Optional<Transaction> found = jeko.findTransfer(
                     merchant.key(), refund.reference, LocalDate.ofInstant(refund.attemptStartedAt, ZoneOffset.UTC));
             if (found.isEmpty()) {
-                return new Reading(true, null, null);
+                return new Reading(true, false, null, null);
             }
             Transaction transaction = found.get();
             return matching(refund, true, transaction.amount(), transaction.status(), transaction.fees());
         } catch (JekoException e) {
             LOG.warn("Remboursement {} à relire : {}", refund.id, e.getMessage());
-            return Reading.NONE;
+            return unknownId(refund.providerTransferId, e) ? Reading.MISMATCH : Reading.NONE;
         }
     }
 
@@ -329,9 +499,9 @@ class Refunds {
                 || amount.amount() != refund.amount
                 || !amount.currency().equals(refund.currency)) {
             LOG.error("Le transfert lu pour le remboursement {} ne correspond pas à l'ordre donné", refund.id);
-            return Reading.NONE;
+            return Reading.MISMATCH;
         }
-        return new Reading(true, status, fees == null ? null : fees.amount());
+        return new Reading(true, false, status, fees == null ? null : fees.amount());
     }
 
     private void apply(Refund refund, Reading reading) {

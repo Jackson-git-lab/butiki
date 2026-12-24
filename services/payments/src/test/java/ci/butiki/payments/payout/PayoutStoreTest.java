@@ -31,6 +31,6 @@ class PayoutStoreTest {
                 assertThat(sql).as(field.getName()).contains("where shop_id = ?");
             }
         }
-        assertThat(checked).isEqualTo(16);
+        assertThat(checked).isEqualTo(17);
     }
 }

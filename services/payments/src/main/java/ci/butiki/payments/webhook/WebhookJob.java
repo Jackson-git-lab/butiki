@@ -13,7 +13,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Traite les webhooks reçus, à part de leur réception. Un webhook ne fait qu'accélérer : après quelques essais il est
- * abandonné, les lectures planifiées trouvent le résultat sans lui.
+ * abandonné, les lectures planifiées trouvent le résultat sans lui. Un traitement qui n'a pas de lecture planifiée réagit
+ * dans {@link JekoEventHandler#abandoned}.
  */
 @Component
 class WebhookJob {
@@ -72,9 +73,20 @@ class WebhookJob {
             error = e.getClass().getSimpleName();
         }
         if (entry.attempts() > RETRIES.size()) {
+            abandon(entry);
             inbox.done(entry, error);
         } else {
             inbox.postpone(entry, RETRIES.get(entry.attempts() - 1), error);
+        }
+    }
+
+    private void abandon(WebhookInbox.Entry entry) {
+        for (JekoEventHandler handler : handlers.getOrDefault(entry.event(), List.of())) {
+            try {
+                handler.abandoned(entry.shopId(), json.readTree(entry.body()));
+            } catch (RuntimeException e) {
+                LOG.error("Abandon du webhook {} non signalé", entry.id(), e);
+            }
         }
     }
 }

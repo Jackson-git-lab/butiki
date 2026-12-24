@@ -405,6 +405,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/payments/shops/{shopId}/refunds/{refundId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vérifier un remboursement au sort incertain
+         * @description ADMIN seulement, avec une authentification de moins de 10 minutes. CHECK relit Jèko, au besoin avec l'identifiant du transfert, et applique sa réponse. NOT_SENT clôt un essai de plus de 24 h que Jèko ne connaît pas : le propriétaire peut alors relancer. Aucune décision n'envoie d'argent ; chacune est gardée dans un journal en ajout seul.
+         */
+        post: operations["reviewRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/payments/shops/{shopId}/payouts/{payoutId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vérifier un reversement au sort incertain
+         * @description ADMIN seulement, avec une authentification de moins de 10 minutes. CHECK relit Jèko, au besoin avec l'identifiant du transfert, et applique sa réponse. NOT_SENT clôt un essai de plus de 24 h que Jèko ne connaît pas : le propriétaire peut alors relancer. Aucune décision n'envoie d'argent ; chacune est gardée dans un journal en ajout seul.
+         */
+        post: operations["reviewPayout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/payments/platform-payouts/{payoutId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vérifier un virement vers Butiki au sort incertain
+         * @description ADMIN seulement, avec une authentification de moins de 10 minutes. CHECK relit Jèko, au besoin avec l'identifiant du transfert, et applique sa réponse. NOT_SENT clôt un essai de plus de 24 h que Jèko ne connaît pas : il peut alors être relancé. Aucune décision n'envoie d'argent ; chacune est gardée dans un journal en ajout seul.
+         */
+        post: operations["reviewPlatformPayout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/payments/platform-payouts/{payoutId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Relancer un virement vers Butiki bloqué
+         * @description ADMIN seulement, avec une authentification de moins de 10 minutes, une fois la cause corrigée. L'argent ne part que vers le contact Wave configuré de Butiki ; la retenue après un changement de numéro reste appliquée.
+         */
+        post: operations["retryPlatformPayout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -812,6 +892,54 @@ export interface components {
              * @description Envoyés ou incertains depuis trop longtemps
              */
             stuck: number;
+        };
+        PayoutReviewResponse: {
+            /** @enum {string} */
+            observed: "SUCCESS" | "PENDING" | "ERROR" | "ABSENT";
+            payout: components["schemas"]["PayoutResponse"];
+        };
+        PlatformPayoutResponse: {
+            /** Format: uuid */
+            id: string;
+            country: string;
+            /** Format: date */
+            businessDay: string;
+            /** Format: int32 */
+            chunk: number;
+            /** Format: int64 */
+            amount: number;
+            currency: string;
+            /** @enum {string} */
+            status: "PENDING" | "SUBMITTING" | "SUBMITTED" | "UNKNOWN" | "PAID_OUT" | "BLOCKED";
+            /**
+             * @description Cause, quand le statut est BLOCKED
+             * @enum {string|null}
+             */
+            blockedReason?: "COMPLIANCE_REQUIRED" | "INSUFFICIENT_BALANCE" | "TRANSFER_REFUSED" | "FAILED_TOO_OFTEN" | "REVIEW_REQUIRED" | null;
+            /** Format: date-time */
+            paidAt?: string | null;
+        };
+        PlatformPayoutRetryRequest: {
+            /** @description Sans donnée personnelle */
+            reason: string;
+        };
+        PlatformPayoutReviewResponse: {
+            /** @enum {string} */
+            observed: "SUCCESS" | "PENDING" | "ERROR" | "ABSENT";
+            payout: components["schemas"]["PlatformPayoutResponse"];
+        };
+        RefundReviewResponse: {
+            /** @enum {string} */
+            observed: "SUCCESS" | "PENDING" | "ERROR" | "ABSENT";
+            refund: components["schemas"]["RefundResponse"];
+        };
+        ReviewRequest: {
+            /** @enum {string} */
+            decision: "CHECK" | "NOT_SENT";
+            /** @description CHECK seulement : identifiant du transfert lu dans le tableau de bord de Jèko */
+            providerTransferId?: string | null;
+            /** @description Sans donnée personnelle */
+            reason: string;
         };
     };
     responses: never;
@@ -1689,6 +1817,283 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    reviewRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                refundId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Décision appliquée ; observed est la réponse de Jèko */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RefundReviewResponse"];
+                };
+            };
+            /** @description payment.invalid-reason, payment.invalid-decision */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RefundReviewResponse"];
+                };
+            };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RefundReviewResponse"];
+                };
+            };
+            /** @description payment.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RefundReviewResponse"];
+                };
+            };
+            /** @description payment.not-in-review, payment.review-too-early, payment.transfer-found, payment.transfer-mismatch, payment.busy */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RefundReviewResponse"];
+                };
+            };
+            /** @description payment.provider-unavailable : rien n'est modifié */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RefundReviewResponse"];
+                };
+            };
+        };
+    };
+    reviewPayout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                payoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Décision appliquée ; observed est la réponse de Jèko */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayoutReviewResponse"];
+                };
+            };
+            /** @description payment.invalid-reason, payment.invalid-decision */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayoutReviewResponse"];
+                };
+            };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayoutReviewResponse"];
+                };
+            };
+            /** @description payment.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayoutReviewResponse"];
+                };
+            };
+            /** @description payment.not-in-review, payment.review-too-early, payment.transfer-found, payment.transfer-mismatch, payment.busy */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayoutReviewResponse"];
+                };
+            };
+            /** @description payment.provider-unavailable : rien n'est modifié */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PayoutReviewResponse"];
+                };
+            };
+        };
+    };
+    reviewPlatformPayout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Décision appliquée ; observed est la réponse de Jèko */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformPayoutReviewResponse"];
+                };
+            };
+            /** @description payment.invalid-reason, payment.invalid-decision */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformPayoutReviewResponse"];
+                };
+            };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformPayoutReviewResponse"];
+                };
+            };
+            /** @description payment.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformPayoutReviewResponse"];
+                };
+            };
+            /** @description payment.not-in-review, payment.review-too-early, payment.transfer-found, payment.transfer-mismatch, payment.busy */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformPayoutReviewResponse"];
+                };
+            };
+            /** @description payment.provider-unavailable : rien n'est modifié */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformPayoutReviewResponse"];
+                };
+            };
+        };
+    };
+    retryPlatformPayout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformPayoutRetryRequest"];
+            };
+        };
+        responses: {
+            /** @description Virement remis en attente */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformPayoutResponse"];
+                };
+            };
+            /** @description payment.invalid-reason, payment.invalid-decision */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformPayoutResponse"];
+                };
+            };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformPayoutResponse"];
+                };
+            };
+            /** @description payment.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformPayoutResponse"];
+                };
+            };
+            /** @description payment.not-retryable : il n'est pas bloqué, ou attend une vérification */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformPayoutResponse"];
+                };
             };
         };
     };

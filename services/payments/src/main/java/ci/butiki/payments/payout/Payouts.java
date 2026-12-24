@@ -10,6 +10,15 @@ import ci.butiki.payments.jeko.Transaction;
 import ci.butiki.payments.jeko.Transfer;
 import ci.butiki.payments.jeko.TransferAlreadyExistsException;
 import ci.butiki.payments.payment.CancelledOrders;
+import ci.butiki.payments.review.Observed;
+import ci.butiki.payments.review.ReviewDecision;
+import ci.butiki.payments.review.ReviewRejectedException;
+import ci.butiki.payments.review.ReviewRequest;
+import ci.butiki.payments.review.ReviewRules;
+import ci.butiki.payments.review.Reviewer;
+import ci.butiki.payments.review.TransferKind;
+import ci.butiki.payments.review.TransferReview;
+import ci.butiki.payments.review.TransferReviews;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -42,6 +51,8 @@ class Payouts {
     private final CancelledOrders cancelled;
     private final JekoMerchant jeko;
     private final MerchantKeys merchants;
+    private final TransferReviews reviews;
+    private final ReviewRules rules;
     private final PayoutProperties settings;
     private final Clock clock;
 
@@ -50,12 +61,16 @@ class Payouts {
             CancelledOrders cancelled,
             JekoMerchant jeko,
             MerchantKeys merchants,
+            TransferReviews reviews,
+            ReviewRules rules,
             PayoutProperties settings,
             Clock clock) {
         this.store = store;
         this.cancelled = cancelled;
         this.jeko = jeko;
         this.merchants = merchants;
+        this.reviews = reviews;
+        this.rules = rules;
         this.settings = settings;
         this.clock = clock;
     }
@@ -99,7 +114,12 @@ class Payouts {
         }
         Payout payout = claimed.get();
         boolean settled = true;
-        if (payout.attempt != null && payout.attempt.maybeSent) {
+        Optional<PayoutAttempt> declaredNotSent = store.failedAttempt(shopId, payout.id, reference)
+                .filter(attempt -> reviews.declaredNotSent(TransferKind.PAYOUT, shopId, reference)
+                        .isPresent());
+        if (declaredNotSent.isPresent()) {
+            settled = late(payout, declaredNotSent.get());
+        } else if (payout.attempt != null && payout.attempt.maybeSent) {
             var merchant = merchants.find(shopId);
             Reading reading = merchant.isEmpty() ? Reading.NONE : read(merchant.get(), payout);
             settled = reading.status != null && reading.status != OperationStatus.PENDING;
@@ -110,6 +130,103 @@ class Payouts {
         }
         store.release(payout);
         return settled;
+    }
+
+    /**
+     * Un transfert que l'équipe a déclaré jamais parti existe chez Jèko. Si rien n'est peut-être parti depuis, il
+     * redevient l'essai du reversement ; sinon l'argent est sans doute parti deux fois, et l'équipe est alertée.
+     */
+    private boolean late(Payout payout, PayoutAttempt declared) {
+        PayoutAttempt current = payout.attempt;
+        payout.attempt = declared;
+        Reading reading = merchants
+                .find(payout.shopId)
+                .map(merchant -> read(merchant, payout))
+                .orElse(Reading.NONE);
+        if (reading.status == null) {
+            LOG.error("Transfert {} annoncé après avoir été déclaré jamais parti, illisible", declared.reference);
+            return false;
+        }
+        if (reading.status == OperationStatus.ERROR) {
+            return true;
+        }
+        if (payout.status == PayoutStatus.PAID_OUT
+                || payout.status == PayoutStatus.CANCELLED
+                || (current != null && current.maybeSent)) {
+            if (reading.status == OperationStatus.PENDING) {
+                return false;
+            }
+            reviews.contradicted(TransferKind.PAYOUT, payout.id, declared.reference);
+            return true;
+        }
+        if (current != null) {
+            current.status = PayoutAttempt.Status.FAILED;
+            current.errorCode = "not-sent";
+        }
+        declared.status = PayoutAttempt.Status.OPEN;
+        declared.errorCode = null;
+        apply(payout, reading);
+        store.reattach(payout, current);
+        return true;
+    }
+
+    /** @param observed ce que Jèko a répondu */
+    record Reviewed(Payout payout, Observed observed) {}
+
+    /**
+     * Décision de l'équipe sur un reversement au sort incertain. Elle n'envoie jamais d'argent : au mieux elle permet
+     * au propriétaire de relancer.
+     *
+     * @throws ReviewRejectedException décision refusée ; rien n'est modifié
+     */
+    Reviewed review(UUID shopId, UUID payoutId, ReviewRequest asked, Reviewer reviewer) {
+        ReviewRequest request = asked.checked();
+        requireInReview(store.find(shopId, payoutId)
+                .orElseThrow(() -> new ReviewRejectedException(ReviewRejectedException.Reason.NOT_FOUND)));
+        Payout payout = store.claim(shopId, payoutId, settings.lease())
+                .orElseThrow(() -> new ReviewRejectedException(ReviewRejectedException.Reason.BUSY));
+        try {
+            // Un webhook ou une autre décision a pu passer avant la réservation.
+            requireInReview(payout);
+            PayoutAttempt attempt = payout.attempt;
+            rules.checkAge(request, attempt.createdAt, attempt.lastSentAt);
+            if (request.providerTransferId() != null) {
+                attempt.providerTransferId = request.providerTransferId();
+            }
+            Reading reading = merchants
+                    .find(shopId)
+                    .map(merchant -> read(merchant, payout))
+                    .orElse(Reading.NONE);
+            Observed observed = rules.judge(request, reading.complete, reading.mismatched, reading.status);
+            if (request.decision() == ReviewDecision.NOT_SENT) {
+                attempt.status = PayoutAttempt.Status.FAILED;
+                attempt.errorCode = "declared-not-sent";
+                block(payout, BlockedReason.TRANSFER_REFUSED);
+            } else if (reading.status != null) {
+                apply(payout, reading);
+            }
+            store.saveReviewed(
+                    payout,
+                    new TransferReview(
+                            TransferKind.PAYOUT,
+                            shopId,
+                            payoutId,
+                            request.decision(),
+                            observed,
+                            attempt.reference,
+                            attempt.providerTransferId,
+                            request.reason(),
+                            reviewer));
+            return new Reviewed(payout, observed);
+        } finally {
+            store.release(payout);
+        }
+    }
+
+    private static void requireInReview(Payout payout) {
+        if (payout.status != PayoutStatus.BLOCKED || payout.blockedReason != BlockedReason.REVIEW_REQUIRED) {
+            throw new ReviewRejectedException(ReviewRejectedException.Reason.NOT_IN_REVIEW);
+        }
     }
 
     List<Payout> list(UUID shopId) {
@@ -167,7 +284,7 @@ class Payouts {
         } else if (held(merchant)) {
             payout.status = PayoutStatus.HOLD;
             payout.nextAttemptAt = merchant.payoutsHoldUntil();
-        } else {
+        } else if (stillAbsent(payout, merchant)) {
             payout.attemptCount++;
             payout.checkCount = 0;
             payout.attempt =
@@ -176,6 +293,50 @@ class Payouts {
             return;
         }
         store.save(payout);
+    }
+
+    /**
+     * Relit, avant tout nouvel envoi, les essais que l'équipe a déclarés jamais partis : l'un d'eux a pu apparaître
+     * depuis. Il redevient alors l'essai du reversement ; illisible, rien ne part.
+     *
+     * @return faux si rien ne doit partir maintenant ; le reversement est à enregistrer
+     */
+    private boolean stillAbsent(Payout payout, MerchantKeys.Merchant merchant) {
+        for (String reference : reviews.referencesDeclaredNotSent(TransferKind.PAYOUT, payout.shopId, payout.id)) {
+            Optional<PayoutAttempt> declared = store.failedAttempt(payout.shopId, payout.id, reference);
+            if (declared.isEmpty()) {
+                continue;
+            }
+            payout.attempt = declared.get();
+            Reading reading = read(merchant, payout);
+            if (reading.status == OperationStatus.SUCCESS || reading.status == OperationStatus.PENDING) {
+                payout.attempt.status = PayoutAttempt.Status.OPEN;
+                payout.attempt.errorCode = null;
+                apply(payout, reading);
+                LOG.warn(
+                        "Reversement {} : le transfert {}, déclaré jamais parti, existe chez Jèko",
+                        payout.id,
+                        reference);
+                return false;
+            }
+            payout.attempt = null;
+            if (reading.status == null && !reading.complete) {
+                LOG.error(
+                        "Reversement {} retenu : l'essai {}, déclaré jamais parti, est illisible",
+                        payout.id,
+                        reference);
+                payout.status = PayoutStatus.PENDING;
+                payout.checkCount++;
+                payout.nextAttemptAt = clock.instant().plus(delay(payout.checkCount));
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private Duration delay(int checks) {
+        List<Duration> delays = settings.checkDelays();
+        return delays.get(Math.min(checks, delays.size()) - 1);
     }
 
     private boolean sendable(Payout payout, MerchantKeys.Merchant merchant) {
@@ -196,6 +357,7 @@ class Payouts {
         boolean resend = attempt.maybeSent;
         // Écrit avant l'appel : après une panne, l'essai est connu et sera renvoyé avec la même référence.
         attempt.maybeSent = true;
+        attempt.lastSentAt = clock.instant();
         payout.status = PayoutStatus.SUBMITTING;
         payout.nextAttemptAt = clock.instant();
         store.save(payout);
@@ -221,6 +383,7 @@ class Payouts {
                 payout,
                 new Reading(
                         true,
+                        false,
                         transfer.status(),
                         transfer.fees() == null ? null : transfer.fees().amount()));
         store.save(payout);
@@ -274,10 +437,17 @@ class Payouts {
 
     /**
      * @param complete Jèko a répondu : sans statut, le transfert n'existe pas dans sa liste
+     * @param mismatched un transfert a été lu, mais ce n'est pas celui de l'ordre donné
      * @param status {@code null} si le transfert n'a pas été trouvé ou lu
      */
-    private record Reading(boolean complete, OperationStatus status, Long fees) {
-        static final Reading NONE = new Reading(false, null, null);
+    private record Reading(boolean complete, boolean mismatched, OperationStatus status, Long fees) {
+        static final Reading NONE = new Reading(false, false, null, null);
+        static final Reading MISMATCH = new Reading(false, true, null, null);
+    }
+
+    /** Un identifiant que Jèko ne connaît pas ; sans identifiant, son refus ne dit rien du transfert. */
+    private static boolean unknownId(String providerTransferId, JekoException e) {
+        return providerTransferId != null && (e.status() == 404 || e.status() == 400);
     }
 
     private Reading read(MerchantKeys.Merchant merchant, Payout payout) {
@@ -295,13 +465,13 @@ class Payouts {
             Optional<Transaction> found = jeko.findTransfer(
                     merchant.key(), attempt.reference, LocalDate.ofInstant(attempt.createdAt, ZoneOffset.UTC));
             if (found.isEmpty()) {
-                return new Reading(true, null, null);
+                return new Reading(true, false, null, null);
             }
             Transaction transaction = found.get();
             return matching(payout, true, transaction.amount(), transaction.status(), transaction.fees());
         } catch (JekoException e) {
             LOG.warn("Reversement {} à relire : {}", payout.id, e.getMessage());
-            return Reading.NONE;
+            return unknownId(attempt.providerTransferId, e) ? Reading.MISMATCH : Reading.NONE;
         }
     }
 
@@ -310,9 +480,9 @@ class Payouts {
                 || amount.amount() != payout.attempt.amount
                 || !amount.currency().equals(payout.currency)) {
             LOG.error("Le transfert lu pour le reversement {} ne correspond pas à l'ordre donné", payout.id);
-            return Reading.NONE;
+            return Reading.MISMATCH;
         }
-        return new Reading(true, status, fees == null ? null : fees.amount());
+        return new Reading(true, false, status, fees == null ? null : fees.amount());
     }
 
     private void apply(Payout payout, Reading reading) {
@@ -379,9 +549,8 @@ class Payouts {
     private void unresolved(Payout payout, PayoutStatus status) {
         payout.status = status;
         payout.checkCount++;
-        List<Duration> delays = settings.checkDelays();
         Instant now = clock.instant();
-        payout.nextAttemptAt = now.plus(delays.get(Math.min(payout.checkCount, delays.size()) - 1));
+        payout.nextAttemptAt = now.plus(delay(payout.checkCount));
         if (now.isAfter(payout.attempt.createdAt.plus(settings.alertAfter()))) {
             LOG.error(
                     "Reversement {} toujours sans résultat ({}, référence {})",

@@ -14,4 +14,7 @@ public interface JekoEventHandler {
 
     /** @return faux si le résultat n'a pas pu être lu : le webhook sera repris plus tard */
     boolean handle(UUID shopId, JsonNode body);
+
+    /** Le webhook n'a jamais pu être traité et ne sera plus repris. */
+    default void abandoned(UUID shopId, JsonNode body) {}
 }

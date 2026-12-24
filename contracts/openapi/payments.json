@@ -1312,6 +1312,386 @@
           }
         }
       }
+    },
+    "/admin/payments/shops/{shopId}/refunds/{refundId}/review": {
+      "post": {
+        "tags": [
+          "Déblocage des transferts"
+        ],
+        "summary": "Vérifier un remboursement au sort incertain",
+        "description": "ADMIN seulement, avec une authentification de moins de 10 minutes. CHECK relit Jèko, au besoin avec l'identifiant du transfert, et applique sa réponse. NOT_SENT clôt un essai de plus de 24 h que Jèko ne connaît pas : le propriétaire peut alors relancer. Aucune décision n'envoie d'argent ; chacune est gardée dans un journal en ajout seul.",
+        "operationId": "reviewRefund",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "refundId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Décision appliquée ; observed est la réponse de Jèko",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundReviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "payment.invalid-reason, payment.invalid-decision",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundReviewResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden, auth.reauthentication-required",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundReviewResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "payment.not-found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundReviewResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "payment.not-in-review, payment.review-too-early, payment.transfer-found, payment.transfer-mismatch, payment.busy",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundReviewResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "payment.provider-unavailable : rien n'est modifié",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundReviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/payments/shops/{shopId}/payouts/{payoutId}/review": {
+      "post": {
+        "tags": [
+          "Déblocage des transferts"
+        ],
+        "summary": "Vérifier un reversement au sort incertain",
+        "description": "ADMIN seulement, avec une authentification de moins de 10 minutes. CHECK relit Jèko, au besoin avec l'identifiant du transfert, et applique sa réponse. NOT_SENT clôt un essai de plus de 24 h que Jèko ne connaît pas : le propriétaire peut alors relancer. Aucune décision n'envoie d'argent ; chacune est gardée dans un journal en ajout seul.",
+        "operationId": "reviewPayout",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "payoutId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Décision appliquée ; observed est la réponse de Jèko",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutReviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "payment.invalid-reason, payment.invalid-decision",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutReviewResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden, auth.reauthentication-required",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutReviewResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "payment.not-found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutReviewResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "payment.not-in-review, payment.review-too-early, payment.transfer-found, payment.transfer-mismatch, payment.busy",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutReviewResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "payment.provider-unavailable : rien n'est modifié",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutReviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/payments/platform-payouts/{payoutId}/review": {
+      "post": {
+        "tags": [
+          "Déblocage des transferts"
+        ],
+        "summary": "Vérifier un virement vers Butiki au sort incertain",
+        "description": "ADMIN seulement, avec une authentification de moins de 10 minutes. CHECK relit Jèko, au besoin avec l'identifiant du transfert, et applique sa réponse. NOT_SENT clôt un essai de plus de 24 h que Jèko ne connaît pas : il peut alors être relancé. Aucune décision n'envoie d'argent ; chacune est gardée dans un journal en ajout seul.",
+        "operationId": "reviewPlatformPayout",
+        "parameters": [
+          {
+            "name": "payoutId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Décision appliquée ; observed est la réponse de Jèko",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformPayoutReviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "payment.invalid-reason, payment.invalid-decision",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformPayoutReviewResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden, auth.reauthentication-required",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformPayoutReviewResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "payment.not-found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformPayoutReviewResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "payment.not-in-review, payment.review-too-early, payment.transfer-found, payment.transfer-mismatch, payment.busy",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformPayoutReviewResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "payment.provider-unavailable : rien n'est modifié",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformPayoutReviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/payments/platform-payouts/{payoutId}/retry": {
+      "post": {
+        "tags": [
+          "Déblocage des transferts"
+        ],
+        "summary": "Relancer un virement vers Butiki bloqué",
+        "description": "ADMIN seulement, avec une authentification de moins de 10 minutes, une fois la cause corrigée. L'argent ne part que vers le contact Wave configuré de Butiki ; la retenue après un changement de numéro reste appliquée.",
+        "operationId": "retryPlatformPayout",
+        "parameters": [
+          {
+            "name": "payoutId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformPayoutRetryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Virement remis en attente",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformPayoutResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "payment.invalid-reason, payment.invalid-decision",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformPayoutResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden, auth.reauthentication-required",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformPayoutResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "payment.not-found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformPayoutResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "payment.not-retryable : il n'est pas bloqué, ou attend une vérification",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformPayoutResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2639,6 +3019,180 @@
             "type": "integer"
           }
         }
+      },
+      "PayoutReviewResponse": {
+        "type": "object",
+        "properties": {
+          "observed": {
+            "type": "string",
+            "enum": [
+              "SUCCESS",
+              "PENDING",
+              "ERROR",
+              "ABSENT"
+            ]
+          },
+          "payout": {
+            "$ref": "#/components/schemas/PayoutResponse"
+          }
+        },
+        "required": [
+          "observed",
+          "payout"
+        ]
+      },
+      "PlatformPayoutResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "country": {
+            "type": "string"
+          },
+          "businessDay": {
+            "type": "string",
+            "format": "date"
+          },
+          "chunk": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SUBMITTING",
+              "SUBMITTED",
+              "UNKNOWN",
+              "PAID_OUT",
+              "BLOCKED"
+            ]
+          },
+          "blockedReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Cause, quand le statut est BLOCKED",
+            "enum": [
+              "COMPLIANCE_REQUIRED",
+              "INSUFFICIENT_BALANCE",
+              "TRANSFER_REFUSED",
+              "FAILED_TOO_OFTEN",
+              "REVIEW_REQUIRED"
+            ]
+          },
+          "paidAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "amount",
+          "businessDay",
+          "chunk",
+          "country",
+          "currency",
+          "id",
+          "status"
+        ]
+      },
+      "PlatformPayoutRetryRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Sans donnée personnelle",
+            "maxLength": 500,
+            "minLength": 3
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "PlatformPayoutReviewResponse": {
+        "type": "object",
+        "properties": {
+          "observed": {
+            "type": "string",
+            "enum": [
+              "SUCCESS",
+              "PENDING",
+              "ERROR",
+              "ABSENT"
+            ]
+          },
+          "payout": {
+            "$ref": "#/components/schemas/PlatformPayoutResponse"
+          }
+        },
+        "required": [
+          "observed",
+          "payout"
+        ]
+      },
+      "RefundReviewResponse": {
+        "type": "object",
+        "properties": {
+          "observed": {
+            "type": "string",
+            "enum": [
+              "SUCCESS",
+              "PENDING",
+              "ERROR",
+              "ABSENT"
+            ]
+          },
+          "refund": {
+            "$ref": "#/components/schemas/RefundResponse"
+          }
+        },
+        "required": [
+          "observed",
+          "refund"
+        ]
+      },
+      "ReviewRequest": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "CHECK",
+              "NOT_SENT"
+            ]
+          },
+          "providerTransferId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "CHECK seulement : identifiant du transfert lu dans le tableau de bord de Jèko"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Sans donnée personnelle",
+            "maxLength": 500,
+            "minLength": 3
+          }
+        },
+        "required": [
+          "decision",
+          "reason"
+        ]
       }
     }
   }
