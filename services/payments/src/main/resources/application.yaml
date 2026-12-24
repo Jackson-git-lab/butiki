@@ -61,6 +61,25 @@ management:
       tag-fields: X-Correlation-Id
 
 butiki:
+  production:
+    # Vérifiés au démarrage avec le profil prod (module security).
+    secrets:
+      "[INTERNAL_TOKEN]": ${butiki.payments.payout-number.internal-token}
+      "[PAYMENT_LINK_KEY]": ${butiki.payments.link-key}
+      "[PAYMENTS_SECRETS_KEY]": ${butiki.payments.secrets.keys.1}
+      "[PAYMENTS_HASH_KEY]": ${butiki.payments.secrets.hash-key}
+    aes-keys:
+      "[PAYMENTS_SECRETS_KEY]": ${butiki.payments.secrets.keys.1}
+    passwords:
+      "[DB_PASSWORD]": ${spring.datasource.password}
+      "[VALKEY_PASSWORD]": ${spring.data.redis.password}
+      "[RABBITMQ_PASSWORD]": ${spring.rabbitmq.password}
+    optional:
+      "[JEKO_API_KEY]": ${butiki.payments.jeko.api-key}
+      "[JEKO_PLATFORM_CI_KEY]": ${butiki.payments.platform.CI.api-key}
+      "[JEKO_PLATFORM_CI_WEBHOOK_SECRET]": ${butiki.payments.platform.CI.webhook-secret}
+    development-only:
+      "[JEKO_SIMULATOR]": ${butiki.payments.jeko.simulator}
   security:
     # Appels des prestataires de paiement : authentifiés par leur signature, pas par un jeton.
     # Le paiement d'une commande, lui, s'ouvre par son lien signé.

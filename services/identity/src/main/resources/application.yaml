@@ -43,6 +43,23 @@ spring:
       hibernate.default_schema: identity
 
 butiki:
+  production:
+    # Vérifiés au démarrage avec le profil prod (module security).
+    secrets:
+      "[INTERNAL_TOKEN]": ${butiki.internal.token}
+      "[OTP_HMAC_KEY]": ${butiki.otp.hmac-key}
+      "[IDENTITY_RECOVERY_HMAC_KEY]": ${butiki.mfa.recovery-hmac-key}
+      "[JWT_SIGNING_KEY]": ${butiki.jwt.signing-key}
+    aes-keys:
+      "[IDENTITY_SECRETS_KEY_1]": ${butiki.identity.secrets.keys.1}
+      "[IDENTITY_SECRETS_KEY_2]": ${butiki.identity.secrets.keys.2}
+      "[IDENTITY_SECRETS_KEY_3]": ${butiki.identity.secrets.keys.3}
+    passwords:
+      "[DB_PASSWORD]": ${spring.datasource.password}
+      "[VALKEY_PASSWORD]": ${spring.data.redis.password}
+    development-only:
+      "[SMS_PROVIDER]": ${butiki.sms.provider}
+      "[MAIL_PROVIDER]": ${butiki.mail.provider}
   security:
     # Connexion, renouvellement et clés publiques : sans jeton.
     public-paths: /auth/**, /.well-known/**

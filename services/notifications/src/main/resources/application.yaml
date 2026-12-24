@@ -49,6 +49,17 @@ spring:
     password: ${SMTP_PASSWORD:}
 
 butiki:
+  production:
+    # Vérifiés au démarrage avec le profil prod (module security).
+    secrets:
+      "[NOTIFICATIONS_HASH_KEY]": ${butiki.notifications.recipient-hash-key}
+      "[TRACKING_CODE_KEY]": ${butiki.notifications.links.code-key}
+    passwords:
+      "[DB_PASSWORD]": ${spring.datasource.password}
+      "[RABBITMQ_PASSWORD]": ${spring.rabbitmq.password}
+    development-only:
+      "[SMS_DEFAULT_PROVIDER]": ${butiki.sms.default}
+      "[MAIL_PROVIDER]": ${butiki.mail.provider}
   sms:
     # Fournisseur des pays sans route : journal (écrit dans les journaux) ou none (pas de SMS).
     default: ${SMS_DEFAULT_PROVIDER:journal}

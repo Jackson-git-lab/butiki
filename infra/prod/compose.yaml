@@ -38,10 +38,15 @@ x-statique: &statique
   cpus: 0.25
 
 x-donnees-java: &donnees-java
+  # Le service refuse de démarrer avec un réglage de développement (butiki.env.example).
+  SPRING_PROFILES_ACTIVE: prod
   DB_HOST: postgres
   VALKEY_HOST: valkey
   RABBITMQ_HOST: rabbitmq
   MAIL_PROVIDER: ${MAIL_PROVIDER:-smtp}
+  # « none » : pas de SMS tant qu'aucun fournisseur n'est branché (connexion par e-mail et Google).
+  SMS_PROVIDER: ${SMS_PROVIDER:-none}
+  SMS_DEFAULT_PROVIDER: ${SMS_DEFAULT_PROVIDER:-none}
   JWT_ISSUER: https://api.${ROOT_DOMAIN:-butiki.ci}
   ROOT_DOMAIN: ${ROOT_DOMAIN:-butiki.ci}
 

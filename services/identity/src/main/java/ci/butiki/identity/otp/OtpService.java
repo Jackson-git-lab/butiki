@@ -63,6 +63,9 @@ public class OtpService {
     }
 
     public OtpSent requestCode(Channel channel, String rawAddress, String clientIp, Locale locale) {
+        if (channel == Channel.SMS) {
+            requireSms();
+        }
         String address = normalize(channel, rawAddress);
         String addressKey = hasher.addressKey(channel, address);
 
@@ -123,6 +126,7 @@ public class OtpService {
      * inversement. Les envois restent comptés par numéro avec ceux de la connexion, et par compte.
      */
     public OtpSent requestPayoutNumberCode(UUID shopId, UUID accountId, String rawPhone, Locale locale) {
+        requireSms();
         String phone = normalize(Channel.SMS, rawPhone);
         String numberKey = hasher.addressKey(Channel.SMS, phone);
         String key = payoutKey(shopId, numberKey);
@@ -154,6 +158,17 @@ public class OtpService {
             throw tooMany(checks);
         }
         consume(payoutKey(shopId, hasher.addressKey(Channel.SMS, phone)), phone, code);
+    }
+
+    /** Les codes par SMS ne sont possibles qu'avec un fournisseur. */
+    public boolean smsAvailable() {
+        return sms.available();
+    }
+
+    private void requireSms() {
+        if (!sms.available()) {
+            throw OtpRejectedException.of(Reason.SMS_UNAVAILABLE);
+        }
     }
 
     private static String payoutKey(UUID shopId, String numberKey) {

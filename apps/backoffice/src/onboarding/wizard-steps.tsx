@@ -204,7 +204,7 @@ export function NameStep({
   slug: string
   slugState: SlugState
   error: string | null
-  /** Le compte a déjà un numéro : l'étape du téléphone est sautée, le pays se choisit ici. */
+  /** L'étape du téléphone est sautée : le pays se choisit ici. */
   showCountry?: boolean
 }) {
   const t = useWizardT()

@@ -12,6 +12,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProp
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
@@ -67,7 +69,12 @@ class SmsConfiguration {
     }
 
     @Bean
-    SmsRouter smsRouter(List<SmsSender> senders, SmsProperties properties) {
+    SmsRouter smsRouter(List<SmsSender> senders, SmsProperties properties, Environment environment) {
+        // Le fournisseur par défaut est vérifié avec les autres réglages de production ; les routes, ici.
+        if (environment.acceptsProfiles(Profiles.of("prod"))
+                && properties.routes().containsValue(LoggingSmsSender.PROVIDER)) {
+            throw new IllegalStateException("butiki.sms.routes : « journal » est réservé au développement");
+        }
         return new SmsRouter(senders, properties.routes(), properties.defaultProvider(), properties.senderName());
     }
 }

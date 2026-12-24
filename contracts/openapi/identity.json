@@ -786,6 +786,28 @@
           }
         }
       }
+    },
+    "/auth/methods": {
+      "get": {
+        "description": "phone faux : aucun SMS ne peut partir, les écrans ne proposent pas le téléphone.",
+        "operationId": "methods",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInMethods"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Moyens de connexion ouverts",
+        "tags": [
+          "Session"
+        ]
+      }
     }
   },
   "components": {
@@ -1186,6 +1208,14 @@
             "minLength": 0
           }
         }
+      },
+      "SignInMethods": {
+        "properties": {
+          "phone": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
       }
     }
   }
