@@ -1637,6 +1637,7 @@
         "stuck": "{kind} sans résultat depuis trop longtemps",
         "mismatches": "Paiements d’un montant différent",
         "orphans": "Paiements ni reversés ni remboursés",
+        "statementGaps": "Écarts avec les relevés Jèko",
         "reconciled": "Dernier rapprochement : {date}",
         "notReconciled": "Aucun rapprochement récent."
       },

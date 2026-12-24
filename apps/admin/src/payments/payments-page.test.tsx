@@ -31,6 +31,7 @@ const summary = {
   platformPayouts: { blocked: {}, stuck: 0 },
   amountMismatches: 0,
   orphanPayments: 0,
+  statementGaps: 0,
 }
 const detail = {
   payment: {

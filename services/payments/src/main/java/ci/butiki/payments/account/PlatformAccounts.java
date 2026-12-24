@@ -96,6 +96,14 @@ public class PlatformAccounts {
                 .map(PlatformProperties.Account::payoutNumber);
     }
 
+    /** Pays dont le compte peut encaisser, donc a un relevé à rapprocher. */
+    public List<String> countries() {
+        return properties.platform().keySet().stream()
+                .filter(country -> find(country).isPresent())
+                .sorted()
+                .toList();
+    }
+
     /** Pays dont le compte peut encaisser et reverser. */
     public List<String> payoutCountries() {
         return properties.platform().keySet().stream()
