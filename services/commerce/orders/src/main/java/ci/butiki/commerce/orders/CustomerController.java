@@ -1,5 +1,7 @@
 package ci.butiki.commerce.orders;
 
+import ci.butiki.security.StaffAccess;
+import ci.butiki.security.StaffPermission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -32,6 +34,7 @@ class CustomerController {
         this.customers = customers;
     }
 
+    @StaffAccess(StaffPermission.CUSTOMERS)
     @GetMapping
     @Operation(
             summary = "Lister les clients",
@@ -47,6 +50,7 @@ class CustomerController {
         return customers.list(q, page, size);
     }
 
+    @StaffAccess(StaffPermission.CUSTOMERS)
     @GetMapping("/{customerId}")
     @Operation(
             summary = "Lire la fiche d'un client",
@@ -57,6 +61,7 @@ class CustomerController {
         return customers.get(customerId);
     }
 
+    @StaffAccess(StaffPermission.CUSTOMERS)
     @PutMapping("/{customerId}")
     @Operation(
             summary = "Corriger le nom et l'e-mail d'un client",
@@ -70,6 +75,7 @@ class CustomerController {
         return customers.update(customerId, body);
     }
 
+    @StaffAccess(StaffPermission.CUSTOMERS)
     @PostMapping("/{customerId}/marketing-consent/revoke")
     @Operation(
             summary = "Retirer un consentement marketing",

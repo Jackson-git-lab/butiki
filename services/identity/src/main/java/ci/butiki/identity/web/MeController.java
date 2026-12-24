@@ -28,6 +28,7 @@ class MeController {
             String locale,
             List<String> roles,
             UUID shopId,
+            List<String> shopPermissions,
             boolean mfaEnabled,
             boolean mfaRequired,
             boolean staff) {}
@@ -53,6 +54,7 @@ class MeController {
         Account account = accounts.findById(UUID.fromString(jwt.getSubject()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         String shopId = jwt.getClaimAsString("shop_id");
+        List<String> permissions = jwt.getClaimAsStringList("shop_permissions");
         boolean mfaEnabled = mfa.isEnabled(account.id());
         List<String> amr = jwt.getClaimAsStringList("amr");
         // Vrai tant que la session n'a pas saisi le second facteur : elle n'a alors que les droits d'un acheteur.
@@ -65,6 +67,7 @@ class MeController {
                 account.locale(),
                 jwt.getClaimAsStringList("roles"),
                 shopId == null ? null : UUID.fromString(shopId),
+                permissions == null ? List.of() : permissions,
                 mfaEnabled,
                 mfaRequired,
                 // Les rôles d'équipe ne sont dans le jeton qu'après le second facteur : sans ce champ, la console ne

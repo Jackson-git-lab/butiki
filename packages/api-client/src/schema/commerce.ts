@@ -1115,7 +1115,7 @@ export interface paths {
         };
         /**
          * Abonnement de la boutique
-         * @description Statut, offre, dates, échéance ouverte, possibilité de payer en ligne, produits utilisés et plafonds. Lisible par le propriétaire et les employés.
+         * @description Statut, offre, dates, échéance ouverte, possibilité de payer en ligne, produits utilisés et plafonds. Réservé au propriétaire.
          */
         get: operations["get_1"];
         put?: never;

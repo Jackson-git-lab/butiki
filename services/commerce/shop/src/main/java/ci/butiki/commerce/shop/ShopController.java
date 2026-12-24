@@ -1,6 +1,7 @@
 package ci.butiki.commerce.shop;
 
 import ci.butiki.commerce.tenancy.ShopContext;
+import ci.butiki.security.StaffAccess;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -61,6 +62,7 @@ class ShopController {
         return creation.availability(slug);
     }
 
+    @StaffAccess
     @GetMapping("/shops/{shopId}")
     @Operation(summary = "Lire sa boutique", description = "Réservé au propriétaire et aux employés de la boutique.")
     @ApiResponse(responseCode = "200", description = "La boutique")
@@ -72,6 +74,7 @@ class ShopController {
     }
 
     @GetMapping("/shops/{shopId}/legal")
+    @PreAuthorize("@shopAccess.owns(#shopId)")
     @Operation(summary = "Informations légales du vendeur", description = "204 tant qu'elles n'ont pas été saisies.")
     @ApiResponse(responseCode = "200", description = "Les informations enregistrées")
     @ApiResponse(responseCode = "204", description = "Pas encore saisies")

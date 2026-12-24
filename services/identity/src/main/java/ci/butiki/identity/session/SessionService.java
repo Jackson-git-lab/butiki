@@ -129,6 +129,26 @@ public class SessionService {
     }
 
     /**
+     * Passe la session sur une autre boutique du compte. Mêmes contrôles que {@link #refresh} ; un refus
+     * d'appartenance ne consomme pas le jeton.
+     */
+    @Transactional(noRollbackFor = SessionRejectedException.class)
+    public Tokens switchShop(String rawToken, UUID shopId) {
+        Instant now = clock.instant();
+        Presented presented = check(rawToken, now).orRejection();
+        boolean member = memberships.lockByAccountId(presented.account().id()).stream()
+                .anyMatch(m -> m.shopId().equals(shopId));
+        if (!member) {
+            throw rejected(Reason.NOT_MEMBER);
+        }
+        if (refreshTokens.markUsed(presented.hash(), now) == 0) {
+            throw rejected(Reason.SUPERSEDED);
+        }
+        presented.session().changeShop(shopId);
+        return renew(presented.account(), presented.session(), now);
+    }
+
+    /**
      * Saisie du second facteur : élève la session du jeton (ou, si elle est déjà complète, renouvelle sa dernière
      * authentification) et renvoie de nouveaux jetons. Mêmes contrôles que {@link #refresh}. Ordre : la session, puis
      * le code, puis seulement le jeton de rafraîchissement.
@@ -201,7 +221,8 @@ public class SessionService {
 
     /** Nouvelle paire de jetons pour la session présentée. */
     private Tokens renew(Account account, Session session, Instant now) {
-        // Les rôles et la boutique sont relus à chaque fois : un retrait de droits vaut au plus tard 15 min après.
+        // Les rôles et la boutique sont relus à chaque fois : un retrait de droits vaut au plus tard à l'expiration
+        // du jeton, et tout de suite s'il périme les jetons du compte (StaleTokens).
         Optional<ShopMembership> shop = currentShop(session);
         session.changeShop(shop.map(ShopMembership::shopId).orElse(null));
         session.touch(now, now.plus(properties.refreshTokenTtl()));
@@ -256,7 +277,7 @@ public class SessionService {
     /** La boutique de la session si le compte en est toujours membre, sinon la boutique par défaut. */
     private Optional<ShopMembership> currentShop(Session session) {
         return session.shopId()
-                .flatMap(shopId -> memberships.findByIdAccountId(session.accountId()).stream()
+                .flatMap(shopId -> memberships.lockByAccountId(session.accountId()).stream()
                         .filter(m -> m.shopId().equals(shopId))
                         .findFirst())
                 .or(() -> defaultShop(session.accountId()));
@@ -264,7 +285,7 @@ public class SessionService {
 
     /** Boutique dont le compte est propriétaire, sinon la plus ancienne où il travaille. */
     private Optional<ShopMembership> defaultShop(UUID accountId) {
-        return memberships.findByIdAccountId(accountId).stream()
+        return memberships.lockByAccountId(accountId).stream()
                 .min(Comparator.comparing((ShopMembership m) -> m.role() != Role.SHOP_OWNER)
                         .thenComparing(ShopMembership::createdAt));
     }
