@@ -1789,7 +1789,14 @@
       "pagination": "Pages",
       "previous": "Previous page",
       "next": "Next page",
-      "pageOf": "Page {page} of {total}"
+      "pageOf": "Page {page} of {total}",
+      "collection": "New collection",
+      "sales": "On sale",
+      "story": "Our story",
+      "readMore": "Read more",
+      "askTitle": "A question about a product?",
+      "askText": "Size, colour, delivery time: get in touch with the shop.",
+      "askCta": "Contact us"
     },
     "search": {
       "suggestions": "Search suggestions",

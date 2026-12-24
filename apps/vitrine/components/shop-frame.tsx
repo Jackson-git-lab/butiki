@@ -1,4 +1,5 @@
 import type { Messages } from "@butiki/i18n"
+import { cn } from "@butiki/ui/lib/utils"
 import { useLocale, useMessages, useTranslations } from "next-intl"
 import { CartLink } from "./cart-link"
 import { SearchBox } from "./search-box"
@@ -23,11 +24,21 @@ export function ShopFrame({ shop, children }: { shop: PublicShop; children: Reac
   const theme = shop.theme ?? {}
   const contact = theme.contact
   const year = new Date().getFullYear()
+  // Élégance : nom au centre et menu à gauche sur grand écran.
+  const centered = shop.template === "FASHION"
   return (
-    <div style={shopStyle(shop)} className="flex min-h-svh flex-col">
+    <div style={shopStyle(shop)} data-template={shop.template ?? "GENERAL"} className="flex min-h-svh flex-col">
       <header className="border-b border-border/60">
-        <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-5 md:px-10">
-          <a href="/" className="flex min-w-0 items-center gap-2.5 font-semibold tracking-tight">
+        <div
+          className={cn(
+            "mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-5 md:px-10",
+            centered && "md:grid md:h-20 md:grid-cols-[1fr_auto_1fr]",
+          )}
+        >
+          <a
+            href="/"
+            className={cn("flex min-w-0 items-center gap-2.5 font-semibold tracking-tight", centered && "md:order-2")}
+          >
             {theme.logoUrl ? (
               <img src={theme.logoUrl} alt="" className="size-9 rounded-md object-cover" />
             ) : (
@@ -37,7 +48,10 @@ export function ShopFrame({ shop, children }: { shop: PublicShop; children: Reac
             )}
             <span className="truncate text-lg">{shop.name}</span>
           </a>
-          <nav aria-label={t("nav")} className="hidden items-center gap-6 text-sm md:flex">
+          <nav
+            aria-label={t("nav")}
+            className={cn("hidden items-center gap-6 text-sm md:flex", centered && "md:order-1")}
+          >
             <a href="/produits" className="inline-flex min-h-11 items-center hover:underline">
               {t("products")}
             </a>
@@ -50,7 +64,7 @@ export function ShopFrame({ shop, children }: { shop: PublicShop; children: Reac
               {t("contact")}
             </a>
           </nav>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className={cn("flex shrink-0 items-center gap-2", centered && "md:order-3 md:justify-self-end")}>
             <SearchBox labels={searchLabels} locale={locale} />
             <CartLink />
           </div>
