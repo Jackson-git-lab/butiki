@@ -1,0 +1,32 @@
+# Journal des versions
+
+Toutes les modifications notables de Butiki sont listées ici.
+
+Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
+
+## Non publié
+
+### Ajouté
+
+- **Vitrine** : boutiques publiques rendues côté serveur, recherche plein texte et recherche avancée, panier avec code promo, commande en invité ou avec compte, suivi de commande par lien, application installable avec un mode hors-ligne partiel, référencement, partage et affiche QR code de la boutique. Interface en français et en anglais.
+- **Back-office commerçant** : assistant de création de boutique, catalogue (produits, variantes, stock, catégories, photos, import CSV et import d'images depuis des URL publiques), commandes et statuts, zones et frais de livraison, clients, codes promo, statistiques, apparence de la boutique, informations légales, offres et factures d'abonnement.
+- **Administration** : modération des boutiques, moteur de risque avec dossiers et page des signaux, consultation des paiements, fiche clients par boutique, catalogue des offres, accueil. L'accès est réservé à l'équipe et exige une double validation TOTP.
+- **Paiements** : paiement des commandes par Wave via Jèko, webhook Jèko, paiement à la livraison, reversement quotidien au commerçant, rapprochement quotidien, remboursements avec messages au payeur et au commerçant, changement du numéro Wave de versement, paiement des abonnements sur le compte de Butiki. Le paiement par carte n'est pas encore disponible.
+- **Comptes** : connexion par code reçu par SMS ou par e-mail, connexion avec Google, double validation TOTP pour l'équipe.
+- **Notifications** : SMS, e-mails et messages au client et au commerçant, envoyés depuis une file d'attente.
+- **Exploitation** : déploiement bleu-vert avec Docker Compose, sauvegardes de PostgreSQL et du stockage Garage, procédure de reprise après sinistre, supervision (Prometheus, Grafana, Loki, Tempo), protection du serveur par CrowdSec, analyse des secrets, des dépendances et des images dans l'intégration continue, tests de charge et de bout en bout.
+
+### Corrigé
+
+- Le reversement d'une commande se rouvre quand le commerçant déclare avoir remboursé.
+- Les routes manquantes de la passerelle sont ajoutées.
+- Le contrat OpenAPI de Commerce se génère de façon reproductible à partir des annotations.
+
+### Sécurité
+
+- Tomcat est monté à la version 11.0.29 pour corriger la vulnérabilité CVE-2026-118028.
+- Protection CSRF par double envoi du jeton.
+- Jetons d'accès JWT signés en RS256, jeton de rafraîchissement à rotation, révocation des sessions.
+- Limitation du débit par adresse IP et par boutique.
+- Isolation des données entre boutiques, vérifiée par des tests de sécurité au niveau des lignes.
+- Les actions sensibles de l'administration exigent une authentification récente.
