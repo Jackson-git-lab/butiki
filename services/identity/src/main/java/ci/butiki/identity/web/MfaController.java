@@ -94,6 +94,7 @@ class MfaController {
                     + " (recoveryCode). Élève la session restreinte ouverte par le premier facteur, ou, sur une"
                     + " session déjà complète, remet à jour sa dernière authentification (auth_time). Pose de"
                     + " nouveaux cookies. 5 codes faux bloquent le compte 15 minutes, puis de plus en plus longtemps.")
+    @ApiResponse(responseCode = "200", description = "OK", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "mfa.invalid-code (remainingAttempts)")
     @ApiResponse(
             responseCode = "401",
@@ -140,6 +141,7 @@ class MfaController {
             description =
                     "Renvoie le secret et l'adresse otpauth:// à enregistrer dans l'application d'authentification."
                             + " Valable 10 minutes ; un nouvel appel remplace le secret non confirmé.")
+    @ApiResponse(responseCode = "200", description = "OK", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "403", description = "auth.reauthentication-required ou mfa.required")
     @ApiResponse(responseCode = "409", description = "mfa.already-enabled")
     ResponseEntity<SetupResponse> setup(@AuthenticationPrincipal Jwt jwt, HttpServletRequest request) {
@@ -153,6 +155,7 @@ class MfaController {
     @Operation(
             summary = "Confirmer l'activation avec un premier code",
             description = "Renvoie les 10 codes de secours, affichés une seule fois.")
+    @ApiResponse(responseCode = "200", description = "OK", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "mfa.invalid-code (remainingAttempts)")
     @ApiResponse(responseCode = "403", description = "auth.reauthentication-required ou mfa.required")
     @ApiResponse(responseCode = "409", description = "mfa.already-enabled ou mfa.setup-expired")
@@ -186,6 +189,7 @@ class MfaController {
     @Operation(
             summary = "Renouveler les codes de secours",
             description = "Exige un code de l'application. Les anciens codes cessent de valoir immédiatement.")
+    @ApiResponse(responseCode = "200", description = "OK", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "mfa.invalid-code (remainingAttempts)")
     @ApiResponse(responseCode = "403", description = "auth.reauthentication-required ou mfa.required")
     @ApiResponse(responseCode = "409", description = "mfa.not-enabled")

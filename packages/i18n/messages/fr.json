@@ -1749,6 +1749,56 @@
         "notFound": "Ce paiement est introuvable.",
         "invalidFilter": "Filtre invalide. Sans boutique ni commande, la période est limitée à 90 jours."
       }
+    },
+    "auth": {
+      "title": "Administration de Butiki",
+      "signIn": "Connexion à l’administration",
+      "channel": "Recevoir le code",
+      "channels": {
+        "email": "Par e-mail",
+        "sms": "Par SMS"
+      },
+      "loading": "Chargement…",
+      "retry": "Réessayer",
+      "signOut": "Se déconnecter",
+      "secondFactor": {
+        "title": "Validation en deux étapes",
+        "codeLabel": "Code de l’application d’authentification",
+        "recoveryLabel": "Code de secours",
+        "submit": "Vérifier",
+        "useRecovery": "Utiliser un code de secours",
+        "useApp": "Utiliser l’application d’authentification"
+      },
+      "setup": {
+        "title": "Activer la validation en deux étapes",
+        "intro": "Elle est obligatoire pour l’équipe. Préparez une application d’authentification sur votre téléphone.",
+        "start": "Commencer l’activation",
+        "scan": "Scannez ce QR code avec l’application, puis saisissez le code qu’elle affiche.",
+        "qrLabel": "QR code à scanner avec l’application d’authentification",
+        "manual": "Sans appareil photo, saisissez cette clé :",
+        "codeLabel": "Code à 6 chiffres affiché par l’application",
+        "confirm": "Activer",
+        "codesTitle": "Vos codes de secours",
+        "codesHint": "Gardez ces codes en lieu sûr : ils ne seront plus affichés. Chacun ne sert qu’une fois.",
+        "codesSaved": "J’ai enregistré mes codes",
+        "signInAgain": "Votre connexion est trop ancienne. Déconnectez-vous, puis reconnectez-vous pour activer la validation en deux étapes."
+      },
+      "stepUp": {
+        "title": "Confirmez votre identité",
+        "description": "Cette action demande une authentification récente.",
+        "cancel": "Annuler"
+      },
+      "denied": {
+        "title": "Accès refusé",
+        "description": "Ce compte n’a pas accès à l’administration. Seule l’équipe Butiki peut l’utiliser."
+      },
+      "errors": {
+        "secondFactorInvalid": "Code incorrect. Il vous reste {remaining, plural, one {# essai} other {# essais}}.",
+        "phoneInvalid": "Ce numéro de téléphone n’est pas valide.",
+        "setupExpired": "L’activation a expiré. Recommencez.",
+        "sessionLost": "Votre session a expiré. Reconnectez-vous.",
+        "signOut": "Déconnexion impossible pour le moment : votre session reste ouverte. Réessayez."
+      }
     }
   },
   "vitrine": {

@@ -6,6 +6,7 @@ import { Textarea } from "@butiki/ui/components/ui/textarea"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { useStepUp } from "../auth/use-step-up"
 import {
   addNote,
   decide,
@@ -150,6 +151,7 @@ function CaseDetail({ id }: { id: string }) {
   const { t, i18n } = useTranslation(undefined, { keyPrefix: "admin.risk" })
   const failure = useFailure()
   const client = useQueryClient()
+  const stepUp = useStepUp()
   const detail = useQuery({ queryKey: ["risk", "case", id], queryFn: () => getCase(id) })
   const [note, setNote] = useState("")
   const [reason, setReason] = useState("")
@@ -161,14 +163,14 @@ function CaseDetail({ id }: { id: string }) {
     void client.invalidateQueries({ queryKey: ["risk", "cases"] })
   }
   const noting = useMutation({
-    mutationFn: () => addNote(id, note),
+    mutationFn: () => stepUp(() => addNote(id, note)),
     onSuccess: (data) => {
       refreshed(data)
       setNote("")
     },
   })
   const deciding = useMutation({
-    mutationFn: () => decide(id, choice, reason),
+    mutationFn: () => stepUp(() => decide(id, choice, reason)),
     onSuccess: (data) => {
       refreshed(data)
       setReason("")
@@ -341,6 +343,7 @@ function HoldSection({
   const { t, i18n } = useTranslation(undefined, { keyPrefix: "admin.risk.hold" })
   const failure = useFailure()
   const client = useQueryClient()
+  const stepUp = useStepUp()
   const [reason, setReason] = useState("")
   const [hours, setHours] = useState("24")
   const [confirming, setConfirming] = useState<"RELEASE_HOLD" | "EXTEND_HOLD" | null>(null)
@@ -352,7 +355,7 @@ function HoldSection({
 
   const changing = useMutation({
     mutationFn: (decision: "RELEASE_HOLD" | "EXTEND_HOLD") =>
-      decide(id, decision, reason, decision === "EXTEND_HOLD" ? extension : undefined),
+      stepUp(() => decide(id, decision, reason, decision === "EXTEND_HOLD" ? extension : undefined)),
     onSuccess: (data) => {
       onChanged(data)
       setReason("")

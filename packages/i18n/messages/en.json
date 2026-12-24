@@ -1749,6 +1749,56 @@
         "notFound": "This payment cannot be found.",
         "invalidFilter": "Invalid filter. Without a shop or an order, the period is limited to 90 days."
       }
+    },
+    "auth": {
+      "title": "Butiki administration",
+      "signIn": "Sign in to administration",
+      "channel": "Get the code",
+      "channels": {
+        "email": "By email",
+        "sms": "By text message"
+      },
+      "loading": "Loading…",
+      "retry": "Try again",
+      "signOut": "Sign out",
+      "secondFactor": {
+        "title": "Two-step verification",
+        "codeLabel": "Code from your authenticator app",
+        "recoveryLabel": "Recovery code",
+        "submit": "Verify",
+        "useRecovery": "Use a recovery code",
+        "useApp": "Use the authenticator app"
+      },
+      "setup": {
+        "title": "Turn on two-step verification",
+        "intro": "It is required for the team. Get an authenticator app ready on your phone.",
+        "start": "Start setup",
+        "scan": "Scan this QR code with the app, then enter the code it shows.",
+        "qrLabel": "QR code to scan with your authenticator app",
+        "manual": "No camera? Enter this key:",
+        "codeLabel": "6-digit code shown by the app",
+        "confirm": "Turn on",
+        "codesTitle": "Your recovery codes",
+        "codesHint": "Keep these codes somewhere safe: they will not be shown again. Each one works only once.",
+        "codesSaved": "I have saved my codes",
+        "signInAgain": "You signed in too long ago. Sign out, then sign in again to turn on two-step verification."
+      },
+      "stepUp": {
+        "title": "Confirm it is you",
+        "description": "This action requires a recent verification.",
+        "cancel": "Cancel"
+      },
+      "denied": {
+        "title": "Access denied",
+        "description": "This account cannot use the administration. Only the Butiki team can."
+      },
+      "errors": {
+        "secondFactorInvalid": "Wrong code. You have {remaining, plural, one {# attempt} other {# attempts}} left.",
+        "phoneInvalid": "This phone number is not valid.",
+        "setupExpired": "The setup expired. Start again.",
+        "sessionLost": "Your session has expired. Sign in again.",
+        "signOut": "Cannot sign out right now: your session is still open. Try again."
+      }
     }
   },
   "vitrine": {

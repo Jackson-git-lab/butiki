@@ -215,6 +215,8 @@ services:
       COMMERCE_URL: http://commerce-bleu:8082
       PAYMENTS_URL: http://payments-bleu:8083
       COOKIE_SECURE: "true"
+      # Chemin vu par le navigateur : le proxy expose l'API sous /api.
+      REFRESH_COOKIE_PATH: /api/auth
     mem_limit: 384m
     cpus: 1
 
@@ -322,6 +324,8 @@ services:
       COMMERCE_URL: http://commerce-vert:8082
       PAYMENTS_URL: http://payments-vert:8083
       COOKIE_SECURE: "true"
+      # Chemin vu par le navigateur : le proxy expose l'API sous /api.
+      REFRESH_COOKIE_PATH: /api/auth
     mem_limit: 384m
     cpus: 1
 

@@ -29,7 +29,8 @@ class MeController {
             List<String> roles,
             UUID shopId,
             boolean mfaEnabled,
-            boolean mfaRequired) {}
+            boolean mfaRequired,
+            boolean staff) {}
 
     private final AccountRepository accounts;
     private final MfaService mfa;
@@ -45,7 +46,9 @@ class MeController {
             summary = "Compte connecté",
             description =
                     "401 sans jeton valable : le front tente alors /auth/refresh. mfaRequired : la validation en deux"
-                            + " étapes est active et cette session doit encore saisir son code (POST /auth/2fa/verify).")
+                            + " étapes est active et cette session doit encore saisir son code (POST /auth/2fa/verify). staff : compte de"
+                            + " l'équipe Butiki, même avant l'activation de la validation en deux étapes ; toujours faux"
+                            + " tant que mfaRequired est vrai.")
     Me me(@AuthenticationPrincipal Jwt jwt) {
         Account account = accounts.findById(UUID.fromString(jwt.getSubject()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -63,6 +66,9 @@ class MeController {
                 jwt.getClaimAsStringList("roles"),
                 shopId == null ? null : UUID.fromString(shopId),
                 mfaEnabled,
-                mfaRequired);
+                mfaRequired,
+                // Les rôles d'équipe ne sont dans le jeton qu'après le second facteur : sans ce champ, la console ne
+                // saurait pas à qui proposer l'activation. Rien n'est révélé tant que le code reste à saisir.
+                !mfaRequired && account.platformRole().isPresent());
     }
 }

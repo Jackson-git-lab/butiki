@@ -20,6 +20,8 @@ load_env() {
   # shellcheck disable=SC1091
   . "$DEV/.env"
   set +a
+  # Les scénarios appellent la passerelle directement, sans le préfixe /api des applications web.
+  export REFRESH_COOKIE_PATH=/auth
 }
 
 wait_for() { # nom url
