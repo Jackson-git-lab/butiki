@@ -1421,6 +1421,47 @@
         "left": "{name}: {count} left",
         "see": "See products"
       }
+    },
+    "messages": {
+      "nav": "Messages",
+      "title": "Messages",
+      "subtitle": "What Butiki sends to your customers on your behalf, and what it sends to you.",
+      "loading": "Loading messages",
+      "error": "Messages could not be loaded. Try again.",
+      "createShop": "Create my shop",
+      "language": "Message language",
+      "languages": {
+        "fr": "Français",
+        "en": "English"
+      },
+      "required": "Required",
+      "sms": "{count} characters",
+      "parts": "{parts, plural, one {# SMS} other {# SMS}}",
+      "customers": {
+        "title": "To your customers",
+        "description": "Order messages, two texts per order at most: the confirmation, then shipping or cancellation. A refund is announced too. They cannot be turned off."
+      },
+      "merchant": {
+        "title": "To you",
+        "description": "Alerts about your sales and payouts. New orders arrive by email when your address is known."
+      },
+      "offers": {
+        "title": "Offers",
+        "description": "Only customers who ticked the offers box when ordering can receive them. Every offer names the shop and carries STOP with a free unsubscribe link.",
+        "subscribers": "{count, plural, =0 {No customer has accepted offers yet.} one {# customer has accepted offers.} other {# customers have accepted offers.}}",
+        "unavailable": "Sending offers is not available yet: no offer text is sent today.",
+        "model": "Template",
+        "example": "{shop}: our new items are in. STOP: {link}"
+      },
+      "when": {
+        "order-received": "As soon as the customer orders",
+        "order-shipped": "When you mark the order as shipped",
+        "order-ready": "Pickup: order ready",
+        "order-cancelled": "If the order is cancelled",
+        "order-refunded": "After a refund",
+        "merchant-new-order-cod": "For each cash on delivery order",
+        "merchant-payout-blocked": "If a payout is blocked"
+      }
     }
   },
   "admin": {
@@ -2015,7 +2056,7 @@
         "needDelivery": "First tell us where to deliver",
         "fillDelivery": "Enter delivery details",
         "smsConsent": "Receive news and offers from {shop} by SMS",
-        "smsConsentHint": "Optional: you can order without ticking this box. Two messages a month at most. You can withdraw your consent at any time by replying STOP or by contacting the shop.",
+        "smsConsentHint": "Optional: you can order without ticking this box. Two messages a month at most. You can withdraw your consent at any time with the free STOP link in every offer and on your order tracking page.",
         "confirm": "Confirm order",
         "confirming": "Sending…",
         "offline": "No connection. Reconnect to order: your cart is kept.",
@@ -2124,13 +2165,25 @@
       "notFoundDescription": "This link is wrong or no longer exists. Check it exactly as you received it.",
       "busyTitle": "Too many attempts",
       "busyDescription": "Wait a minute, then open the link again.",
-      "backToShop": "Back to the shop"
+      "backToShop": "Back to the shop",
+      "stopSms": "Stop receiving offers by SMS"
     },
     "offline": {
       "title": "You are offline",
       "description": "This page has not been viewed on this device yet. Reconnect to see it; pages you have already visited stay available.",
       "retry": "Try again",
       "home": "Back to home"
+    },
+    "unsubscribe": {
+      "title": "Offers by SMS",
+      "question": "Stop receiving offers from {shop} by SMS?",
+      "note": "Messages about your orders continue.",
+      "confirm": "Unsubscribe me",
+      "done": "Done: {shop} will no longer send you offers by SMS.",
+      "failed": "Your request did not go through. Try again in a moment.",
+      "notFoundTitle": "Link not found",
+      "notFoundDescription": "This link is wrong or no longer exists. Contact the shop to withdraw your consent.",
+      "backToShop": "Back to the shop"
     }
   }
 }

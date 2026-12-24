@@ -1,5 +1,5 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`Paiement : le libellé de la case est épinglé à sa version 1`] = `"2026-12|fr|Recevoir les nouveautés et les offres de {shop} par SMS|Facultatif : vous commandez sans cocher cette case. Deux messages par mois au plus. Vous pouvez retirer votre accord à tout moment en répondant STOP ou en contactant la boutique."`;
+exports[`Paiement : le libellé de la case est épinglé à sa version 1`] = `"2026-12.2|fr|Recevoir les nouveautés et les offres de {shop} par SMS|Facultatif : vous commandez sans cocher cette case. Deux messages par mois au plus. Vous pouvez retirer votre accord à tout moment avec le lien STOP, gratuit, présent dans chaque offre et sur la page de suivi de votre commande."`;
 
-exports[`Paiement : le libellé de la case est épinglé à sa version 2`] = `"2026-12|en|Receive news and offers from {shop} by SMS|Optional: you can order without ticking this box. Two messages a month at most. You can withdraw your consent at any time by replying STOP or by contacting the shop."`;
+exports[`Paiement : le libellé de la case est épinglé à sa version 2`] = `"2026-12.2|en|Receive news and offers from {shop} by SMS|Optional: you can order without ticking this box. Two messages a month at most. You can withdraw your consent at any time with the free STOP link in every offer and on your order tracking page."`;

@@ -1421,6 +1421,47 @@
         "left": "{name} : {count, plural, one {# restant} other {# restants}}",
         "see": "Voir les produits"
       }
+    },
+    "messages": {
+      "nav": "Messages",
+      "title": "Messages",
+      "subtitle": "Ce que Butiki envoie à vos clients en votre nom, et ce qu’il vous envoie.",
+      "loading": "Chargement des messages",
+      "error": "Les messages n’ont pas pu être chargés. Réessayez.",
+      "createShop": "Créer ma boutique",
+      "language": "Langue du message",
+      "languages": {
+        "fr": "Français",
+        "en": "English"
+      },
+      "required": "Obligatoire",
+      "sms": "{count} caractères",
+      "parts": "{parts, plural, one {# SMS} other {# SMS}}",
+      "customers": {
+        "title": "À vos clients",
+        "description": "Messages de commande, au plus deux SMS par commande : la confirmation, puis l’expédition ou l’annulation. Un remboursement est aussi annoncé. Ils ne se désactivent pas."
+      },
+      "merchant": {
+        "title": "À vous",
+        "description": "Alertes sur vos ventes et vos reversements. La nouvelle commande arrive par e-mail quand votre adresse est connue."
+      },
+      "offers": {
+        "title": "Offres",
+        "description": "Seuls les clients qui ont coché la case des offres à la commande peuvent en recevoir. Chaque offre nomme la boutique et porte la mention STOP avec un lien de désabonnement gratuit.",
+        "subscribers": "{count, plural, =0 {Aucun client n’a encore accepté les offres.} one {# client a accepté les offres.} other {# clients ont accepté les offres.}}",
+        "unavailable": "L’envoi d’offres n’est pas encore disponible : aucun SMS d’offre ne part aujourd’hui.",
+        "model": "Modèle",
+        "example": "{shop} : nos nouveautés sont arrivées. STOP : {link}"
+      },
+      "when": {
+        "order-received": "Dès que le client commande",
+        "order-shipped": "Quand vous marquez la commande « Expédiée »",
+        "order-ready": "Retrait en boutique : commande prête",
+        "order-cancelled": "Si la commande est annulée",
+        "order-refunded": "Après un remboursement",
+        "merchant-new-order-cod": "À chaque commande payée à la livraison",
+        "merchant-payout-blocked": "Si un reversement est bloqué"
+      }
     }
   },
   "admin": {
@@ -2015,7 +2056,7 @@
         "needDelivery": "Indiquez d’abord où recevoir la commande",
         "fillDelivery": "Renseigner la livraison",
         "smsConsent": "Recevoir les nouveautés et les offres de {shop} par SMS",
-        "smsConsentHint": "Facultatif : vous commandez sans cocher cette case. Deux messages par mois au plus. Vous pouvez retirer votre accord à tout moment en répondant STOP ou en contactant la boutique.",
+        "smsConsentHint": "Facultatif : vous commandez sans cocher cette case. Deux messages par mois au plus. Vous pouvez retirer votre accord à tout moment avec le lien STOP, gratuit, présent dans chaque offre et sur la page de suivi de votre commande.",
         "confirm": "Confirmer la commande",
         "confirming": "Envoi…",
         "offline": "Pas de connexion. Reconnectez-vous pour commander : votre panier est conservé.",
@@ -2124,13 +2165,25 @@
       "notFoundDescription": "Ce lien est incorrect ou n’existe plus. Vérifiez-le tel que vous l’avez reçu.",
       "busyTitle": "Trop de tentatives",
       "busyDescription": "Patientez une minute, puis rouvrez le lien.",
-      "backToShop": "Retour à la boutique"
+      "backToShop": "Retour à la boutique",
+      "stopSms": "Ne plus recevoir les offres par SMS"
     },
     "offline": {
       "title": "Vous êtes hors connexion",
       "description": "Cette page n’a pas encore été consultée sur cet appareil. Reconnectez-vous pour la voir ; les pages déjà visitées restent disponibles.",
       "retry": "Réessayer",
       "home": "Retour à l’accueil"
+    },
+    "unsubscribe": {
+      "title": "Offres par SMS",
+      "question": "Ne plus recevoir les offres de {shop} par SMS ?",
+      "note": "Les messages sur vos commandes continuent.",
+      "confirm": "Me désabonner",
+      "done": "C’est fait : {shop} ne vous enverra plus d’offres par SMS.",
+      "failed": "La demande n’a pas abouti. Réessayez dans un instant.",
+      "notFoundTitle": "Lien introuvable",
+      "notFoundDescription": "Ce lien est incorrect ou n’existe plus. Contactez la boutique pour retirer votre accord.",
+      "backToShop": "Retour à la boutique"
     }
   }
 }

@@ -41,6 +41,9 @@ interface ShopCustomerRepository extends JpaRepository<ShopCustomer, ShopCustome
     Page<ShopCustomer> search(
             @Param("pattern") String pattern, @Param("phonePattern") String phonePattern, Pageable pageable);
 
+    /** Clients de la boutique courante qui ont accepté les offres par SMS ; un client effacé n'a plus d'accord. */
+    long countBySmsMarketingConsentTrue();
+
     @Query(value = """
             select shop_customer_id from orders.customer_account_links
             where shop_id = :shopId and account_id = :accountId
