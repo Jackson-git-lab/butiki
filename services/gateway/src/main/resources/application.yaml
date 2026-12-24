@@ -72,6 +72,10 @@ butiki:
     # Au-delà de ce nombre de requêtes en cours, la passerelle répond 503 au lieu d'accumuler du retard.
     max-concurrent-requests: ${MAX_CONCURRENT_REQUESTS:500}
     retry-after: 2s
+    # Lectures de catalogue que la vitrine met en cache : elles viennent toutes d'elle, pour tous les visiteurs.
+    catalogue-limit:
+      requests-per-second: ${CATALOGUE_RATE_LIMIT_PER_SECOND:100}
+      burst: ${CATALOGUE_RATE_LIMIT_BURST:200}
     admin:
       # Adresses ou plages CIDR (séparées par des virgules) autorisées à joindre /admin/* et /api/admin/* ;
       # vide = personne (404). Même variable que le Caddy de la production.

@@ -4,8 +4,8 @@ import { cookies } from "next/headers"
 import type { CartLine, PricedCart } from "../../../../../lib/cart"
 import type { PlacedOrder, Reception } from "../../../../../lib/checkout"
 import type { PaymentMethod } from "../../../../../lib/payment"
+import { visitorFetch } from "../../../../../lib/visitor"
 
-const API_URL = process.env.API_URL ?? "http://localhost:8080"
 const SLUG = /^[a-z0-9-]{1,63}$/
 const UUID = /^[0-9a-f-]{36}$/i
 const ACCESS_COOKIE = "butiki_access"
@@ -77,9 +77,9 @@ export async function quoteCart(
   const query = delivery.method === "PICKUP" ? "pickup=true" : `area=${encodeURIComponent(delivery.area ?? "")}`
   try {
     const ask = (code?: string) =>
-      fetch(
-        `${API_URL}/public/shops/${slug}/carts/${cartId}/validate?${query}${code ? `&promo=${encodeURIComponent(code)}` : ""}`,
-        { method: "POST", headers: { Accept: "application/json" }, cache: "no-store" },
+      visitorFetch(
+        `/public/shops/${slug}/carts/${cartId}/validate?${query}${code ? `&promo=${encodeURIComponent(code)}` : ""}`,
+        { method: "POST" },
       )
     let response = await ask(promo)
     // Trop d'essais de codes (429) : le panier est relu sans code plutôt que de bloquer la commande.
@@ -126,17 +126,15 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
     ...(input.promoCode ? { promoCode: input.promoCode } : {}),
   })
   const send = (token?: string) =>
-    fetch(`${API_URL}/orders`, {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
+    visitorFetch(
+      "/orders",
+      { method: "POST", body },
+      {
         "Content-Type": "application/json",
         "Idempotency-Key": input.idempotencyKey,
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body,
-      cache: "no-store",
-    })
+    )
   try {
     const token = usableToken((await cookies()).get(ACCESS_COOKIE)?.value)
     let response = await send(token)

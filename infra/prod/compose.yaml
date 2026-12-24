@@ -173,6 +173,7 @@ services:
       ROOT_DOMAIN: ${ROOT_DOMAIN:-butiki.ci}
       ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL manquant}
       ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS:-10.0.0.0/8}
+      CDN_PROXY_RANGES: ${CDN_PROXY_RANGES:-127.0.0.1/32}
     volumes:
       - ./deploiement/Caddyfile:/etc/caddy/Caddyfile:ro
       # Un fragment par service, réécrit par deployer.sh : il désigne le jeu actif.
@@ -197,7 +198,7 @@ services:
       IDENTITY_URL: http://identity-bleu:8081
       COMMERCE_URL: http://commerce-bleu:8082
       PAYMENTS_URL: http://payments-bleu:8083
-      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-2}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-1}
       ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS:-10.0.0.0/8}
       ALLOWED_ORIGINS: https://pro.${ROOT_DOMAIN:-butiki.ci},https://admin.${ROOT_DOMAIN:-butiki.ci}
     mem_limit: 320m
@@ -306,7 +307,7 @@ services:
       IDENTITY_URL: http://identity-vert:8081
       COMMERCE_URL: http://commerce-vert:8082
       PAYMENTS_URL: http://payments-vert:8083
-      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-2}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-1}
       ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS:-10.0.0.0/8}
       ALLOWED_ORIGINS: https://pro.${ROOT_DOMAIN:-butiki.ci},https://admin.${ROOT_DOMAIN:-butiki.ci}
     mem_limit: 320m

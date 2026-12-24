@@ -3,6 +3,14 @@
 # puis rechargés sans coupure : chaque fichier contient la directive reverse_proxy du service.
 {
 	email {$ACME_EMAIL}
+	# Adresse du visiteur ({client_ip}) : celle de la connexion, sauf si elle vient d'un proxy listé dans
+	# CDN_PROXY_RANGES (plages du CDN, séparées par des espaces), dont le X-Forwarded-For est alors lu de droite
+	# à gauche. Par défaut, aucun proxy de confiance.
+	servers {
+		trusted_proxies static {$CDN_PROXY_RANGES:127.0.0.1/32}
+		trusted_proxies_strict
+		client_ip_headers X-Forwarded-For
+	}
 	# Certificats des sous-domaines de boutiques créés à la demande, après l'accord du site interne plus bas.
 	on_demand_tls {
 		ask http://127.0.0.1:9123/accord

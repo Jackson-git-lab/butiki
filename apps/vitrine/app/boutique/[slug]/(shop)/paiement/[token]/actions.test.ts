@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { readPayment, retryPayment } from "./actions"
 
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ "x-forwarded-for": "198.51.100.1, 203.0.113.7" }),
+}))
+
 const fetchMock = vi.fn()
 const TOKEN = "AAAAAAAAQACAAAAAAAAAAQ.abcdefghij-_ABCDEFGHIg"
 
@@ -22,6 +26,7 @@ it("lit l'état sans cache et transmet la page de paiement d'un hôte connu", as
   })
   expect(fetchMock.mock.calls[0]![0]).toMatch(new RegExp(`/payments/public/${TOKEN.replace(".", "\\.")}$`))
   expect(fetchMock.mock.calls[0]![1]).toMatchObject({ method: "GET", cache: "no-store" })
+  expect(fetchMock.mock.calls[0]![1].headers["X-Forwarded-For"]).toBe("203.0.113.7")
 })
 
 it("ne donne pas au navigateur une adresse inattendue", async () => {

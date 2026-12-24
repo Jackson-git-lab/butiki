@@ -1,8 +1,7 @@
 "use server"
 
 import { PAYMENT_TOKEN, trustedPaymentUrl, type PaymentResult, type PaymentState } from "../../../../../../lib/payment"
-
-const API_URL = process.env.API_URL ?? "http://localhost:8080"
+import { visitorFetch } from "../../../../../../lib/visitor"
 
 /** État du paiement d'une commande, lu chez Paiements. Jamais en cache : le lien est un secret. */
 export async function readPayment(token: string): Promise<PaymentResult> {
@@ -17,11 +16,7 @@ export async function retryPayment(token: string): Promise<PaymentResult> {
 async function call(token: string, path: string, method: "GET" | "POST"): Promise<PaymentResult> {
   if (!PAYMENT_TOKEN.test(token)) return { ok: true, payment: null }
   try {
-    const response = await fetch(`${API_URL}/payments/public/${token}${path}`, {
-      method,
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-    })
+    const response = await visitorFetch(`/payments/public/${token}${path}`, { method })
     if (response.ok) return { ok: true, payment: checked((await response.json()) as PaymentState) }
     if (response.status === 404) return { ok: true, payment: null }
     if (response.status === 409) return { ok: false, reason: "not-retryable" }

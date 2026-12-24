@@ -17,7 +17,7 @@ const call = (q: string, headers: Record<string, string> = {}) =>
 it("relaie les suggestions de l'API avec l'adresse du visiteur", async () => {
   fetchMock.mockResolvedValue(Response.json({ suggestions: [{ productId: "p1", name: "Robe" }] }))
 
-  const response = await call("ro", { "x-forwarded-for": "203.0.113.7, 10.0.0.1" })
+  const response = await call("ro", { "x-forwarded-for": "198.51.100.1, 203.0.113.7" })
 
   expect(await response.json()).toEqual({ suggestions: [{ productId: "p1", name: "Robe" }] })
   expect(response.headers.get("Cache-Control")).toBe("no-store")

@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 
 const cookieValue = vi.fn<() => string | undefined>()
+const forwardedFor = vi.fn<() => string | null>()
 vi.mock("next/headers", () => ({
+  headers: async () => ({ get: (name: string) => (name === "x-forwarded-for" ? forwardedFor() : null) }),
   cookies: async () => ({ get: (name: string) => (name === "butiki_access" ? { value: cookieValue() } : undefined) }),
 }))
 
@@ -32,6 +34,7 @@ const reply = (status: number, body: unknown) =>
 beforeEach(() => {
   fetchMock.mockReset()
   cookieValue.mockReturnValue(undefined)
+  forwardedFor.mockReturnValue("203.0.113.7")
   vi.stubGlobal("fetch", fetchMock)
 })
 afterEach(() => vi.unstubAllGlobals())
@@ -190,4 +193,15 @@ it("dit pourquoi une commune ou le retrait sont refusés", async () => {
     reason: "unknown-area",
   })
   expect(await quoteCart("chez-awa", CART, { method: "PICKUP" })).toEqual({ ok: false, reason: "pickup-unavailable" })
+})
+
+it("transmet l'adresse du visiteur avec la commande et le calcul du panier", async () => {
+  fetchMock.mockImplementation(async () => reply(200, { id: "o1" }))
+
+  await placeOrder(input)
+  forwardedFor.mockReturnValue("198.51.100.4")
+  await quoteCart("chez-awa", CART, { method: "PICKUP" })
+
+  expect(sentHeaders(0)["X-Forwarded-For"]).toBe("203.0.113.7")
+  expect(sentHeaders(1)["X-Forwarded-For"]).toBe("198.51.100.4")
 })
