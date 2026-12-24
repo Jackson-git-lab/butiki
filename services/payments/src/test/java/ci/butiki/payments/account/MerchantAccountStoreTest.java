@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class MerchantAccountStoreTest {
 
     /** Tâches transversales, assumées comme telles. */
-    private static final Set<String> ALL_SHOPS = Set.of("DUE_FOR_CHECK");
+    private static final Set<String> ALL_SHOPS = Set.of("DUE_FOR_CHECK", "WITH_STORE");
 
     @Test
     void everyQueryIsBoundToAShop() throws Exception {

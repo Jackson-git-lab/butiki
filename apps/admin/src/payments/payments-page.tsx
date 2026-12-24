@@ -172,6 +172,7 @@ function Pending() {
   }
   lines.push({ label: t("pending.mismatches"), count: data.amountMismatches, to: "?status=AMOUNT_MISMATCH" })
   lines.push({ label: t("pending.orphans"), count: data.orphanPayments })
+  lines.push({ label: t("pending.statementGaps"), count: data.statementGaps })
   const waiting = lines.filter((line) => line.count > 0)
 
   return (

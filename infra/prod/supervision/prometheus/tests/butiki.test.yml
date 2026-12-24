@@ -18,6 +18,8 @@ tests:
         values: '0x22'
       - series: 'butiki_payments_reconciliation_platform_payouts_late'
         values: '0 0 2x80'
+      - series: 'butiki_payments_reconciliation_statement_gaps'
+        values: '0 0 1x80'
       - series: 'butiki_payments_reviews_contradicted_total{kind="PAYOUT", instance="payments-bleu:8083"}'
         values: '0x20 1x60'
       - series: 'butiki_payments_reviews_contradicted_total{kind="REFUND", instance="payments-bleu:8083"}'
@@ -42,6 +44,13 @@ tests:
             exp_annotations:
               resume: "Reversement en retard, coincé ou bloqué"
               action: "Ouvrir le tableau Commandes et paiements ; rapprocher avec Jèko avant toute relance."
+      - eval_time: 15m
+        alertname: EcartReleveJeko
+        exp_alerts:
+          - exp_labels: {severity: critique}
+            exp_annotations:
+              resume: "Écart entre un relevé Jèko et les paiements enregistrés"
+              action: "Lire payments.statement_gaps (resolved_at vide), vérifier chez Jèko et traiter à la main : rien n'est corrigé seul."
       - eval_time: 9m
         alertname: TransfertDeclareAbsentReussi
         exp_alerts: []

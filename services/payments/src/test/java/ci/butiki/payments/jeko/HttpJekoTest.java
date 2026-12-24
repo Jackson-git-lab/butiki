@@ -345,6 +345,22 @@ class HttpJekoTest {
     }
 
     @Test
+    void readsTheWholeStatementOfAStore() {
+        JEKO.stubFor(get(urlPathEqualTo("/partner_api/transactions")).willReturn(okJson("""
+                {"total":2,"perPage":100,"currentPage":1,"data":[
+                 {"id":"t-1","type":"payment","status":"success","createdAt":"2026-12-01T10:00:00Z",
+                  "amount":{"amount":1041100,"currency":"XOF"}},
+                 {"id":"t-2","type":"autre","status":"nouveau"}]}""")));
+
+        assertThat(jeko.statement(KEY, LocalDate.parse("2026-12-01")))
+                .singleElement()
+                .satisfies(line -> {
+                    assertThat(line.amount()).isEqualTo(new Money(10411, "XOF"));
+                    assertThat(line.createdAt()).isEqualTo(Instant.parse("2026-12-01T10:00:00Z"));
+                });
+    }
+
+    @Test
     void registersAMerchantWithTheCompanyKey() {
         JEKO.stubFor(post(SP + "/business_onboarding").willReturn(okJson("""
                 {"business":{"id":"biz-1","name":"Chez Awa","reference":"BIZ-1"},"serviceProviderMemberId":"m-1"}""")));

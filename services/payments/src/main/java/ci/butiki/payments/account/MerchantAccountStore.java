@@ -79,6 +79,13 @@ class MerchantAccountStore {
             """;
 
     /** Tâche transversale : les vérifications d'identité à relire, toutes boutiques confondues. */
+    /** Tâche transversale : les boutiques qui ont un magasin chez Jèko, donc un relevé à rapprocher. */
+    static final String WITH_STORE = """
+            select shop_id from payments.merchant_accounts
+            where api_key_enc is not null and provider_store_id is not null
+            order by shop_id
+            """;
+
     static final String DUE_FOR_CHECK = """
             select shop_id from payments.merchant_accounts
             where next_check_at <= ? order by next_check_at limit ?
@@ -185,6 +192,10 @@ class MerchantAccountStore {
     }
 
     private record Previous(AccountStatus status, String payoutNumberHash, String payoutNumberMasked) {}
+
+    List<UUID> withStore() {
+        return jdbc.queryForList(WITH_STORE, UUID.class);
+    }
 
     List<UUID> dueForCheck(int limit) {
         return jdbc.queryForList(DUE_FOR_CHECK, UUID.class, Timestamp.from(clock.instant()), limit);
