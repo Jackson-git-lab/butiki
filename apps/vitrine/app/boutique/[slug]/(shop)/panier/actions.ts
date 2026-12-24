@@ -1,8 +1,8 @@
 "use server"
 
 import type { CartLine, PricedCart } from "../../../../../lib/cart"
+import { visitorFetch } from "../../../../../lib/visitor"
 
-const API_URL = process.env.API_URL ?? "http://localhost:8080"
 const SLUG = /^[a-z0-9-]{1,63}$/
 const UUID = /^[0-9a-f-]{36}$/i
 
@@ -15,10 +15,8 @@ const withPromo = (path: string, promo?: string) =>
 
 async function call(slug: string, cartId: string, path: string, init: RequestInit): Promise<CartResult> {
   if (!SLUG.test(slug) || !UUID.test(cartId)) return { ok: false }
-  const response = await fetch(`${API_URL}/public/shops/${slug}/carts/${cartId}${path}`, {
-    ...init,
-    headers: { Accept: "application/json", "Content-Type": "application/json" },
-    cache: "no-store",
+  const response = await visitorFetch(`/public/shops/${slug}/carts/${cartId}${path}`, init, {
+    "Content-Type": "application/json",
   })
   // 409 : le panier est renvoyé avec la ligne à corriger.
   if (response.ok || response.status === 409) {

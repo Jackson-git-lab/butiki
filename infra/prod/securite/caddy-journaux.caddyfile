@@ -15,12 +15,5 @@
 	}
 }
 
-# Si le proxy est derrière un CDN, ajouter dans le bloc global les plages du CDN pour que CrowdSec voie
-# la vraie adresse du visiteur (sinon il banirait le CDN) :
-#
-#   {
-#       servers {
-#           trusted_proxies static <plages du CDN>
-#           client_ip_headers X-Forwarded-For
-#       }
-#   }
+# Derrière un CDN, renseigner CDN_PROXY_RANGES (bloc global du Caddyfile) pour que CrowdSec voie la vraie
+# adresse du visiteur ; sinon il banirait le CDN.

@@ -1,4 +1,5 @@
 import type { CommerceComponents as components } from "@butiki/api-client"
+import { API_URL, visitorFetch } from "./visitor"
 
 export type PublicShop = components["schemas"]["PublicShopResponse"]
 export type PublicProduct = components["schemas"]["PublicProduct"]
@@ -6,9 +7,6 @@ export type PublicProductPage = components["schemas"]["PublicProductPage"]
 export type PublicProductDetail = components["schemas"]["PublicProductDetail"]
 export type Category = components["schemas"]["CategoryResponse"]
 export type DeliveryOptions = components["schemas"]["DeliveryResponse"]
-
-/** Passerelle de l'API, appelée côté serveur uniquement (le navigateur ne la voit pas). */
-const API_URL = process.env.API_URL ?? "http://localhost:8080"
 
 /** Pages régénérées au plus tard toutes les 60 s, ou dès que Commerce signale un changement (tag). */
 export const REVALIDATE_SECONDS = 60
@@ -76,10 +74,7 @@ export type TrackingResult = { kind: "found"; order: TrackedOrder } | { kind: "m
  */
 export async function loadTracking(token: string): Promise<TrackingResult> {
   if (!TRACKING_TOKEN.test(token)) return { kind: "missing" }
-  const response = await fetch(`${API_URL}/public/tracking/${token}`, {
-    headers: { Accept: "application/json" },
-    cache: "no-store",
-  })
+  const response = await visitorFetch(`/public/tracking/${token}`)
   if (response.status === 404) return { kind: "missing" }
   if (response.status === 429) return { kind: "busy" }
   if (!response.ok) throw new Error("API " + response.status + " sur le suivi d'une commande")

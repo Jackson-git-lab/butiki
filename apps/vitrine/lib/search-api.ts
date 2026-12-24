@@ -1,12 +1,10 @@
 import type { CommerceComponents as components } from "@butiki/api-client"
 import { apiParams, type SearchFilters } from "./search"
+import { API_URL, visitorHeaders } from "./visitor"
 
 export type SearchPage = components["schemas"]["SearchPage"]
 export type SearchFacets = components["schemas"]["SearchFacets"]
 export type Suggestion = components["schemas"]["Suggestion"]
-
-/** Passerelle de l'API, appelée côté serveur uniquement. */
-const API_URL = process.env.API_URL ?? "http://localhost:8080"
 
 const base = (slug: string) => `${API_URL}/public/shops/${encodeURIComponent(slug)}/products`
 
@@ -16,15 +14,6 @@ const base = (slug: string) => `${API_URL}/public/shops/${encodeURIComponent(slu
  */
 export type SearchResult =
   { kind: "ok"; page: SearchPage } | { kind: "unavailable" } | { kind: "busy"; retryAfter: number }
-
-/**
- * Premier de la liste `X-Forwarded-For`, transmis à l'API : la limite de débit y est par adresse de visiteur, pas par
- * adresse de la vitrine. La passerelle ne le croit que derrière un proxy de confiance.
- */
-export function visitorHeaders(forwardedFor: string | null): Record<string, string> {
-  const ip = forwardedFor?.split(",")[0]?.trim()
-  return ip ? { "X-Forwarded-For": ip } : {}
-}
 
 /** Résultats de la recherche avancée. Jamais gardés : les adresses sont infiniment variées, l'API met en cache. */
 export async function loadSearch(

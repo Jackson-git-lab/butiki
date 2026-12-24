@@ -131,6 +131,8 @@ ecrire_actif() { # couleur
     port=${entree##*:}
     cat >"$ETAT/actif/$service.caddy.tmp" <<CADDY
 reverse_proxy $service-$couleur:$port {
+	# L'adresse du visiteur vue par Caddy, et elle seule : tout ce que le client a envoyé est écrasé.
+	header_up X-Forwarded-For {client_ip}
 	transport http {
 		dial_timeout 3s
 	}
