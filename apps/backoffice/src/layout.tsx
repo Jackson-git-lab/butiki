@@ -28,6 +28,12 @@ export function Layout() {
               {t("backoffice.customers.nav")}
             </Link>
             <Link
+              to="/messages"
+              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
+            >
+              {t("backoffice.messages.nav")}
+            </Link>
+            <Link
               to="/produits"
               className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
             >

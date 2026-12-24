@@ -2956,6 +2956,32 @@
         },
         "type": "object"
       },
+      "SmsSubscribers": {
+        "properties": {
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "type": "object"
+      },
+      "SmsSubscription": {
+        "properties": {
+          "shopName": {
+            "type": "string"
+          },
+          "subscribed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "subscribed"
+        ],
+        "type": "object"
+      },
       "StatsResponse": {
         "properties": {
           "byStatus": {
@@ -3301,6 +3327,9 @@
             "type": "string"
           },
           "shopSlug": {
+            "type": "string"
+          },
+          "smsStopToken": {
             "type": "string"
           },
           "status": {
@@ -4969,6 +4998,106 @@
           }
         },
         "summary": "Fiche produit",
+        "tags": [
+          "Vitrine"
+        ]
+      }
+    },
+    "/public/shops/{slug}/sms-subscription/{token}": {
+      "get": {
+        "description": "Aucune donnée personnelle.",
+        "operationId": "getSmsSubscription",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmsSubscription"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmsSubscription"
+                }
+              }
+            },
+            "description": "Lien inconnu ou falsifié"
+          }
+        },
+        "summary": "Lire l'accord aux offres par SMS",
+        "tags": [
+          "Vitrine"
+        ]
+      }
+    },
+    "/public/shops/{slug}/sms-subscription/{token}/stop": {
+      "post": {
+        "description": "Retire l'accord ; sûr à répéter.",
+        "operationId": "stopSmsOffers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmsSubscription"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmsSubscription"
+                }
+              }
+            },
+            "description": "Lien inconnu ou falsifié"
+          }
+        },
+        "summary": "Ne plus recevoir les offres par SMS",
         "tags": [
           "Vitrine"
         ]
@@ -7354,6 +7483,38 @@
         "summary": "Publier la boutique",
         "tags": [
           "Boutique"
+        ]
+      }
+    },
+    "/shops/{shopId}/sms-subscribers": {
+      "get": {
+        "operationId": "countSmsSubscribers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmsSubscribers"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Compter les clients qui ont accepté les offres par SMS",
+        "tags": [
+          "Messages"
         ]
       }
     },
