@@ -190,7 +190,7 @@ export interface paths {
         };
         /**
          * Compte connecté
-         * @description 401 sans jeton valable : le front tente alors /auth/refresh.
+         * @description 401 sans jeton valable : le front tente alors /auth/refresh. mfaRequired : la validation en deux étapes est active et cette session doit encore saisir son code (POST /auth/2fa/verify). staff : compte de l'équipe Butiki, même avant l'activation de la validation en deux étapes ; toujours faux tant que mfaRequired est vrai.
          */
         get: operations["me"];
         put?: never;
@@ -305,6 +305,123 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/2fa/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Saisir le code de validation en deux étapes
+         * @description Avec le cookie butiki_refresh et un code de l'application (code) ou de secours (recoveryCode). Élève la session restreinte ouverte par le premier facteur, ou, sur une session déjà complète, remet à jour sa dernière authentification (auth_time). Pose de nouveaux cookies. 5 codes faux bloquent le compte 15 minutes, puis de plus en plus longtemps.
+         */
+        post: operations["verify_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/2fa/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Commencer l'activation
+         * @description Renvoie le secret et l'adresse otpauth:// à enregistrer dans l'application d'authentification. Valable 10 minutes ; un nouvel appel remplace le secret non confirmé.
+         */
+        post: operations["setup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/2fa/setup/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmer l'activation avec un premier code
+         * @description Renvoie les 10 codes de secours, affichés une seule fois.
+         */
+        post: operations["confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/2fa/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renouveler les codes de secours
+         * @description Exige un code de l'application. Les anciens codes cessent de valoir immédiatement.
+         */
+        post: operations["regenerate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/2fa/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Désactiver la validation en deux étapes
+         * @description Avec un code de l'application (code) ou un code de secours (recoveryCode), pas les deux.
+         */
+        post: operations["disable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/2fa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** État de la validation en deux étapes du compte */
+        get: operations["status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -385,6 +502,9 @@ export interface components {
             roles?: string[];
             /** Format: uuid */
             shopId?: string;
+            mfaEnabled?: boolean;
+            mfaRequired?: boolean;
+            staff?: boolean;
         };
         ChannelState: {
             granted: boolean;
@@ -402,6 +522,41 @@ export interface components {
         ConsentsRequest: {
             sms?: boolean;
             email?: boolean;
+        };
+        CodeRequest: {
+            code: string;
+        };
+        DisableRequest: {
+            code?: string;
+            recoveryCode?: string;
+        };
+        RecoveryCodesResponse: {
+            recoveryCodes?: string[];
+        };
+        SetupResponse: {
+            secret?: string;
+            otpauthUri?: string;
+            /** Format: int64 */
+            expiresInSeconds?: number;
+        };
+        StatusResponse: {
+            enabled?: boolean;
+            /** Format: date-time */
+            confirmedAt?: string;
+            /** Format: int32 */
+            recoveryCodesRemaining?: number;
+        };
+        Verified: {
+            /** Format: uuid */
+            accountId?: string;
+            /** Format: int64 */
+            expiresInSeconds?: number;
+            /** Format: int32 */
+            recoveryCodesRemaining?: number;
+        };
+        VerifyRequest: {
+            code?: string;
+            recoveryCode?: string;
         };
     };
     responses: never;
@@ -797,6 +952,294 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ConsentsResponse"];
+                };
+            };
+        };
+    };
+    verify_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Verified"];
+                };
+            };
+            /** @description mfa.invalid-code (remainingAttempts) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Verified"];
+                };
+            };
+            /** @description session.missing, session.invalid, session.superseded, session.reused */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Verified"];
+                };
+            };
+            /** @description mfa.not-enabled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Verified"];
+                };
+            };
+            /** @description mfa.locked (Retry-After) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Verified"];
+                };
+            };
+        };
+    };
+    setup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SetupResponse"];
+                };
+            };
+            /** @description auth.reauthentication-required ou mfa.required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SetupResponse"];
+                };
+            };
+            /** @description mfa.already-enabled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SetupResponse"];
+                };
+            };
+        };
+    };
+    confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecoveryCodesResponse"];
+                };
+            };
+            /** @description mfa.invalid-code (remainingAttempts) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecoveryCodesResponse"];
+                };
+            };
+            /** @description auth.reauthentication-required ou mfa.required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecoveryCodesResponse"];
+                };
+            };
+            /** @description mfa.already-enabled ou mfa.setup-expired */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecoveryCodesResponse"];
+                };
+            };
+            /** @description mfa.locked (Retry-After) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecoveryCodesResponse"];
+                };
+            };
+        };
+    };
+    regenerate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecoveryCodesResponse"];
+                };
+            };
+            /** @description mfa.invalid-code (remainingAttempts) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecoveryCodesResponse"];
+                };
+            };
+            /** @description auth.reauthentication-required ou mfa.required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecoveryCodesResponse"];
+                };
+            };
+            /** @description mfa.not-enabled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecoveryCodesResponse"];
+                };
+            };
+            /** @description mfa.locked (Retry-After) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecoveryCodesResponse"];
+                };
+            };
+        };
+    };
+    disable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisableRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description mfa.invalid-code (remainingAttempts) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.reauthentication-required ou mfa.required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description mfa.not-enabled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description mfa.locked (Retry-After) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatusResponse"];
                 };
             };
         };

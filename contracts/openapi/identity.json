@@ -289,7 +289,7 @@
           "Session"
         ],
         "summary": "Compte connecté",
-        "description": "401 sans jeton valable : le front tente alors /auth/refresh.",
+        "description": "401 sans jeton valable : le front tente alors /auth/refresh. mfaRequired : la validation en deux étapes est active et cette session doit encore saisir son code (POST /auth/2fa/verify). staff : compte de l'équipe Butiki, même avant l'activation de la validation en deux étapes ; toujours faux tant que mfaRequired est vrai.",
         "operationId": "me",
         "responses": {
           "200": {
@@ -464,6 +464,322 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ConsentsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/2fa/verify": {
+      "post": {
+        "tags": [
+          "Validation en deux étapes"
+        ],
+        "summary": "Saisir le code de validation en deux étapes",
+        "description": "Avec le cookie butiki_refresh et un code de l'application (code) ou de secours (recoveryCode). Élève la session restreinte ouverte par le premier facteur, ou, sur une session déjà complète, remet à jour sa dernière authentification (auth_time). Pose de nouveaux cookies. 5 codes faux bloquent le compte 15 minutes, puis de plus en plus longtemps.",
+        "operationId": "verify_2",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Verified"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "mfa.invalid-code (remainingAttempts)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Verified"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "session.missing, session.invalid, session.superseded, session.reused",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Verified"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "mfa.not-enabled",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Verified"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "mfa.locked (Retry-After)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Verified"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/2fa/setup": {
+      "post": {
+        "tags": [
+          "Validation en deux étapes"
+        ],
+        "summary": "Commencer l'activation",
+        "description": "Renvoie le secret et l'adresse otpauth:// à enregistrer dans l'application d'authentification. Valable 10 minutes ; un nouvel appel remplace le secret non confirmé.",
+        "operationId": "setup",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.reauthentication-required ou mfa.required",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "mfa.already-enabled",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/2fa/setup/confirm": {
+      "post": {
+        "tags": [
+          "Validation en deux étapes"
+        ],
+        "summary": "Confirmer l'activation avec un premier code",
+        "description": "Renvoie les 10 codes de secours, affichés une seule fois.",
+        "operationId": "confirm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "mfa.invalid-code (remainingAttempts)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.reauthentication-required ou mfa.required",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "mfa.already-enabled ou mfa.setup-expired",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "mfa.locked (Retry-After)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/2fa/recovery-codes": {
+      "post": {
+        "tags": [
+          "Validation en deux étapes"
+        ],
+        "summary": "Renouveler les codes de secours",
+        "description": "Exige un code de l'application. Les anciens codes cessent de valoir immédiatement.",
+        "operationId": "regenerate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "mfa.invalid-code (remainingAttempts)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.reauthentication-required ou mfa.required",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "mfa.not-enabled",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "mfa.locked (Retry-After)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/2fa/disable": {
+      "post": {
+        "tags": [
+          "Validation en deux étapes"
+        ],
+        "summary": "Désactiver la validation en deux étapes",
+        "description": "Avec un code de l'application (code) ou un code de secours (recoveryCode), pas les deux.",
+        "operationId": "disable",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisableRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "mfa.invalid-code (remainingAttempts)"
+          },
+          "403": {
+            "description": "auth.reauthentication-required ou mfa.required"
+          },
+          "409": {
+            "description": "mfa.not-enabled"
+          },
+          "429": {
+            "description": "mfa.locked (Retry-After)"
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/auth/2fa": {
+      "get": {
+        "tags": [
+          "Validation en deux étapes"
+        ],
+        "summary": "État de la validation en deux étapes du compte",
+        "operationId": "status",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
                 }
               }
             }
@@ -714,6 +1030,15 @@
           "shopId": {
             "type": "string",
             "format": "uuid"
+          },
+          "mfaEnabled": {
+            "type": "boolean"
+          },
+          "mfaRequired": {
+            "type": "boolean"
+          },
+          "staff": {
+            "type": "boolean"
           }
         }
       },
@@ -757,6 +1082,108 @@
           },
           "email": {
             "type": "boolean"
+          }
+        }
+      },
+      "CodeRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "DisableRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 0
+          },
+          "recoveryCode": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 0
+          }
+        }
+      },
+      "RecoveryCodesResponse": {
+        "type": "object",
+        "properties": {
+          "recoveryCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SetupResponse": {
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": "string"
+          },
+          "otpauthUri": {
+            "type": "string"
+          },
+          "expiresInSeconds": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "StatusResponse": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "confirmedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recoveryCodesRemaining": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "Verified": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expiresInSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "recoveryCodesRemaining": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "VerifyRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 0
+          },
+          "recoveryCode": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 0
           }
         }
       }

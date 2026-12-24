@@ -144,6 +144,24 @@ class TwoStepSignInTest {
     }
 
     @Test
+    void staffIsToldBeforeActivationAndNeverBeforeTheCode() throws Exception {
+        Signed first = signInSms();
+        assertThat(body(get("/me", first.access())).get("staff").asBoolean()).isFalse();
+        jdbc.update("update identity.accounts set platform_role = 'ADMIN' where id = ?", account(first));
+        var unactivated = body(get("/me", first.access()));
+        assertThat(unactivated.get("staff").asBoolean()).isTrue();
+        assertThat(unactivated.get("mfaEnabled").asBoolean()).isFalse();
+
+        Enabled enabled = enable();
+        jdbc.update("update identity.accounts set platform_role = 'SUPPORT' where id = ?", enabled.accountId());
+        Signed restricted = signInSms();
+        assertThat(body(get("/me", restricted.access())).get("staff").asBoolean())
+                .isFalse();
+        var verified = verify(restricted, "{\"code\":\"" + codeFor(enabled.secret(), 1) + "\"}");
+        assertThat(body(get("/me", verified.access())).get("staff").asBoolean()).isTrue();
+    }
+
+    @Test
     void activatingFromTheCurrentSessionElevatesIt() throws Exception {
         Enabled enabled = enable();
 

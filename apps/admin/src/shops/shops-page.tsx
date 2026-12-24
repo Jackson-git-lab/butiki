@@ -7,6 +7,7 @@ import { Textarea } from "@butiki/ui/components/ui/textarea"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { useStepUp } from "../auth/use-step-up"
 import {
   getShop,
   listShops,
@@ -235,13 +236,14 @@ function ShopRecord({ id, onClose }: { id: string; onClose: () => void }) {
   const { t, i18n } = useTranslation(undefined, { keyPrefix: "admin.shops" })
   const failure = useFailure()
   const client = useQueryClient()
+  const stepUp = useStepUp()
   const detail = useQuery({ queryKey: ["admin", "shop", id], queryFn: () => getShop(id) })
   const [choice, setChoice] = useState<ModerationAction | null>(null)
   const [reason, setReason] = useState("")
   const [confirming, setConfirming] = useState(false)
 
   const deciding = useMutation({
-    mutationFn: (action: ModerationAction) => moderateShop(id, action, reason.trim()),
+    mutationFn: (action: ModerationAction) => stepUp(() => moderateShop(id, action, reason.trim())),
     onSuccess: (data: ShopDetail) => {
       client.setQueryData(["admin", "shop", id], data)
       void client.invalidateQueries({ queryKey: ["admin", "shops"] })

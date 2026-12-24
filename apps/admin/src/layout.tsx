@@ -1,6 +1,7 @@
 import { Logo } from "@butiki/ui/components/logo"
 import { useTranslation } from "react-i18next"
 import { NavLink, Outlet } from "react-router"
+import { SignOutButton } from "./auth/auth-screen"
 
 export function Layout() {
   const { t } = useTranslation()
@@ -31,6 +32,9 @@ export function Layout() {
               {t("admin.nav.payments")}
             </NavLink>
           </nav>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <SignOutButton />
+          </div>
         </div>
       </header>
       <main className="mx-auto min-w-0 max-w-6xl px-4 py-10">

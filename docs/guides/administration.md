@@ -10,6 +10,8 @@ L'administration n'est pas ouverte sur internet. Un accès passe par trois barri
 2. **Rôle** : le compte porte le rôle plateforme `SUPPORT` ou `ADMIN`.
 3. **Double validation** : le compte a activé le code TOTP, et la session est complète. Sans cela, le compte agit comme un acheteur ([ADR 0024](../adr/0024-validation-en-deux-etapes-totp-et-session-restreinte.md)).
 
+La connexion se fait avec un code reçu par e-mail ou par SMS, puis le code de l’application d’authentification. Un compte de l’équipe qui ne l’a pas encore activée le fait à sa première connexion. La connexion avec Google n’est pas proposée ici.
+
 Les actions sensibles redemandent un code si la dernière authentification date de plus de 10 minutes. Le détail est dans l'[ADR 0025](../adr/0025-socle-de-securite-de-l-administration.md).
 
 ## Rôles
