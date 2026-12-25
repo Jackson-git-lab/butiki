@@ -1,5 +1,7 @@
 package ci.butiki.commerce.orders;
 
+import ci.butiki.security.StaffAccess;
+import ci.butiki.security.StaffPermission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -29,6 +31,7 @@ class MerchantOrderController {
         this.orders = orders;
     }
 
+    @StaffAccess(StaffPermission.ORDERS)
     @GetMapping
     @Operation(
             summary = "Lister les commandes",
@@ -43,6 +46,7 @@ class MerchantOrderController {
         return orders.list(status, page, size);
     }
 
+    @StaffAccess(StaffPermission.ORDERS)
     @GetMapping("/{orderId}")
     @Operation(summary = "Lire une commande", description = "Avec son historique et les statuts possibles ensuite.")
     @ApiResponse(responseCode = "200", description = "OK")
@@ -51,6 +55,7 @@ class MerchantOrderController {
         return orders.get(orderId);
     }
 
+    @StaffAccess(StaffPermission.ORDERS)
     @PostMapping("/{orderId}/status")
     @Operation(
             summary = "Changer le statut",

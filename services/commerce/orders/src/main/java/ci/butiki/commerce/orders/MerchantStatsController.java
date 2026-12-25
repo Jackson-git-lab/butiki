@@ -1,5 +1,7 @@
 package ci.butiki.commerce.orders;
 
+import ci.butiki.security.StaffAccess;
+import ci.butiki.security.StaffPermission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Statistiques de la boutique, pour le propriétaire et ses employés : l'accès à {@code /shops/{shopId}/…} est
  * vérifié avant d'arriver ici, et la boutique courante est posée.
  */
+@StaffAccess(StaffPermission.STATS)
 @RestController
 @RequestMapping("/shops/{shopId}/stats")
 @Tag(name = "Statistiques")

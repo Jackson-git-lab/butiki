@@ -32,6 +32,8 @@ class ApiErrors {
             case SUPERSEDED -> new Spec(HttpStatus.UNAUTHORIZED, "session.superseded", "Jeton déjà renouvelé");
             case REUSED -> new Spec(HttpStatus.UNAUTHORIZED, "session.reused", "Session fermée par sécurité");
             case ACCOUNT_SUSPENDED -> new Spec(HttpStatus.FORBIDDEN, "account.suspended", "Compte suspendu");
+            case NOT_MEMBER ->
+                new Spec(HttpStatus.FORBIDDEN, "shop.not-member", "Vous ne faites pas partie de cette boutique");
         };
         ProblemDetail problem = ProblemDetail.forStatus(spec.status());
         problem.setTitle(spec.title());

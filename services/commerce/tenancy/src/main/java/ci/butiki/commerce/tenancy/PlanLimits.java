@@ -8,6 +8,9 @@ import java.util.UUID;
 /** Plafonds et fonctions de l'offre d'une boutique (implémenté par le module abonnements, lu par les autres). */
 public interface PlanLimits {
 
+    /** Employés : sans elle, leur accès est fermé sans rien supprimer. */
+    String TEAM = "TEAM";
+
     /** Import de produits par fichier CSV. */
     String CSV_IMPORT = "CSV_IMPORT";
 

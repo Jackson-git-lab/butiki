@@ -3,6 +3,7 @@ package ci.butiki.identity.token;
 import ci.butiki.identity.account.Account;
 import ci.butiki.identity.account.Role;
 import ci.butiki.identity.account.ShopMembership;
+import ci.butiki.security.ShopAccess;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import java.time.Clock;
@@ -30,6 +31,8 @@ import org.springframework.stereotype.Component;
  *          session a saisi le second facteur (amr contient mfa), avec un jeton de 5 min au lieu de 15 ;
  *          CUSTOMER seul tant qu'une session n'a pas saisi le second facteur du compte (session restreinte)
  * shop_id  boutique du jeton, absente pour un simple acheteur et pour une session restreinte
+ * shop_permissions  permissions d'un employé dans cette boutique ; absent pour le propriétaire. Le jeton d'un employé
+ *          dure 5 min, comme celui de l'équipe Butiki
  * auth_time dernière authentification forte : la connexion, ou la dernière élévation par TOTP ; un renouvellement
  *          ne la change pas
  * amr      méthodes d'authentification (RFC 8176 : sms, otp pour le TOTP, mfa ; locales : email, google,
@@ -41,6 +44,7 @@ public class AccessTokens {
 
     public static final String ROLES = "roles";
     public static final String SHOP_ID = "shop_id";
+    public static final String SHOP_PERMISSIONS = ShopAccess.SHOP_PERMISSIONS;
     public static final String SESSION_ID = "sid";
     public static final String AUTH_TIME = "auth_time";
     public static final String AMR = "amr";
@@ -87,8 +91,11 @@ public class AccessTokens {
             roles.remove(Role.SUPPORT);
             roles.remove(Role.ADMIN);
         }
-        Instant expiresAt = now.plus(platform ? properties.platformAccessTokenTtl() : properties.accessTokenTtl());
         Optional<ShopMembership> shopOfToken = restricted ? Optional.empty() : shop;
+        // Un employé peut être retiré à tout moment : si la passerelle ne le sait pas, son jeton s'éteint vite.
+        boolean staff = shopOfToken.map(m -> m.role() == Role.SHOP_STAFF).orElse(false);
+        Instant expiresAt =
+                now.plus(platform || staff ? properties.platformAccessTokenTtl() : properties.accessTokenTtl());
         shopOfToken.ifPresent(m -> roles.add(m.role()));
 
         var claims = JwtClaimsSet.builder()
@@ -105,6 +112,13 @@ public class AccessTokens {
             claims.claim(AMR, amr);
         }
         shopOfToken.ifPresent(m -> claims.claim(SHOP_ID, m.shopId().toString()));
+        if (staff) {
+            claims.claim(
+                    SHOP_PERMISSIONS,
+                    shopOfToken.get().staffPermissions().stream()
+                            .map(Enum::name)
+                            .toList());
+        }
 
         var header = JwsHeader.with(SignatureAlgorithm.RS256)
                 .keyId(keys.signing().getKeyID())

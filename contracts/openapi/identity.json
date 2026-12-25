@@ -8,20 +8,16 @@
   "paths": {
     "/admin/accounts/{id}/platform-role": {
       "put": {
-        "tags": [
-          "Administration"
-        ],
-        "summary": "Changer le rôle de plateforme d'un compte",
         "description": "ADMIN seulement, avec une authentification de moins de 10 minutes. Jamais sur son propre compte, jamais en retirant le dernier ADMIN. Chaque changement est journalisé (qui, quel compte, ancien et nouveau rôle, empreinte de l'adresse). Les jetons déjà émis gardent leur ancien rôle au plus 5 minutes.",
         "operationId": "change",
         "parameters": [
           {
-            "name": "id",
             "in": "path",
+            "name": "id",
             "required": true,
             "schema": {
-              "type": "string",
-              "format": "uuid"
+              "format": "uuid",
+              "type": "string"
             }
           }
         ],
@@ -36,29 +32,51 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
+          "400": {
             "content": {
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/PlatformRoleResponse"
                 }
               }
-            }
-          },
-          "400": {
+            },
             "description": "role.invalid"
           },
           "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformRoleResponse"
+                }
+              }
+            },
             "description": "auth.forbidden, auth.reauthentication-required, admin.self-change"
           },
           "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformRoleResponse"
+                }
+              }
+            },
             "description": "account.not-found"
           },
           "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformRoleResponse"
+                }
+              }
+            },
             "description": "admin.last-admin"
           }
-        }
+        },
+        "summary": "Changer le rôle de plateforme d'un compte",
+        "tags": [
+          "Administration"
+        ]
       }
     },
     "/me/phone": {
@@ -411,30 +429,26 @@
     },
     "/me/consents": {
       "get": {
-        "tags": [
-          "Session"
-        ],
-        "summary": "Consentements marketing du compte",
         "description": "Rien n'est consenti par défaut.",
         "operationId": "getConsents",
         "responses": {
           "200": {
-            "description": "OK",
             "content": {
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ConsentsResponse"
                 }
               }
-            }
+            },
+            "description": "OK"
           }
-        }
-      },
-      "put": {
+        },
+        "summary": "Consentements marketing du compte",
         "tags": [
           "Session"
-        ],
-        "summary": "Donner ou retirer un consentement",
+        ]
+      },
+      "put": {
         "description": "Les canaux absents ne changent pas. Retirer un consentement est immédiat.",
         "operationId": "updateConsents",
         "requestBody": {
@@ -448,27 +462,21 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConsentsResponse"
-                }
-              }
-            }
-          },
           "400": {
-            "description": "Aucun canal précisé",
             "content": {
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ConsentsResponse"
                 }
               }
-            }
+            },
+            "description": "Aucun canal précisé"
           }
-        }
+        },
+        "summary": "Donner ou retirer un consentement",
+        "tags": [
+          "Session"
+        ]
       }
     },
     "/auth/2fa/verify": {
@@ -808,25 +816,101 @@
           "Session"
         ]
       }
+    },
+    "/auth/shop": {
+      "post": {
+        "description": "Comme /auth/refresh, sur une autre boutique du compte (voir GET /me/shops).",
+        "operationId": "switchShop",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionRefreshed"
+                }
+              }
+            },
+            "description": "Nouveaux cookies"
+          },
+          "401": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionRefreshed"
+                }
+              }
+            },
+            "description": "session.missing, session.invalid ou session.superseded"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionRefreshed"
+                }
+              }
+            },
+            "description": "shop.not-member ou account.suspended"
+          }
+        },
+        "summary": "Changer de boutique",
+        "tags": [
+          "Session"
+        ]
+      }
+    },
+    "/me/shops": {
+      "get": {
+        "description": "Celle dont on est propriétaire d'abord. Vide tant que la validation en deux étapes n'est pas saisie. POST /auth/shop passe de l'une à l'autre.",
+        "operationId": "shops",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MyShop"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Mes boutiques",
+        "tags": [
+          "Session"
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
       "PlatformRoleRequest": {
-        "type": "object",
-        "description": "role : SUPPORT ou ADMIN ; null retire le rôle de plateforme.",
         "properties": {
           "role": {
-            "type": "string",
             "enum": [
               "CUSTOMER",
               "SHOP_OWNER",
               "SHOP_STAFF",
               "SUPPORT",
               "ADMIN"
-            ]
+            ],
+            "type": "string"
           }
-        }
+        },
+        "type": "object"
       },
       "PlatformRoleResponse": {
         "type": "object",
@@ -1025,33 +1109,19 @@
         ]
       },
       "Me": {
-        "type": "object",
         "properties": {
           "accountId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "phone": {
-            "type": "string"
-          },
-          "email": {
+            "format": "uuid",
             "type": "string"
           },
           "displayName": {
             "type": "string"
           },
-          "locale": {
+          "email": {
             "type": "string"
           },
-          "roles": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "shopId": {
-            "type": "string",
-            "format": "uuid"
+          "locale": {
+            "type": "string"
           },
           "mfaEnabled": {
             "type": "boolean"
@@ -1059,10 +1129,30 @@
           "mfaRequired": {
             "type": "boolean"
           },
+          "phone": {
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "shopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "shopPermissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "staff": {
             "type": "boolean"
           }
-        }
+        },
+        "type": "object"
       },
       "ChannelState": {
         "type": "object",
@@ -1081,31 +1171,30 @@
         ]
       },
       "ConsentsResponse": {
-        "type": "object",
         "properties": {
-          "sms": {
+          "email": {
             "$ref": "#/components/schemas/ChannelState"
           },
-          "email": {
+          "sms": {
             "$ref": "#/components/schemas/ChannelState"
           }
         },
         "required": [
-          "sms",
-          "email"
-        ]
+          "email",
+          "sms"
+        ],
+        "type": "object"
       },
       "ConsentsRequest": {
-        "type": "object",
-        "description": "Un canal absent (null) ne change pas.",
         "properties": {
-          "sms": {
-            "type": "boolean"
-          },
           "email": {
             "type": "boolean"
+          },
+          "sms": {
+            "type": "boolean"
           }
-        }
+        },
+        "type": "object"
       },
       "CodeRequest": {
         "type": "object",
@@ -1213,6 +1302,45 @@
         "properties": {
           "phone": {
             "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "MyShop": {
+        "properties": {
+          "profile": {
+            "enum": [
+              "SELLER",
+              "ORDER_PREPARER",
+              "MANAGER"
+            ],
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "CUSTOMER",
+              "SHOP_OWNER",
+              "SHOP_STAFF",
+              "SUPPORT",
+              "ADMIN"
+            ],
+            "type": "string"
+          },
+          "shopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "shopName": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ShopChoice": {
+        "properties": {
+          "shopId": {
+            "format": "uuid",
+            "type": "string"
           }
         },
         "type": "object"
