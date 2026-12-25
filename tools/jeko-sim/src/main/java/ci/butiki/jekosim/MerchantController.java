@@ -224,7 +224,8 @@ class MerchantController {
                             "counterpartIdentifier", t.counterpartIdentifier,
                             "description", t.description,
                             "reference", t.reference,
-                            "createdAt", t.createdAt))
+                            // Date ISO, comme dans la documentation de Jèko.
+                            "createdAt", t.createdAt.replace(' ', 'T') + "Z"))
                     .toList();
             return map("total", found.size(), "perPage", limit, "currentPage", page, "data", data);
         }

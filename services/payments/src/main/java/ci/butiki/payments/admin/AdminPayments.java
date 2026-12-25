@@ -22,6 +22,7 @@ import ci.butiki.payments.payout.PayoutStatus;
 import ci.butiki.payments.platformpayout.PlatformBlockedReason;
 import ci.butiki.payments.platformpayout.PlatformPayoutStatus;
 import ci.butiki.payments.reconciliation.Reconciliation;
+import ci.butiki.payments.reconciliation.StatementStore;
 import ci.butiki.payments.refund.RefundBlockedReason;
 import ci.butiki.payments.refund.RefundCause;
 import ci.butiki.payments.refund.RefundMode;
@@ -164,6 +165,7 @@ class AdminPayments {
                 jdbc.queryForObject(MISMATCHES, Long.class),
                 jdbc.queryForObject(
                         Reconciliation.ORPHANS, Long.class, Timestamp.from(now.minus(reconciliation.grace()))),
+                jdbc.queryForObject(StatementStore.OPEN_COUNT, Long.class),
                 reconciliation.lastRunAt().orElse(null));
     }
 

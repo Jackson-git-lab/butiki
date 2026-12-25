@@ -28,4 +28,11 @@ public interface JekoMerchant {
      * @return vide seulement si toute la liste a été lue sans le trouver ; sinon {@link JekoException}
      */
     Optional<Transaction> findTransfer(MerchantKey key, String reference, LocalDate since);
+
+    /**
+     * Encaissements et transferts du magasin depuis {@code from} ; Jèko ne remonte pas à plus de 90 jours.
+     *
+     * @return la liste entière ; sinon {@link JekoException}
+     */
+    List<StatementLine> statement(MerchantKey key, LocalDate from);
 }

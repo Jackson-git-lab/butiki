@@ -1,9 +1,12 @@
 package ci.butiki.payments.jeko;
 
 import java.net.URI;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.Currency;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -22,6 +25,7 @@ class HttpJeko implements JekoPartner, JekoMerchant {
     private static final String SERVICE_PROVIDERS = "/partner_api/service_providers";
     private static final int PAGE_SIZE = 100;
     private static final int MAX_PAGES = 10;
+    private static final int MAX_STATEMENT_PAGES = 50;
 
     private final RestClient client;
     private final JekoCalls calls;
@@ -264,17 +268,7 @@ class HttpJeko implements JekoPartner, JekoMerchant {
         LocalDate start = since.minusDays(1);
         long seen = 0;
         for (int page = 1; page <= MAX_PAGES; page++) {
-            int current = page;
-            TransactionPage result = required(calls.read(
-                    "transactions",
-                    () -> get(
-                            key.credentials(),
-                            TransactionPage.class,
-                            "/partner_api/transactions?storeId={store}&page={page}&limit={limit}&startDate={start}",
-                            key.storeId(),
-                            current,
-                            PAGE_SIZE,
-                            start)));
+            TransactionPage result = transactions(key, page, start);
             List<TransactionBody> data = required(result.data());
             Optional<TransactionBody> found = data.stream()
                     .filter(t -> "transfer".equals(t.type()) && reference.equals(t.reference()))
@@ -292,6 +286,58 @@ class HttpJeko implements JekoPartner, JekoMerchant {
             }
         }
         throw JekoException.unreadable("too-many-transactions");
+    }
+
+    @Override
+    public List<StatementLine> statement(MerchantKey key, LocalDate from) {
+        // Un mouvement arrivé pendant la lecture décale les pages : une ligne peut revenir, aucune ne manque.
+        Map<String, TransactionBody> lines = new LinkedHashMap<>();
+        long seen = 0;
+        for (int page = 1; page <= MAX_STATEMENT_PAGES; page++) {
+            TransactionPage result = transactions(key, page, from);
+            List<TransactionBody> data = required(result.data());
+            data.forEach(t -> lines.put(required(t.id()), t));
+            seen += data.size();
+            if (seen >= required(result.total())) {
+                return lines.values().stream()
+                        .filter(t -> "payment".equals(t.type()) || "transfer".equals(t.type()))
+                        .map(HttpJeko::line)
+                        .toList();
+            }
+            if (data.isEmpty()) {
+                throw JekoException.unreadable("incomplete-transactions");
+            }
+        }
+        throw JekoException.unreadable("too-many-transactions");
+    }
+
+    private TransactionPage transactions(MerchantKey key, int page, LocalDate start) {
+        return required(calls.read(
+                "transactions",
+                () -> get(
+                        key.credentials(),
+                        TransactionPage.class,
+                        "/partner_api/transactions?storeId={store}&page={page}&limit={limit}&startDate={start}",
+                        key.storeId(),
+                        page,
+                        PAGE_SIZE,
+                        start)));
+    }
+
+    private static StatementLine line(TransactionBody body) {
+        Instant createdAt;
+        try {
+            createdAt = Instant.parse(required(body.createdAt()));
+        } catch (DateTimeParseException e) {
+            throw JekoException.unreadable("unreadable-date");
+        }
+        return new StatementLine(
+                body.id(),
+                enumValue(StatementLine.Movement.class, body.type()),
+                status(body.status()),
+                money(body.amount(), false),
+                body.reference(),
+                createdAt);
     }
 
     private ApiCredentials partner() {
@@ -459,7 +505,8 @@ class HttpJeko implements JekoPartner, JekoMerchant {
             String reference,
             MoneyBody amount,
             MoneyBody fees,
-            String counterpartIdentifier) {}
+            String counterpartIdentifier,
+            String createdAt) {}
 
     private record MoneyBody(long amount, String currency) {}
 }

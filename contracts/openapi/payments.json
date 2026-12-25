@@ -2759,7 +2759,8 @@
           "orphanPayments",
           "payouts",
           "platformPayouts",
-          "refunds"
+          "refunds",
+          "statementGaps"
         ],
         "properties": {
           "amountMismatches": {
@@ -2788,6 +2789,11 @@
           },
           "refunds": {
             "$ref": "#/components/schemas/AdminTransferSummary"
+          },
+          "statementGaps": {
+            "description": "Écarts ouverts avec les relevés de Jèko",
+            "format": "int64",
+            "type": "integer"
           }
         }
       },

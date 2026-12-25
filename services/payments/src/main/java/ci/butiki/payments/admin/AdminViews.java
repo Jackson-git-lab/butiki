@@ -45,6 +45,9 @@ final class AdminViews {
             @Schema(requiredMode = REQUIRED, description = "Paiements de commande ni reversés ni remboursés")
             long orphanPayments,
 
+            @Schema(requiredMode = REQUIRED, description = "Écarts ouverts avec les relevés de Jèko")
+            long statementGaps,
+
             @Schema(nullable = true, description = "Dernier rapprochement de l'instance qui répond")
             Instant lastReconciliationAt) {}
 
