@@ -20,6 +20,7 @@ import { AuthError, googleSignInUrl, sendCode, type Channel } from "./auth-api"
 import { CodeStep } from "./code-step"
 import { GoogleButton } from "./google-button"
 import { failureMessage, lockedMessage } from "./messages"
+import { usePhoneSignIn } from "./use-phone-sign-in"
 
 type Step = "choice" | "email" | "phone" | "code"
 
@@ -43,6 +44,7 @@ export function AuthChoice({
   onSignedIn: (result: { newAccount: boolean }) => void
 }) {
   const { t } = useTranslation()
+  const phoneOpen = usePhoneSignIn()
   const [step, setStep] = useState<Step>("choice")
   const [country, setCountry] = useState<Country>(getCountry())
   const [email, setEmail] = useState("")
@@ -245,16 +247,18 @@ export function AuthChoice({
         <HugeiconsIcon icon={Mail01Icon} strokeWidth={1.8} />
         {t("backoffice.auth.withEmail")}
       </Button>
-      <Button
-        type="button"
-        variant="outline"
-        size="xl"
-        className="h-auto min-h-12 w-full bg-card py-2 whitespace-normal"
-        onClick={() => setStep("phone")}
-      >
-        <HugeiconsIcon icon={SmartPhone01Icon} strokeWidth={1.8} />
-        {t("backoffice.auth.withPhone")}
-      </Button>
+      {phoneOpen && (
+        <Button
+          type="button"
+          variant="outline"
+          size="xl"
+          className="h-auto min-h-12 w-full bg-card py-2 whitespace-normal"
+          onClick={() => setStep("phone")}
+        >
+          <HugeiconsIcon icon={SmartPhone01Icon} strokeWidth={1.8} />
+          {t("backoffice.auth.withPhone")}
+        </Button>
+      )}
     </div>
   )
 }

@@ -58,6 +58,23 @@ spring:
         order_inserts: true
 
 butiki:
+  production:
+    # Vérifiés au démarrage avec le profil prod (module security).
+    secrets:
+      "[INTERNAL_TOKEN]": ${butiki.shop.internal-token}
+      "[PAYMENT_LINK_KEY]": ${butiki.payments.link-key}
+      "[RENEWAL_LINK_KEY]": ${butiki.subscriptions.renewal-link-key}
+      "[TRACKING_CODE_KEY]": ${butiki.tracking.code-key}
+      "[RISK_IP_KEY]": ${butiki.risk.ip-key}
+      "[VITRINE_REVALIDATE_TOKEN]": ${butiki.vitrine.revalidate-token}
+      "[S3_SECRET_KEY]": ${butiki.media.secret-key}
+      "[S3_INVOICES_SECRET_KEY]": ${butiki.invoices.secret-key}
+    passwords:
+      "[DB_PASSWORD]": ${spring.datasource.password}
+      "[VALKEY_PASSWORD]": ${spring.data.redis.password}
+      "[RABBITMQ_PASSWORD]": ${spring.rabbitmq.password}
+    development-only:
+      "[INVOICE_SELLER_PLACEHOLDER_ALLOWED]": ${butiki.invoices.seller.placeholder-allowed}
   security:
     # Vitrine : lecture des boutiques en ligne et panier, sans connexion.
     public-paths: /public/**

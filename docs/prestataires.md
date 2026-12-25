@@ -75,9 +75,9 @@ L'adaptateur Orange CI est désactivé par défaut. Pour l'activer : `ORANGE_SMS
 
 ## E-mail (SMTP)
 
-En production, il faut un serveur SMTP : une offre gratuite d'un service d'envoi suffit au démarrage (aucune API propre à un fournisseur n'est utilisée), avec un domaine expéditeur configuré (SPF, DKIM). Variables : `MAIL_PROVIDER=smtp` (sinon le worker de notifications écrit les e-mails dans ses journaux), `MAIL_FROM`, `SMTP_USERNAME`, `SMTP_PASSWORD`, et pour l'hôte et le port `MAIL_HOST` et `MAIL_PORT` (Notifications) ainsi que `SMTP_HOST` et `SMTP_PORT` (Identité). Si le serveur exige STARTTLS : `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true`.
+En production (profil `prod`), `journal` est refusé au démarrage et il faut un serveur SMTP : une offre gratuite d'un service d'envoi suffit au démarrage (aucune API propre à un fournisseur n'est utilisée), avec un domaine expéditeur configuré (SPF, DKIM). Variables : `MAIL_PROVIDER=smtp` (sinon le worker de notifications écrit les e-mails dans ses journaux), `MAIL_FROM`, `SMTP_USERNAME`, `SMTP_PASSWORD`, et pour l'hôte et le port `MAIL_HOST` et `MAIL_PORT` (Notifications) ainsi que `SMTP_HOST` et `SMTP_PORT` (Identité). Si le serveur exige STARTTLS : `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true`.
 
-Sans SMTP configuré (fournisseur `journal`, la valeur par défaut), les e-mails aux commerçants sont perdus : nouvelles commandes, reversements, compte de paiement prêt. Ils sont pourtant préférés au SMS et comptés comme envoyés, sans repli.
+En développement, avec `journal`, les e-mails ne partent pas : ils sont écrits dans les journaux.
 
 ## Connexion Google
 

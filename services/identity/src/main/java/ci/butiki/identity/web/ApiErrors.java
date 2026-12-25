@@ -57,6 +57,8 @@ class ApiErrors {
             case TOO_MANY_REQUESTS -> new Spec(HttpStatus.TOO_MANY_REQUESTS, "otp.too-many", "Trop de demandes");
             case ACCOUNT_SUSPENDED -> new Spec(HttpStatus.FORBIDDEN, "account.suspended", "Compte suspendu");
             case PHONE_TAKEN -> new Spec(HttpStatus.CONFLICT, "phone.taken", "Numéro déjà lié à un autre compte");
+            case SMS_UNAVAILABLE ->
+                new Spec(HttpStatus.SERVICE_UNAVAILABLE, "sms.unavailable", "Envoi de SMS indisponible");
         };
         ProblemDetail problem = ProblemDetail.forStatus(spec.status());
         problem.setTitle(spec.title());

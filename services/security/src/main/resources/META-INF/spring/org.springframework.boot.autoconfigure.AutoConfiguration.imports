@@ -1,1 +1,2 @@
 ci.butiki.security.ResourceServerAutoConfiguration
+ci.butiki.security.ProductionSettingsAutoConfiguration

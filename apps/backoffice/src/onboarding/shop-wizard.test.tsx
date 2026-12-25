@@ -54,6 +54,14 @@ afterEach(() => {
 })
 
 describe("assistant de création de boutique", () => {
+  it("saute le téléphone quand aucun SMS ne peut partir", async () => {
+    fakeApi({ "GET /me": me(), "GET /auth/methods": () => Response.json({ phone: false }) })
+    renderAt("/bienvenue/boutique")
+
+    expect(await screen.findByRole("heading", { name: "Le nom de votre boutique" })).toBeInTheDocument()
+    expect(screen.getByText("Étape 3 sur 8")).toBeInTheDocument()
+  })
+
   it("crée la boutique de bout en bout quand le compte a déjà un numéro", async () => {
     const api = fakeApi({
       "GET /me": me({ phone: "+2250712345678" }),

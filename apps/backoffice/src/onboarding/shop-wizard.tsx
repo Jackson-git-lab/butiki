@@ -20,6 +20,7 @@ import { Link, useNavigate } from "react-router"
 import { AuthError, type AuthFailure } from "../auth/auth-api"
 import { failureMessage, lockedMessage } from "../auth/messages"
 import { HOME } from "../auth/use-signed-in-redirect"
+import { usePhoneSignIn } from "../auth/use-phone-sign-in"
 import { TRIAL_DAYS } from "../pages/sign-up"
 import { clearDraft, emptyDraft, loadDraft, saveDraft, savePendingSetup, slugify, type Draft } from "./draft"
 import { createShop, currentAccount, sendPhoneCode, slugAvailability, verifyPhone } from "./shop-api"
@@ -36,7 +37,7 @@ import {
 } from "./wizard-steps"
 
 const TOTAL = 8
-/** Étapes du numéro de téléphone, sautées quand le compte en a déjà un (connexion par SMS). */
+/** Étapes du numéro de téléphone, sautées quand le compte en a déjà un ou qu'aucun SMS ne peut partir. */
 const PHONE_STEPS = 2
 
 type Account = NonNullable<Awaited<ReturnType<typeof currentAccount>>>
@@ -48,6 +49,7 @@ type Account = NonNullable<Awaited<ReturnType<typeof currentAccount>>>
 export function ShopWizardPage() {
   const navigate = useNavigate()
   const [account, setAccount] = useState<Account | null>(null)
+  const phoneOpen = usePhoneSignIn()
 
   useEffect(() => {
     let active = true
@@ -64,8 +66,8 @@ export function ShopWizardPage() {
     }
   }, [navigate])
 
-  if (!account?.accountId) return null
-  return <Wizard accountId={account.accountId} hasPhone={!!account.phone} />
+  if (!account?.accountId || phoneOpen === undefined) return null
+  return <Wizard accountId={account.accountId} hasPhone={!!account.phone || !phoneOpen} />
 }
 
 function initialDraft(accountId: string, hasPhone: boolean): Draft {

@@ -78,6 +78,15 @@ describe("se connecter", () => {
     expect(screen.getByRole("link", { name: "Créer ma boutique" })).toHaveAttribute("href", "/bienvenue")
   })
 
+  it("ne propose pas le téléphone quand aucun SMS ne peut partir", async () => {
+    const api = fakeApi({ "GET /auth/methods": () => Response.json({ phone: false }) })
+    renderAt("/connexion")
+
+    await vi.waitFor(() => expect(api.find("GET /auth/methods")).toBeDefined())
+    expect(await screen.findByRole("button", { name: "Continuer avec un e-mail" })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Continuer avec un numéro de téléphone" })).not.toBeInTheDocument()
+  })
+
   it("refuse un numéro incomplet sans appeler l'API", async () => {
     const api = fakeApi()
     renderAt("/connexion")

@@ -26,7 +26,8 @@ public class OtpRejectedException extends RuntimeException {
         /** Compte suspendu : connexion impossible. */
         ACCOUNT_SUSPENDED,
         /** Numéro déjà lié à un autre compte. */
-        PHONE_TAKEN
+        PHONE_TAKEN,
+        SMS_UNAVAILABLE
     }
 
     private final Reason reason;

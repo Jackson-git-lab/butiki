@@ -56,4 +56,12 @@ class SmsConfigurationTest {
                             .isEqualTo("orange-ci");
                 });
     }
+
+    @Test
+    void journalRouteStopsTheStartupInProduction() {
+        runner.withPropertyValues("spring.profiles.active=prod", "butiki.sms.routes.CI=journal")
+                .run(context -> assertThat(context)
+                        .getFailure()
+                        .hasRootCauseMessage("butiki.sms.routes : « journal » est réservé au développement"));
+    }
 }

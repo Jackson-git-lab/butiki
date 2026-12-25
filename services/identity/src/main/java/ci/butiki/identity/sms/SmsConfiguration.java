@@ -12,4 +12,10 @@ class SmsConfiguration {
     SmsSender loggingSmsSender() {
         return new LoggingSmsSender();
     }
+
+    @Bean
+    @ConditionalOnProperty(name = "butiki.sms.provider", havingValue = "none")
+    SmsSender disabledSmsSender() {
+        return new DisabledSmsSender();
+    }
 }
