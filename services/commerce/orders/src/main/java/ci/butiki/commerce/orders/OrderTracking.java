@@ -49,15 +49,18 @@ public class OrderTracking {
     private final ShopDirectory directory;
     private final TransactionTemplate readOnly;
     private final TrackingCodes codes;
+    private final SmsUnsubscribe smsUnsubscribe;
 
     OrderTracking(
             Orders orders,
             ShopDirectory directory,
+            SmsUnsubscribe smsUnsubscribe,
             PlatformTransactionManager transactionManager,
             @Value("${butiki.tracking.code-key:dev-seulement-a-remplacer}") String codeKey) {
         this.codes = new TrackingCodes(codeKey);
         this.orders = orders;
         this.directory = directory;
+        this.smsUnsubscribe = smsUnsubscribe;
         this.readOnly = new TransactionTemplate(transactionManager);
         this.readOnly.setReadOnly(true);
     }
@@ -134,8 +137,11 @@ public class OrderTracking {
         return ShopContext.run(located.shopId(), () -> {
             String shop = directory.nameOf(located.shopId()).orElse(null);
             String slug = directory.slugOf(located.shopId()).orElse(null);
-            return Optional.ofNullable(
-                    readOnly.execute(status -> TrackingView.of(orders.get(located.orderId()), shop, slug)));
+            return Optional.ofNullable(readOnly.execute(status -> {
+                Order order = orders.get(located.orderId());
+                return TrackingView.of(order, shop, slug)
+                        .withSmsStopToken(smsUnsubscribe.tokenFor(order).orElse(null));
+            }));
         });
     }
 }

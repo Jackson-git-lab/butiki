@@ -1,5 +1,6 @@
 package ci.butiki.commerce.orders;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
@@ -10,6 +11,7 @@ import java.util.List;
  *
  * @param itemCount nombre d'articles (somme des quantités)
  * @param shopSlug adresse de la boutique : la vitrine vérifie que le lien est ouvert sur le domaine de la boutique
+ * @param smsStopToken jeton du lien « STOP », présent seulement si le client reçoit les offres par SMS
  */
 public record TrackingView(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String number,
@@ -21,7 +23,8 @@ public record TrackingView(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<TrackingItem> items,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long totalAmount,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String currency,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) DeliveryQuote.Method deliveryMethod) {
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) DeliveryQuote.Method deliveryMethod,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String smsStopToken) {
 
     /** Un changement de statut et sa date. */
     public record TrackingStep(
@@ -57,6 +60,22 @@ public record TrackingView(
                         .toList(),
                 order.getTotalAmount(),
                 order.getCurrency(),
-                address == null ? DeliveryQuote.Method.PICKUP : address.getMethod());
+                address == null ? DeliveryQuote.Method.PICKUP : address.getMethod(),
+                null);
+    }
+
+    TrackingView withSmsStopToken(String token) {
+        return new TrackingView(
+                number,
+                status,
+                history,
+                shopName,
+                shopSlug,
+                itemCount,
+                items,
+                totalAmount,
+                currency,
+                deliveryMethod,
+                token);
     }
 }

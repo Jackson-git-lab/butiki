@@ -93,6 +93,20 @@ it("un jeton inconnu et un lien d'une autre boutique donnent la même page intro
   await expect(TrackingPage(params())).rejects.toThrow("NEXT_NOT_FOUND")
 })
 
+it("ne propose le désabonnement qu'au client qui reçoit les offres", async () => {
+  loadTracking.mockResolvedValue({ kind: "found", order: order() })
+  const { unmount } = render(await TrackingPage(params()))
+  expect(screen.queryByRole("link", { name: "Ne plus recevoir les offres par SMS" })).not.toBeInTheDocument()
+  unmount()
+
+  loadTracking.mockResolvedValue({ kind: "found", order: order({ smsStopToken: "jeton-stop" }) })
+  render(await TrackingPage(params()))
+  expect(screen.getByRole("link", { name: "Ne plus recevoir les offres par SMS" })).toHaveAttribute(
+    "href",
+    "/stop/jeton-stop",
+  )
+})
+
 it("trop de tentatives : demande de patienter", async () => {
   loadTracking.mockResolvedValue({ kind: "busy" })
   render(await TrackingPage(params()))

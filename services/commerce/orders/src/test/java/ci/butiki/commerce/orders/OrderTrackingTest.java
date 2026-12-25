@@ -36,7 +36,8 @@ class OrderTrackingTest {
     private final EntityManager entities = mock(EntityManager.class);
     private final Query query = mock(Query.class, RETURNS_SELF);
     private final PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
-    private final OrderTracking tracking = new OrderTracking(orders, directory, transactions, "cle-de-test");
+    private final OrderTracking tracking =
+            new OrderTracking(orders, directory, mock(SmsUnsubscribe.class), transactions, "cle-de-test");
 
     OrderTrackingTest() {
         ReflectionTestUtils.setField(tracking, "entities", entities);
