@@ -6,6 +6,10 @@ COMPOSE_FILE="$DOSSIER/compose.yaml"
 ETAT=${BUTIKI_ETAT:-/var/lib/butiki}
 ENV_FILE=${BUTIKI_ENV_FILE:-/etc/butiki/butiki.env}
 JOURNAL_FILE=${BUTIKI_JOURNAL:-$ETAT/deploiements.log}
+# Secrets versionnés (chiffrés avec SOPS) et clé age privée du serveur qui les déchiffre.
+SECRETS_CHIFFRES=${BUTIKI_SECRETS:-$DOSSIER/secrets/butiki.env.sops}
+AGE_KEY=${BUTIKI_AGE_KEY:-/etc/butiki/age.key}
+SECRETS_REMPLACES=false
 # Délai maximal pour que tout un jeu soit prêt (démarrage Java + migrations Flyway).
 DELAI_SANTE=${BUTIKI_DELAI_SANTE:-240}
 # Temps pendant lequel l'ancien jeu reste en marche après la bascule (retour instantané possible).
@@ -44,13 +48,43 @@ ecrire_etat() { # nom valeur
   mv "$ETAT/$1.tmp" "$ETAT/$1"
 }
 
-preparer() {
+# Écrit le fichier de secrets à partir de sa version chiffrée, si le dépôt en fournit une.
+# L'ancien contenu est mis de côté pour restaurer_secrets.
+dechiffrer_secrets() {
+  [[ -f $SECRETS_CHIFFRES ]] || return 0
+  command -v sops >/dev/null || echec "sops est introuvable : impossible de déchiffrer $SECRETS_CHIFFRES"
+  [[ -r $AGE_KEY ]] || echec "clé age illisible : $AGE_KEY (BUTIKI_AGE_KEY)"
+  local tmp="$ENV_FILE.tmp"
+  rm -f "$tmp"
+  if ! (umask 077 && SOPS_AGE_KEY_FILE="$AGE_KEY" sops decrypt --input-type binary --output-type binary \
+    "$SECRETS_CHIFFRES" >"$tmp") || [[ ! -s $tmp ]]; then
+    rm -f "$tmp"
+    echec "déchiffrement impossible : $SECRETS_CHIFFRES (le fichier de secrets en place est conservé)"
+  fi
+  if [[ -f $ENV_FILE ]] && ! cmp -s "$tmp" "$ENV_FILE"; then
+    (umask 077 && cp "$ENV_FILE" "$ENV_FILE.precedent") || echec "copie de $ENV_FILE impossible"
+    SECRETS_REMPLACES=true
+  fi
+  mv "$tmp" "$ENV_FILE" || echec "écriture de $ENV_FILE impossible"
+  journal "Secrets déchiffrés dans $ENV_FILE"
+}
+
+# Remet les secrets d'avant le déchiffrement, quand le déploiement est abandonné.
+restaurer_secrets() {
+  $SECRETS_REMPLACES || return 0
+  mv "$ENV_FILE.precedent" "$ENV_FILE"
+  SECRETS_REMPLACES=false
+  journal "Fichier de secrets précédent remis en place"
+}
+
+preparer() { # [--dechiffrer]
   command -v docker >/dev/null || { echo "docker est introuvable" >&2; exit 1; }
-  [[ -r $ENV_FILE ]] || { echo "Fichier de secrets illisible : $ENV_FILE (BUTIKI_ENV_FILE)" >&2; exit 1; }
   mkdir -p "$ETAT/actif"
   # Un seul déploiement ou retour arrière à la fois.
   exec 9>"$ETAT/verrou"
   flock -n 9 || { echo "Un autre déploiement est en cours." >&2; exit 1; }
+  if [[ ${1:-} == --dechiffrer ]]; then dechiffrer_secrets; fi
+  [[ -r $ENV_FILE ]] || { echo "Fichier de secrets illisible : $ENV_FILE (BUTIKI_ENV_FILE)" >&2; exit 1; }
 }
 
 compose() {

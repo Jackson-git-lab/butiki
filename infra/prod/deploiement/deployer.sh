@@ -20,7 +20,7 @@ if [[ ${2:-} == --avec-coupure ]]; then coupure=true; elif [[ -n ${2:-} ]]; then
 
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
-preparer
+preparer --dechiffrer
 
 actif=$(lire_etat couleur)
 if [[ -z $actif ]]; then cible=bleu; else cible=$(autre_couleur "$actif"); fi
@@ -33,6 +33,8 @@ annuler() {
   journaux_jeu "$cible"
   arreter_jeu "$cible"
   if [[ -n $ancienne_version ]]; then ecrire_etat version-"$cible" "$ancienne_version"; fi
+  # Avant tout redémarrage : l'ancien jeu doit retrouver les secrets avec lesquels il tournait.
+  restaurer_secrets
   if $coupure && [[ -n $actif ]]; then
     journal "Redémarrage de l'ancien jeu $actif"
     demarrer_jeu "$actif" || true
@@ -41,7 +43,7 @@ annuler() {
 
 ecrire_etat version-"$cible" "$version"
 
-demarrer_donnees || echec "services de données indisponibles"
+demarrer_donnees || { restaurer_secrets; echec "services de données indisponibles"; }
 
 if ! $coupure; then
   demarrer_jeu "$cible" --pull || { annuler; echec "images introuvables ou démarrage impossible pour $version"; }
@@ -70,6 +72,7 @@ journal "Trafic sur le jeu $cible (version $version)"
 if [[ -n $actif ]] && ! $coupure; then
   if ! surveiller "$cible"; then
     journal "Retour automatique vers le jeu $actif"
+    restaurer_secrets
     if basculer "$actif" ""; then
       ecrire_etat couleur "$actif"
       ecrire_etat precedente "$cible"
@@ -80,4 +83,5 @@ if [[ -n $actif ]] && ! $coupure; then
   fi
 fi
 [[ -n $actif ]] && arreter_jeu "$actif"
+rm -f "$ENV_FILE.precedent"
 journal "Déploiement de $version terminé"

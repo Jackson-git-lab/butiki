@@ -31,6 +31,10 @@ hs_err_pid*
 !.env.example
 *.pem
 *.key
+butiki.env
+# Seuls les fichiers chiffrés avec SOPS sont versionnés.
+infra/prod/secrets/*
+!infra/prod/secrets/*.sops
 
 # IDE
 .idea/
