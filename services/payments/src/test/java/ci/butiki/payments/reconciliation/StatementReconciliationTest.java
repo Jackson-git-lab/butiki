@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,6 +60,15 @@ class StatementReconciliationTest {
 
     @Autowired
     MeterRegistry meters;
+
+    /**
+     * La base est partagée avec les autres tests : leurs magasins épuiseraient la limite d'appels et, pendant la panne
+     * simulée, ouvriraient le disjoncteur, qui ferait tenir le magasin du test pour illisible au passage suivant.
+     */
+    @BeforeEach
+    void onlyTheShopOfTheTest() {
+        jdbc.update("delete from payments.merchant_accounts");
+    }
 
     @Test
     void gapsAreRecordedThenClosedWithoutTouchingMoney() {
