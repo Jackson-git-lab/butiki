@@ -6,6 +6,7 @@ import ci.butiki.payments.secrets.SecretCipher;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -62,6 +63,11 @@ public class MerchantKeys {
         }
         Instant soon = clock.instant().plus(Duration.ofMinutes(1));
         return recorded.isAfter(soon) ? recorded : soon;
+    }
+
+    /** Boutiques qui ont un magasin chez Jèko, pour le rapprochement des relevés. */
+    public List<UUID> shopsWithStore() {
+        return store.withStore();
     }
 
     /** Secret de signature des webhooks du marchand ; vide tant qu'il n'est pas abonné. */

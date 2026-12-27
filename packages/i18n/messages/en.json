@@ -1637,6 +1637,7 @@
         "stuck": "{kind} without a result for too long",
         "mismatches": "Payments with a different amount",
         "orphans": "Payments neither paid out nor refunded",
+        "statementGaps": "Differences with Jèko statements",
         "reconciled": "Last reconciliation: {date}",
         "notReconciled": "No recent reconciliation."
       },

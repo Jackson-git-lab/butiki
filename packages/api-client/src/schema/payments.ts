@@ -826,6 +826,11 @@ export interface components {
             payouts: components["schemas"]["AdminTransferSummary"];
             platformPayouts: components["schemas"]["AdminTransferSummary"];
             refunds: components["schemas"]["AdminTransferSummary"];
+            /**
+             * Format: int64
+             * @description Écarts ouverts avec les relevés de Jèko
+             */
+            statementGaps: number;
         };
         AdminTransaction: {
             /** Format: int32 */

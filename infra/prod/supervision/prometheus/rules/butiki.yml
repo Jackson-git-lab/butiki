@@ -183,6 +183,24 @@ groups:
           resume: "Pas de rapprochement des paiements depuis plus de 36 h"
           action: "Lire les journaux de payments ; relancer le service si le planificateur est bloqué."
 
+      - alert: EcartReleveJeko
+        expr: max(butiki_payments_reconciliation_statement_gaps) > 0
+        for: 10m
+        labels: {severity: critique}
+        annotations:
+          resume: "Écart entre un relevé Jèko et les paiements enregistrés"
+          action: "Lire payments.statement_gaps (resolved_at vide), vérifier chez Jèko et traiter à la main : rien n'est corrigé seul."
+
+      - alert: ReleveJekoIllisible
+        expr: |
+          max(butiki_payments_reconciliation_statement_unread) > 0
+          or time() - max(butiki_payments_reconciliation_statement_last_run) > 36 * 3600
+        for: 30m
+        labels: {severity: avertissement}
+        annotations:
+          resume: "Relevés Jèko non rapprochés"
+          action: "Lire les journaux de payments (« Relevé Jèko ») : clé refusée, limite d'appels ou Jèko en panne."
+
       - alert: PaiementsAnormaux
         expr: |
           max(butiki_payments_reconciliation_payments_orphan) > 0

@@ -14,6 +14,9 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param platformGrace délai au-delà duquel un encaissement d'abonnement non viré vers Butiki est tenu pour oublié
  * @param feeTolerance écart toléré, en unités mineures, entre les frais prélevés et les frais attendus (arrondis)
  * @param deadLetterCheck délai entre deux lectures des files mortes
+ * @param statementWindow mouvements de Butiki cherchés dans les relevés de Jèko
+ * @param statementGrace âge avant de tenir un mouvement pour définitif
+ * @param statementPause attente entre deux magasins lus, pour laisser aux paiements la limite d'appels de Jèko
  */
 @ConfigurationProperties("butiki.payments.reconciliation")
 record ReconciliationProperties(
@@ -23,4 +26,7 @@ record ReconciliationProperties(
         @DefaultValue("1h") Duration stuckAfter,
         @DefaultValue("48h") Duration platformGrace,
         @DefaultValue("1") long feeTolerance,
-        @DefaultValue("5m") Duration deadLetterCheck) {}
+        @DefaultValue("5m") Duration deadLetterCheck,
+        @DefaultValue("7d") Duration statementWindow,
+        @DefaultValue("2h") Duration statementGrace,
+        @DefaultValue("500ms") Duration statementPause) {}
