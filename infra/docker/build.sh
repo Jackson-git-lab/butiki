@@ -17,5 +17,15 @@ case $name in
     ;;
 esac
 
+# Dans la CI, les services relisent le cache Maven : sans lui, chaque image retélécharge tout et Maven Central
+# finit par refuser (429).
+if [ "$file" = service ] && [ -n "${CI:-}" ]; then
+  if [ -d "$HOME/.m2/repository" ]; then
+    args+=(--build-context "m2=$HOME/.m2/repository")
+  else
+    echo "Cache Maven absent : les bibliothèques viendront de Maven Central." >&2
+  fi
+fi
+
 cd "$(dirname "$0")/../.."
 exec docker build -f "infra/docker/$file.Dockerfile" -t "butiki-$name" "${args[@]}" "$@" .

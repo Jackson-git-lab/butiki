@@ -62,6 +62,16 @@ jobs:
           version: ${{ env.TRIVY_VERSION }}
           cache: true
 
+      # Le cache Maven écrit par CI back-end et Sécurité (setup-java), relu ici sans jamais être modifié : même
+      # un cache un peu ancien évite presque tous les téléchargements. Chemin et préfixe : ceux de setup-java.
+      - name: Relire le cache Maven
+        if: contains(fromJSON('["gateway","identity","commerce","payments","notifications"]'), matrix.name)
+        uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/.m2/repository
+          key: setup-java-Linux-x64-maven-${{ hashFiles('services/**/pom.xml', 'tools/jeko-sim/pom.xml') }}
+          restore-keys: setup-java-Linux-x64-maven-
+
       - name: Construire l'image
         run: ./infra/docker/build.sh "${{ matrix.name }}"
 
@@ -89,6 +99,16 @@ jobs:
         with:
           version: ${{ env.TRIVY_VERSION }}
           cache: true
+
+      # Le cache Maven écrit par CI back-end et Sécurité (setup-java), relu ici sans jamais être modifié : même
+      # un cache un peu ancien évite presque tous les téléchargements. Chemin et préfixe : ceux de setup-java.
+      - name: Relire le cache Maven
+        if: contains(fromJSON('["gateway","identity","commerce","payments","notifications"]'), matrix.name)
+        uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/.m2/repository
+          key: setup-java-Linux-x64-maven-${{ hashFiles('services/**/pom.xml', 'tools/jeko-sim/pom.xml') }}
+          restore-keys: setup-java-Linux-x64-maven-
 
       - name: Construire l'image
         run: >

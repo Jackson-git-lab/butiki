@@ -50,7 +50,11 @@ up() {
   echo "Dépendances et faux Jèko"
   make -C "$DEV" up
   # Le faux Jèko envoie ses webhooks à Paiements, qui tourne sur cette machine (pas dans le conteneur).
-  JEKO_SIM_WEBHOOK_URL="http://host.docker.internal:${PAYMENTS_PORT:-8083}" make -C "$DEV" jeko
+  # Dans la CI, son image relit le cache Maven au lieu de tout retélécharger (Maven Central limite le débit).
+  local compose_files=compose.yaml
+  if [ -n "${CI:-}" ] && [ -d "$HOME/.m2/repository" ]; then compose_files=compose.yaml:compose.ci.yaml; fi
+  COMPOSE_FILE="$compose_files" JEKO_SIM_WEBHOOK_URL="http://host.docker.internal:${PAYMENTS_PORT:-8083}" \
+    make -C "$DEV" jeko
 
   if [ -z "$(ls "$ROOT/services/gateway/target/"*-SNAPSHOT.jar 2>/dev/null)" ] || [ -n "${E2E_REBUILD:-}" ]; then
     echo "Construction des services"
