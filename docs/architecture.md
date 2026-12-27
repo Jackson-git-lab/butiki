@@ -50,7 +50,7 @@ Butiki couvre les pays où Wave fonctionne ([ADR 0018](adr/0018-butiki-couvre-le
 - la **langue par défaut de la vitrine** (anglais en Gambie, en Sierra Leone et en Ouganda) et le **fuseau** d'affichage des heures ;
 - les **moyens de paiement** (Wave et paiement à la livraison partout, carte là où le prestataire est ouvert) et le **fournisseur de SMS**.
 
-Le référentiel commun (code, indicatif, devise, décimales, langue, fuseau) est `contracts/countries.json` ; `packages/ui/src/lib/countries.ts` y ajoute ce qui ne sert qu'à l'écran (regroupement des chiffres, villes et zones d'exemple). Le domaine et l'hébergement sont les mêmes pour tous les pays.
+Le référentiel commun (code, indicatif, devise, décimales, langue, fuseau) est `contracts/countries.json` ; `packages/ui/src/lib/countries.ts` y ajoute ce qui ne sert qu'à l'écran (regroupement des chiffres, villes et zones d'exemple). Le domaine et l'hébergement sont les mêmes pour tous les pays. Les règles de protection des données de chaque pays sont dans `contracts/privacy-rules.json` ([ADR 0028](adr/0028-donnees-personnelles-export-suppression-conservation.md)).
 
 ## Niveau 2 : conteneurs
 
