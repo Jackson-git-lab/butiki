@@ -4,13 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths:
-      - "tests/e2e/**"
-      - "services/**"
-      - "apps/vitrine/**"
-      - "tools/jeko-sim/**"
-      - "infra/dev/**"
-      - ".github/workflows/ci-e2e.yml"
   workflow_dispatch:
 
 concurrency:
@@ -24,7 +17,34 @@ env:
   NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
+  # Le workflow tourne sur chaque PR (pour que la protection de main puisse exiger son résultat),
+  # mais sur une PR le parcours n'est joué que si les dossiers concernés ont changé ; sinon le job est sauté.
+  changes:
+    name: Fichiers modifiés
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      e2e: ${{ steps.diff.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "e2e=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "$BASE" HEAD | grep -qE '^(tests/e2e|services|apps/vitrine|tools/jeko-sim|infra/dev)/|^\.github/workflows/ci-e2e\.yml$'; then
+            echo "e2e=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "e2e=false" >> "$GITHUB_OUTPUT"
+          fi
+
   e2e:
+    needs: changes
+    # Un job sauté compte comme réussi : si la détection échoue, le parcours est joué quand même.
+    if: ${{ !cancelled() && needs.changes.outputs.e2e != 'false' }}
     name: Parcours de commande payée
     runs-on: ubuntu-latest
     timeout-minutes: 30

@@ -69,6 +69,25 @@ jobs:
       - name: Analyser l'image (Trivy)
         run: trivy image --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 "butiki-${{ matrix.name }}"
 
+  # Résultat unique, au nom fixe, que la protection de main peut exiger : les noms de la matrice varient
+  # et disparaissent quand aucune image n'est concernée.
+  verifiees:
+    needs: [changes, verifier]
+    if: always() && github.event_name == 'pull_request'
+    name: Images vérifiées
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Contrôler le résultat des vérifications
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          VERIFIER: ${{ needs.verifier.result }}
+          IMAGES: ${{ needs.changes.outputs.images }}
+        run: |
+          echo "Fichiers modifiés : $CHANGES ; images concernées : $IMAGES ; vérification : $VERIFIER"
+          [ "$CHANGES" = success ] || exit 1
+          [ "$VERIFIER" = success ] || { [ "$VERIFIER" = skipped ] && [ "$IMAGES" = false ]; }
+
   publier:
     needs: changes
     if: github.event_name == 'push' && needs.changes.outputs.images == 'true'
