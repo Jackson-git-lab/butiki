@@ -73,6 +73,9 @@ class OrderStatusConsumer extends OrderEventConsumer {
             OrderContacts.Contact contact = contacts.find(event.shopId(), orderId)
                     .orElseThrow(
                             () -> new IllegalStateException("Contact de la commande " + orderId + " pas encore connu"));
+            if (contact.erased()) {
+                return;
+            }
             if (contact.shopSlug() == null || contact.orderNumber() == null) {
                 LOG.warn("Événement {} : contact incomplet pour la commande {}, pas de message", event.id(), orderId);
                 return;

@@ -578,7 +578,7 @@ export interface paths {
         put?: never;
         /**
          * Effacer un client
-         * @description Supprime nom, téléphone, e-mail, consentements, adresses et lien avec son compte, y compris dans ses commandes, qui restent pour la comptabilité avec leurs montants. Irréversible. Redemander l'effacement rend le même résultat. Réservé au propriétaire.
+         * @description Supprime nom, téléphone, e-mail, consentements, adresses et lien avec son compte, y compris dans ses commandes, qui restent pour la comptabilité avec leurs montants. Irréversible. Les liens de suivi de ses commandes cessent de fonctionner. Refusé tant qu'une de ses commandes n'est pas terminée. Redemander l'effacement rend le même résultat. Réservé au propriétaire, avec une authentification de moins de 10 minutes.
          */
         post: operations["eraseCustomer"];
         delete?: never;
@@ -596,7 +596,7 @@ export interface paths {
         };
         /**
          * Exporter les données d'un client
-         * @description Fiche, adresses et commandes complètes, en JSON à télécharger. Réservé au propriétaire.
+         * @description Fiche, adresses et commandes complètes, en JSON à télécharger. Réservé au propriétaire, avec une authentification de moins de 10 minutes.
          */
         get: operations["exportCustomer"];
         put?: never;
@@ -3798,7 +3798,7 @@ export interface operations {
                     "*/*": components["schemas"]["CustomerErasureResponse"];
                 };
             };
-            /** @description auth.forbidden : réservé au propriétaire de la boutique */
+            /** @description auth.forbidden : réservé au propriétaire de la boutique ; auth.reauthentication-required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3809,6 +3809,15 @@ export interface operations {
             };
             /** @description customer.not-found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CustomerErasureResponse"];
+                };
+            };
+            /** @description customer.orders-in-progress ou customer.conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3839,7 +3848,7 @@ export interface operations {
                     "*/*": components["schemas"]["CustomerExport"];
                 };
             };
-            /** @description auth.forbidden : réservé au propriétaire de la boutique */
+            /** @description auth.forbidden : réservé au propriétaire de la boutique ; auth.reauthentication-required */
             403: {
                 headers: {
                     [name: string]: unknown;

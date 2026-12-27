@@ -1,5 +1,6 @@
 package ci.butiki.commerce.orders;
 
+import ci.butiki.security.RecentAuth;
 import ci.butiki.security.StaffAccess;
 import ci.butiki.security.StaffPermission;
 import io.swagger.v3.oas.annotations.Operation;
@@ -21,7 +22,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Clients de la boutique, pour le propriétaire et ses employés : l'accès à {@code /shops/{shopId}/…} est vérifié
- * avant d'arriver ici, et la boutique courante est posée. L'export et l'effacement sont réservés au propriétaire.
+ * avant d'arriver ici, et la boutique courante est posée. L'export et l'effacement sont réservés au propriétaire,
+ * avec une authentification récente.
  */
 @RestController
 @RequestMapping("/shops/{shopId}/customers")
@@ -92,11 +94,15 @@ class CustomerController {
     @GetMapping("/{customerId}/export")
     @Operation(
             summary = "Exporter les données d'un client",
-            description = "Fiche, adresses et commandes complètes, en JSON à télécharger. Réservé au propriétaire.")
+            description = "Fiche, adresses et commandes complètes, en JSON à télécharger. Réservé au propriétaire,"
+                    + " avec une authentification de moins de 10 minutes.")
     @ApiResponse(responseCode = "200", description = "OK")
-    @ApiResponse(responseCode = "403", description = "auth.forbidden : réservé au propriétaire de la boutique")
+    @ApiResponse(
+            responseCode = "403",
+            description = "auth.forbidden : réservé au propriétaire de la boutique ; auth.reauthentication-required")
     @ApiResponse(responseCode = "404", description = "customer.not-found")
     @PreAuthorize("@shopAccess.owns(#shopId)")
+    @RecentAuth
     ResponseEntity<CustomerExport> exportCustomer(@PathVariable UUID shopId, @PathVariable UUID customerId) {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"client-" + customerId + ".json\"")
@@ -108,11 +114,17 @@ class CustomerController {
             summary = "Effacer un client",
             description = "Supprime nom, téléphone, e-mail, consentements, adresses et lien avec son compte, y compris"
                     + " dans ses commandes, qui restent pour la comptabilité avec leurs montants. Irréversible."
-                    + " Redemander l'effacement rend le même résultat. Réservé au propriétaire.")
+                    + " Les liens de suivi de ses commandes cessent de fonctionner. Refusé tant qu'une de ses"
+                    + " commandes n'est pas terminée. Redemander l'effacement rend le même résultat. Réservé au"
+                    + " propriétaire, avec une authentification de moins de 10 minutes.")
     @ApiResponse(responseCode = "200", description = "OK")
-    @ApiResponse(responseCode = "403", description = "auth.forbidden : réservé au propriétaire de la boutique")
+    @ApiResponse(
+            responseCode = "403",
+            description = "auth.forbidden : réservé au propriétaire de la boutique ; auth.reauthentication-required")
     @ApiResponse(responseCode = "404", description = "customer.not-found")
+    @ApiResponse(responseCode = "409", description = "customer.orders-in-progress ou customer.conflict")
     @PreAuthorize("@shopAccess.owns(#shopId)")
+    @RecentAuth
     CustomerErasureResponse eraseCustomer(@PathVariable UUID shopId, @PathVariable UUID customerId) {
         return customers.erase(customerId);
     }

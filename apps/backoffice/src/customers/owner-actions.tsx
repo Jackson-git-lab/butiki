@@ -11,12 +11,14 @@ import {
 import { toast } from "@butiki/ui/components/ui/sonner"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { ReauthDialog } from "../auth/reauth-dialog"
 import {
   displayName,
   downloadJson,
   eraseCustomer,
   errorKey,
   exportCustomer,
+  needsReauthentication,
   type Customer,
   type CustomerErasure,
   type ErrorKey,
@@ -32,6 +34,8 @@ export function OwnerActions({ shopId, customer, onErased }: Props) {
   const [step, setStep] = useState<0 | 1 | 2>(0)
   const [erasing, setErasing] = useState(false)
   const [eraseFailure, setEraseFailure] = useState<ErrorKey | null>(null)
+  // Action à reprendre une fois l'identité confirmée.
+  const [retry, setRetry] = useState<"export" | "erase" | null>(null)
 
   async function runExport() {
     setExporting(true)
@@ -40,6 +44,7 @@ export function OwnerActions({ shopId, customer, onErased }: Props) {
       downloadJson(await exportCustomer(shopId, customer.id), `client-${customer.id}.json`)
       toast.success(t("owner.exported"))
     } catch (err) {
+      if (needsReauthentication(err)) setRetry("export")
       setFailure(errorKey(err))
     } finally {
       setExporting(false)
@@ -49,11 +54,18 @@ export function OwnerActions({ shopId, customer, onErased }: Props) {
   async function erase() {
     setErasing(true)
     setEraseFailure(null)
+    setFailure(null)
     try {
       const result = await eraseCustomer(shopId, customer.id)
       setStep(0)
       onErased(result)
     } catch (err) {
+      if (needsReauthentication(err)) {
+        setStep(0)
+        setRetry("erase")
+        setFailure(errorKey(err))
+        return
+      }
       setEraseFailure(errorKey(err))
       setStep(1)
     } finally {
@@ -65,6 +77,16 @@ export function OwnerActions({ shopId, customer, onErased }: Props) {
     if (erasing) return
     setStep(0)
     setEraseFailure(null)
+  }
+
+  function resume() {
+    const action = retry
+    setRetry(null)
+    if (action === "export") void runExport()
+    if (action === "erase") {
+      setStep(2)
+      void erase()
+    }
   }
 
   return (
@@ -83,6 +105,7 @@ export function OwnerActions({ shopId, customer, onErased }: Props) {
           {t(failure)}
         </p>
       )}
+      {retry && <ReauthDialog onVerified={resume} onCancel={() => setRetry(null)} />}
 
       <Dialog open={step > 0} onOpenChange={(open) => !open && close()}>
         <DialogContent className="sm:max-w-md">

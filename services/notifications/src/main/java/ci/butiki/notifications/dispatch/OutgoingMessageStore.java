@@ -10,6 +10,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -148,6 +149,23 @@ public class OutgoingMessageStore {
     /** Message non envoyé parce qu'aucun canal n'est disponible (pas de route SMS et pas d'e-mail de repli). */
     public void skip(OutgoingMessage message, String reason) {
         update(message, "status = 'SKIPPED', " + ERASE + ", last_error = ?", shorten(reason));
+    }
+
+    /**
+     * Annule les messages au client pas encore partis vers ces destinataires, dans une boutique, et les vide. Un envoi
+     * déjà en cours n'est ni noté ni retenté.
+     */
+    public int cancelCustomerMessages(UUID shopId, Collection<String> recipients) {
+        int cancelled = 0;
+        for (String recipient : recipients) {
+            cancelled += jdbc.update(
+                    "UPDATE notifications.outgoing_messages SET status = 'SKIPPED', " + ERASE
+                            + ", last_error = 'customer-erased' WHERE shop_id = ? AND recipient_hash = ?"
+                            + " AND recipient_role = 'CUSTOMER' AND status IN ('PENDING', 'SENDING')",
+                    shopId,
+                    hasher.hash(recipient));
+        }
+        return cancelled;
     }
 
     /** Âge en secondes du plus ancien message dû d'un canal ; 0 si rien n'attend. */

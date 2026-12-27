@@ -25,6 +25,11 @@ class CustomerErrors {
                 new Spec(
                         HttpStatus.CONFLICT, "customer.email-taken", "Cette adresse e-mail est déjà celle d'un client");
             case ERASED -> new Spec(HttpStatus.CONFLICT, "customer.erased", "Client effacé");
+            case ORDERS_IN_PROGRESS ->
+                new Spec(
+                        HttpStatus.CONFLICT,
+                        "customer.orders-in-progress",
+                        "Une commande de ce client n'est pas terminée");
             case CONFLICT -> new Spec(HttpStatus.CONFLICT, "customer.conflict", "Client modifié entre-temps");
         };
         ProblemDetail problem = ProblemDetail.forStatus(spec.status());

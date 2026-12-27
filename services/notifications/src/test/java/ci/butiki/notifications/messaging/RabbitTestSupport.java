@@ -44,6 +44,9 @@ abstract class RabbitTestSupport {
     static final String INVOICE_QUEUE = "notifications.subscriptions";
     static final String INVOICE_DEAD_QUEUE = "notifications.subscriptions.dlq";
 
+    static final String ERASED_QUEUE = "notifications.customer-erased";
+    static final String ERASED_DEAD_QUEUE = "notifications.customer-erased.dlq";
+
     static final String RISK_QUEUE = "notifications.risk";
     static final String RISK_DEAD_QUEUE = "notifications.risk.dlq";
 
@@ -77,6 +80,8 @@ abstract class RabbitTestSupport {
         admin.purgeQueue(READY_DEAD_QUEUE);
         admin.purgeQueue(INVOICE_QUEUE);
         admin.purgeQueue(INVOICE_DEAD_QUEUE);
+        admin.purgeQueue(ERASED_QUEUE);
+        admin.purgeQueue(ERASED_DEAD_QUEUE);
         admin.purgeQueue(RISK_QUEUE);
         admin.purgeQueue(RISK_DEAD_QUEUE);
         jdbc.update("delete from notifications.merchant_contacts");

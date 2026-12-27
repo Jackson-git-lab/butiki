@@ -30,6 +30,9 @@ class RabbitTopology {
         "commerce.order.cancelled"
     };
 
+    static final String CUSTOMER_ERASED_QUEUE = "notifications.customer-erased";
+    static final String CUSTOMER_ERASED_KEY = "commerce.customer.erased";
+
     static final String PAYOUT_QUEUE = "notifications.payouts";
     static final String[] PAYOUT_KEYS = {"payments.payout.completed", "payments.payout.blocked"};
 
@@ -70,6 +73,11 @@ class RabbitTopology {
     @Bean
     Declarables orderStatusQueues(TopicExchange commerceExchange, DirectExchange deadLetterExchange) {
         return ConsumerQueues.declare(ORDER_STATUS_QUEUE, commerceExchange, deadLetterExchange, ORDER_STATUS_KEYS);
+    }
+
+    @Bean
+    Declarables customerErasedQueues(TopicExchange commerceExchange, DirectExchange deadLetterExchange) {
+        return ConsumerQueues.declare(CUSTOMER_ERASED_QUEUE, commerceExchange, deadLetterExchange, CUSTOMER_ERASED_KEY);
     }
 
     @Bean

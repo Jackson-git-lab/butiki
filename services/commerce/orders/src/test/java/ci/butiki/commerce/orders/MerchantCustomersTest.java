@@ -31,8 +31,9 @@ class MerchantCustomersTest {
     private final ShopCustomerRepository customers = mock(ShopCustomerRepository.class);
     private final CustomerAddressRepository addresses = mock(CustomerAddressRepository.class);
     private final OrderRepository orders = mock(OrderRepository.class);
+    private final OrderEventRepository outbox = mock(OrderEventRepository.class);
     private final MerchantCustomers merchant =
-            new MerchantCustomers(customers, addresses, orders, Clock.fixed(NOW, ZoneOffset.UTC));
+            new MerchantCustomers(customers, addresses, orders, outbox, Clock.fixed(NOW, ZoneOffset.UTC));
     private final UUID shopId = UUID.randomUUID();
     private final UUID id = UUID.randomUUID();
 
@@ -223,6 +224,42 @@ class MerchantCustomersTest {
     }
 
     @Test
+    void anOrderInProgressBlocksTheErasure() {
+        ShopCustomer customer = stored("+2250700000001", null);
+        when(orders.existsByShopCustomerIdAndStatusIn(id, OrderStatus.IN_PROGRESS))
+                .thenReturn(true);
+
+        assertThatThrownBy(() -> inShop(() -> merchant.erase(id)))
+                .satisfies(e -> assertThat(reasonOf(e)).isEqualTo(Reason.ORDERS_IN_PROGRESS));
+
+        assertThat(customer.isErased()).isFalse();
+        verify(customers, never()).anonymizeOrders(any(), any(), any());
+        verify(customers, never()).deleteTrackingTokens(any(), any());
+        verify(outbox, never()).save(any());
+    }
+
+    @Test
+    void theErasureIsAnnouncedByBatchesOfFiveHundredOrders() {
+        stored("+2250700000001", null);
+        List<UUID> orderIds =
+                java.util.stream.Stream.generate(UUID::randomUUID).limit(501).toList();
+        when(customers.findOrderIds(shopId, id)).thenReturn(orderIds);
+
+        inShop(() -> merchant.erase(id));
+
+        verify(customers).deleteTrackingTokens(shopId, id);
+        ArgumentCaptor<OrderEvent> events = ArgumentCaptor.forClass(OrderEvent.class);
+        verify(outbox, org.mockito.Mockito.times(2)).save(events.capture());
+        assertThat(events.getAllValues()).allSatisfy(event -> {
+            assertThat(event.getType()).isEqualTo("commerce.customer.erased");
+            assertThat(event.getPayload()).containsOnlyKeys("shopCustomerId", "orderIds");
+        });
+        assertThat(events.getAllValues())
+                .extracting(event -> ((List<?>) event.getPayload().get("orderIds")).size())
+                .containsExactly(500, 1);
+    }
+
+    @Test
     void erasingTwiceChangesNothing() {
         ShopCustomer customer = stored("+2250700000001", null);
         customer.erase(NOW.minusSeconds(3600));
@@ -232,6 +269,7 @@ class MerchantCustomersTest {
 
         assertThat(result).isEqualTo(new CustomerErasureResponse(id, NOW.minusSeconds(3600), 4, 0));
         verify(customers, never()).anonymizeOrders(any(), any(), any());
+        verify(outbox, never()).save(any());
         verify(customers, never())
                 .logErasure(
                         any(),

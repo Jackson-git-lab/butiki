@@ -50,6 +50,11 @@ public class TestTokens {
             return sign(accountId, List.of("CUSTOMER", "SHOP_OWNER"), shopId);
         }
 
+        /** Propriétaire dont la dernière authentification remonte à {@code authTime}. */
+        public String owner(UUID accountId, UUID shopId, Instant authTime) {
+            return sign(accountId, List.of("CUSTOMER", "SHOP_OWNER"), shopId, authTime, null);
+        }
+
         /** Équipe Butiki, sans boutique. */
         public String admin(UUID accountId) {
             return sign(accountId, List.of("CUSTOMER", "ADMIN"), null);
