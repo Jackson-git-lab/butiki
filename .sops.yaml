@@ -1,0 +1,7 @@
+# Destinataires des secrets chiffrés : clés age publiques (jamais les clés privées).
+# Remplacer les deux valeurs avant le premier chiffrement : docs/exploitation/secrets.md.
+creation_rules:
+  - path_regex: infra/prod/secrets/[^/]+\.sops$
+    age: >-
+      age1REMPLACER_PAR_LA_CLE_PUBLIQUE_DU_SERVEUR,
+      age1REMPLACER_PAR_LA_CLE_PUBLIQUE_DE_SECOURS
