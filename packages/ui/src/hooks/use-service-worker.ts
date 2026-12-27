@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { activateWaitingWorker } from "../lib/pwa"
 
 /**
@@ -7,13 +7,14 @@ import { activateWaitingWorker } from "../lib/pwa"
  */
 export function useServiceWorker(url: string, enabled: boolean) {
   const [waiting, setWaiting] = useState<ServiceWorkerRegistration | null>(null)
+  const requested = useRef(false)
 
   useEffect(() => {
     if (!enabled || !("serviceWorker" in navigator)) return
-    let reloading = false
+    // À la première visite aussi, le service worker prend la main (clients.claim) : sans demande, on ne recharge pas.
     const onControllerChange = () => {
-      if (reloading) return
-      reloading = true
+      if (!requested.current) return
+      requested.current = false
       window.location.reload()
     }
     const watch = (registration: ServiceWorkerRegistration) => {
@@ -34,7 +35,11 @@ export function useServiceWorker(url: string, enabled: boolean) {
   }, [url, enabled])
 
   const update = useCallback(() => {
-    if (waiting) activateWaitingWorker(waiting)
+    if (!waiting) return
+    // Mise à jour déjà activée depuis un autre onglet : plus rien n'attend, il reste à recharger celui-ci.
+    if (!waiting.waiting) return window.location.reload()
+    requested.current = true
+    activateWaitingWorker(waiting)
   }, [waiting])
 
   return { updateReady: waiting !== null, update }

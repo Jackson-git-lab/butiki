@@ -42,6 +42,12 @@
             "maxNumericValue": 153600
           }
         ],
+        "resource-summary:document:count": [
+          "error",
+          {
+            "maxNumericValue": 1
+          }
+        ],
         "resource-summary:document:size": [
           "error",
           {

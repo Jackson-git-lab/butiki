@@ -1,5 +1,5 @@
-import { InstallBanner, OfflineNotice } from "@butiki/ui/components/pwa-prompts"
-import { act, render, screen } from "@testing-library/react"
+import { InstallBanner, OfflineNotice, UpdateNotice } from "@butiki/ui/components/pwa-prompts"
+import { act, cleanup, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -94,5 +94,66 @@ describe("OfflineNotice", () => {
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(true)
     act(() => void window.dispatchEvent(new Event("online")))
     expect(screen.queryByText("Hors connexion")).toBeNull()
+  })
+})
+
+describe("UpdateNotice", () => {
+  const updateLabels = { message: "Nouvelle version disponible", reload: "Actualiser", dismiss: "Plus tard" }
+  const reload = vi.fn()
+
+  /** Faux navigator.serviceWorker ; `waiting` : une nouvelle version attend déjà. */
+  function stubServiceWorker({ controlled, waiting }: { controlled: boolean; waiting: boolean }) {
+    const registration = Object.assign(new EventTarget(), {
+      waiting: waiting ? { postMessage: vi.fn() } : null,
+      installing: null,
+    })
+    const container = Object.assign(new EventTarget(), {
+      controller: controlled ? {} : null,
+      register: vi.fn(async () => registration),
+    })
+    vi.stubGlobal("navigator", Object.create(navigator, { serviceWorker: { value: container } }))
+    vi.stubGlobal("location", { reload })
+    return { container, registration }
+  }
+
+  const takeControl = (container: EventTarget) => act(() => void container.dispatchEvent(new Event("controllerchange")))
+
+  beforeEach(() => reload.mockClear())
+  afterEach(() => {
+    // Démonter d'abord : le composant se désabonne du faux service worker.
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  it("ne recharge pas la page quand le service worker s'installe à la première visite", async () => {
+    const { container } = stubServiceWorker({ controlled: false, waiting: false })
+    render(<UpdateNotice labels={updateLabels} enabled />)
+    await act(async () => {})
+    expect(container.register).toHaveBeenCalledOnce()
+    takeControl(container)
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it("ne recharge qu'après « Actualiser », une seule fois", async () => {
+    const { container, registration } = stubServiceWorker({ controlled: true, waiting: true })
+    render(<UpdateNotice labels={updateLabels} enabled />)
+    await userEvent.click(await screen.findByRole("button", { name: "Actualiser" }))
+    expect(registration.waiting?.postMessage).toHaveBeenCalledWith({ type: "SKIP_WAITING" })
+    expect(reload).not.toHaveBeenCalled()
+    takeControl(container)
+    takeControl(container)
+    expect(reload).toHaveBeenCalledOnce()
+  })
+
+  it("laisse les autres onglets en place, et « Actualiser » les recharge ensuite", async () => {
+    const { container, registration } = stubServiceWorker({ controlled: true, waiting: true })
+    render(<UpdateNotice labels={updateLabels} enabled />)
+    const button = await screen.findByRole("button", { name: "Actualiser" })
+    // Mise à jour acceptée dans un autre onglet.
+    registration.waiting = null
+    takeControl(container)
+    expect(reload).not.toHaveBeenCalled()
+    await userEvent.click(button)
+    expect(reload).toHaveBeenCalledOnce()
   })
 })
