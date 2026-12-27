@@ -1,6 +1,8 @@
 package ci.butiki.commerce.catalog;
 
 import ci.butiki.commerce.tenancy.ShopCountries;
+import ci.butiki.security.StaffAccess;
+import ci.butiki.security.StaffPermission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Catalogue de la boutique, pour le propriétaire et ses employés : l'accès à {@code /shops/{shopId}/…} est vérifié
  * avant d'arriver ici, et la boutique courante est posée.
  */
+@StaffAccess(StaffPermission.CATALOG)
 @RestController
 @RequestMapping("/shops/{shopId}")
 @Tag(name = "Catalogue")

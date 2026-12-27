@@ -10,7 +10,7 @@ Le back-office et chaque vitrine s'installent sur l'écran d'accueil (Android, i
 | Icônes | `public/icons` (192, 512, maskable), issues de `docs/brand/icons` | `/icone/192`, `/icone/512`, `/icone/maskable` : logo de la boutique sur sa couleur, ou son initiale |
 | Service worker | `public/sw.js` | `public/sw.js` (un par nom d'hôte, donc par boutique) |
 
-Les service workers sont écrits à la main (une centaine de lignes, sans Workbox). Ils ne sont enregistrés qu'en production. Les textes, la bannière « Installer l'application » (invite native, ou étapes du menu Partager sur Safari iOS) et l'avis « nouvelle version disponible » viennent de `packages/ui` (`pwa-prompts.tsx`) et de `common.pwa` dans `packages/i18n`. Un refus d'installer n'est pas reposé avant 30 jours. La mise à jour ne recharge jamais la page d'elle-même : la personne choisit « Actualiser ».
+Les service workers sont écrits à la main (une centaine de lignes, sans Workbox). Ils ne sont enregistrés qu'en production. Les textes, la bannière « Installer l'application » (invite native, ou étapes du menu Partager sur Safari iOS) et l'avis « nouvelle version disponible » viennent de `packages/ui` (`pwa-prompts.tsx`) et de `common.pwa` dans `packages/i18n`. Un refus d'installer n'est pas reposé avant 30 jours. La mise à jour ne recharge jamais la page d'elle-même : la personne choisit « Actualiser ». La prise en main par le worker à la première visite ne recharge rien non plus ; le budget Lighthouse de la vitrine le vérifie (un seul document par visite).
 
 ## Hors ligne
 

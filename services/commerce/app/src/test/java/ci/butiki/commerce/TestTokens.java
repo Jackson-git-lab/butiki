@@ -55,8 +55,10 @@ public class TestTokens {
             return sign(accountId, List.of("CUSTOMER", "ADMIN"), null);
         }
 
-        public String staff(UUID accountId, UUID shopId) {
-            return sign(accountId, List.of("CUSTOMER", "SHOP_STAFF"), shopId);
+        /** Employé de la boutique ; sans permission, il n'a accès à rien. */
+        public String staff(UUID accountId, UUID shopId, String... permissions) {
+            return sign(
+                    accountId, List.of("CUSTOMER", "SHOP_STAFF"), shopId, Instant.now(), null, List.of(permissions));
         }
 
         /** Équipe Butiki : {@code role} SUPPORT ou ADMIN, avec ou sans validation en deux étapes, connecté à {@code authTime}. */
@@ -69,6 +71,16 @@ public class TestTokens {
         }
 
         private String sign(UUID accountId, List<String> roles, UUID shopId, Instant authTime, List<String> amr) {
+            return sign(accountId, roles, shopId, authTime, amr, null);
+        }
+
+        private String sign(
+                UUID accountId,
+                List<String> roles,
+                UUID shopId,
+                Instant authTime,
+                List<String> amr,
+                List<String> permissions) {
             Instant now = Instant.now();
             var claims = new JWTClaimsSet.Builder()
                     .issuer(issuer)
@@ -82,6 +94,9 @@ public class TestTokens {
                     .claim("roles", roles);
             if (shopId != null) {
                 claims.claim("shop_id", shopId.toString());
+            }
+            if (permissions != null) {
+                claims.claim("shop_permissions", permissions);
             }
             if (amr != null) {
                 claims.claim("amr", amr);

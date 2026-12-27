@@ -8,6 +8,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -87,6 +88,39 @@ class AccessTokenFilterTest {
         var refused = get("/shops/42", "butiki_access=" + token);
         assertThat(refused.statusCode()).isEqualTo(401);
         assertThat(refused.body()).contains("\"code\":\"auth.revoked\"");
+    }
+
+    @Test
+    void tokensIssuedBeforeARightsChangeAreStale() throws Exception {
+        String account = UUID.randomUUID().toString();
+        Instant issued = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+        String token = TestTokens.token(c -> c.subject(account).issueTime(Date.from(issued)));
+        String key = AccessTokenFilter.STALE_PREFIX + account;
+
+        for (long since : new long[] {issued.getEpochSecond() + 1, issued.getEpochSecond()}) {
+            redis.opsForValue().set(key, Long.toString(since), Duration.ofMinutes(15));
+            var refused = get("/shops/42", "butiki_access=" + token);
+            assertThat(refused.statusCode()).isEqualTo(401);
+            assertThat(refused.body()).contains("\"code\":\"auth.stale-token\"");
+        }
+
+        redis.opsForValue().set(key, Long.toString(issued.getEpochSecond() - 1), Duration.ofMinutes(15));
+        assertThat(get("/shops/42", "butiki_access=" + token).statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void aClosedSessionWinsOverAStaleToken() throws Exception {
+        String sid = UUID.randomUUID().toString();
+        String account = UUID.randomUUID().toString();
+        String token = TestTokens.token(c -> c.subject(account).claim("sid", sid));
+        redis.opsForValue().set(AccessTokenFilter.REVOKED_PREFIX + sid, "1", Duration.ofMinutes(15));
+        redis.opsForValue()
+                .set(
+                        AccessTokenFilter.STALE_PREFIX + account,
+                        Long.toString(Instant.now().getEpochSecond() + 5),
+                        Duration.ofMinutes(15));
+
+        assertThat(get("/shops/42", "butiki_access=" + token).body()).contains("\"code\":\"auth.revoked\"");
     }
 
     @Test

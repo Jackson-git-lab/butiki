@@ -442,11 +442,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/shop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Changer de boutique
+         * @description Comme /auth/refresh, sur une autre boutique du compte (voir GET /me/shops).
+         */
+        post: operations["switchShop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/shops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes boutiques
+         * @description Celle dont on est propriétaire d'abord. Vide tant que la validation en deux étapes n'est pas saisie. POST /auth/shop passe de l'une à l'autre.
+         */
+        get: operations["shops"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @description role : SUPPORT ou ADMIN ; null retire le rôle de plateforme. */
         PlatformRoleRequest: {
             /** @enum {string} */
             role?: "CUSTOMER" | "SHOP_OWNER" | "SHOP_STAFF" | "SUPPORT" | "ADMIN";
@@ -515,15 +554,16 @@ export interface components {
         Me: {
             /** Format: uuid */
             accountId?: string;
-            phone?: string;
-            email?: string;
             displayName?: string;
+            email?: string;
             locale?: string;
+            mfaEnabled?: boolean;
+            mfaRequired?: boolean;
+            phone?: string;
             roles?: string[];
             /** Format: uuid */
             shopId?: string;
-            mfaEnabled?: boolean;
-            mfaRequired?: boolean;
+            shopPermissions?: string[];
             staff?: boolean;
         };
         ChannelState: {
@@ -535,13 +575,12 @@ export interface components {
             changedAt?: string;
         };
         ConsentsResponse: {
-            sms: components["schemas"]["ChannelState"];
             email: components["schemas"]["ChannelState"];
+            sms: components["schemas"]["ChannelState"];
         };
-        /** @description Un canal absent (null) ne change pas. */
         ConsentsRequest: {
-            sms?: boolean;
             email?: boolean;
+            sms?: boolean;
         };
         CodeRequest: {
             code: string;
@@ -581,6 +620,19 @@ export interface components {
         SignInMethods: {
             phone?: boolean;
         };
+        MyShop: {
+            /** @enum {string} */
+            profile?: "SELLER" | "ORDER_PREPARER" | "MANAGER";
+            /** @enum {string} */
+            role?: "CUSTOMER" | "SHOP_OWNER" | "SHOP_STAFF" | "SUPPORT" | "ADMIN";
+            /** Format: uuid */
+            shopId?: string;
+            shopName?: string;
+        };
+        ShopChoice: {
+            /** Format: uuid */
+            shopId?: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -605,8 +657,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description role.invalid */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -614,33 +666,32 @@ export interface operations {
                     "*/*": components["schemas"]["PlatformRoleResponse"];
                 };
             };
-            /** @description role.invalid */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
             /** @description auth.forbidden, auth.reauthentication-required, admin.self-change */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "*/*": components["schemas"]["PlatformRoleResponse"];
+                };
             };
             /** @description account.not-found */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "*/*": components["schemas"]["PlatformRoleResponse"];
+                };
             };
             /** @description admin.last-admin */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "*/*": components["schemas"]["PlatformRoleResponse"];
+                };
             };
         };
     };
@@ -959,15 +1010,6 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ConsentsResponse"];
-                };
-            };
             /** @description Aucun canal précisé */
             400: {
                 headers: {
@@ -1283,6 +1325,68 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SignInMethods"];
+                };
+            };
+        };
+    };
+    switchShop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShopChoice"];
+            };
+        };
+        responses: {
+            /** @description Nouveaux cookies */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionRefreshed"];
+                };
+            };
+            /** @description session.missing, session.invalid ou session.superseded */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionRefreshed"];
+                };
+            };
+            /** @description shop.not-member ou account.suspended */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionRefreshed"];
+                };
+            };
+        };
+    };
+    shops: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyShop"][];
                 };
             };
         };
