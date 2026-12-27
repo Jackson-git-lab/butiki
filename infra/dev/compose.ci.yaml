@@ -1,0 +1,6 @@
+# Complément de compose.yaml dans la CI : le faux Jèko se construit avec le cache Maven de la machine.
+services:
+  jeko:
+    build:
+      additional_contexts:
+        m2: ${HOME}/.m2/repository
