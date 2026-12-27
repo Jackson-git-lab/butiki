@@ -1,5 +1,7 @@
 package ci.butiki.commerce.orders;
 
+import ci.butiki.security.StaffAccess;
+import ci.butiki.security.StaffPermission;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -24,6 +26,7 @@ class SmsSubscribersController {
         this.customers = customers;
     }
 
+    @StaffAccess(StaffPermission.CUSTOMERS)
     @GetMapping("/shops/{shopId}/sms-subscribers")
     @Operation(summary = "Compter les clients qui ont accepté les offres par SMS")
     @Transactional(readOnly = true)
