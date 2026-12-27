@@ -422,6 +422,66 @@ class CustomersTest {
                 .isFalse();
     }
 
+    @Test
+    void theStopLinkWithdrawsTheConsentWithoutSigningIn() throws Exception {
+        Shop shop = publishedShop();
+        Shop other = publishedShop();
+        String tracking = "/public/tracking/"
+                + order(shop, "+2250700000001", "Awa", true)
+                        .get("trackingToken")
+                        .asString();
+        String subscribers = "/shops/" + shop.id() + "/sms-subscribers";
+        assertThat(json.readTree(send("GET", subscribers, null, shop.owner(), null)
+                                .body())
+                        .get("count")
+                        .asInt())
+                .isOne();
+        assertThat(send("GET", subscribers, null, other.owner(), null).statusCode())
+                .isEqualTo(403);
+
+        String token = json.readTree(send("GET", tracking, null, null, null).body())
+                .get("smsStopToken")
+                .asString();
+        assertThat(token).matches("[A-Za-z0-9_-]{34}");
+        String link = "/public/shops/" + shop.slug() + "/sms-subscription/" + token;
+
+        // La lecture ne désabonne pas.
+        JsonNode read = json.readTree(send("GET", link, null, null, null).body());
+        assertThat(read.get("subscribed").asBoolean()).isTrue();
+        assertThat(read.get("shopName").asString()).isEqualTo("Chez Awa");
+
+        // Jeton falsifié, ou présenté à une autre boutique.
+        String forged = token.substring(0, 33) + (token.endsWith("A") ? "B" : "A");
+        String base = "/public/shops/" + shop.slug() + "/sms-subscription/";
+        assertThat(send("POST", base + forged + "/stop", null, null, null).statusCode())
+                .isEqualTo(404);
+        assertThat(send(
+                                "POST",
+                                "/public/shops/" + other.slug() + "/sms-subscription/" + token + "/stop",
+                                null,
+                                null,
+                                null)
+                        .statusCode())
+                .isEqualTo(404);
+
+        for (int i = 0; i < 2; i++) {
+            var stopped = send("POST", link + "/stop", null, null, null);
+            assertThat(stopped.statusCode()).as(stopped.body()).isEqualTo(200);
+            assertThat(json.readTree(stopped.body()).get("subscribed").asBoolean())
+                    .isFalse();
+        }
+        JsonNode customer = fiche(shop, onlyCustomerId(shop)).get("customer");
+        assertThat(customer.get("smsMarketingConsent").asBoolean()).isFalse();
+        assertThat(customer.has("smsConsentVersion")).isFalse();
+        assertThat(json.readTree(send("GET", tracking, null, null, null).body()).has("smsStopToken"))
+                .isFalse();
+        assertThat(json.readTree(send("GET", subscribers, null, shop.owner(), null)
+                                .body())
+                        .get("count")
+                        .asInt())
+                .isZero();
+    }
+
     /** Lecture sous la boutique : sans elle, la Row-Level Security ne laisse voir aucune ligne. */
     private <T> T asShop(Shop shop, Supplier<T> read) {
         return ShopContext.run(shop.id(), read);

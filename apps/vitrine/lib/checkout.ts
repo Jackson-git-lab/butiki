@@ -8,7 +8,7 @@ export type PlacedOrder = components["schemas"]["PlacedOrderResponse"]
  * la commande comme preuve de ce que le client a accepté. À changer dès que l'un de ces textes change ; un test
  * épingle les textes pour l'imposer.
  */
-export const SMS_CONSENT_VERSION = "2026-12"
+export const SMS_CONSENT_VERSION = "2026-12.2"
 
 export type Reception = "HOME" | "PICKUP"
 

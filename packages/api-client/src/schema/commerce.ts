@@ -365,6 +365,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/shops/{slug}/sms-subscription/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire l'accord aux offres par SMS
+         * @description Aucune donnée personnelle.
+         */
+        get: operations["getSmsSubscription"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/shops/{slug}/sms-subscription/{token}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ne plus recevoir les offres par SMS
+         * @description Retire l'accord ; sûr à répéter.
+         */
+        post: operations["stopSmsOffers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/tracking/{token}": {
         parameters: {
             query?: never;
@@ -1080,6 +1120,23 @@ export interface paths {
          * @description Ouvre la vitrine au public. Sans effet si elle l'est déjà. Réservé au propriétaire.
          */
         post: operations["publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/sms-subscribers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compter les clients qui ont accepté les offres par SMS */
+        get: operations["countSmsSubscribers"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2192,6 +2249,14 @@ export interface components {
             reason?: components["schemas"]["Reason"];
             slug?: string;
         };
+        SmsSubscribers: {
+            /** Format: int64 */
+            count: number;
+        };
+        SmsSubscription: {
+            shopName?: string;
+            subscribed: boolean;
+        };
         StatsResponse: {
             byStatus: components["schemas"]["StatusShare"][];
             currency: string;
@@ -2299,6 +2364,7 @@ export interface components {
             number: string;
             shopName?: string;
             shopSlug?: string;
+            smsStopToken?: string;
             /** @enum {string} */
             status: "PENDING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED";
             /** Format: int64 */
@@ -3316,6 +3382,70 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PublicProductDetail"];
+                };
+            };
+        };
+    };
+    getSmsSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SmsSubscription"];
+                };
+            };
+            /** @description Lien inconnu ou falsifié */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SmsSubscription"];
+                };
+            };
+        };
+    };
+    stopSmsOffers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SmsSubscription"];
+                };
+            };
+            /** @description Lien inconnu ou falsifié */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SmsSubscription"];
                 };
             };
         };
@@ -4848,6 +4978,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ShopResponse"];
+                };
+            };
+        };
+    };
+    countSmsSubscribers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SmsSubscribers"];
                 };
             };
         };

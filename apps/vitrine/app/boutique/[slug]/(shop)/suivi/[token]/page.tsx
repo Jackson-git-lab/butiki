@@ -121,6 +121,11 @@ export default async function TrackingPage({ params }: Props) {
       </section>
 
       <p className="text-sm text-muted-foreground">{t("privacy")}</p>
+      {order.smsStopToken && (
+        <a href={`/stop/${order.smsStopToken}`} className="self-start text-sm underline underline-offset-4">
+          {t("stopSms")}
+        </a>
+      )}
       <a href="/produits" className="self-start underline underline-offset-4">
         {t("backToShop")}
       </a>

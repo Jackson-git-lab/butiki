@@ -14,6 +14,7 @@ import { PlansPage } from "./pages/plans"
 import { RenewalLinkPage, RenewalReturnPage } from "./pages/renewal"
 import { AppearancePage } from "./pages/appearance"
 import { DeliveryPage } from "./pages/delivery"
+import { MessagesPage } from "./pages/messages"
 import { PromoCodesPage } from "./pages/promo-codes"
 import { ProductEditPage } from "./pages/product-edit"
 import { ProductImportPage } from "./pages/product-import"
@@ -43,6 +44,7 @@ export const routes: RouteObject[] = [
       { path: "/commandes/:orderId", element: <OrderDetailPage /> },
       { path: "/clients", element: <CustomersPage /> },
       { path: "/clients/:customerId", element: <CustomerDetailPage /> },
+      { path: "/messages", element: <MessagesPage /> },
       { path: "/produits", element: <ProductsPage /> },
       { path: "/produits/nouveau", element: <ProductEditPage /> },
       { path: "/produits/import", element: <ProductImportPage /> },
