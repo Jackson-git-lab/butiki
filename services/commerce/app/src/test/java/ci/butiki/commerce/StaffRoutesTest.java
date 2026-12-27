@@ -70,6 +70,7 @@ class StaffRoutesTest {
             Map.entry("POST /shops/{shopId}/customers/{customerId}/marketing-consent/revoke", "CUSTOMERS"),
             Map.entry("GET /shops/{shopId}/customers/{customerId}/export", OWNER),
             Map.entry("POST /shops/{shopId}/customers/{customerId}/erasure", OWNER),
+            Map.entry("GET /shops/{shopId}/sms-subscribers", "CUSTOMERS"),
             Map.entry("GET /shops/{shopId}/delivery", "DELIVERY"),
             Map.entry("PUT /shops/{shopId}/delivery/options", "DELIVERY"),
             Map.entry("POST /shops/{shopId}/delivery/zones", "DELIVERY"),
