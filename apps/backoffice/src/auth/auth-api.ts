@@ -75,6 +75,29 @@ export async function isSignedIn() {
   }
 }
 
+/** Vrai si la validation en deux étapes est active ; dans le doute, on proposera de se reconnecter. */
+export async function hasSecondFactor() {
+  try {
+    const { data } = await api.identity.GET("/me")
+    return data?.mfaEnabled === true
+  } catch {
+    return false
+  }
+}
+
+/** Code de l'application ou de secours : renouvelle la dernière authentification de la session. */
+export function verifySecondFactor(proof: { code: string } | { recoveryCode: string }) {
+  return call(() => api.identity.POST("/auth/2fa/verify", { body: proof }))
+}
+
+/** Ferme la session de cet appareil ; la réponse est vide. */
+export async function signOut() {
+  await call(async () => {
+    const { response, error } = await api.identity.POST("/auth/logout")
+    return { response, error, data: true }
+  })
+}
+
 /** Adresse qui lance la connexion avec Google ; on revient ensuite sur `returnPath`. */
 export const googleSignInUrl = (apiUrl: string, returnPath: string) =>
   `${apiUrl}/auth/google?redirect=${encodeURIComponent(returnPath)}`

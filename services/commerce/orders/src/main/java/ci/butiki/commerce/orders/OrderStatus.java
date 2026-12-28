@@ -1,5 +1,6 @@
 package ci.butiki.commerce.orders;
 
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -24,6 +25,10 @@ public enum OrderStatus {
     DELIVERED,
     CANCELLED,
     REFUNDED;
+
+    /** La commande n'est pas terminée : le client attend encore sa livraison, le commerçant a besoin de le joindre. */
+    public static final Set<OrderStatus> IN_PROGRESS =
+            Collections.unmodifiableSet(EnumSet.of(PENDING_PAYMENT, PAID, PREPARING, SHIPPED));
 
     /** Statuts que la commande peut prendre depuis celui-ci, selon le moyen de paiement. */
     public Set<OrderStatus> next(PaymentMethod method) {

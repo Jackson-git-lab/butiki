@@ -7,6 +7,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -27,19 +28,26 @@ public class MerchantCustomers {
     private static final int FICHE_ORDERS = 50;
     private static final int NAME_MAX_LENGTH = 120;
 
+    static final String CUSTOMER_ERASED = "commerce.customer.erased";
+    /** Commandes annoncées par événement, au plus. */
+    static final int ERASED_ORDERS_PER_EVENT = 500;
+
     private final ShopCustomerRepository customers;
     private final CustomerAddressRepository addresses;
     private final OrderRepository orders;
+    private final OrderEventRepository outbox;
     private final Clock clock;
 
     MerchantCustomers(
             ShopCustomerRepository customers,
             CustomerAddressRepository addresses,
             OrderRepository orders,
+            OrderEventRepository outbox,
             Clock clock) {
         this.customers = customers;
         this.addresses = addresses;
         this.orders = orders;
+        this.outbox = outbox;
         this.clock = clock;
     }
 
@@ -149,16 +157,26 @@ public class MerchantCustomers {
     /**
      * Efface le client à sa demande : son identité disparaît de la fiche (nom, téléphone, e-mail, consentements,
      * lien avec son compte, adresses) et des commandes, que la comptabilité garde avec leurs montants. Un journal
-     * sans donnée personnelle en garde la trace. Idempotent : un client déjà effacé rend le même résultat.
+     * sans donnée personnelle en garde la trace. Les liens de suivi sont supprimés, et les autres services sont
+     * prévenus par {@code commerce.customer.erased}, qui ne porte que des identifiants. Idempotent : un client déjà
+     * effacé rend le même résultat.
+     *
+     * @throws CustomerRejectedException une commande du client n'est pas terminée : rien n'est effacé
      */
     @Transactional
     public CustomerErasureResponse erase(UUID id) {
+        customers.lock(ShopContext.require(), id);
         ShopCustomer customer = find(id);
         UUID shopId = customer.getShopId();
         if (customer.isErased()) {
             return new CustomerErasureResponse(id, customer.getErasedAt(), customers.countOrders(shopId, id), 0);
         }
+        if (orders.existsByShopCustomerIdAndStatusIn(id, OrderStatus.IN_PROGRESS)) {
+            throw new CustomerRejectedException(Reason.ORDERS_IN_PROGRESS);
+        }
         Instant now = clock.instant();
+        List<UUID> orderIds = customers.findOrderIds(shopId, id);
+        customers.deleteTrackingTokens(shopId, id);
         int ordersKept = customers.anonymizeOrders(shopId, id, ErasedCustomer.PHONE);
         customers.anonymizeRedemptions(shopId, id, ErasedCustomer.PHONE);
         int addressesDeleted = customers.deleteAddresses(shopId, id);
@@ -166,7 +184,19 @@ public class MerchantCustomers {
         customer.erase(now);
         customers.saveAndFlush(customer);
         customers.logErasure(shopId, Ids.next(), id, ordersKept, addressesDeleted, now);
+        announceErasure(shopId, id, orderIds, now);
         return new CustomerErasureResponse(id, now, ordersKept, addressesDeleted);
+    }
+
+    private void announceErasure(UUID shopId, UUID customerId, List<UUID> orderIds, Instant now) {
+        for (int from = 0; from < orderIds.size(); from += ERASED_ORDERS_PER_EVENT) {
+            List<String> batch =
+                    orderIds.subList(from, Math.min(from + ERASED_ORDERS_PER_EVENT, orderIds.size())).stream()
+                            .map(UUID::toString)
+                            .toList();
+            Map<String, Object> data = Map.of("shopCustomerId", customerId.toString(), "orderIds", batch);
+            outbox.save(new OrderEvent(shopId, CUSTOMER_ERASED, 1, data, now));
+        }
     }
 
     private ShopCustomer find(UUID id) {

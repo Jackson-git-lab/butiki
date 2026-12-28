@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/commerce.customer.erased.v1.json",
+  "title": "ClientEffacé (commerce.customer.erased, v1)",
+  "description": "Le commerçant a effacé un client à sa demande. Chaque service retire ce qu'il garde sur ses commandes. Aucun contact ni nom. Au-delà de 500 commandes, plusieurs événements.",
+  "x-producer": "Commerce (commandes)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["shopCustomerId", "orderIds"],
+  "properties": {
+    "shopCustomerId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "orderIds": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 500,
+      "items": {
+        "type": "string",
+        "format": "uuid"
+      }
+    }
+  }
+}

@@ -94,6 +94,18 @@
         "googleEmailUnverified": "Votre adresse Google n’est pas vérifiée. Continuez avec un e-mail ou un numéro de téléphone.",
         "googleExpired": "La connexion avec Google a pris trop de temps. Recommencez.",
         "googleFailed": "Google ne répond pas pour le moment. Réessayez, ou continuez avec un e-mail ou un numéro de téléphone."
+      },
+      "reauth": {
+        "title": "Confirmez votre identité",
+        "loading": "Vérification…",
+        "code": "Cette action demande une authentification récente. Saisissez le code de votre application.",
+        "signInAgain": "Cette action demande une authentification récente. Reconnectez-vous, puis recommencez.",
+        "recoveryLabel": "Code de secours",
+        "useApp": "Utiliser le code de l’application",
+        "useRecovery": "Utiliser un code de secours",
+        "cancel": "Annuler",
+        "verify": "Vérifier",
+        "reconnect": "Se reconnecter"
       }
     },
     "dashboard": {
@@ -823,7 +835,9 @@
         "emailTaken": "Un autre client utilise déjà cette adresse e-mail.",
         "erased": "Ce client a été effacé : sa fiche ne peut plus être modifiée.",
         "conflict": "La fiche vient d’être modifiée ailleurs. Rechargez la page puis réessayez.",
-        "invalid": "Certaines informations sont refusées. Vérifiez-les puis réessayez."
+        "invalid": "Certaines informations sont refusées. Vérifiez-les puis réessayez.",
+        "ordersInProgress": "Une commande de ce client n’est pas terminée. Livrez-la, annulez-la ou remboursez-la, puis recommencez.",
+        "reauthentication": "Confirmez votre identité pour continuer."
       },
       "detail": {
         "back": "Retour aux clients",
@@ -886,7 +900,7 @@
         "title": "Effacer {name} ?",
         "intro": "Cette action protège la vie privée du client, mais elle est irréversible.",
         "erasedTitle": "Ce qui est effacé",
-        "erasedList": "Le nom, le téléphone, l’e-mail, les consentements, les adresses et le lien avec son compte, y compris dans ses commandes.",
+        "erasedList": "Le nom, le téléphone, l’e-mail, les consentements, les adresses et le lien avec son compte, y compris dans ses commandes. Les liens de suivi de ses commandes cessent de fonctionner.",
         "keptTitle": "Ce qui est gardé",
         "keptList": "Les commandes et leurs montants, pour votre comptabilité, sans aucune identité.",
         "cancel": "Annuler",

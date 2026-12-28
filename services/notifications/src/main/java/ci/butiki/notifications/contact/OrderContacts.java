@@ -1,6 +1,9 @@
 package ci.butiki.notifications.contact;
 
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -10,31 +13,68 @@ import org.springframework.jdbc.core.JdbcTemplate;
  */
 public class OrderContacts {
 
+    /** Numéro qui remplace celui d'un client effacé : l'indicatif +999 n'est attribué à aucun pays. */
+    static final String ERASED_PHONE = "+99900000000";
+
     private final JdbcTemplate jdbc;
 
     public OrderContacts(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
     }
 
-    /** Enregistre le contact (une seconde fois pour la même commande : mis à jour). */
-    public void save(UUID shopId, UUID orderId, Contact contact) {
-        jdbc.update(
-                """
+    /**
+     * Enregistre le contact (une seconde fois pour la même commande : mis à jour).
+     *
+     * @return faux si le client de la commande a été effacé : rien n'est enregistré
+     */
+    public boolean save(UUID shopId, UUID orderId, Contact contact) {
+        return jdbc.update(
+                        """
                 INSERT INTO notifications.order_contacts
                     (shop_id, order_id, phone, locale, order_number, shop_name, shop_slug, delivery_method)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (shop_id, order_id) DO UPDATE SET phone = EXCLUDED.phone, locale = EXCLUDED.locale,
                     order_number = EXCLUDED.order_number, shop_name = EXCLUDED.shop_name,
                     shop_slug = EXCLUDED.shop_slug, delivery_method = EXCLUDED.delivery_method
+                WHERE order_contacts.phone <> ?
                 """,
-                shopId,
-                orderId,
-                contact.phone(),
-                contact.locale(),
-                contact.orderNumber(),
-                contact.shopName(),
-                contact.shopSlug(),
-                contact.deliveryMethod());
+                        shopId,
+                        orderId,
+                        contact.phone(),
+                        contact.locale(),
+                        contact.orderNumber(),
+                        contact.shopName(),
+                        contact.shopSlug(),
+                        contact.deliveryMethod(),
+                        ERASED_PHONE)
+                == 1;
+    }
+
+    /**
+     * Retire le numéro des commandes d'un client effacé, à appeler dans une transaction. La ligne reste, sans numéro
+     * réel, jusqu'à sa purge : un événement en retard ne recrée pas le contact et ne part pas en file morte. Une
+     * commande encore inconnue est notée de la même façon.
+     *
+     * @return les numéros retirés
+     */
+    public Set<String> erase(UUID shopId, List<UUID> orderIds) {
+        Set<String> phones = new LinkedHashSet<>();
+        for (UUID orderId : orderIds) {
+            // Insérer d'abord : un order.created en cours d'écriture est ainsi attendu, puis lu.
+            jdbc.update("""
+                    INSERT INTO notifications.order_contacts (shop_id, order_id, phone, locale)
+                    VALUES (?, ?, ?, 'fr') ON CONFLICT (shop_id, order_id) DO NOTHING
+                    """, shopId, orderId, ERASED_PHONE);
+            find(shopId, orderId).filter(contact -> !contact.erased()).ifPresent(contact -> {
+                phones.add(contact.phone());
+                jdbc.update(
+                        "UPDATE notifications.order_contacts SET phone = ? WHERE shop_id = ? AND order_id = ?",
+                        ERASED_PHONE,
+                        shopId,
+                        orderId);
+            });
+        }
+        return phones;
     }
 
     /**
@@ -71,5 +111,11 @@ public class OrderContacts {
 
     /** Tout sauf le téléphone et la langue peut manquer (contact enregistré sans ces informations). */
     public record Contact(
-            String phone, String locale, String orderNumber, String shopName, String shopSlug, String deliveryMethod) {}
+            String phone, String locale, String orderNumber, String shopName, String shopSlug, String deliveryMethod) {
+
+        /** Client effacé : il n'y a plus personne à prévenir. */
+        public boolean erased() {
+            return ERASED_PHONE.equals(phone);
+        }
+    }
 }

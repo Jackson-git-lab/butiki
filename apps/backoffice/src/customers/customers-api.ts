@@ -82,6 +82,8 @@ export type ErrorKey =
   | "errors.emailTaken"
   | "errors.erased"
   | "errors.conflict"
+  | "errors.ordersInProgress"
+  | "errors.reauthentication"
   | "errors.invalid"
 
 /** Clé du message pour un échec : hors connexion, serveur muet, ou refus métier connu. */
@@ -99,6 +101,10 @@ export function errorKey(error: unknown): ErrorKey {
       return "errors.emailTaken"
     case "customer.erased":
       return "errors.erased"
+    case "customer.orders-in-progress":
+      return "errors.ordersInProgress"
+    case "auth.reauthentication-required":
+      return "errors.reauthentication"
     case "customer.conflict":
       return "errors.conflict"
     case "customer.invalid":
@@ -107,6 +113,8 @@ export function errorKey(error: unknown): ErrorKey {
       return "errors.generic"
   }
 }
+
+export const needsReauthentication = (error: unknown) => errorKey(error) === "errors.reauthentication"
 
 /** Champs refusés par customer.invalid. */
 export function invalidFields(error: unknown) {
