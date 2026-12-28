@@ -12,7 +12,7 @@ class PaymentStoreTest {
 
     /** Poller, purge, lecture par le lien signé d'une commande et par le webhook du compte de Butiki. */
     private static final Set<String> ALL_SHOPS =
-            Set.of("CLAIM_DUE", "ERASE_PAYER_NUMBERS", "LATEST_OF_ORDER", "NOTIFIED_PLATFORM");
+            Set.of("CLAIM_DUE", "ERASE_PAYER_NUMBERS", "ANONYMIZE_PAYERS", "LATEST_OF_ORDER", "NOTIFIED_PLATFORM");
 
     @Test
     void everyQueryIsBoundToAShop() throws Exception {
