@@ -2,6 +2,7 @@ package ci.butiki.identity.web;
 
 import ci.butiki.identity.session.SessionService;
 import ci.butiki.identity.session.SessionService.Tokens;
+import ci.butiki.identity.token.AccessTokens;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -11,6 +12,8 @@ import java.time.Duration;
 import java.util.UUID;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -28,11 +31,13 @@ class SessionController {
 
     private final SessionService sessions;
     private final SessionCookies cookies;
+    private final JwtDecoder decoder;
     private final Clock clock;
 
-    SessionController(SessionService sessions, SessionCookies cookies, Clock clock) {
+    SessionController(SessionService sessions, SessionCookies cookies, JwtDecoder decoder, Clock clock) {
         this.sessions = sessions;
         this.cookies = cookies;
+        this.decoder = decoder;
         this.clock = clock;
     }
 
@@ -71,11 +76,31 @@ class SessionController {
     @PostMapping("/logout")
     @Operation(summary = "Se déconnecter", description = "Ferme la session de cet appareil et efface les cookies.")
     ResponseEntity<Void> logout(
-            @Parameter(hidden = true) @CookieValue(name = SessionCookies.REFRESH, required = false)
-                    String refreshToken) {
-        sessions.logout(refreshToken);
+            @Parameter(hidden = true) @CookieValue(name = SessionCookies.REFRESH, required = false) String refreshToken,
+            @Parameter(hidden = true) @CookieValue(name = SessionCookies.ACCESS, required = false) String accessToken) {
+        if (refreshToken == null || refreshToken.isBlank()) {
+            // Cookie absent (autre chemin, effacé) : le jeton d'accès désigne aussi la session.
+            closeSessionOf(accessToken);
+        } else {
+            sessions.logout(refreshToken);
+        }
         var headers = new HttpHeaders();
         cookies.clear(headers);
         return ResponseEntity.noContent().headers(headers).build();
+    }
+
+    /** Sous /auth, chemin public, le jeton d'accès n'est pas lu par le filtre : il est vérifié ici. */
+    private void closeSessionOf(String accessToken) {
+        if (accessToken == null || accessToken.isBlank()) {
+            return;
+        }
+        try {
+            String sessionId = decoder.decode(accessToken).getClaimAsString(AccessTokens.SESSION_ID);
+            if (sessionId != null) {
+                sessions.close(UUID.fromString(sessionId));
+            }
+        } catch (JwtException e) {
+            // Jeton expiré ou falsifié : il ne désigne aucune session, les cookies sont seulement effacés.
+        }
     }
 }

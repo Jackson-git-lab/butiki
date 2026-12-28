@@ -46,6 +46,16 @@ import /etc/caddy/caddy-journaux.caddyfile
 	}
 }
 
+# Métriques et sondes des services : lues sur le réseau interne (Prometheus), jamais depuis Internet.
+(sans_actuator) {
+	handle /actuator* {
+		respond 404
+	}
+	handle /api/actuator* {
+		respond 404
+	}
+}
+
 # Question de Caddy avant d'émettre un certificat : seuls les sous-domaines de boutiques sont acceptés.
 http://127.0.0.1:9123 {
 	bind 127.0.0.1
@@ -65,6 +75,7 @@ api.{$ROOT_DOMAIN} {
 	import entetes
 	import journaux
 	import sans_plateforme
+	import sans_actuator
 	# Webhooks des prestataires de paiement compris : tout passe par la passerelle.
 	handle {
 		import /etc/caddy/actif/gateway.caddy
@@ -76,6 +87,7 @@ pro.{$ROOT_DOMAIN} {
 	import journaux
 	header X-Frame-Options DENY
 	import sans_plateforme
+	import sans_actuator
 	import api
 	handle {
 		import /etc/caddy/actif/backoffice.caddy
@@ -88,10 +100,14 @@ admin.{$ROOT_DOMAIN} {
 	import journaux
 	header X-Frame-Options DENY
 	@interdit not remote_ip {$ADMIN_ALLOWED_IPS}
-	respond @interdit 403
-	import api
-	handle {
-		import /etc/caddy/actif/admin.caddy
+	# route garde l'ordre écrit : sans lui, les blocs handle passeraient avant le refus.
+	route {
+		respond @interdit 403
+		import sans_actuator
+		import api
+		handle {
+			import /etc/caddy/actif/admin.caddy
+		}
 	}
 }
 
@@ -99,6 +115,9 @@ admin.{$ROOT_DOMAIN} {
 media.{$ROOT_DOMAIN} {
 	import entetes
 	import journaux
+	# Les photos d'origine portent leurs métadonnées (position GPS) : seules les versions retaillées sont publiées.
+	@original path */original
+	respond @original 404
 	reverse_proxy garage:3902 {
 		header_up Host butiki-media.web.butiki.internal
 	}
@@ -110,6 +129,10 @@ media.{$ROOT_DOMAIN} {
 	import journaux
 	tls {
 		on_demand
+	}
+	# Régénération des pages : appelée par Commerce sur le réseau interne seulement.
+	handle /api/revalidate* {
+		respond 404
 	}
 	import /etc/caddy/actif/vitrine.caddy
 }

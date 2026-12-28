@@ -241,6 +241,14 @@ public class SessionService {
                 .ifPresent(session -> revoke(session, RevokedReason.LOGOUT, clock.instant()));
     }
 
+    /** Déconnexion de la session désignée par un jeton d'accès déjà vérifié. */
+    @Transactional
+    public void close(UUID sessionId) {
+        sessions.findById(sessionId)
+                .filter(session -> !session.isRevoked())
+                .ifPresent(session -> revoke(session, RevokedReason.LOGOUT, clock.instant()));
+    }
+
     private SessionRejectedException alreadyUsed(Session session, Instant usedAt, Instant now) {
         if (usedAt.plus(properties.reuseGrace()).isAfter(now)) {
             return rejected(Reason.SUPERSEDED);

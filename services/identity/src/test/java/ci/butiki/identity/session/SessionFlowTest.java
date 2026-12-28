@@ -49,6 +49,8 @@ import tools.jackson.databind.ObjectMapper;
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
             "butiki.sms.provider=test",
+            // Comme en production : le navigateur passe par /api (le proxy retire ce préfixe).
+            "butiki.cookies.refresh-path=/api/auth",
             // Émis et vérifié : en production, les deux viennent de JWT_ISSUER.
             "butiki.jwt.issuer=https://api.butiki.test",
             "butiki.security.issuer=https://api.butiki.test"
@@ -124,7 +126,7 @@ class SessionFlowTest {
         HttpCookie refresh = signIn.cookies().get("butiki_refresh");
         assertThat(access.getPath()).isEqualTo("/");
         assertThat(access.getMaxAge()).isBetween(890L, 900L);
-        assertThat(refresh.getPath()).as("envoyé seulement là où il sert").isEqualTo("/auth");
+        assertThat(refresh.getPath()).as("envoyé seulement là où il sert").isEqualTo("/api/auth");
         assertThat(refresh.getMaxAge()).isBetween(30L * 24 * 3600 - 10, 30L * 24 * 3600);
     }
 
@@ -261,6 +263,7 @@ class SessionFlowTest {
         assertThat(cookies(logout).values())
                 .hasSize(2)
                 .allSatisfy(c -> assertThat(c.getMaxAge()).isZero());
+        assertThat(cookies(logout).get("butiki_refresh").getPath()).isEqualTo("/api/auth");
         SignIn after = refresh(signIn.refresh());
         assertThat(after.response().statusCode()).isEqualTo(401);
         assertThat(code(after)).isEqualTo("session.invalid");
@@ -278,6 +281,34 @@ class SessionFlowTest {
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
         assertThat(logout.statusCode()).isEqualTo(204);
+    }
+
+    @Test
+    void logoutWithOnlyTheAccessTokenClosesItsSession() throws Exception {
+        SignIn signIn = signIn(PHONE);
+        SignIn other = signIn("+2250505050505");
+        String sid = decoder().decode(signIn.access()).getClaimAsString("sid");
+
+        assertThat(logout("butiki_access=" + signIn.access()).statusCode()).isEqualTo(204);
+
+        assertThat(code(refresh(signIn.refresh()))).isEqualTo("session.invalid");
+        assertThat(redis.hasKey("auth:revoked-session:" + sid)).isTrue();
+        assertThat(jdbc.queryForList(
+                        "select revoked_reason from identity.sessions where revoked_at is not null", String.class))
+                .containsExactly("LOGOUT");
+        assertThat(refresh(other.refresh()).response().statusCode())
+                .as("les autres sessions restent ouvertes")
+                .isEqualTo(200);
+    }
+
+    @Test
+    void logoutWithAnInvalidAccessTokenClosesNothing() throws Exception {
+        SignIn signIn = signIn(PHONE);
+
+        assertThat(logout("butiki_access=" + signIn.access() + "x").statusCode())
+                .isEqualTo(204);
+
+        assertThat(refresh(signIn.refresh()).response().statusCode()).isEqualTo(200);
     }
 
     @Test
@@ -450,6 +481,16 @@ class SessionFlowTest {
             request.header("Cookie", cookie);
         }
         return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> logout(String cookie) throws Exception {
+        return http.send(
+                HttpRequest.newBuilder(uri("/auth/logout"))
+                        .header("Cookie", Csrf.cookies(cookie))
+                        .header(Csrf.HEADER, Csrf.TOKEN)
+                        .POST(HttpRequest.BodyPublishers.noBody())
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
     }
 
     private SignIn signIn(String phone) throws Exception {

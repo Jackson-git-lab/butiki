@@ -14,7 +14,7 @@ const call = (body: unknown, token = "secret") =>
     }),
   )
 
-beforeEach(() => vi.stubEnv("REVALIDATE_TOKEN", "secret"))
+beforeEach(() => vi.stubEnv("VITRINE_REVALIDATE_TOKEN", "secret"))
 afterEach(() => {
   vi.unstubAllEnvs()
   revalidateTag.mockReset()
@@ -29,6 +29,14 @@ it("régénère les pages de la boutique signalée", async () => {
 
 it("refuse un appel sans le bon secret ou avec une adresse invalide", async () => {
   expect((await call({ slug: "chez-awa" }, "faux")).status).toBe(401)
+  expect((await call({ slug: "chez-awa" }, "")).status).toBe(401)
   expect((await call({ slug: "../tout" })).status).toBe(400)
+  expect(revalidateTag).not.toHaveBeenCalled()
+})
+
+it("refuse tout appel quand le secret n'est pas réglé", async () => {
+  vi.stubEnv("VITRINE_REVALIDATE_TOKEN", "")
+
+  expect((await call({ slug: "chez-awa" }, "")).status).toBe(401)
   expect(revalidateTag).not.toHaveBeenCalled()
 })
