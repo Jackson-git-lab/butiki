@@ -114,6 +114,12 @@ class PaymentStore {
             where payer_number_enc is not null and created_at < ?
             """;
 
+    /** Tâche transversale : l'empreinte et le repère masqué du payeur partent à leur tour, le paiement reste. */
+    static final String ANONYMIZE_PAYERS = """
+            update payments.payments set payer_number_hash = null, payer_number_masked = null
+            where (payer_number_hash is not null or payer_number_masked is not null) and created_at < ?
+            """;
+
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transactions;
     private final Clock clock;
@@ -233,6 +239,10 @@ class PaymentStore {
 
     int erasePayerNumbers(Instant before) {
         return jdbc.update(ERASE_PAYER_NUMBERS, timestamp(before));
+    }
+
+    int anonymizePayers(Instant before) {
+        return jdbc.update(ANONYMIZE_PAYERS, timestamp(before));
     }
 
     private void write(Payment p) {

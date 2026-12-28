@@ -1,0 +1,67 @@
+# Données personnelles : registre des traitements
+
+Ce registre décrit ce que Butiki fait aujourd'hui. Les évolutions décidées sont dans l'[ADR 0028](adr/0028-donnees-personnelles-export-suppression-conservation.md). Il n'a pas été relu par un juriste : bases légales, durées et formalités restent à confirmer. La loi et l'autorité de chaque pays sont dans [`contracts/privacy-rules.json`](../contracts/privacy-rules.json).
+
+Il se met à jour dans la même modification que le code qui ajoute une donnée, un destinataire ou une purge.
+
+## Responsable
+
+L'éditeur de Butiki est responsable des comptes et de la sécurité de la plateforme. Pour les clients d'une boutique, le commerçant est présenté comme responsable et Butiki comme sous-traitant (à formaliser par contrat).
+
+## Traitements
+
+| Finalité                    | Personnes                                | Données                                                                                 | Service          | Destinataires hors Butiki               |
+| --------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------- | ---------------- | --------------------------------------- |
+| Compte et connexion         | commerçants, employés, clients connectés | téléphone, e-mail, nom, langue, identifiant Google, secrets de connexion, consentements | Identité         | Google, fournisseurs de SMS et d'e-mail |
+| Équipe d'une boutique       | employés, invités                        | nom, contact invité, profil                                                             | Identité         | fournisseurs de SMS et d'e-mail         |
+| Sécurité des comptes        | titulaires de compte                     | type d'événement, session, navigateur, empreinte d'adresse IP                           | Identité         | aucun                                   |
+| Commandes et fichier client | clients des boutiques                    | nom, téléphone, e-mail, adresse de livraison, commandes, consentements                  | Commerce         | le commerçant                           |
+| Boutique et vendeur         | commerçants                              | identité et contacts légaux, photos                                                     | Commerce, médias | visiteurs de la boutique                |
+| Abonnement et factures      | commerçants                              | nom, téléphone, e-mail de l'acheteur                                                    | Commerce         | aucun                                   |
+| Paiement et reversement     | clients payeurs, commerçants             | numéro du payeur et du commerçant (chiffrés), références, montants, clés                | Paiements        | Jèko, le commerçant                     |
+| Lutte contre la fraude      | clients, commerçants                     | empreintes de numéros, de noms et d'adresses IP, compteurs                              | Paiements        | aucun                                   |
+| Messages                    | clients, commerçants                     | numéro, e-mail, contenu des variables                                                   | Notifications    | fournisseurs de SMS et d'e-mail         |
+
+## Conservation
+
+| Donnée                                                                | Durée actuelle                                                                                                                                                                            |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Compte (`accounts`)                                                   | tant qu'il existe ; la suppression n'est pas encore proposée                                                                                                                              |
+| Sessions et jetons                                                    | jusqu'à leur expiration, puis purge                                                                                                                                                       |
+| Journal de sécurité (`security_events`)                               | **sans limite** : purge à 1 an à créer                                                                                                                                                    |
+| Invitations                                                           | contact effacé quand l'invitation n'est plus en attente ; **nom de l'invité sans limite** (effacement à 30 jours à créer)                                                                 |
+| Fiche client et commandes                                             | jusqu'à l'effacement demandé au commerçant : l'identité est alors retirée, les montants, produits et dates restent. Les commandes non rattachées à une fiche ne sont pas encore couvertes |
+| Identité du vendeur, médias, numéro et clés de paiement du commerçant | tant que la boutique existe ; la fermeture de boutique n'est pas encore proposée                                                                                                          |
+| Identité du vendeur, médias, numéro et clés de paiement du commerçant | tant que la boutique existe ; la fermeture de boutique n'est pas encore proposée                                                                                                          |
+| Factures d'abonnement                                                 | sans suppression ; durée légale à confirmer                                                                                                                                               |
+| Panier                                                                | 30 jours                                                                                                                                                                                  |
+| Événements publiés (outbox)                                           | 7 jours                                                                                                                                                                                   |
+| Numéro du payeur                                                      | 90 jours                                                                                                                                                                                  |
+| Empreinte et numéro masqué d'un paiement                              | **sans limite** : anonymisation à 3 ans à créer                                                                                                                                           |
+| Journal des webhooks                                                  | 30 jours                                                                                                                                                                                  |
+| Signaux de risque                                                     | observations 90 jours, signaux 1 an, dossiers 3 ans                                                                                                                                       |
+| Décisions de l'équipe et journaux d'audit                             | sans purge                                                                                                                                                                                |
+| Contacts et traces de messages (Notifications)                        | 90 jours ; contenu vidé dès l'envoi terminé                                                                                                                                               |
+| Journaux des conteneurs                                               | limités par la taille ; journaux d'accès Caddy 72 h quand ils sont activés                                                                                                                |
+| Sauvegardes PostgreSQL                                                | environ 5 semaines, chiffrées                                                                                                                                                             |
+| Médias supprimés                                                      | 30 jours dans la sauvegarde                                                                                                                                                               |
+
+Les files mortes RabbitMQ peuvent garder un message contenant un nom et un numéro : à traiter ou vider sous 30 jours.
+
+## Droits des personnes
+
+| Demande               | Aujourd'hui                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------ |
+| Client d'une boutique | le propriétaire de la boutique exporte ou efface la fiche depuis le back-office      |
+| Titulaire d'un compte | demande par e-mail à l'adresse de la politique de confidentialité, traitée à la main |
+
+## À confirmer par un juriste ou par l'autorité
+
+- droit à l'effacement : conditions, exceptions et délai de réponse ;
+- formalité préalable auprès de l'autorité (déclaration ou autorisation) ;
+- conservation comptable et archivage électronique : durée, et possibilité d'anonymiser les commandes ;
+- rôles respectifs de Butiki et du commerçant ;
+- pays d'hébergement, sous-traitants et transferts hors du pays ;
+- durée et base légale des empreintes contre la fraude ;
+- loi, autorité et durées de chaque pays avant son ouverture ;
+- violation de données, mineurs, décès.

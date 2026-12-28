@@ -633,7 +633,7 @@
     "draftText": "It must be reviewed and approved by a lawyer before it binds anyone. Highlighted passages remain to be completed. It is written for Côte d’Ivoire first: each country where Butiki opens has its own data and e-commerce laws to adapt to. This is a translation of the French draft.",
     "other": "Other legal texts",
     "toComplete": "to be completed: {what}",
-    "version": "Draft version of 12 December 2026.",
+    "version": "Draft version of 27 December 2026.",
     "terms": {
       "title": "Terms of use",
       "sections": [
@@ -763,7 +763,7 @@
           "title": "11. Keeping order records",
           "blocks": [
             {
-              "p": "Orders, their acknowledgements and subscription invoices are kept for ten years in a form that cannot be altered, with their date and origin, and remain accessible (law no. 2013-546, article 40)."
+              "p": "Orders, their acknowledgements and subscription invoices are kept for ten years, with their date and origin, and remain accessible (law no. 2013-546, article 40). Invoices are not altered. A customer’s identity can be erased from their orders on request: products, amounts and dates remain. [[compatibility of this erasure with article 40, to be confirmed]]"
             }
           ]
         },
@@ -855,10 +855,14 @@
           "blocks": [
             {
               "list": [
-                "Orders, acknowledgements and invoices: ten years, unaltered (law no. 2013-546, article 40).",
+                "Orders and acknowledgements: ten years (law no. 2013-546, article 40). When a customer is erased, their name, number and delivery landmark are removed from their orders; products, amounts and dates remain. [[period and anonymisation to be confirmed]]",
                 "Merchant account: while open, then [[period after closure]].",
                 "Identity check documents: [[period, to be set with a lawyer and Jèko]].",
-                "Sign-in and security logs: [[period]]."
+                "Sign-in and security logs: [[period]].",
+                "Subscription invoices, with the buyer’s name and contact: ten years, unaltered. [[period to be confirmed]]",
+                "Contact details used for messages: 90 days. Number used to pay online: erased after 90 days; a fingerprint and a masked number remain. [[period]] Cart: 30 days.",
+                "Anti-fraud signals, stored as fingerprints rather than in clear: from 90 days to 3 years.",
+                "Encrypted backups: erased data may remain there for about five weeks."
               ]
             }
           ]

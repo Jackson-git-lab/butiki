@@ -123,6 +123,11 @@ butiki:
         1: ${IDENTITY_SECRETS_KEY_1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=}
         2: ${IDENTITY_SECRETS_KEY_2:}
         3: ${IDENTITY_SECRETS_KEY_3:}
+  privacy:
+    # Conservation des données personnelles. Le journal de sécurité ne peut pas être supprimé avant un an.
+    security-event-retention: 1y
+    invitation-name-retention: 30d
+    purge-cron: "0 47 3 * * *"
   session:
     # Recompté à chaque renouvellement : 30 jours sans ouvrir l'application = reconnexion
     refresh-token-ttl: 30d
