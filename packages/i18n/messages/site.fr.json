@@ -633,7 +633,7 @@
     "draftText": "Il doit être relu et validé par un juriste avant d’engager qui que ce soit. Les passages surlignés restent à compléter. Il vise d’abord la Côte d’Ivoire : chaque pays où Butiki ouvre a sa propre loi sur les données et le commerce en ligne, à adapter.",
     "other": "Autres textes légaux",
     "toComplete": "à compléter : {what}",
-    "version": "Version projet du 12 décembre 2026.",
+    "version": "Version projet du 27 décembre 2026.",
     "terms": {
       "title": "Conditions d’utilisation",
       "sections": [
@@ -763,7 +763,7 @@
           "title": "11. Conservation des commandes",
           "blocks": [
             {
-              "p": "Les commandes, leurs accusés de réception et les factures d’abonnement sont conservés dix ans sous une forme qui ne peut pas être modifiée, avec leur date et leur origine, et restent consultables (loi n° 2013-546, article 40)."
+              "p": "Les commandes, leurs accusés de réception et les factures d’abonnement sont conservés dix ans, avec leur date et leur origine, et restent consultables (loi n° 2013-546, article 40). Les factures ne sont pas modifiées. L’identité d’un client peut être effacée de ses commandes à sa demande : les produits, les montants et les dates restent. [[compatibilité de cet effacement avec l’article 40, à confirmer]]"
             }
           ]
         },
@@ -855,10 +855,14 @@
           "blocks": [
             {
               "list": [
-                "Commandes, accusés de réception et factures : dix ans, sans modification possible (loi n° 2013-546, article 40).",
+                "Commandes et accusés de réception : dix ans (loi n° 2013-546, article 40). Quand un client est effacé, son nom, son numéro et son repère de livraison sont retirés de ses commandes ; les produits, les montants et les dates restent. [[durée et anonymisation à confirmer]]",
                 "Compte du Commerçant : tant qu’il est ouvert, puis [[durée après fermeture]].",
                 "Documents de vérification d’identité : [[durée, à fixer avec le juriste et Jèko]].",
-                "Journaux de connexion et de sécurité : [[durée]]."
+                "Journaux de connexion et de sécurité : [[durée]].",
+                "Factures d’abonnement, avec le nom et le contact de l’acheteur : dix ans, sans modification. [[durée à confirmer]]",
+                "Coordonnées utilisées pour les messages : 90 jours. Numéro utilisé pour payer en ligne : effacé après 90 jours ; une empreinte et un numéro masqué restent. [[durée]] Panier : 30 jours.",
+                "Signaux contre la fraude, sous forme d’empreintes et non en clair : de 90 jours à 3 ans.",
+                "Sauvegardes chiffrées : une donnée effacée peut y rester environ cinq semaines."
               ]
             }
           ]
