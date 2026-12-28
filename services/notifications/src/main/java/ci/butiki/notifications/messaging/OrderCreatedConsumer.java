@@ -63,7 +63,7 @@ class OrderCreatedConsumer extends OrderEventConsumer {
         String locale = Countries.languageOf(order.shopCountry(), order.phone());
         String total = OrderMessages.total(order.totalAmount(), order.currency(), locale);
         return () -> {
-            contacts.save(
+            boolean known = contacts.save(
                     event.shopId(),
                     order.orderId(),
                     new OrderContacts.Contact(
@@ -76,7 +76,9 @@ class OrderCreatedConsumer extends OrderEventConsumer {
             merchants.save(
                     event.shopId(),
                     new MerchantContacts.Contact(order.merchantPhone(), order.merchantEmail(), order.shopCountry()));
-            acknowledge(event, order, locale, total);
+            if (known) {
+                acknowledge(event, order, locale, total);
+            }
             alertMerchant(event, order, total);
         };
     }

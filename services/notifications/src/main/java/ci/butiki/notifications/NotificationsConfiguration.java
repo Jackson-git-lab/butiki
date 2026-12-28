@@ -32,7 +32,8 @@ class NotificationsConfiguration {
         "notifications.order-created.dlq",
         "notifications.order-status.dlq",
         "notifications.payouts.dlq",
-        "notifications.payment-ready.dlq"
+        "notifications.payment-ready.dlq",
+        "notifications.customer-erased.dlq"
     };
 
     @Bean

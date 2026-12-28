@@ -1,6 +1,7 @@
 package ci.butiki.commerce.orders;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,6 +18,8 @@ interface OrderRepository extends JpaRepository<Order, OrderKey> {
 
     /** Commandes d'un client, les plus récentes d'abord. */
     Page<Order> findByShopCustomerIdOrderByCreatedAtDescIdDesc(UUID shopCustomerId, Pageable pageable);
+
+    boolean existsByShopCustomerIdAndStatusIn(UUID shopCustomerId, Collection<OrderStatus> statuses);
 
     Page<Order> findByStatus(OrderStatus status, Pageable pageable);
 

@@ -379,4 +379,62 @@ describe("actions du propriétaire", () => {
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("réservée au propriétaire")
     expect(screen.getByLabelText("Nom")).toBeInTheDocument()
   })
+
+  const reauthentication = () => problem(403, "auth.reauthentication-required")
+
+  async function confirmErasure() {
+    await user.click(await screen.findByRole("button", { name: "Effacer ce client" }))
+    const dialog = await screen.findByRole("dialog")
+    await user.click(within(dialog).getByRole("button", { name: "Continuer" }))
+    await user.click(within(dialog).getByRole("button", { name: "Effacer définitivement" }))
+  }
+
+  it("explique qu'une commande en cours empêche l'effacement", async () => {
+    fakeApi({
+      ...base,
+      [detailKey]: () => Response.json(detail()),
+      [`POST ${itemPath}/erasure`]: () => problem(409, "customer.orders-in-progress"),
+    })
+    open(`/clients/${AWA}`)
+    await confirmErasure()
+    expect(await screen.findByRole("alert")).toHaveTextContent("n’est pas terminée")
+  })
+
+  it("demande le code puis reprend l'effacement avec la validation en deux étapes", async () => {
+    let attempts = 0
+    const api = fakeApi({
+      ...base,
+      "GET /me": () => Response.json({ accountId: "a", roles: ["SHOP_OWNER"], shopId: SHOP_ID, mfaEnabled: true }),
+      [detailKey]: () => Response.json(detail()),
+      [`POST ${itemPath}/erasure`]: () =>
+        attempts++ === 0
+          ? reauthentication()
+          : Response.json({ customerId: AWA, erasedAt: "2026-12-12T10:00:00Z", ordersKept: 3, addressesDeleted: 1 }),
+      "POST /auth/2fa/verify": () => Response.json({ accountId: "a" }),
+    })
+    open(`/clients/${AWA}`)
+    await confirmErasure()
+
+    await user.type(await screen.findByLabelText("Code à 6 chiffres"), "123456")
+    await user.click(screen.getByRole("button", { name: "Vérifier" }))
+
+    await waitFor(() => expect(api.all(`POST ${itemPath}/erasure`)).toHaveLength(2))
+    expect(await api.find("POST /auth/2fa/verify")!.json()).toEqual({ code: "123456" })
+  })
+
+  it("propose de se reconnecter sans validation en deux étapes", async () => {
+    const api = fakeApi({
+      ...base,
+      "GET /me": () => Response.json({ accountId: "a", roles: ["SHOP_OWNER"], shopId: SHOP_ID, mfaEnabled: false }),
+      [detailKey]: () => Response.json(detail()),
+      [`GET ${itemPath}/export`]: reauthentication,
+      "POST /auth/logout": () => new Response(null, { status: 204 }),
+    })
+    open(`/clients/${AWA}`)
+    await user.click(await screen.findByRole("button", { name: "Exporter les données" }))
+    await user.click(await screen.findByRole("button", { name: "Se reconnecter" }))
+
+    await waitFor(() => expect(api.find("POST /auth/logout")).toBeDefined())
+    expect(api.all(`GET ${itemPath}/export`)).toHaveLength(1)
+  })
 })

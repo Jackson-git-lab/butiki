@@ -95,6 +95,18 @@ class RabbitTopologyTest {
     }
 
     @Test
+    void customerErasedQueueIsBoundAndHasItsDeadLetterQueue() {
+        assertThat(get("/api/queues/%2F/notifications.customer-erased")
+                        .get("type")
+                        .asString())
+                .isEqualTo("quorum");
+        assertThat(bindings("notifications.customer-erased"))
+                .containsExactly("butiki.commerce:commerce.customer.erased");
+        assertThat(bindings("notifications.customer-erased.dlq"))
+                .containsExactly("butiki.dlx:notifications.customer-erased");
+    }
+
+    @Test
     void riskQueueReceivesTheRiskAlertAndHasItsDeadLetterQueue() {
         assertThat(get("/api/queues/%2F/notifications.risk").get("type").asString())
                 .isEqualTo("quorum");

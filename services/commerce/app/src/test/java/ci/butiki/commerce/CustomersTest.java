@@ -8,6 +8,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -332,8 +334,8 @@ class CustomersTest {
     @Test
     void erasingRemovesTheIdentityEverywhereButKeepsTheAccountingOrders() throws Exception {
         Shop shop = publishedShop();
-        order(shop, "+2250700000001", "Awa Koné", true);
-        order(shop, "+2250700000001", "Awa Koné", false);
+        JsonNode first = order(shop, "+2250700000001", "Awa Koné", true);
+        JsonNode second = order(shop, "+2250700000001", "Awa Koné", false);
         String id = onlyCustomerId(shop);
         send(
                 "PUT",
@@ -362,6 +364,24 @@ class CustomersTest {
         assertThat(exported.get("customer").get("email").asString()).isEqualTo("awa@example.com");
         assertThat(exported.get("orders")).hasSize(2);
         assertThat(exported.get("orders").get(0).get("lines")).isNotEmpty();
+
+        String stale = tokens.owner(UUID.randomUUID(), shop.id(), Instant.now().minus(Duration.ofMinutes(11)));
+        for (var sensitive : List.of("GET /export", "POST /erasure")) {
+            String[] call = sensitive.split(" ");
+            var refused = send(call[0], shop.customers() + "/" + id + call[1], null, stale, null);
+            assertThat(refused.statusCode()).as(sensitive).isEqualTo(403);
+            assertThat(json.readTree(refused.body()).get("code").asString())
+                    .isEqualTo("auth.reauthentication-required");
+        }
+
+        deliver(shop, first);
+        var pending = send("POST", erasure, null, shop.owner(), null);
+        assertThat(pending.statusCode()).as(pending.body()).isEqualTo(409);
+        assertThat(json.readTree(pending.body()).get("code").asString()).isEqualTo("customer.orders-in-progress");
+        assertThat(fiche(shop, id).get("customer").get("phone").asString()).isEqualTo("+2250700000001");
+        String tracking = "/public/tracking/" + first.get("trackingToken").asString();
+        assertThat(send("GET", tracking, null, null, null).statusCode()).isEqualTo(200);
+        deliver(shop, second);
 
         var erased = send("POST", erasure, null, shop.owner(), null);
         assertThat(erased.statusCode()).as(erased.body()).isEqualTo(200);
@@ -407,6 +427,21 @@ class CustomersTest {
                                     "erased_at");
                     return null;
                 }));
+
+        assertThat(send("GET", tracking, null, null, null).statusCode())
+                .as("le lien de suivi ne fonctionne plus")
+                .isEqualTo(404);
+        String payload = asShop(
+                shop,
+                () -> transactions.execute(status -> jdbc.queryForObject(
+                        "select payload::text from orders.outbox_events where type = 'commerce.customer.erased'"
+                                + " and shop_id = ?",
+                        String.class,
+                        shop.id())));
+        JsonNode announced = json.readTree(payload);
+        assertThat(announced.get("shopCustomerId").asString()).isEqualTo(id);
+        assertThat(announced.get("orderIds")).hasSize(2);
+        assertThat(announced.toString()).doesNotContain("0700000001").doesNotContain("Awa");
 
         // Redemander ne change rien ; et le même numéro qui recommande repart d'une fiche neuve.
         assertThat(json.readTree(send("POST", erasure, null, shop.owner(), null).body())
@@ -480,6 +515,20 @@ class CustomersTest {
                         .get("count")
                         .asInt())
                 .isZero();
+    }
+
+    /** Mène une commande payée à la livraison jusqu'à sa remise au client. */
+    private void deliver(Shop shop, JsonNode order) throws Exception {
+        for (String status : List.of("PREPARING", "SHIPPED", "DELIVERED")) {
+            var response = send(
+                    "POST",
+                    shop.customers().replace("/customers", "/orders/")
+                            + order.get("id").asString() + "/status",
+                    "{\"status\":\"" + status + "\"}",
+                    shop.owner(),
+                    null);
+            assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+        }
     }
 
     /** Lecture sous la boutique : sans elle, la Row-Level Security ne laisse voir aucune ligne. */

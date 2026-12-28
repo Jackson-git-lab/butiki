@@ -13,6 +13,8 @@ public class CustomerRejectedException extends RuntimeException {
         EMAIL_TAKEN,
         /** Le client est effacé : sa fiche n'est plus modifiable. */
         ERASED,
+        /** Une commande du client n'est pas terminée : l'effacer lui ferait perdre son contact. */
+        ORDERS_IN_PROGRESS,
         /** Modifié entre-temps : relire puis réessayer. */
         CONFLICT
     }

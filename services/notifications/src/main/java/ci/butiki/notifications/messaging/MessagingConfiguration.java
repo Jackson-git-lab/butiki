@@ -73,6 +73,18 @@ class MessagingConfiguration {
     }
 
     @Bean
+    CustomerErasedConsumer customerErasedConsumer(
+            JsonMapper json,
+            PlatformTransactionManager transactionManager,
+            ProcessedEvents processedEvents,
+            OrderContacts contacts,
+            OutgoingMessageStore store,
+            NotificationsMetrics metrics) {
+        return new CustomerErasedConsumer(
+                json, new TransactionTemplate(transactionManager), processedEvents, contacts, store, metrics);
+    }
+
+    @Bean
     MerchantPaymentMessages merchantPaymentMessages(OrderMessages messages, NotificationsProperties properties) {
         return new MerchantPaymentMessages(messages, properties.reducedSms());
     }

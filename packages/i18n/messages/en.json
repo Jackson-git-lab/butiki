@@ -94,6 +94,18 @@
         "googleEmailUnverified": "Your Google address is not verified. Continue with an email or a phone number.",
         "googleExpired": "Google sign-in took too long. Start again.",
         "googleFailed": "Google is not responding right now. Try again, or continue with an email or a phone number."
+      },
+      "reauth": {
+        "title": "Confirm it is you",
+        "loading": "Checking…",
+        "code": "This action requires a recent verification. Enter the code from your app.",
+        "signInAgain": "This action requires a recent verification. Sign in again, then retry.",
+        "recoveryLabel": "Recovery code",
+        "useApp": "Use the app code",
+        "useRecovery": "Use a recovery code",
+        "cancel": "Cancel",
+        "verify": "Verify",
+        "reconnect": "Sign in again"
       }
     },
     "dashboard": {
@@ -823,7 +835,9 @@
         "emailTaken": "Another customer already uses this email address.",
         "erased": "This customer has been erased: the record can no longer be edited.",
         "conflict": "The record was just changed elsewhere. Reload the page and try again.",
-        "invalid": "Some details were refused. Check them and try again."
+        "invalid": "Some details were refused. Check them and try again.",
+        "ordersInProgress": "One of this customer’s orders is not finished. Deliver, cancel or refund it, then try again.",
+        "reauthentication": "Confirm it is you to continue."
       },
       "detail": {
         "back": "Back to customers",
@@ -886,7 +900,7 @@
         "title": "Erase {name}?",
         "intro": "This protects the customer’s privacy, but it cannot be undone.",
         "erasedTitle": "What is erased",
-        "erasedList": "The name, phone number, email, consents, addresses and the link to their account, including in their orders.",
+        "erasedList": "Name, phone, email, consents, addresses and the link to their account, including in their orders. The tracking links of their orders stop working.",
         "keptTitle": "What is kept",
         "keptList": "The orders and their amounts, for your accounting, without any identity.",
         "cancel": "Cancel",

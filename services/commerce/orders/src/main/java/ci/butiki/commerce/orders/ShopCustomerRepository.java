@@ -192,6 +192,29 @@ interface ShopCustomerRepository extends JpaRepository<ShopCustomer, ShopCustome
             nativeQuery = true)
     int deleteAccountLinks(@Param("shopId") UUID shopId, @Param("id") UUID id);
 
+    /**
+     * Verrouille la fiche jusqu'à la fin de la transaction : une commande passée au même instant attend, et ne
+     * s'intercale pas entre la vérification des commandes en cours et l'effacement.
+     */
+    @Query(
+            value = "select id from orders.shop_customers where shop_id = :shopId and id = :id for update",
+            nativeQuery = true)
+    List<UUID> lock(@Param("shopId") UUID shopId, @Param("id") UUID id);
+
+    @Query(
+            value = "select id from orders.orders where shop_id = :shopId and shop_customer_id = :id order by id",
+            nativeQuery = true)
+    List<UUID> findOrderIds(@Param("shopId") UUID shopId, @Param("id") UUID id);
+
+    /** Supprime les jetons de suivi des commandes du client : ses liens n'ouvrent plus rien. */
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+            delete from orders.order_tracking
+            where shop_id = :shopId and order_id in (
+                select id from orders.orders where shop_id = :shopId and shop_customer_id = :id)
+            """, nativeQuery = true)
+    int deleteTrackingTokens(@Param("shopId") UUID shopId, @Param("id") UUID id);
+
     /** Journal de l'effacement, sans donnée personnelle ; une seule ligne par client. */
     @Modifying(flushAutomatically = true)
     @Query(value = """

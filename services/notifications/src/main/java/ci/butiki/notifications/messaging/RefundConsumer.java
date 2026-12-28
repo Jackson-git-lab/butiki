@@ -86,6 +86,10 @@ class RefundConsumer extends OrderEventConsumer {
         OrderContacts.Contact contact = orders.find(event.shopId(), orderId)
                 .orElseThrow(
                         () -> new IllegalStateException("Contact de la commande " + orderId + " pas encore connu"));
+        if (contact.erased()) {
+            LOG.info("Événement {} : client effacé, pas de message", event.id());
+            return;
+        }
         if (contact.phone() == null) {
             LOG.warn("Événement {} : payeur sans numéro, pas de message", event.id());
             return;
