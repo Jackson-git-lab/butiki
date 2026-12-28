@@ -7,7 +7,7 @@ WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN corepack enable && pnpm fetch
 COPY . .
-# Inscrit dans le code à la construction. API_URL et REVALIDATE_TOKEN sont lus au démarrage.
+# Inscrit dans le code à la construction. API_URL et VITRINE_REVALIDATE_TOKEN sont lus au démarrage.
 ARG NEXT_PUBLIC_ROOT_DOMAIN=butiki.ci
 RUN pnpm install --offline --frozen-lockfile --filter "@butiki/vitrine..." \
     && NEXT_OUTPUT=standalone pnpm --filter @butiki/vitrine build \
