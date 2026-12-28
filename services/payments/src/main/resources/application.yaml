@@ -91,6 +91,9 @@ butiki:
   outbox:
     tables: payments.outbox_events
     exchange: butiki.payments
+  privacy:
+    # Empreinte et repère masqué du numéro du payeur, gardés contre la fraude et pour les litiges.
+    payer-trace-retention: 3y
   payments:
     # Pays où le paiement en ligne est ouvert ; un pays absent n'a que le paiement à la livraison.
     online:

@@ -1,6 +1,7 @@
 package ci.butiki.payments.payment;
 
 import java.time.Clock;
+import java.time.ZoneOffset;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -16,12 +17,19 @@ class PaymentCheckJob {
     private final Payments payments;
     private final PaymentStore store;
     private final PaymentProperties properties;
+    private final PrivacyProperties privacy;
     private final Clock clock;
 
-    PaymentCheckJob(Payments payments, PaymentStore store, PaymentProperties properties, Clock clock) {
+    PaymentCheckJob(
+            Payments payments,
+            PaymentStore store,
+            PaymentProperties properties,
+            PrivacyProperties privacy,
+            Clock clock) {
         this.payments = payments;
         this.store = store;
         this.properties = properties;
+        this.privacy = privacy;
         this.clock = clock;
     }
 
@@ -37,5 +45,13 @@ class PaymentCheckJob {
     @Scheduled(fixedDelayString = "1h", initialDelayString = "1m")
     void erasePayerNumbers() {
         store.erasePayerNumbers(clock.instant().minus(properties.request().payerNumberRetention()));
+    }
+
+    @Scheduled(fixedDelayString = "24h", initialDelayString = "5m")
+    void anonymizePayers() {
+        store.anonymizePayers(clock.instant()
+                .atZone(ZoneOffset.UTC)
+                .minus(privacy.payerTraceRetention())
+                .toInstant());
     }
 }

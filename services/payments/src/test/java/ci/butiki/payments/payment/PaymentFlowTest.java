@@ -413,6 +413,32 @@ class PaymentFlowTest {
         JEKO.stubFor(get(REQUESTS + "/" + id).willReturn(request(id, status, paidCents)));
     }
 
+    @Test
+    void payerTraceIsKeptForThreeYearsOnly() {
+        publish(order(Map.of()));
+        awaitStatus("REQUESTED");
+        stubRead("jeko-" + orderId, "success", 1_041_100L);
+        due();
+        job.checkDue();
+
+        age("3 years' + interval '-1 day");
+        job.anonymizePayers();
+        assertThat(column("payer_number_hash")).isNotNull();
+        assertThat(column("payer_number_masked")).isEqualTo("+225********99");
+
+        age("3 years' + interval '1 day");
+        job.anonymizePayers();
+        assertThat(column("payer_number_hash")).isNull();
+        assertThat(column("payer_number_masked")).isNull();
+        assertThat(column("status")).isEqualTo("SUCCEEDED");
+    }
+
+    private void age(String interval) {
+        jdbc.update(
+                "update payments.payments set created_at = now() - (interval '" + interval + "') where shop_id = ?",
+                shopId);
+    }
+
     private void due() {
         jdbc.update("update payments.payments set next_check_at = now() where shop_id = ?", shopId);
     }
