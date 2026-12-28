@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/privacy-rules.schema.json",
+  "title": "Règles de confidentialité par pays",
+  "description": "Loi, autorité et durées de chaque pays couvert (ADR 0028). Une entrée par pays de countries.json, dans le même ordre. `null` signifie « inconnu » ; `reviewedOn` vide signifie « non vérifié par un juriste ».",
+  "type": "array",
+  "uniqueItems": true,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["code", "law", "authority", "authorityUrl", "responseDays", "accountingRetentionYears", "reviewedOn"],
+    "properties": {
+      "code": { "type": "string", "pattern": "^[A-Z]{2}$", "description": "ISO 3166-1 alpha-2" },
+      "law": { "type": ["string", "null"], "minLength": 1, "description": "Loi sur les données personnelles" },
+      "authority": { "type": ["string", "null"], "minLength": 1, "description": "Autorité de protection des données" },
+      "authorityUrl": { "type": ["string", "null"], "pattern": "^https://", "description": "Site de l'autorité" },
+      "responseDays": {
+        "type": ["integer", "null"],
+        "minimum": 1,
+        "description": "Délai légal de réponse à une demande, en jours"
+      },
+      "accountingRetentionYears": {
+        "type": ["integer", "null"],
+        "minimum": 1,
+        "description": "Durée de conservation des pièces comptables, en années"
+      },
+      "reviewedOn": {
+        "type": ["string", "null"],
+        "format": "date",
+        "description": "Date de validation de l'entrée par un juriste"
+      }
+    },
+    "if": { "required": ["reviewedOn"], "properties": { "reviewedOn": { "type": "string" } } },
+    "then": {
+      "properties": {
+        "law": { "type": "string" },
+        "authority": { "type": "string" },
+        "authorityUrl": { "type": "string" },
+        "responseDays": { "type": "integer" },
+        "accountingRetentionYears": { "type": "integer" }
+      }
+    }
+  }
+}

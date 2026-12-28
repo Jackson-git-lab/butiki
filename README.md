@@ -127,7 +127,7 @@ Les tests de charge sont dans [tests/charge](tests/charge).
 ## Documentation
 
 - [Guide du commerçant](docs/guides/commercant.md) et [guide d'administration](docs/guides/administration.md)
-- [Architecture](docs/architecture.md), [décisions](docs/adr), [données](docs/donnees.md), [événements](docs/evenements.md)
+- [Architecture](docs/architecture.md), [décisions](docs/adr), [données](docs/donnees.md), [événements](docs/evenements.md), [données personnelles](docs/donnees-personnelles.md)
 - [Prestataires externes](docs/prestataires.md) et [accessibilité](docs/accessibilite.md)
 - [Exploitation](docs/exploitation) : [déploiement](docs/exploitation/deploiement.md), [sauvegardes](docs/exploitation/sauvegardes.md), [supervision](docs/exploitation/supervision.md)
 
