@@ -15,12 +15,21 @@ mkdir "$tmp/actif"
 for service in gateway backoffice admin landing vitrine; do
   echo "reverse_proxy 127.0.0.1:3902" >"$tmp/actif/$service.caddy"
 done
-sed -e '0,/^{$/s//{\n\tlocal_certs\n\tskip_install_trust/' -e 's/^\t\ton_demand$/\t\tissuer internal/' \
+# Faux Commerce : seule la boutique « chez-awa » existe.
+echo "reverse_proxy 127.0.0.1:3903" >"$tmp/actif/commerce.caddy"
+sed -e '0,/^{$/s//{\n\tlocal_certs\n\tskip_install_trust/' -e 's/^\t\ton_demand$/\t\ton_demand\n\t\tissuer internal/' \
   "$racine/infra/prod/deploiement/Caddyfile" >"$tmp/Caddyfile"
 printf '\nhttp://:3902 {\n\trespond "amont {http.request.body}" 200\n}\n' >>"$tmp/Caddyfile"
+cat >>"$tmp/Caddyfile" <<'CADDY'
+http://:3903 {
+	@connue query domain=chez-awa.butiki.test
+	respond @connue 200
+	respond 404
+}
+CADDY
 
 hotes=()
-for hote in butiki.test api.butiki.test pro.butiki.test admin.butiki.test media.butiki.test chez-awa.butiki.test garage; do
+for hote in butiki.test api.butiki.test pro.butiki.test admin.butiki.test media.butiki.test chez-awa.butiki.test inconnue.butiki.test a.chez-awa.butiki.test garage; do
   hotes+=(--add-host "$hote:127.0.0.1")
 done
 docker run -d --name "$nom" "${hotes[@]}" \
@@ -86,6 +95,17 @@ done
 # Régénération des vitrines
 attendre 404 chez-awa.butiki.test/api/revalidate
 attendre 404 chez-awa.butiki.test/api/revalidate/
+
+# Aucun certificat, donc aucune réponse, pour un nom que Commerce refuse
+for hote in inconnue.butiki.test a.chez-awa.butiki.test; do
+  obtenu=$(code "https://$hote/")
+  if [[ -z $obtenu ]]; then
+    echo "ok : pas de certificat pour $hote"
+  else
+    echo "échec : $hote répond $obtenu, aucun certificat attendu" >&2
+    echecs=$((echecs + 1))
+  fi
+done
 
 # Le reste passe
 attendre 200 butiki.test/

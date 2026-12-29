@@ -21,7 +21,7 @@ RESEAU=butiki
 SERVICES_JAVA=(gateway identity commerce payments notifications)
 SERVICES_TOUS=(gateway identity commerce payments notifications vitrine backoffice admin landing)
 # Services joints par Caddy, avec leur port : un fichier de /actif chacun.
-SERVICES_CADDY=(gateway:8080 vitrine:3000 backoffice:8080 admin:8080 landing:8080)
+SERVICES_CADDY=(gateway:8080 commerce:8082 vitrine:3000 backoffice:8080 admin:8080 landing:8080)
 
 journal() {
   local ligne
