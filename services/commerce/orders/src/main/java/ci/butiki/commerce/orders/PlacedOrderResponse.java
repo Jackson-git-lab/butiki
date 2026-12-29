@@ -90,6 +90,31 @@ public record PlacedOrderResponse(
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
             long totalAmount) {}
 
+    /** La même commande sans le nom de l'acheteur ni son adresse : restent le numéro, les articles et les montants. */
+    PlacedOrderResponse withoutIdentity() {
+        return new PlacedOrderResponse(
+                id,
+                number,
+                status,
+                paymentMethod,
+                createdAt,
+                new PlacedOrderBuyer(null, customer.phone()),
+                new PlacedOrderDelivery(
+                        delivery.method(), null, null, null, null, null, delivery.feeAmount(), delivery.free()),
+                lines,
+                subtotalAmount,
+                deliveryAmount,
+                discountAmount,
+                promoCode,
+                totalAmount,
+                paymentFeeAmount,
+                payableAmount,
+                currency,
+                nextAction,
+                trackingToken,
+                paymentToken);
+    }
+
     static PlacedOrderResponse of(Order order, String trackingToken, String paymentToken) {
         Customer customer = order.getCustomer();
         DeliveryAddress address = order.getDelivery();

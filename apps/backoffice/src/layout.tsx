@@ -87,6 +87,12 @@ export function Layout() {
             >
               {t("backoffice.settings.nav")}
             </Link>
+            <Link
+              to="/compte"
+              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
+            >
+              {t("backoffice.account.nav")}
+            </Link>
             <LanguageSwitch />
             <Link
               to="/connexion"

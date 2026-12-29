@@ -6,6 +6,7 @@ import ci.butiki.commerce.tenancy.ShopContext;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -151,6 +152,11 @@ public class MerchantCustomers {
             found = orders.findByShopCustomerIdOrderByCreatedAtDescIdDesc(id, PageRequest.of(page++, MAX_PAGE_SIZE));
             found.forEach(order -> all.add(PlacedOrderResponse.of(order, null, null)));
         } while (found.hasNext());
+        if (customer.getPhone() != null) {
+            orders.findByShopCustomerIdIsNullAndCustomerPhone(customer.getPhone())
+                    .forEach(order -> all.add(PlacedOrderResponse.of(order, null, null)));
+            all.sort(Comparator.comparing(PlacedOrderResponse::createdAt).reversed());
+        }
         return new CustomerExport(clock.instant(), CustomerResponse.of(customer), addressesOf(id), all);
     }
 
@@ -171,6 +177,8 @@ public class MerchantCustomers {
         if (customer.isErased()) {
             return new CustomerErasureResponse(id, customer.getErasedAt(), customers.countOrders(shopId, id), 0);
         }
+        // Avant la vérification : une ancienne commande non terminée retient aussi l'effacement.
+        int attached = customer.getPhone() == null ? 0 : customers.attachEarlierOrders(shopId, id, customer.getPhone());
         if (orders.existsByShopCustomerIdAndStatusIn(id, OrderStatus.IN_PROGRESS)) {
             throw new CustomerRejectedException(Reason.ORDERS_IN_PROGRESS);
         }
@@ -183,6 +191,9 @@ public class MerchantCustomers {
         customers.deleteAccountLinks(shopId, id);
         customer.erase(now);
         customers.saveAndFlush(customer);
+        if (attached > 0) {
+            customers.refreshStats(shopId, id);
+        }
         customers.logErasure(shopId, Ids.next(), id, ordersKept, addressesDeleted, now);
         announceErasure(shopId, id, orderIds, now);
         return new CustomerErasureResponse(id, now, ordersKept, addressesDeleted);

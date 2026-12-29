@@ -485,6 +485,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/payments/mine/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exporter les comptes de paiement de mes boutiques
+         * @description Comptes des boutiques possédées, numéros masqués. Authentification de moins de 10 minutes, avec le second facteur s'il est activé ; 5 exports par jour.
+         */
+        get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -945,6 +965,27 @@ export interface components {
             providerTransferId?: string | null;
             /** @description Sans donnée personnelle */
             reason: string;
+        };
+        ExportedPaymentChange: {
+            kind: string;
+            from?: string;
+            to?: string;
+            /** Format: date-time */
+            at: string;
+        };
+        PaymentsExport: {
+            /** Format: date-time */
+            exportedAt: string;
+            accounts: components["schemas"]["ExportedPaymentAccount"][];
+        };
+        ExportedPaymentAccount: {
+            /** Format: uuid */
+            shopId: string;
+            country: string;
+            businessName: string;
+            status: string;
+            payoutNumberMasked?: string;
+            history: components["schemas"]["ExportedPaymentChange"][];
         };
     };
     responses: never;
@@ -2098,6 +2139,53 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PlatformPayoutResponse"];
+                };
+            };
+        };
+    };
+    export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentsExport"];
+                };
+            };
+            /** @description auth.reauthentication-required ou mfa.required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentsExport"];
+                };
+            };
+            /** @description privacy.export-limit (retryAfterSeconds) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentsExport"];
+                };
+            };
+            /** @description privacy.unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentsExport"];
                 };
             };
         };

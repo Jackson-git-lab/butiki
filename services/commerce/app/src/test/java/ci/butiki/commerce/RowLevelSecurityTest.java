@@ -2,12 +2,16 @@ package ci.butiki.commerce;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ci.butiki.commerce.tenancy.ShopContext;
 import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Garde-fou pour les prochaines tables : toute table de Commerce qui porte {@code shop_id} (et la table des
@@ -38,6 +42,9 @@ class RowLevelSecurityTest {
     @Autowired
     JdbcTemplate jdbc;
 
+    @Autowired
+    TransactionTemplate transactions;
+
     @Test
     void everyShopTableIsProtectedByRowLevelSecurity() {
         List<String> unprotected = jdbc.queryForList("""
@@ -56,5 +63,82 @@ class RowLevelSecurityTest {
                 """, String.class);
 
         assertThat(unprotected).isSubsetOf(SHARED_TABLES);
+    }
+
+    /** La lecture d'une personne à travers les boutiques ne montre que ses lignes, et ne permet pas d'écrire. */
+    @Test
+    void theSubjectSettingsOnlyOpenItsOwnRowsForReading() {
+        UUID account = UUID.randomUUID();
+        String phone = "+22507" + ThreadLocalRandom.current().nextLong(10_000_000L, 99_999_999L);
+        String email = "sujet-" + account + "@example.com";
+        UUID byAccount = insertOrder(UUID.randomUUID(), account, "+2250100000001");
+        UUID byPhone = insertOrder(UUID.randomUUID(), null, phone);
+        insertOrder(UUID.randomUUID(), UUID.randomUUID(), "+2250100000002");
+        UUID customer = insertCustomer(UUID.randomUUID(), email);
+        insertCustomer(UUID.randomUUID(), "autre-" + account + "@example.com");
+
+        assertThat(asSubject(account, phone, email, "select id from orders.orders"))
+                .containsExactlyInAnyOrder(byAccount, byPhone);
+        assertThat(asSubject(account, "", "", "select id from orders.orders")).containsExactly(byAccount);
+        assertThat(asSubject(account, phone, email, "select id from orders.shop_customers"))
+                .containsExactly(customer);
+        // Les lignes, adresses et liens restent fermés : ils se lisent dans la boutique.
+        assertThat(asSubject(account, phone, email, "select order_id from orders.order_lines"))
+                .isEmpty();
+        assertThat(asSubject(account, phone, email, "update orders.orders set customer_name = 'x' returning id"))
+                .isEmpty();
+        assertThat(asSubject(account, phone, email, "delete from orders.shop_customers returning id"))
+                .isEmpty();
+        assertThat(jdbc.queryForList("select id from orders.orders", UUID.class))
+                .isEmpty();
+    }
+
+    private List<UUID> asSubject(UUID account, String phone, String email, String sql) {
+        return transactions.execute(tx -> {
+            jdbc.queryForList(
+                    "select set_config('app.subject_account', ?, true), set_config('app.subject_phone', ?, true),"
+                            + " set_config('app.subject_email', ?, true)",
+                    account.toString(),
+                    phone,
+                    email);
+            return jdbc.queryForList(sql, UUID.class);
+        });
+    }
+
+    private UUID insertOrder(UUID shopId, UUID accountId, String phone) {
+        UUID id = UUID.randomUUID();
+        inShop(shopId, () -> {
+            jdbc.update(
+                    "insert into orders.orders (shop_id, id, number, status, payment_method, customer_account_id,"
+                            + " customer_phone, subtotal_amount, total_amount, payable_amount, currency)"
+                            + " values (?, ?, '1', 'PENDING_PAYMENT', 'CASH_ON_DELIVERY', ?, ?, 100, 100, 100, 'XOF')",
+                    shopId,
+                    id,
+                    accountId,
+                    phone);
+            jdbc.update(
+                    "insert into orders.order_lines (shop_id, order_id, position, product_id, product_name, quantity,"
+                            + " unit_price_amount) values (?, ?, 0, ?, 'Pagne', 1, 100)",
+                    shopId,
+                    id,
+                    UUID.randomUUID());
+        });
+        return id;
+    }
+
+    private UUID insertCustomer(UUID shopId, String email) {
+        UUID id = UUID.randomUUID();
+        inShop(
+                shopId,
+                () -> jdbc.update(
+                        "insert into orders.shop_customers (shop_id, id, email, currency) values (?, ?, ?, 'XOF')",
+                        shopId,
+                        id,
+                        email));
+        return id;
+    }
+
+    private void inShop(UUID shopId, Runnable work) {
+        ShopContext.run(shopId, () -> transactions.executeWithoutResult(tx -> work.run()));
     }
 }
