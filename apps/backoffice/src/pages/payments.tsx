@@ -140,6 +140,7 @@ const STATUSES = {
   KYC_FAILED: { label: "refused", hint: "refusedHint", variant: "danger" },
   READY: { label: "ready", hint: "readyHint", variant: "success" },
   SUSPENDED: { label: "suspended", hint: "suspendedHint", variant: "danger" },
+  CLOSED: { label: "closed", hint: "closedHint", variant: "warning" },
 } as const satisfies Record<PaymentAccount["status"], { label: string; hint: string; variant: Variant }>
 
 const ACTIONS = {

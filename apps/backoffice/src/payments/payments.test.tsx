@@ -171,6 +171,7 @@ describe("paiements", () => {
   it.each([
     ["READY", "Prêt"],
     ["SUSPENDED", "Suspendu"],
+    ["CLOSED", "Fermé"],
   ])("affiche le statut %s sans formulaire", async (status, label) => {
     const api = fakeApi({ ...base, [`GET ${ACCOUNT}`]: account(status) })
     open()

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/commerce.shop.closed.v1.json",
+  "title": "BoutiqueFermée (commerce.shop.closed, v1)",
+  "description": "La boutique (enveloppe, shopId) est fermée, à la date closedAt, sans commande en cours. Publié de nouveau, avec un autre id, tant que Paiements n'a pas confirmé.",
+  "x-producer": "Commerce (boutiques)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["closedAt"],
+  "properties": {
+    "closedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

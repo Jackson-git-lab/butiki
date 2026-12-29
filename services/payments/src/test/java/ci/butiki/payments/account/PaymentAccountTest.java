@@ -57,7 +57,8 @@ import tools.jackson.databind.json.JsonMapper;
             "butiki.payments.jeko.requests-per-five-minutes=100000",
             "butiki.payments.online.CI.fee-catalog-id=catalogue-1",
             // La tâche planifiée est déclenchée à la main par le test.
-            "butiki.payments.account.poll-delay=1h"
+            "butiki.payments.account.poll-delay=1h",
+            "butiki.payments.closure.poll-delay=1h"
         })
 @Import({TestcontainersConfiguration.class, TestTokens.class})
 @ExtendWith(OutputCaptureExtension.class)
@@ -90,6 +91,12 @@ class PaymentAccountTest {
 
     @Autowired
     PayoutNumberJob numberJob;
+
+    @Autowired
+    AccountClosureStore closures;
+
+    @Autowired
+    AccountClosureJob closureJob;
 
     @Autowired
     MerchantKeys keys;
@@ -165,6 +172,30 @@ class PaymentAccountTest {
         assertThat(output).doesNotContain("Awa-Prénom", "1990-01-15", "valeur-marchande", "+2250701020304");
         assertThatThrownBy(() -> jdbc.update("delete from payments.merchant_account_changes"))
                 .isInstanceOf(DataAccessException.class);
+    }
+
+    @Test
+    void aClosedShopCannotOpenItsAccountAgain() throws Exception {
+        assertThat(call("POST", "", form("+2250701020304"), owner).statusCode()).isEqualTo(200);
+        closures.request(shopId);
+
+        for (String path : List.of("", "/compliance")) {
+            var refused = call("POST", path, path.isEmpty() ? form("+2250701020305") : null, owner);
+            assertThat(refused.statusCode()).isEqualTo(409);
+            assertThat(body(refused).get("code").asString()).isEqualTo("payment-account.closed");
+        }
+        // La vérification en cours n'ouvre plus le compte.
+        REMOTE.stubFor(get(SP + "/compliance_verifications/c-1").willReturn(compliance("succeeded")));
+        due();
+        job.checkPending();
+        assertThat(body(call("GET", "", null, owner)).get("status").asString()).isEqualTo("KYC_PENDING");
+
+        REMOTE.stubFor(get(urlPathEqualTo(SUBSCRIPTIONS)).willReturn(okJson("[]")));
+        closureJob.processDue();
+
+        assertThat(body(call("GET", "", null, owner)).get("status").asString()).isEqualTo("CLOSED");
+        assertThat(published()).containsExactly("PENDING", "NONE");
+        REMOTE.verify(0, postRequestedFor(urlEqualTo("/partner_api/contacts")));
     }
 
     @Test

@@ -44,6 +44,7 @@ class PaymentAccounts {
     private static final Duration OPTIONS_TTL = Duration.ofHours(24);
 
     private final MerchantAccountStore store;
+    private final AccountClosureStore closures;
     private final JekoPartner partner;
     private final JekoMerchant merchant;
     private final ShopLookup shops;
@@ -56,6 +57,7 @@ class PaymentAccounts {
 
     PaymentAccounts(
             MerchantAccountStore store,
+            AccountClosureStore closures,
             JekoPartner partner,
             JekoMerchant merchant,
             ShopLookup shops,
@@ -64,6 +66,7 @@ class PaymentAccounts {
             AccountProperties properties,
             Clock clock) {
         this.store = store;
+        this.closures = closures;
         this.partner = partner;
         this.merchant = merchant;
         this.shops = shops;
@@ -104,6 +107,7 @@ class PaymentAccounts {
         BusinessOnboarding onboarding = request.toOnboarding(LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC));
         ShopLookup.Shop shop = shops.find(shopId, accessToken);
         openCountry(shop.country());
+        requireOpenShop(shopId);
 
         String number = request.payoutNumber();
         store.createDraft(
@@ -162,6 +166,14 @@ class PaymentAccounts {
             return store.find(shopId).isEmpty();
         }
         try {
+            // Boutique en cours de fermeture : le compte ne s'ouvre plus et n'est plus relu.
+            if (closures.requested(shopId)) {
+                if (account.nextCheckAt != null) {
+                    account.nextCheckAt = null;
+                    store.save(account, null);
+                }
+                return true;
+            }
             if (notified ? !account.awaitsVerification() : account.nextCheckAt == null) {
                 return true;
             }
@@ -185,12 +197,24 @@ class PaymentAccounts {
     }
 
     private <T> T claimed(UUID shopId, Function<MerchantAccount, T> work) {
-        var account = store.claim(shopId, properties.account().lease())
-                .orElseThrow(() -> new AccountRejectedException(Reason.BUSY));
+        var claimed = store.claim(shopId, properties.account().lease());
+        if (claimed.isEmpty()) {
+            // Sans ligne à réserver parce que la boutique ferme : ce n'est pas un compte occupé.
+            requireOpenShop(shopId);
+            throw new AccountRejectedException(Reason.BUSY);
+        }
+        var account = claimed.get();
         try {
+            requireOpenShop(shopId);
             return work.apply(account);
         } finally {
             store.release(account);
+        }
+    }
+
+    private void requireOpenShop(UUID shopId) {
+        if (closures.requested(shopId)) {
+            throw new AccountRejectedException(Reason.CLOSED);
         }
     }
 

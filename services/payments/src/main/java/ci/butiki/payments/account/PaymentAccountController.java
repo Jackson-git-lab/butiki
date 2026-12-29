@@ -53,7 +53,7 @@ class PaymentAccountController {
     @ApiResponse(
             responseCode = "409",
             description = "payment-account.country-unavailable, payment-account.jeko-account-exists,"
-                    + " payment-account.already-active ou payment-account.busy")
+                    + " payment-account.already-active, payment-account.busy ou payment-account.closed")
     @ApiResponse(responseCode = "422", description = "payment-account.rejected : refus de Jèko, raison dans reason")
     @ApiResponse(responseCode = "503", description = "payment-account.unavailable")
     PaymentAccountResponse open(
@@ -68,8 +68,8 @@ class PaymentAccountController {
     @ApiResponse(responseCode = "200", description = "Compte, avec complianceUrl si une vérification est à faire")
     @ApiResponse(
             responseCode = "409",
-            description = "payment-account.incomplete (formulaire à envoyer), payment-account.already-active ou"
-                    + " payment-account.busy")
+            description = "payment-account.incomplete (formulaire à envoyer), payment-account.already-active,"
+                    + " payment-account.busy ou payment-account.closed")
     @ApiResponse(responseCode = "503", description = "payment-account.unavailable")
     PaymentAccountResponse verify(@PathVariable UUID shopId, @AuthenticationPrincipal Jwt jwt) {
         return accounts.verify(shopId, UUID.fromString(jwt.getSubject()), jwt.getTokenValue());

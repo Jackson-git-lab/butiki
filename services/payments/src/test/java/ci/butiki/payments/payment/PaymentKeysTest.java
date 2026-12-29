@@ -64,6 +64,16 @@ class PaymentKeysTest {
     }
 
     @Test
+    void aClosingShopTakesNoNewPaymentButStillReadsTheOldOnes() {
+        var payment = payment(Purpose.ORDER);
+        accounts(payment);
+        when(merchants.closing(payment.shopId)).thenReturn(true);
+
+        assertThat(keys.forRequest(payment)).isEmpty();
+        assertThat(keys.forCheck(payment)).contains(SHOP_KEY);
+    }
+
+    @Test
     void aSubscriptionWithoutAccountOfButikiCannotBePaidEvenIfTheMerchantCan() {
         var payment = payment(Purpose.SUBSCRIPTION);
         accounts(payment);

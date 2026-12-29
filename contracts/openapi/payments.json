@@ -222,7 +222,7 @@
             }
           },
           "409": {
-            "description": "payment-account.country-unavailable, payment-account.jeko-account-exists, payment-account.already-active ou payment-account.busy",
+            "description": "payment-account.country-unavailable, payment-account.jeko-account-exists, payment-account.already-active, payment-account.busy ou payment-account.closed",
             "content": {
               "*/*": {
                 "schema": {
@@ -285,7 +285,7 @@
             }
           },
           "409": {
-            "description": "payment-account.incomplete (formulaire à envoyer), payment-account.already-active ou payment-account.busy",
+            "description": "payment-account.incomplete (formulaire à envoyer), payment-account.already-active, payment-account.busy ou payment-account.closed",
             "content": {
               "*/*": {
                 "schema": {
@@ -1863,7 +1863,8 @@
               "KYC_SUBMITTED",
               "KYC_FAILED",
               "READY",
-              "SUSPENDED"
+              "SUSPENDED",
+              "CLOSED"
             ]
           },
           "payoutNumberMasked": {
