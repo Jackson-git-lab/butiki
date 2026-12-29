@@ -120,15 +120,59 @@ admin.{$ROOT_DOMAIN} {
 	}
 }
 
-# Images des boutiques (site web de Garage, bucket public).
+# Images des boutiques : lecture par le site web de Garage (bucket public), envoi par son API S3 avec une URL signée.
 media.{$ROOT_DOMAIN} {
-	import entetes
 	import journaux
-	# Les photos d'origine portent leurs métadonnées (position GPS) : seules les versions retaillées sont publiées.
-	@original path */original
-	respond @original 404
-	reverse_proxy garage:3902 {
-		header_up Host butiki-media.web.butiki.internal
+
+	# Seule porte vers l'API S3 : le dépôt d'une photo d'origine par URL signée, et la demande CORS qui le précède.
+	# La signature est vérifiée par Garage.
+	@depot {
+		method PUT
+		path_regexp ^/butiki-media/shops/[^/]+/media/[^/]+/original$
+		query X-Amz-Algorithm=AWS4-HMAC-SHA256 X-Amz-Signature=*
+	}
+	@prevol {
+		method OPTIONS
+		path_regexp ^/butiki-media/shops/[^/]+/media/[^/]+/original$
+	}
+	handle @prevol {
+		header {
+			-Server
+			Access-Control-Allow-Origin https://pro.{$ROOT_DOMAIN}
+			Access-Control-Allow-Methods PUT
+			Access-Control-Allow-Headers Content-Type
+			Access-Control-Max-Age 600
+			Vary Origin
+		}
+		respond 204
+	}
+	handle @depot {
+		header {
+			-Server
+			Strict-Transport-Security "max-age=31536000"
+			X-Content-Type-Options nosniff
+			>Access-Control-Allow-Origin https://pro.{$ROOT_DOMAIN}
+			>Vary Origin
+		}
+		# Taille maximale d'une image (butiki.media.max-bytes). Ce bloc n'importe pas « entetes » : une limite
+		# posée là pour le reste du trafic s'ajouterait à celle-ci.
+		request_body {
+			max_size 10MiB
+		}
+		reverse_proxy garage:3900 {
+			# Aucun autre ordre S3 ne se glisse avec l'URL signée (copie d'un objet, autre authentification).
+			header_up -X-Amz-*
+			header_up -Authorization
+		}
+	}
+	handle {
+		import entetes
+		# Les photos d'origine portent leurs métadonnées (position GPS) : seules les versions retaillées sont publiées.
+		@original path */original
+		respond @original 404
+		reverse_proxy garage:3902 {
+			header_up Host butiki-media.web.butiki.internal
+		}
 	}
 }
 

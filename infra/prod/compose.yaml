@@ -238,6 +238,8 @@ services:
       COMMERCE_URL: http://commerce-bleu:8082
       PAYMENTS_URL: http://payments-bleu:8083
       S3_ENDPOINT: http://garage:3900
+      # Envoi des images par le navigateur : seules les URL signées passent (route de Caddy sur media.).
+      S3_PUBLIC_ENDPOINT: https://media.${ROOT_DOMAIN:-butiki.ci}
       MEDIA_PUBLIC_URL: ${MEDIA_PUBLIC_URL:?MEDIA_PUBLIC_URL manquant}
       VITRINE_URL: http://vitrine-bleu:3000
     mem_limit: 640m
@@ -347,6 +349,8 @@ services:
       COMMERCE_URL: http://commerce-vert:8082
       PAYMENTS_URL: http://payments-vert:8083
       S3_ENDPOINT: http://garage:3900
+      # Envoi des images par le navigateur : seules les URL signées passent (route de Caddy sur media.).
+      S3_PUBLIC_ENDPOINT: https://media.${ROOT_DOMAIN:-butiki.ci}
       MEDIA_PUBLIC_URL: ${MEDIA_PUBLIC_URL:?MEDIA_PUBLIC_URL manquant}
       VITRINE_URL: http://vitrine-vert:3000
     mem_limit: 640m

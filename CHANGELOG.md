@@ -21,6 +21,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Le reversement d'une commande se rouvre quand le commerçant déclare avoir remboursé.
 - Les routes manquantes de la passerelle sont ajoutées.
 - Le contrat OpenAPI de Commerce se génère de façon reproductible à partir des annotations.
+- En production, l'envoi des photos depuis le back-office passe par `media.`, seul ouvert aux URL d'envoi signées.
 
 ### Sécurité
 

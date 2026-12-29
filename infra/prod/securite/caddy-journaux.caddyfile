@@ -11,7 +11,16 @@
 			roll_keep 5
 			roll_keep_for 72h
 		}
-		format json
+		# La signature d'une URL d'envoi permet de réécrire le fichier tant qu'elle est valide : hors des journaux.
+		format filter {
+			wrap json
+			fields {
+				request>uri query {
+					replace X-Amz-Signature masque
+					replace X-Amz-Credential masque
+				}
+			}
+		}
 	}
 }
 
