@@ -243,6 +243,7 @@
         "categoryRequired": "Choose the category that fits you best.",
         "productName": "Give your product a name.",
         "productPrice": "Enter the product price.",
+        "reauthentication": "Confirm it is you to save this number.",
         "phoneTaken": "This number is already linked to another Butiki account. A number can start only one free trial.",
         "limitReached": "You have reached the maximum number of shops for one account."
       },

@@ -40,6 +40,8 @@ class PayoutNumberCodeTest {
                 null,
                 null,
                 null,
+                null,
+                null,
                 null);
         UUID shop = UUID.randomUUID();
 

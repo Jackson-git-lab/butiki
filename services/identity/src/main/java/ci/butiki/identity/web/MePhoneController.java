@@ -3,7 +3,10 @@ package ci.butiki.identity.web;
 import ci.butiki.identity.mfa.MfaService;
 import ci.butiki.identity.otp.Channel;
 import ci.butiki.identity.otp.OtpService;
+import ci.butiki.identity.token.AccessTokens;
+import ci.butiki.security.RecentAuth;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -22,7 +25,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Numéro de téléphone d'un compte ouvert par e-mail ou par Google : il protège le compte et reçoit les alertes. */
+/**
+ * Numéro de téléphone d'un compte : il permet de se connecter et reçoit les alertes. Le changer demande une
+ * authentification de moins de 10 minutes, sinon une session volée suffirait à s'approprier le compte.
+ */
 @RestController
 @RequestMapping("/me/phone")
 @Tag(name = "Session")
@@ -49,7 +55,12 @@ class MePhoneController {
     @PostMapping
     @ResponseStatus(HttpStatus.ACCEPTED)
     @PreAuthorize("hasRole('CUSTOMER')")
-    @Operation(summary = "Envoyer un code au numéro à ajouter", description = "Mêmes limites que /auth/otp.")
+    @RecentAuth
+    @Operation(
+            summary = "Envoyer un code au numéro à ajouter",
+            description = "Mêmes limites que /auth/otp. Authentification de moins de 10 minutes.")
+    @ApiResponse(responseCode = "202", description = "Accepted", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "403", description = "auth.reauthentication-required ou mfa.required")
     PhoneRequested requestPhoneCode(
             @Valid @RequestBody PhoneRequest body,
             @AuthenticationPrincipal Jwt jwt,
@@ -63,12 +74,22 @@ class MePhoneController {
     @PostMapping("/verify")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasRole('CUSTOMER')")
+    @RecentAuth
     @Operation(
             summary = "Vérifier le code et lier le numéro au compte",
-            description = "409 phone.taken si le numéro appartient déjà à un autre compte.")
+            description = "409 phone.taken si le numéro appartient déjà à un autre compte. Authentification de moins de"
+                    + " 10 minutes. Si le numéro change, les autres sessions sont fermées et le titulaire est prévenu.")
+    @ApiResponse(responseCode = "204", description = "No Content")
+    @ApiResponse(responseCode = "403", description = "auth.reauthentication-required ou mfa.required")
     void verifyPhone(
             @Valid @RequestBody PhoneVerification body, @AuthenticationPrincipal Jwt jwt, HttpServletRequest request) {
         mfa.requireVerified(UUID.fromString(jwt.getSubject()), jwt.getClaimAsStringList("amr"));
-        otp.verifyPhoneForAccount(UUID.fromString(jwt.getSubject()), body.phone(), body.code(), ClientIp.of(request));
+        String sessionId = jwt.getClaimAsString(AccessTokens.SESSION_ID);
+        otp.verifyPhoneForAccount(
+                UUID.fromString(jwt.getSubject()),
+                sessionId == null ? null : UUID.fromString(sessionId),
+                body.phone(),
+                body.code(),
+                ClientIp.of(request));
     }
 }

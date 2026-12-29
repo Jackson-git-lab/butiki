@@ -7,10 +7,12 @@ import ci.butiki.identity.account.Emails;
 import ci.butiki.identity.account.PhoneNumbers;
 import ci.butiki.identity.mail.MailSender;
 import ci.butiki.identity.otp.OtpRejectedException.Reason;
+import ci.butiki.identity.session.SessionService;
 import ci.butiki.identity.sms.SmsSender;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -38,6 +40,8 @@ public class OtpService {
     private final MailSender mail;
     private final DisposableEmailDomains disposableDomains;
     private final AccountRepository accounts;
+    private final SessionService sessions;
+    private final PhoneChangeNotices phoneNotices;
     private final TransactionTemplate transaction;
     private final Clock clock;
 
@@ -49,6 +53,8 @@ public class OtpService {
             MailSender mail,
             DisposableEmailDomains disposableDomains,
             AccountRepository accounts,
+            SessionService sessions,
+            PhoneChangeNotices phoneNotices,
             TransactionTemplate transaction,
             Clock clock) {
         this.properties = properties;
@@ -58,6 +64,8 @@ public class OtpService {
         this.mail = mail;
         this.disposableDomains = disposableDomains;
         this.accounts = accounts;
+        this.sessions = sessions;
+        this.phoneNotices = phoneNotices;
         this.transaction = transaction;
         this.clock = clock;
     }
@@ -101,24 +109,40 @@ public class OtpService {
     }
 
     /**
-     * Ajoute un numéro vérifié à un compte ouvert par e-mail ou par Google. Le code a été demandé par
-     * {@link #requestCode} ; un numéro déjà lié à un autre compte est refusé, mais seulement après le bon code : on
-     * ne peut pas s'en servir pour savoir quels numéros sont inscrits.
+     * Ajoute ou remplace le numéro d'un compte. Le code a été demandé par {@link #requestCode} ; un numéro déjà lié à
+     * un autre compte est refusé, mais seulement après le bon code : on ne peut pas s'en servir pour savoir quels
+     * numéros sont inscrits. Si le numéro change, les autres sessions du compte sont fermées et le titulaire est
+     * prévenu à son ancien numéro et par e-mail.
+     *
+     * @param currentSessionId la session qui fait la demande, seule à rester ouverte
      */
-    public void verifyPhoneForAccount(UUID accountId, String rawPhone, String code, String clientIp) {
+    public void verifyPhoneForAccount(
+            UUID accountId, UUID currentSessionId, String rawPhone, String code, String clientIp) {
         String phone = checkCode(Channel.SMS, rawPhone, code, clientIp);
-        transaction.executeWithoutResult(status -> {
+        PhoneChange change = transaction.execute(status -> {
             accounts.findByPhone(phone)
                     .filter(other -> !other.id().equals(accountId))
                     .ifPresent(other -> {
                         throw OtpRejectedException.of(Reason.PHONE_TAKEN);
                     });
             Account account = accounts.findById(accountId).orElseThrow();
+            String previous = account.phone().orElse(null);
             account.changePhone(phone);
             account.markPhoneVerified(clock.instant());
             accounts.save(account);
+            if (Objects.equals(previous, phone)) {
+                return null;
+            }
+            sessions.closeOthers(accountId, currentSessionId);
+            return new PhoneChange(previous, account.email().orElse(null), account.locale());
         });
+        // Après la validation : on n'annonce pas un changement qui a été annulé.
+        if (change != null) {
+            phoneNotices.send(change.previousPhone(), change.email(), phone, change.locale());
+        }
     }
+
+    private record PhoneChange(String previousPhone, String email, String locale) {}
 
     /**
      * Code qui prouve qu'un numéro Wave est bien entre les mains du commerçant avant d'y envoyer l'argent d'une

@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next"
 import { Link, useNavigate } from "react-router"
 import { AuthError, type AuthFailure } from "../auth/auth-api"
 import { failureMessage, lockedMessage } from "../auth/messages"
+import { ReauthDialog } from "../auth/reauth-dialog"
 import { HOME } from "../auth/use-signed-in-redirect"
 import { usePhoneSignIn } from "../auth/use-phone-sign-in"
 import { TRIAL_DAYS } from "../pages/sign-up"
@@ -92,6 +93,8 @@ function Wizard({ accountId, hasPhone }: { accountId: string; hasPhone: boolean 
   const [code, setCode] = useState("")
   const [locked, setLocked] = useState<string | null>(null)
   const [resendIn, setResendIn] = useState(0)
+  // Appel à reprendre une fois l'identité confirmée.
+  const [retry, setRetry] = useState<"send" | "verify" | null>(null)
   const [logo, setLogo] = useState<File | null>(null)
   const [photo, setPhoto] = useState<File | null>(null)
   const [slugCheck, setSlugCheck] = useState<{ slug: string; state: SlugState } | null>(null)
@@ -189,12 +192,21 @@ function Wizard({ accountId, hasPhone }: { accountId: string; hasPhone: boolean 
     return failure
   }
 
+  /** Vrai si l'API veut une authentification récente : le dialogue s'ouvre et l'appel reprendra ensuite. */
+  function askReauthentication(e: unknown, action: "send" | "verify") {
+    if (!(e instanceof AuthError) || e.failure.kind !== "problem") return false
+    if (e.failure.code !== "auth.reauthentication-required" && e.failure.code !== "mfa.required") return false
+    setServerError(w("errors.reauthentication"))
+    setRetry(action)
+    return true
+  }
+
   async function run(action: () => Promise<void>) {
     setBusy(true)
     try {
       await action()
     } catch (e) {
-      showFailure(e)
+      if (!askReauthentication(e, "verify")) showFailure(e)
     } finally {
       setBusy(false)
     }
@@ -206,6 +218,7 @@ function Wizard({ accountId, hasPhone }: { accountId: string; hasPhone: boolean 
       setResendIn(sent.resendInSeconds ?? 60)
       return true
     } catch (e) {
+      if (askReauthentication(e, "send")) return false
       const failure = showFailure(e)
       // Un code vient déjà de partir vers ce numéro : on passe à sa saisie.
       return failure.kind === "problem" && failure.code === "otp.resend-too-soon"
@@ -270,6 +283,19 @@ function Wizard({ accountId, hasPhone }: { accountId: string; hasPhone: boolean 
     } else {
       goTo(step + 1)
     }
+  }
+
+  function resendCode() {
+    void sendCode().then((ok) => ok && toast(t("backoffice.auth.code.resent")))
+  }
+
+  function resume() {
+    const action = retry
+    setRetry(null)
+    setServerError(null)
+    // À l'étape du code, un envoi refusé était un renvoi.
+    if (action === "send" && step === 2) resendCode()
+    else void next()
   }
 
   function back() {
@@ -343,12 +369,7 @@ function Wizard({ accountId, hasPhone }: { accountId: string; hasPhone: boolean 
                     {t("backoffice.auth.code.resendIn", { seconds: resendIn })}
                   </span>
                 ) : (
-                  <Button
-                    type="button"
-                    variant="link"
-                    className="h-auto px-0"
-                    onClick={() => void sendCode().then((ok) => ok && toast(t("backoffice.auth.code.resent")))}
-                  >
+                  <Button type="button" variant="link" className="h-auto px-0" onClick={resendCode}>
                     {t("backoffice.auth.code.resend")}
                   </Button>
                 )
@@ -371,6 +392,7 @@ function Wizard({ accountId, hasPhone }: { accountId: string; hasPhone: boolean 
           {step === 7 && <ProductStep draft={draft} change={change} photo={photo} setPhoto={setPhoto} error={error} />}
           {step === 8 && <PaymentStep draft={draft} change={change} error={error} />}
         </form>
+        {retry && <ReauthDialog onVerified={resume} onCancel={() => setRetry(null)} />}
       </main>
 
       <div className="fixed inset-x-0 bottom-0 border-t border-border/60 bg-background/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
