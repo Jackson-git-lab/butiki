@@ -254,6 +254,7 @@
         "categoryRequired": "Choisissez la catégorie qui vous correspond le mieux.",
         "productName": "Donnez un nom à votre produit.",
         "productPrice": "Indiquez le prix du produit.",
+        "reauthentication": "Confirmez que c’est bien vous pour enregistrer ce numéro.",
         "phoneTaken": "Ce numéro est déjà lié à un autre compte Butiki. Un numéro ne peut ouvrir qu’un seul essai gratuit.",
         "limitReached": "Vous avez atteint le nombre maximum de boutiques pour un compte."
       },
