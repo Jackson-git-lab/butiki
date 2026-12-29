@@ -11,9 +11,9 @@
 		trusted_proxies_strict
 		client_ip_headers X-Forwarded-For
 	}
-	# Certificats des sous-domaines de boutiques créés à la demande, après l'accord du site interne plus bas.
+	# Certificats des sous-domaines de boutiques créés à la demande, après l'accord de Commerce (relais plus bas).
 	on_demand_tls {
-		ask http://127.0.0.1:9123/accord
+		ask http://127.0.0.1:9123/internal/certificates
 	}
 }
 
@@ -56,12 +56,21 @@ import /etc/caddy/caddy-journaux.caddyfile
 	}
 }
 
-# Question de Caddy avant d'émettre un certificat : seuls les sous-domaines de boutiques sont acceptés.
+# Question de Caddy avant d'émettre un certificat. Les noms de la plateforme, que le joker *. couvre aussi, sont
+# acceptés ici : leurs certificats ne dépendent pas de Commerce. Tout autre nom est soumis au Commerce du jeu actif,
+# qui n'accepte que les boutiques publiées. Tout accepter laisserait épuiser le quota Let's Encrypt.
 http://127.0.0.1:9123 {
 	bind 127.0.0.1
-	@boutique query domain=*.{$ROOT_DOMAIN}
-	respond @boutique 200
-	respond 403
+	@plateforme query domain=api.{$ROOT_DOMAIN} domain=pro.{$ROOT_DOMAIN} domain=admin.{$ROOT_DOMAIN} domain=media.{$ROOT_DOMAIN}
+	handle @plateforme {
+		respond 200
+	}
+	handle /internal/certificates {
+		import /etc/caddy/actif/commerce.caddy
+	}
+	handle {
+		respond 404
+	}
 }
 
 {$ROOT_DOMAIN} {

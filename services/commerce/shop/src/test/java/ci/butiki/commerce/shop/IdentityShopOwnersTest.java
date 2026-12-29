@@ -93,6 +93,6 @@ class IdentityShopOwnersTest {
 
     private IdentityShopOwners owners() {
         String url = "http://127.0.0.1:" + identity.getAddress().getPort();
-        return new IdentityShopOwners(RestClient.builder(), new ShopProperties(url, "secret"));
+        return new IdentityShopOwners(RestClient.builder(), new ShopProperties(url, "secret", "butiki.ci"));
     }
 }

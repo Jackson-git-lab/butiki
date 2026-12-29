@@ -46,16 +46,24 @@ class ShopPublicationTest {
     private final UUID account = UUID.randomUUID();
     private UUID shopId;
     private String owner;
+    private String slug;
 
     @BeforeEach
     void createShop() throws Exception {
-        String slug = "boutique-" + UUID.randomUUID().toString().substring(0, 8);
+        slug = "boutique-" + UUID.randomUUID().toString().substring(0, 8);
         var created = send("POST", "/shops", """
                 {"name":"Chez Awa","slug":"%s","category":"FOOD","template":"GROCERY","country":"CI"}
                 """.formatted(slug), tokens.customer(account));
         assertThat(created.statusCode()).isEqualTo(201);
         shopId = UUID.fromString(json.readTree(created.body()).get("id").asString());
         owner = tokens.owner(account, shopId);
+    }
+
+    private int certificate(String domain) throws Exception {
+        var request = HttpRequest.newBuilder(
+                        URI.create("http://localhost:" + port + "/internal/certificates?domain=" + domain))
+                .build();
+        return http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
     }
 
     @Test
@@ -79,14 +87,19 @@ class ShopPublicationTest {
         assertThat(needsSubscription.body()).contains("\"code\":\"shop.subscription-required\"");
 
         TestSubscriptions.activate(jdbc, shopId);
+        assertThat(certificate(slug + ".butiki.ci")).as("brouillon").isEqualTo(404);
+
         var published = json.readTree(
                 send("POST", "/shops/" + shopId + "/publish", null, owner).body());
         assertThat(published.get("status").asString()).isEqualTo("PUBLISHED");
         assertThat(published.get("publishedAt").isNull()).isFalse();
+        assertThat(certificate(slug + ".butiki.ci")).as("publiée, sans jeton").isEqualTo(200);
+        assertThat(certificate("inconnue.butiki.ci")).isEqualTo(404);
 
         var unpublished = json.readTree(
                 send("POST", "/shops/" + shopId + "/unpublish", null, owner).body());
         assertThat(unpublished.get("status").asString()).isEqualTo("DRAFT");
+        assertThat(certificate(slug + ".butiki.ci")).as("dépubliée").isEqualTo(404);
     }
 
     @Test
