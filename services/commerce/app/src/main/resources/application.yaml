@@ -146,6 +146,8 @@ butiki:
   media:
     # Garage (S3) : make garage-init crée le compartiment et la clé.
     endpoint: ${S3_ENDPOINT:http://localhost:3900}
+    # Adresse de l'API S3 vue par le navigateur (URL d'envoi signées). En production : media., relayé par Caddy.
+    public-endpoint: ${S3_PUBLIC_ENDPOINT:${S3_ENDPOINT:http://localhost:3900}}
     region: ${S3_REGION:garage}
     bucket: ${S3_BUCKET:butiki-media}
     access-key: ${S3_ACCESS_KEY:}
