@@ -7,7 +7,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
- * @param endpoint API S3 de Garage
+ * @param endpoint API S3 de Garage, telle que Commerce la joint
+ * @param publicEndpoint API S3 telle que le navigateur la joint : hôte des URL d'envoi signées
  * @param publicBaseUrl adresse publique des fichiers (CDN en production)
  * @param maxBytes taille maximale d'une image envoyée
  * @param maxPixels nombre maximal de pixels : une petite image compressée peut en annoncer des milliards
@@ -18,6 +19,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 @ConfigurationProperties("butiki.media")
 public record MediaProperties(
         URI endpoint,
+        URI publicEndpoint,
         @DefaultValue("garage") String region,
         @DefaultValue("butiki-media") String bucket,
         String accessKey,

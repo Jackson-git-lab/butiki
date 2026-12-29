@@ -19,12 +19,17 @@ done
 echo "reverse_proxy 127.0.0.1:3903" >"$tmp/actif/commerce.caddy"
 sed -e '0,/^{$/s//{\n\tlocal_certs\n\tskip_install_trust/' -e 's/^\t\ton_demand$/\t\ton_demand\n\t\tissuer internal/' \
   "$racine/infra/prod/deploiement/Caddyfile" >"$tmp/Caddyfile"
-printf '\nhttp://:3902 {\n\trespond "amont" 200\n}\n' >>"$tmp/Caddyfile"
+printf '\nhttp://:3902 {\n\trespond "amont {http.request.body}" 200\n}\n' >>"$tmp/Caddyfile"
 cat >>"$tmp/Caddyfile" <<'CADDY'
 http://:3903 {
 	@connue query domain=chez-awa.butiki.test
 	respond @connue 200
 	respond 404
+}
+# Fausse API S3 : rend le corps reçu et les en-têtes qui ne doivent pas lui parvenir.
+http://:3900 {
+	# Le corps est lu en entier, comme le ferait Garage : la limite de taille s'applique à la lecture.
+	respond "s3 [{header.Authorization}{header.X-Amz-Copy-Source}] {http.request.body}" 200
 }
 CADDY
 
@@ -76,6 +81,22 @@ attendre 404 media.butiki.test/boutiques/1/photo/original
 attendre 404 media.butiki.test/boutiques/1/photo/ORIGINAL
 attendre 200 media.butiki.test/boutiques/1/photo/800.webp
 
+# Taille des envois : au-delà de la limite, refus ; en dessous, le CSV d'import passe.
+envoyer() {
+  docker exec "$nom" sh -c "head -c $1 /dev/zero >/tmp/corps && wget -S -q -O /dev/null --no-check-certificate \
+    --post-file=/tmp/corps https://api.butiki.test/shops 2>&1" | awk '$1 ~ /^HTTP\// { c = $2 } END { print c }' || true
+}
+for essai in "3200000 200" "5000000 413"; do
+  read -r taille attendu <<<"$essai"
+  obtenu=$(envoyer "$taille")
+  if [[ $obtenu == "$attendu" ]]; then
+    echo "ok : $attendu envoi de $taille octets"
+  else
+    echo "échec : envoi de $taille octets répond ${obtenu:-rien}, attendu $attendu" >&2
+    echecs=$((echecs + 1))
+  fi
+done
+
 # Régénération des vitrines
 attendre 404 chez-awa.butiki.test/api/revalidate
 attendre 404 chez-awa.butiki.test/api/revalidate/
@@ -111,6 +132,49 @@ for chemin in "" api/auth/refresh api/actuator; do
     echo "ok : 403 admin.butiki.test/$chemin hors liste"
   else
     echo "échec : admin.butiki.test/$chemin hors liste répond ${obtenu:-rien}, attendu 403" >&2
+    echecs=$((echecs + 1))
+  fi
+done
+
+# Envoi des images : seul le dépôt d'un original par URL signée atteint l'API S3, et il n'est ouvert qu'au back-office.
+depot=butiki-media/shops/1/media/2/original
+signature='X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=abc'
+demander() { # méthode, URL, taille du corps, en-têtes ajoutés... : code, en-têtes et corps de la réponse
+  docker run --rm --network "container:$nom" curlimages/curl:8.16.0 sh -c '
+    methode=$1 url=$2 taille=$3
+    shift 3
+    for entete; do set -- "$@" -H "$entete"; shift; done
+    head -c "$taille" /dev/zero | curl -sk -i --http1.1 --resolve media.butiki.test:443:127.0.0.1 -H "Expect:" \
+      -X "$methode" "$@" --data-binary @- "$url"' sh "$@" || true
+}
+verifier() { # libellé, motif attendu dans la réponse, demande...
+  local libelle=$1 motif=$2 reponse
+  shift 2
+  reponse=$(demander "$@")
+  if grep -qiE "$motif" <<<"$reponse"; then
+    echo "ok : $libelle"
+  else
+    echo "échec : $libelle (réponse : $(head -1 <<<"$reponse"))" >&2
+    echecs=$((echecs + 1))
+  fi
+}
+url="https://media.butiki.test/$depot?$signature"
+verifier "image de 10 Mio transmise" '^HTTP/[0-9.]+ 200' PUT "$url" 10485760
+verifier "au-delà de 10 Mio refusé" '^HTTP/[0-9.]+ 413' PUT "$url" 10485761
+verifier "réponse lisible par le back-office" '^access-control-allow-origin: https://pro\.butiki\.test.?$' PUT "$url" 10
+verifier "en-têtes S3 ajoutés par le client retirés" '^s3 \[\]' PUT "$url" 10 \
+  "Authorization: AWS4-HMAC-SHA256 essai" "X-Amz-Copy-Source: /butiki-media/autre"
+verifier "demande CORS préalable" '^access-control-allow-origin: https://pro\.butiki\.test.?$' OPTIONS "$url" 0
+# Tout le reste va au site web de Garage (faux amont « amont ») ou est refusé, jamais à l'API S3.
+for essai in "PUT $depot" "GET $depot?$signature" "DELETE $depot?$signature" "POST $depot?$signature" \
+  "PUT butiki-media/shops/1/media/2/v1/800.webp?$signature" "PUT butiki-invoices/shops/1/media/2/original?$signature" \
+  "GET butiki-media?list-type=2"; do
+  read -r methode chemin <<<"$essai"
+  reponse=$(demander "$methode" "https://media.butiki.test/$chemin" 0)
+  if [[ -n $reponse ]] && ! grep -q '^s3 ' <<<"$reponse"; then
+    echo "ok : $methode $chemin n'atteint pas l'API S3"
+  else
+    echo "échec : $methode $chemin atteint l'API S3 ou reste sans réponse" >&2
     echecs=$((echecs + 1))
   fi
 done

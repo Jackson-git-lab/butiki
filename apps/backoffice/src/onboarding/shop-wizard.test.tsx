@@ -162,6 +162,46 @@ describe("assistant de création de boutique", () => {
     expect(screen.getByText("Étape 3 sur 8")).toBeInTheDocument()
   })
 
+  it("demande le code de validation avant d'envoyer le SMS, puis reprend", async () => {
+    let confirmed = false
+    fakeApi({
+      "GET /me": me({ mfaEnabled: true }),
+      "GET /auth/methods": () => Response.json({ phone: true }),
+      "POST /me/phone": () =>
+        confirmed
+          ? Response.json({ expiresInSeconds: 300, resendInSeconds: 60 }, { status: 202 })
+          : problem(403, "auth.reauthentication-required"),
+      "POST /auth/2fa/verify": () => {
+        confirmed = true
+        return Response.json({ accountId: ACCOUNT_ID, expiresInSeconds: 900 })
+      },
+    })
+    renderAt("/bienvenue/boutique")
+
+    await user.type(await screen.findByLabelText("Numéro de téléphone"), "0712345678")
+    await user.click(screen.getByRole("button", { name: "Recevoir le code" }))
+    await user.type(await screen.findByLabelText("Code à 6 chiffres", { selector: "#reauth-code" }), "123456")
+    await user.click(screen.getByRole("button", { name: "Vérifier" }))
+
+    expect(await screen.findByText("Étape 2 sur 8")).toBeInTheDocument()
+  })
+
+  it("sans validation en deux étapes, propose de se reconnecter", async () => {
+    const api = fakeApi({
+      "GET /me": me(),
+      "GET /auth/methods": () => Response.json({ phone: true }),
+      "POST /me/phone": () => problem(403, "auth.reauthentication-required"),
+      "POST /auth/logout": () => new Response(null, { status: 204 }),
+    })
+    renderAt("/bienvenue/boutique")
+
+    await user.type(await screen.findByLabelText("Numéro de téléphone"), "0712345678")
+    await user.click(screen.getByRole("button", { name: "Recevoir le code" }))
+    await user.click(await screen.findByRole("button", { name: "Se reconnecter" }))
+
+    await vi.waitFor(() => expect(api.find("POST /auth/logout")).toBeDefined())
+  })
+
   it("reprend là où on s'était arrêté", async () => {
     localStorage.setItem(
       `butiki.assistant.${ACCOUNT_ID}`,

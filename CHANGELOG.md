@@ -21,6 +21,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Le reversement d'une commande se rouvre quand le commerçant déclare avoir remboursé.
 - Les routes manquantes de la passerelle sont ajoutées.
 - Le contrat OpenAPI de Commerce se génère de façon reproductible à partir des annotations.
+- En production, l'envoi des photos depuis le back-office passe par `media.`, seul ouvert aux URL d'envoi signées.
 
 ### Sécurité
 
@@ -28,6 +29,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Protection CSRF par double envoi du jeton.
 - Jetons d'accès JWT signés en RS256, jeton de rafraîchissement à rotation, révocation des sessions.
 - Limitation du débit par adresse IP et par boutique.
+- Changer le numéro de connexion demande une authentification récente, ferme les autres sessions et prévient le titulaire.
 - Isolation des données entre boutiques, vérifiée par des tests de sécurité au niveau des lignes.
 - Les actions sensibles de l'administration exigent une authentification récente.
 - Le retour de la connexion Google n'est accepté que dans le navigateur qui l'a commencée.
