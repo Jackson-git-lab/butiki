@@ -1,14 +1,20 @@
 package ci.butiki.identity.web;
 
+import ci.butiki.identity.google.GoogleProperties;
 import ci.butiki.identity.google.GoogleRejectedException;
 import ci.butiki.identity.google.GoogleSignIn;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.net.URI;
+import java.time.Duration;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -26,10 +32,14 @@ class GoogleController {
 
     private final GoogleSignIn google;
     private final SignIns signIns;
+    private final SessionCookies cookies;
+    private final GoogleProperties properties;
 
-    GoogleController(GoogleSignIn google, SignIns signIns) {
+    GoogleController(GoogleSignIn google, SignIns signIns, SessionCookies cookies, GoogleProperties properties) {
         this.google = google;
         this.signIns = signIns;
+        this.cookies = cookies;
+        this.properties = properties;
     }
 
     @GetMapping
@@ -38,7 +48,15 @@ class GoogleController {
             description = "Redirige vers Google. redirect : page du site où revenir ensuite (chemin commençant par /).")
     ResponseEntity<Void> start(@RequestParam(name = "redirect", required = false) String redirect) {
         try {
-            return found(google.start(redirect));
+            var started = google.start(redirect);
+            var headers = new HttpHeaders();
+            cookies.writeGoogleState(
+                    headers, started.stateFingerprint(), properties.callbackPath(), properties.stateTtl());
+            return ResponseEntity.status(HttpStatus.FOUND)
+                    .headers(headers)
+                    .location(started.location())
+                    .cacheControl(CacheControl.noStore())
+                    .build();
         } catch (GoogleRejectedException e) {
             return failed(e);
         }
@@ -53,9 +71,17 @@ class GoogleController {
             @RequestParam(required = false) String code,
             @RequestParam(required = false) String state,
             @RequestParam(required = false) String error,
-            HttpServletRequest request) {
+            @Parameter(hidden = true) @CookieValue(name = SessionCookies.GOOGLE_STATE, required = false)
+                    String stateFingerprint,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+        // Le cookie ne sert qu'à un retour, réussi ou non.
+        var headers = new HttpHeaders();
+        cookies.writeGoogleState(headers, "", properties.callbackPath(), Duration.ZERO);
+        headers.getOrEmpty(HttpHeaders.SET_COOKIE)
+                .forEach(cookie -> response.addHeader(HttpHeaders.SET_COOKIE, cookie));
         try {
-            var signedIn = google.complete(code, state, error);
+            var signedIn = google.complete(code, state, error, stateFingerprint);
             return signIns.openAndRedirect(signedIn.accountId(), request, URI.create(signedIn.returnPath()), "google");
         } catch (GoogleRejectedException e) {
             return failed(e);

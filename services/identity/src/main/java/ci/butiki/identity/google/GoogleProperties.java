@@ -1,5 +1,6 @@
 package ci.butiki.identity.google;
 
+import java.net.URI;
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
@@ -25,6 +26,11 @@ public record GoogleProperties(
         String jwkSetUri,
         String issuer,
         Duration stateTtl) {
+
+    /** Chemin du retour vu par le navigateur ({@code /api/auth/google/callback} derrière le proxy). */
+    public String callbackPath() {
+        return URI.create(redirectUri).getRawPath();
+    }
 
     boolean enabled() {
         return clientId != null && !clientId.isBlank();

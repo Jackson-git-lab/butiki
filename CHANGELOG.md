@@ -30,3 +30,5 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Limitation du débit par adresse IP et par boutique.
 - Isolation des données entre boutiques, vérifiée par des tests de sécurité au niveau des lignes.
 - Les actions sensibles de l'administration exigent une authentification récente.
+- Le retour de la connexion Google n'est accepté que dans le navigateur qui l'a commencée.
+- Une session fermée est aussi refusée sur les réglages de la validation en deux étapes.
