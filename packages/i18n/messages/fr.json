@@ -1478,6 +1478,27 @@
         "merchant-new-order-cod": "À chaque commande payée à la livraison",
         "merchant-payout-blocked": "Si un reversement est bloqué"
       }
+    },
+    "account": {
+      "nav": "Compte et données",
+      "title": "Compte et données",
+      "signIn": "Se connecter",
+      "export": {
+        "title": "Télécharger mes données",
+        "description": "Un fichier JSON avec votre compte, vos connexions, vos commandes et, si vous avez une boutique, ses informations, ses factures et son compte de paiement.",
+        "care": "Ce fichier contient des informations personnelles : gardez-le en lieu sûr. 5 téléchargements par jour, et vous êtes prévenu à chaque fois.",
+        "action": "Télécharger",
+        "preparing": "Préparation…",
+        "done": "Le fichier a été téléchargé."
+      },
+      "errors": {
+        "generic": "Une erreur est survenue. Réessayez dans un instant.",
+        "offline": "Vous êtes hors connexion. Vérifiez votre réseau puis réessayez.",
+        "unavailable": "Le serveur ne répond pas. Réessayez dans un instant.",
+        "signedOut": "Connectez-vous pour télécharger vos données.",
+        "reauthentication": "Confirmez votre identité pour continuer.",
+        "limit": "Vous avez atteint la limite de téléchargements. Réessayez dans {hours} h."
+      }
     }
   },
   "admin": {

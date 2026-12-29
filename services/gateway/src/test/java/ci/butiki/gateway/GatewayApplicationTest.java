@@ -54,6 +54,9 @@ class GatewayApplicationTest {
         "/me, identity",
         "/me/phone, identity",
         "/me/consents, identity",
+        "/me/export, identity",
+        "/orders/mine/export, commerce",
+        "/payments/mine/export, payments",
         "/shops/42, commerce",
         "/orders/7, commerce",
         "/payments/3, payments",
@@ -69,6 +72,12 @@ class GatewayApplicationTest {
 
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.body()).startsWith("path=" + path + " service=" + service + " ");
+    }
+
+    /** Les appels entre services ne passent jamais par la passerelle. */
+    @Test
+    void neverRoutesInternalPaths() throws Exception {
+        assertThat(send(get("/internal/me/subject?part=ORDERS")).statusCode()).isEqualTo(404);
     }
 
     @Test

@@ -332,6 +332,43 @@ class CustomersTest {
     }
 
     @Test
+    void ordersPlacedBeforeCustomerFilesAreExportedAndErasedWithTheSamePhone() throws Exception {
+        Shop shop = publishedShop();
+        JsonNode old = order(shop, "+2250700000001", "Awa Koné", false);
+        JsonNode other = order(shop, "+2250700000002", "Moussa", false);
+        // Une commande d'avant les fiches clients n'est rattachée à aucune.
+        asShop(
+                shop,
+                () -> transactions.execute(status -> jdbc.update(
+                        "update orders.orders set shop_customer_id = null where id in (?::uuid, ?::uuid)",
+                        old.get("id").asString(),
+                        other.get("id").asString())));
+        JsonNode recent = order(shop, "+2250700000001", "Awa Koné", false);
+        String id = list(shop, "?q=0700000001").get("items").get(0).get("id").asString();
+
+        var export = send("GET", shop.customers() + "/" + id + "/export", null, shop.owner(), null);
+        assertThat(export.statusCode()).as(export.body()).isEqualTo(200);
+        assertThat(json.readTree(export.body()).get("orders")).hasSize(2);
+        assertThat(export.body()).doesNotContain("Moussa");
+
+        deliver(shop, recent);
+        String erasure = shop.customers() + "/" + id + "/erasure";
+        assertThat(send("POST", erasure, null, shop.owner(), null).statusCode())
+                .as("l'ancienne commande n'est pas terminée")
+                .isEqualTo(409);
+        deliver(shop, old);
+
+        var erased = send("POST", erasure, null, shop.owner(), null);
+        assertThat(erased.statusCode()).as(erased.body()).isEqualTo(200);
+        assertThat(json.readTree(erased.body()).get("ordersKept").asInt()).isEqualTo(2);
+        List<String> names = asShop(
+                shop,
+                () -> transactions.execute(status -> jdbc.queryForList(
+                        "select coalesce(customer_name, '') from orders.orders order by 1", String.class)));
+        assertThat(names).containsExactly("", "", "Moussa");
+    }
+
+    @Test
     void erasingRemovesTheIdentityEverywhereButKeepsTheAccountingOrders() throws Exception {
         Shop shop = publishedShop();
         JsonNode first = order(shop, "+2250700000001", "Awa Koné", true);
