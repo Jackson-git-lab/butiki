@@ -15,7 +15,7 @@ const KNOWN = [SHELL, ASSETS, DATA]
 // Lectures de l'API gardées pour le mode hors ligne : jamais d'authentification, de paiement ni de factures.
 const READABLE = /\/(?:me|shops\/[^/]+(?:\/(?:orders|products|categories|dashboard)(?:\/[^/]+)?)?)$/
 // Appels qui ouvrent ou ferment une session : les données gardées appartiennent à la session précédente.
-const SESSION_CHANGE = /\/auth\/(?:otp\/verify|email\/verify|logout|google)$/
+const SESSION_CHANGE = /\/auth\/(?:otp\/verify|email\/verify|2fa\/verify|logout|google)$/
 
 const isCacheable = (response) =>
   response.ok && !response.redirected && !/no-store/i.test(response.headers.get("Cache-Control") || "")
