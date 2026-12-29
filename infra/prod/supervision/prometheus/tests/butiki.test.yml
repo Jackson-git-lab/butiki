@@ -6,6 +6,10 @@ evaluation_interval: 30s
 tests:
   - interval: 30s
     input_series:
+      - series: 'redis_memory_used_bytes{job="valkey"}'
+        values: '80x100'
+      - series: 'redis_memory_max_bytes{job="valkey"}'
+        values: '100x100'
       # payments : bleu et vert à l'arrêt après 1 minute (service arrêté) ;
       # commerce : seul le jeu inactif (vert) est arrêté, pas d'alerte.
       - series: 'up{job="services", service="payments", couleur="bleu", instance="payments-bleu:8083"}'
@@ -27,6 +31,13 @@ tests:
       - series: 'butiki_backup_postgres_last_success_timestamp_seconds'
         values: '0x100'
     alert_rule_test:
+      - eval_time: 15m
+        alertname: MemoireValkeyElevee
+        exp_alerts:
+          - exp_labels: {severity: critique, job: valkey}
+            exp_annotations:
+              resume: "Mémoire de Valkey à 80% du maximum"
+              action: "Chercher ce qui grossit (valkey-cli --bigkeys, paniers « commerce:cart:* ») ; à 100 %, les codes de connexion et les paniers ne s'écrivent plus."
       - eval_time: 1m
         alertname: ServiceArrete
         exp_alerts: []

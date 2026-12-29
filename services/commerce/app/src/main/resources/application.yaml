@@ -132,6 +132,9 @@ butiki:
         payout-rate-bps: 150
         min-amount: 100
         max-amount: 2000000
+  carts:
+    # Nouveaux paniers acceptés par heure depuis une même adresse IP (relevé par le test de charge).
+    new-per-hour: ${CART_CREATIONS_PER_HOUR:100}
   cache:
     # Filet de sécurité : les changements vident déjà le cache, le TTL rattrape une invalidation manquée.
     ttl: 10m
