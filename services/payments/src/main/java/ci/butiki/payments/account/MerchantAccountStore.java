@@ -35,7 +35,8 @@ class MerchantAccountStore {
             insert into payments.merchant_accounts
                 (shop_id, country, business_name, status, secret_key_version,
                  payout_number_enc, payout_number_hash, payout_number_masked)
-            values (?, ?, ?, 'DRAFT', ?, ?, ?, ?)
+            select ?::uuid, ?, ?, 'DRAFT', ?::integer, ?::bytea, ?, ?
+            where not exists (select 1 from payments.account_closures where shop_id = ?)
             on conflict (shop_id) do nothing
             """;
 
@@ -106,7 +107,7 @@ class MerchantAccountStore {
         this.json = json;
     }
 
-    /** Sans effet si la boutique a déjà une ligne. */
+    /** Sans effet si la boutique a déjà une ligne, ou si sa fermeture est demandée. */
     void createDraft(
             UUID shopId,
             String country,
@@ -122,7 +123,8 @@ class MerchantAccountStore {
                 payoutNumber.keyVersion(),
                 payoutNumber.data(),
                 payoutNumberHash,
-                payoutNumberMasked);
+                payoutNumberMasked,
+                shopId);
     }
 
     Optional<MerchantAccount> find(UUID shopId) {

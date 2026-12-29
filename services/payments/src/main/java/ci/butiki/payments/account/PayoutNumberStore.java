@@ -48,6 +48,11 @@ class PayoutNumberStore {
             values (?, ?, ?, ?, ?, ?, 'AWAITING_CODE', ?)
             """;
 
+    /** Attend une fermeture en cours d'écriture : aucune demande n'est ajoutée à un compte fermé. */
+    static final String LOCK_OPEN_ACCOUNT = """
+            select status from payments.merchant_accounts where shop_id = ? and status <> 'CLOSED' for share
+            """;
+
     static final String CONFIRM = """
             update payments.payout_number_changes
             set status = 'CONFIRMED', confirmed_at = ?, effective_at = ?, cancel_token_hash = ?
@@ -111,6 +116,10 @@ class PayoutNumberStore {
     /** Remplace une demande dont le code n'a pas été saisi. */
     void request(UUID shopId, EncryptedSecret number, String hash, String masked, UUID actor) {
         transactions.executeWithoutResult(tx -> {
+            // Le compte d'abord, comme la fermeture : l'ordre inverse les bloquerait l'une l'autre.
+            if (jdbc.queryForList(LOCK_OPEN_ACCOUNT, String.class, shopId).isEmpty()) {
+                return;
+            }
             jdbc.update(DROP_AWAITING, shopId);
             jdbc.update(INSERT, shopId, UUID.randomUUID(), number.data(), number.keyVersion(), hash, masked, actor);
         });

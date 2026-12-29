@@ -17,7 +17,8 @@ class AccountRejectedException extends RuntimeException {
         SAME_NUMBER,
         NO_CHANGE,
         CHANGED_RECENTLY,
-        LOGIN_TOO_OLD
+        LOGIN_TOO_OLD,
+        CLOSED
     }
 
     private final Reason reason;

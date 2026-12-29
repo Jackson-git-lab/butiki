@@ -28,7 +28,8 @@ class DeadLetterWatch implements MeterBinder {
             "payments.order-cancelled.dlq",
             "payments.order-paid.dlq",
             "payments.order-refunded.dlq",
-            "payments.order-payment-declined.dlq");
+            "payments.order-payment-declined.dlq",
+            "payments.shop-closed.dlq");
 
     private final AmqpAdmin admin;
     private final Map<String, Double> depths = new ConcurrentHashMap<>();

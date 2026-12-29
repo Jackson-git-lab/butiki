@@ -269,6 +269,7 @@
         "ready": "Ready",
         "refused": "Verification refused (try again)",
         "suspended": "Suspended",
+        "closed": "Closed",
         "toCompleteHint": "Fill in the form, then verify your identity.",
         "onboardedHint": "Your details are saved. You still need to verify your identity.",
         "pendingHint": "Verify your identity on the secure page. You will then come back here.",
@@ -276,6 +277,7 @@
         "readyHint": "Your identity is verified. The money from your customers’ Wave payments will be sent to your number.",
         "refusedHint": "Your identity could not be verified. Try again with a valid ID and a clear photo.",
         "suspendedHint": "Online payment is suspended for your shop.",
+        "closedHint": "The payment account was closed with the shop.",
         "number": "Wave number: {number}"
       },
       "actions": {

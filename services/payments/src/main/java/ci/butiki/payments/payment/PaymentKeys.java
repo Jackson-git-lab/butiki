@@ -28,7 +28,7 @@ class PaymentKeys {
             case ORDER ->
                 merchants
                         .find(payment.shopId)
-                        .filter(MerchantKeys.Merchant::ready)
+                        .filter(merchant -> merchant.ready() && !merchants.closing(payment.shopId))
                         .map(MerchantKeys.Merchant::key);
             case SUBSCRIPTION -> platform.find(payment.platformCountry).map(PlatformAccounts.Platform::key);
         };

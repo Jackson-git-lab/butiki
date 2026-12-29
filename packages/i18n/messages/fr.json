@@ -269,6 +269,7 @@
         "ready": "Prêt",
         "refused": "Vérification refusée (réessayer)",
         "suspended": "Suspendu",
+        "closed": "Fermé",
         "toCompleteHint": "Remplissez le formulaire, puis vérifiez votre identité.",
         "onboardedHint": "Vos informations sont enregistrées. Il reste à vérifier votre identité.",
         "pendingHint": "Vérifiez votre identité sur la page sécurisée. Vous reviendrez ensuite ici.",
@@ -276,6 +277,7 @@
         "readyHint": "Votre identité est vérifiée. L’argent des paiements Wave de vos clients sera envoyé sur votre numéro.",
         "refusedHint": "Votre identité n’a pas pu être vérifiée. Recommencez avec une pièce d’identité valide et une photo nette.",
         "suspendedHint": "Le paiement en ligne de votre boutique est suspendu.",
+        "closedHint": "Le compte de paiement a été fermé avec la boutique.",
         "number": "Numéro Wave : {number}"
       },
       "actions": {

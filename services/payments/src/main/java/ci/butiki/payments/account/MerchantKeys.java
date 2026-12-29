@@ -17,12 +17,19 @@ public class MerchantKeys {
 
     private final MerchantAccountStore store;
     private final PayoutNumberStore numbers;
+    private final AccountClosureStore closures;
     private final SecretCipher cipher;
     private final Clock clock;
 
-    MerchantKeys(MerchantAccountStore store, PayoutNumberStore numbers, SecretCipher cipher, Clock clock) {
+    MerchantKeys(
+            MerchantAccountStore store,
+            PayoutNumberStore numbers,
+            AccountClosureStore closures,
+            SecretCipher cipher,
+            Clock clock) {
         this.store = store;
         this.numbers = numbers;
+        this.closures = closures;
         this.cipher = cipher;
         this.clock = clock;
     }
@@ -50,6 +57,14 @@ public class MerchantKeys {
                                 account.storeId),
                         account.payoutContactId,
                         latest(holdUntil(shopId, account.payoutsHoldUntil), account.riskHoldUntil)));
+    }
+
+    /**
+     * La boutique ferme : plus de nouveau paiement. Les reversements et remboursements en cours continuent, le compte
+     * reste prêt pour eux.
+     */
+    public boolean closing(UUID shopId) {
+        return closures.requested(shopId);
     }
 
     private static Instant latest(Instant a, Instant b) {

@@ -12,7 +12,9 @@ public enum AccountStatus {
     KYC_SUBMITTED(OnlinePaymentStatus.PENDING),
     KYC_FAILED(OnlinePaymentStatus.PENDING),
     READY(OnlinePaymentStatus.READY),
-    SUSPENDED(OnlinePaymentStatus.SUSPENDED);
+    SUSPENDED(OnlinePaymentStatus.SUSPENDED),
+    /** Boutique fermée : argent soldé, clés et numéro effacés. */
+    CLOSED(OnlinePaymentStatus.NONE);
 
     private final OnlinePaymentStatus published;
 

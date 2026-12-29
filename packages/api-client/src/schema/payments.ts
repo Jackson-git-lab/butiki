@@ -542,7 +542,7 @@ export interface components {
         };
         PaymentAccountResponse: {
             /** @enum {string} */
-            status: "NOT_STARTED" | "DRAFT" | "ONBOARDED" | "KYC_PENDING" | "KYC_SUBMITTED" | "KYC_FAILED" | "READY" | "SUSPENDED";
+            status: "NOT_STARTED" | "DRAFT" | "ONBOARDED" | "KYC_PENDING" | "KYC_SUBMITTED" | "KYC_FAILED" | "READY" | "SUSPENDED" | "CLOSED";
             payoutNumberMasked?: string;
             /** Format: uri */
             complianceUrl?: string;
@@ -1113,7 +1113,7 @@ export interface operations {
                     "*/*": components["schemas"]["PaymentAccountResponse"];
                 };
             };
-            /** @description payment-account.country-unavailable, payment-account.jeko-account-exists, payment-account.already-active ou payment-account.busy */
+            /** @description payment-account.country-unavailable, payment-account.jeko-account-exists, payment-account.already-active, payment-account.busy ou payment-account.closed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1162,7 +1162,7 @@ export interface operations {
                     "*/*": components["schemas"]["PaymentAccountResponse"];
                 };
             };
-            /** @description payment-account.incomplete (formulaire à envoyer), payment-account.already-active ou payment-account.busy */
+            /** @description payment-account.incomplete (formulaire à envoyer), payment-account.already-active, payment-account.busy ou payment-account.closed */
             409: {
                 headers: {
                     [name: string]: unknown;

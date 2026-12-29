@@ -44,7 +44,10 @@ class MerchantAccount {
 
     /** Une vérification est lancée et le compte n'est pas encore ouvert. */
     boolean awaitsVerification() {
-        return complianceId != null && status != AccountStatus.READY && status != AccountStatus.SUSPENDED;
+        return complianceId != null
+                && status != AccountStatus.READY
+                && status != AccountStatus.SUSPENDED
+                && status != AccountStatus.CLOSED;
     }
 
     @Override
