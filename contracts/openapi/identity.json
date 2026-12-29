@@ -893,6 +893,48 @@
           "Session"
         ]
       }
+    },
+    "/me/export": {
+      "get": {
+        "tags": [
+          "Données personnelles"
+        ],
+        "summary": "Exporter les données de mon compte",
+        "description": "Compte, appareils, consentements, boutiques et journal de sécurité. Authentification de moins de 10 minutes, avec le second facteur s'il est activé. 5 exports par jour ; le titulaire est prévenu.",
+        "operationId": "export",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountExport"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.reauthentication-required ou mfa.required",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountExport"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "privacy.export-limit (retryAfterSeconds)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountExport"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1344,6 +1386,227 @@
           }
         },
         "type": "object"
+      },
+      "AccountExport": {
+        "type": "object",
+        "properties": {
+          "exportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "account": {
+            "$ref": "#/components/schemas/ExportedAccount"
+          },
+          "twoStepEnabled": {
+            "type": "boolean"
+          },
+          "externalAccounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedExternalAccount"
+            }
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedSession"
+            }
+          },
+          "consents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedConsent"
+            }
+          },
+          "shops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedMembership"
+            }
+          },
+          "securityEvents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedSecurityEvent"
+            }
+          }
+        },
+        "required": [
+          "account",
+          "consents",
+          "exportedAt",
+          "externalAccounts",
+          "securityEvents",
+          "sessions",
+          "shops",
+          "twoStepEnabled"
+        ]
+      },
+      "ExportedAccount": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "phoneVerified": {
+            "type": "boolean"
+          },
+          "email": {
+            "type": "string"
+          },
+          "emailVerified": {
+            "type": "boolean"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "platformRole": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "createdAt",
+          "emailVerified",
+          "id",
+          "locale",
+          "phoneVerified"
+        ]
+      },
+      "ExportedConsent": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string"
+          },
+          "granted": {
+            "type": "boolean"
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "changedAt",
+          "channel",
+          "granted"
+        ]
+      },
+      "ExportedExternalAccount": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "linkedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "linkedAt",
+          "provider",
+          "subject"
+        ]
+      },
+      "ExportedMembership": {
+        "type": "object",
+        "properties": {
+          "shopId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string"
+          },
+          "staffProfile": {
+            "type": "string"
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "role",
+          "shopId",
+          "since"
+        ]
+      },
+      "ExportedSecurityEvent": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "userAgent": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "at",
+          "type"
+        ]
+      },
+      "ExportedSession": {
+        "type": "object",
+        "properties": {
+          "userAgent": {
+            "type": "string"
+          },
+          "signInMethods": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "createdAt",
+          "expiresAt",
+          "lastUsedAt",
+          "signInMethods"
+        ]
       }
     }
   }

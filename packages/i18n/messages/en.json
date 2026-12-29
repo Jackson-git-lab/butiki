@@ -1478,6 +1478,27 @@
         "merchant-new-order-cod": "For each cash on delivery order",
         "merchant-payout-blocked": "If a payout is blocked"
       }
+    },
+    "account": {
+      "nav": "Account and data",
+      "title": "Account and data",
+      "signIn": "Sign in",
+      "export": {
+        "title": "Download my data",
+        "description": "A JSON file with your account, your sign-ins, your orders and, if you have a shop, its details, invoices and payment account.",
+        "care": "This file holds personal information: keep it somewhere safe. 5 downloads a day, and you are notified each time.",
+        "action": "Download",
+        "preparing": "Preparing…",
+        "done": "The file was downloaded."
+      },
+      "errors": {
+        "generic": "Something went wrong. Try again in a moment.",
+        "offline": "You are offline. Check your network and try again.",
+        "unavailable": "The server is not responding. Try again in a moment.",
+        "signedOut": "Sign in to download your data.",
+        "reauthentication": "Confirm your identity to continue.",
+        "limit": "You have reached the download limit. Try again in {hours} h."
+      }
     }
   },
   "admin": {

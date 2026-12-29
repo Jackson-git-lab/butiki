@@ -16,6 +16,11 @@ class AccountConfiguration {
     }
 
     @Bean
+    SubjectLookup subjectLookup(PayoutNumberProperties properties) {
+        return new HttpSubjectLookup(properties.identityUrl(), properties.internalToken());
+    }
+
+    @Bean
     IdentityOtp identityOtp(PayoutNumberProperties properties) {
         return new HttpIdentityOtp(properties.identityUrl(), properties.internalToken());
     }

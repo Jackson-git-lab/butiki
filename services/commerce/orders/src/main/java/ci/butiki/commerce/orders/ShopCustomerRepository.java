@@ -206,6 +206,17 @@ interface ShopCustomerRepository extends JpaRepository<ShopCustomer, ShopCustome
             nativeQuery = true)
     List<UUID> findOrderIds(@Param("shopId") UUID shopId, @Param("id") UUID id);
 
+    /**
+     * Rattache à la fiche les commandes passées avec son numéro avant l'existence des fiches clients. Le numéro seul
+     * les désigne : un compte lié à la fiche ne prouve pas qu'elle est la sienne.
+     */
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+            update orders.orders set shop_customer_id = :id, version = version + 1
+            where shop_id = :shopId and shop_customer_id is null and customer_phone = :phone
+            """, nativeQuery = true)
+    int attachEarlierOrders(@Param("shopId") UUID shopId, @Param("id") UUID id, @Param("phone") String phone);
+
     /** Supprime les jetons de suivi des commandes du client : ses liens n'ouvrent plus rien. */
     @Modifying(flushAutomatically = true)
     @Query(value = """

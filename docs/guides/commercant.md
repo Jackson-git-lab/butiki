@@ -26,6 +26,11 @@ Pour vous reconnecter, ouvrez **Connexion**.
 | Paiements | Moyens de paiement et numéro Wave qui reçoit les versements |
 | Offres | Abonnement de votre boutique à Butiki |
 | Paramètres | Mentions légales, publication ou mise hors ligne de la boutique |
+| Compte et données | Télécharger vos données personnelles (ouvert aussi aux employés) |
+
+## Vos données personnelles
+
+L'écran **Compte et données** télécharge un fichier JSON : votre compte et vos connexions, vos commandes, et pour vos boutiques leurs informations, factures et compte de paiement (numéro masqué). Il demande de confirmer votre identité, est limité à 5 fois par jour, et vous êtes prévenu à chaque fois. Gardez ce fichier en lieu sûr.
 
 ## Commandes
 
