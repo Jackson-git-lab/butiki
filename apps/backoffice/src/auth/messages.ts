@@ -15,6 +15,10 @@ export function failureMessage(failure: AuthFailure, t: TFunction): string {
       return t("backoffice.auth.errors.codeExpired")
     case "otp.locked":
       return lockedMessage(wait, t)
+    case "mfa.invalid-code":
+      return t("common.secondFactor.invalid", { remaining: failure.remainingAttempts ?? 0 })
+    case "mfa.locked":
+      return lockedMessage(wait, t)
     case "otp.too-many":
     case "otp.resend-too-soon":
       return t("backoffice.auth.errors.tooManyMinutes", { minutes: Math.ceil(wait / 60) })

@@ -110,7 +110,7 @@ describe("accueil", () => {
       [DASHBOARD]: () => (++calls === 1 ? Response.json({ status: 500 }, { status: 500 }) : Response.json(dashboard())),
     })
     open()
-    expect(screen.getByRole("status", { name: "Chargement de l’accueil…" })).toBeInTheDocument()
+    expect(await screen.findByRole("status", { name: "Chargement de l’accueil…" })).toBeInTheDocument()
 
     const alert = await screen.findByRole("alert")
     expect(alert).toHaveTextContent("Données indisponibles")

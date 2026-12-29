@@ -122,6 +122,10 @@ describe("service worker du back-office", () => {
     expect(await cachedUrls(worker)).toEqual([])
 
     await worker.dispatchFetch(get("/api/me"))
+    await worker.dispatchFetch(get("/api/auth/2fa/verify", { method: "POST", body: "{}" }))
+    expect(await cachedUrls(worker)).toEqual([])
+
+    await worker.dispatchFetch(get("/api/me"))
     status = 401
     await worker.dispatchFetch(get("/api/me"))
     expect(await cachedUrls(worker)).toEqual([])
