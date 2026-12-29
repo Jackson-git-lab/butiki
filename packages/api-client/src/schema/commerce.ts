@@ -215,7 +215,7 @@ export interface paths {
         get: operations["getCart"];
         /**
          * Remplacer le panier
-         * @description Ajout, retrait et quantités : le panier complet est envoyé.
+         * @description Ajout, retrait et quantités : le panier complet est envoyé. Les produits inconnus de la boutique sont rendus indisponibles et ne sont pas enregistrés.
          */
         put: operations["replaceCart"];
         post?: never;
@@ -3134,6 +3134,15 @@ export interface operations {
             };
             /** @description Boutique inconnue ou pas encore en ligne */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PricedCart"];
+                };
+            };
+            /** @description cart.too-many : trop de nouveaux paniers depuis cette adresse, réessayer après Retry-After */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

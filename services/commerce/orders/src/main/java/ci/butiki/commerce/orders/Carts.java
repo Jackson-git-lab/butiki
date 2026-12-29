@@ -10,12 +10,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 /**
- * Panier d'invité : gardé tel que le client l'a composé, puis recalculé à chaque lecture avec les prix et le
- * stock du moment. Rien n'est réservé ici : le stock l'est à la création de la commande.
+ * Panier d'invité : gardé tel que le client l'a composé (sans les produits inconnus de la boutique), puis recalculé
+ * à chaque lecture avec les prix et le stock du moment. Rien n'est réservé ici : le stock l'est à la création de la commande.
  */
 @Service
 public class Carts {
@@ -27,8 +28,10 @@ public class Carts {
     private final ProductOffers offers;
 
     private final ShopCountries countries;
+    private final CartCreationLimiter limiter;
 
-    Carts(CartStore store, ProductOffers offers, ShopCountries countries) {
+    Carts(CartStore store, ProductOffers offers, ShopCountries countries, CartCreationLimiter limiter) {
+        this.limiter = limiter;
         this.store = store;
         this.offers = offers;
         this.countries = countries;
@@ -39,10 +42,23 @@ public class Carts {
         return price(shopId, cartId, store.load(shopId, cartId));
     }
 
-    /** Remplace le panier ; les lignes en double sont regroupées, les quantités nulles retirées. */
-    public PricedCart replace(UUID shopId, UUID cartId, CartRequest request) {
+    /**
+     * Remplace le panier ; les lignes en double sont regroupées, les quantités nulles retirées. Les produits
+     * inconnus sont rendus indisponibles dans la réponse mais pas enregistrés. {@code ip} : adresse du visiteur,
+     * dont les nouveaux paniers sont limités (429 {@code cart.too-many}).
+     */
+    public PricedCart replace(UUID shopId, UUID cartId, CartRequest request, String ip) {
         List<CartLine> lines = normalize(request == null ? null : request.lines());
-        store.save(shopId, cartId, lines);
+        Set<UUID> known =
+                offers.existing(lines.stream().map(CartLine::productId).toList());
+        List<CartLine> kept =
+                lines.stream().filter(l -> known.contains(l.productId())).toList();
+        if (!kept.isEmpty() && !store.exists(shopId, cartId)) {
+            limiter.acquire(ip).ifPresent(wait -> {
+                throw CartCreationLimiter.tooMany(wait);
+            });
+        }
+        store.save(shopId, cartId, kept);
         return price(shopId, cartId, lines);
     }
 

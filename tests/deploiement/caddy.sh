@@ -17,7 +17,7 @@ for service in gateway backoffice admin landing vitrine; do
 done
 sed -e '0,/^{$/s//{\n\tlocal_certs\n\tskip_install_trust/' -e 's/^\t\ton_demand$/\t\tissuer internal/' \
   "$racine/infra/prod/deploiement/Caddyfile" >"$tmp/Caddyfile"
-printf '\nhttp://:3902 {\n\trespond "amont" 200\n}\n' >>"$tmp/Caddyfile"
+printf '\nhttp://:3902 {\n\trespond "amont {http.request.body}" 200\n}\n' >>"$tmp/Caddyfile"
 
 hotes=()
 for hote in butiki.test api.butiki.test pro.butiki.test admin.butiki.test media.butiki.test chez-awa.butiki.test garage; do
@@ -66,6 +66,22 @@ attendre 404 api.butiki.test/%61ctuator/prometheus
 attendre 404 media.butiki.test/boutiques/1/photo/original
 attendre 404 media.butiki.test/boutiques/1/photo/ORIGINAL
 attendre 200 media.butiki.test/boutiques/1/photo/800.webp
+
+# Taille des envois : au-delà de la limite, refus ; en dessous, le CSV d'import passe.
+envoyer() {
+  docker exec "$nom" sh -c "head -c $1 /dev/zero >/tmp/corps && wget -S -q -O /dev/null --no-check-certificate \
+    --post-file=/tmp/corps https://api.butiki.test/shops 2>&1" | awk '$1 ~ /^HTTP\// { c = $2 } END { print c }' || true
+}
+for essai in "3200000 200" "5000000 413"; do
+  read -r taille attendu <<<"$essai"
+  obtenu=$(envoyer "$taille")
+  if [[ $obtenu == "$attendu" ]]; then
+    echo "ok : $attendu envoi de $taille octets"
+  else
+    echo "échec : envoi de $taille octets répond ${obtenu:-rien}, attendu $attendu" >&2
+    echecs=$((echecs + 1))
+  fi
+done
 
 # Régénération des vitrines
 attendre 404 chez-awa.butiki.test/api/revalidate

@@ -3,8 +3,11 @@ package ci.butiki.commerce.catalog;
 import ci.butiki.commerce.tenancy.ShopContext;
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,16 +29,31 @@ class CatalogOffers implements ProductOffers {
         if (productIds.isEmpty()) {
             return offers;
         }
-        var ids = productIds.stream()
-                .distinct()
-                .map(id -> new ShopScopedId(shopId, id))
-                .toList();
-        for (Product p : products.findAllById(ids)) {
+        for (Product p : products.findAllById(ids(shopId, productIds))) {
             if (p.getStatus() == ProductStatus.ACTIVE) {
                 offers.put(p.getId(), offer(p));
             }
         }
         return offers;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<UUID> existing(Collection<UUID> productIds) {
+        UUID shopId = ShopContext.require();
+        if (productIds.isEmpty()) {
+            return Set.of();
+        }
+        return products.findAllById(ids(shopId, productIds)).stream()
+                .map(Product::getId)
+                .collect(Collectors.toSet());
+    }
+
+    private static List<ShopScopedId> ids(UUID shopId, Collection<UUID> productIds) {
+        return productIds.stream()
+                .distinct()
+                .map(id -> new ShopScopedId(shopId, id))
+                .toList();
     }
 
     static Offer offer(Product p) {

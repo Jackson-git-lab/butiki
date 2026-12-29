@@ -103,6 +103,15 @@ class PublicCartTest {
                 """.formatted(productId), null);
         assertThat(send("POST", cart + "/validate", null, null).statusCode()).isEqualTo(200);
 
+        String other = "/public/shops/" + slug + "/carts/" + UUID.randomUUID();
+        JsonNode unknown = json.readTree(
+                send("PUT", other, """
+                        {"lines":[{"productId":"%s","quantity":1}]}
+                        """.formatted(UUID.randomUUID()), null).body());
+        assertThat(unknown.get("lines").get(0).get("status").asString()).isEqualTo("UNAVAILABLE");
+        assertThat(json.readTree(send("GET", other, null, null).body()).get("lines"))
+                .isEmpty();
+
         assertThat(send("GET", "/public/shops/inconnue/carts/" + UUID.randomUUID(), null, null)
                         .statusCode())
                 .isEqualTo(404);
