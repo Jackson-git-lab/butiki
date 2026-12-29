@@ -77,7 +77,8 @@ butiki:
       "[INVOICE_SELLER_PLACEHOLDER_ALLOWED]": ${butiki.invoices.seller.placeholder-allowed}
   security:
     # Vitrine : lecture des boutiques en ligne et panier, sans connexion.
-    public-paths: /public/**
+    # /internal/certificates : question de Caddy avant d'émettre un certificat ; la passerelle ne route pas /internal/**.
+    public-paths: /public/**, /internal/certificates
     # Commande : ouverte aux invités, mais le jeton d'un client connecté est lu pour rattacher la commande à son compte.
     optional-auth-paths: /orders
     csrf:
@@ -138,6 +139,7 @@ butiki:
     identity-url: ${IDENTITY_URL:http://localhost:8081}
     # Secret partagé des appels entre services : le même que butiki.internal.token d'Identité.
     internal-token: ${INTERNAL_TOKEN:dev-seulement-a-remplacer}
+    root-domain: ${ROOT_DOMAIN:butiki.ci}
   media:
     # Garage (S3) : make garage-init crée le compartiment et la clé.
     endpoint: ${S3_ENDPOINT:http://localhost:3900}

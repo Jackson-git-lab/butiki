@@ -25,6 +25,17 @@
       "offline": {
         "readOnly": "You are offline. Data you have already viewed stays available read-only; changes are disabled."
       }
+    },
+    "secondFactor": {
+      "title": "Two-step verification",
+      "codeLabel": "Code from your authenticator app",
+      "recoveryLabel": "Recovery code",
+      "submit": "Verify",
+      "useRecovery": "Use a recovery code",
+      "useApp": "Use the authenticator app",
+      "invalid": "Wrong code. You have {remaining, plural, one {# attempt} other {# attempts}} left.",
+      "signOut": "Sign out",
+      "signOutFailed": "Cannot sign out right now: your session is still open. Try again."
     }
   },
   "backoffice": {
@@ -1841,14 +1852,6 @@
       "loading": "Loading…",
       "retry": "Try again",
       "signOut": "Sign out",
-      "secondFactor": {
-        "title": "Two-step verification",
-        "codeLabel": "Code from your authenticator app",
-        "recoveryLabel": "Recovery code",
-        "submit": "Verify",
-        "useRecovery": "Use a recovery code",
-        "useApp": "Use the authenticator app"
-      },
       "setup": {
         "title": "Turn on two-step verification",
         "intro": "It is required for the team. Get an authenticator app ready on your phone.",
@@ -1873,7 +1876,6 @@
         "description": "This account cannot use the administration. Only the Butiki team can."
       },
       "errors": {
-        "secondFactorInvalid": "Wrong code. You have {remaining, plural, one {# attempt} other {# attempts}} left.",
         "phoneInvalid": "This phone number is not valid.",
         "setupExpired": "The setup expired. Start again.",
         "sessionLost": "Your session has expired. Sign in again.",

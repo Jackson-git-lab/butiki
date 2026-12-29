@@ -25,6 +25,17 @@
       "offline": {
         "readOnly": "Vous êtes hors connexion. Les données déjà consultées restent visibles en lecture seule ; les modifications sont désactivées."
       }
+    },
+    "secondFactor": {
+      "title": "Validation en deux étapes",
+      "codeLabel": "Code de l’application d’authentification",
+      "recoveryLabel": "Code de secours",
+      "submit": "Vérifier",
+      "useRecovery": "Utiliser un code de secours",
+      "useApp": "Utiliser l’application d’authentification",
+      "invalid": "Code incorrect. Il vous reste {remaining, plural, one {# essai} other {# essais}}.",
+      "signOut": "Se déconnecter",
+      "signOutFailed": "Déconnexion impossible pour le moment : votre session reste ouverte. Réessayez."
     }
   },
   "backoffice": {
@@ -1841,14 +1852,6 @@
       "loading": "Chargement…",
       "retry": "Réessayer",
       "signOut": "Se déconnecter",
-      "secondFactor": {
-        "title": "Validation en deux étapes",
-        "codeLabel": "Code de l’application d’authentification",
-        "recoveryLabel": "Code de secours",
-        "submit": "Vérifier",
-        "useRecovery": "Utiliser un code de secours",
-        "useApp": "Utiliser l’application d’authentification"
-      },
       "setup": {
         "title": "Activer la validation en deux étapes",
         "intro": "Elle est obligatoire pour l’équipe. Préparez une application d’authentification sur votre téléphone.",
@@ -1873,7 +1876,6 @@
         "description": "Ce compte n’a pas accès à l’administration. Seule l’équipe Butiki peut l’utiliser."
       },
       "errors": {
-        "secondFactorInvalid": "Code incorrect. Il vous reste {remaining, plural, one {# essai} other {# essais}}.",
         "phoneInvalid": "Ce numéro de téléphone n’est pas valide.",
         "setupExpired": "L’activation a expiré. Recommencez.",
         "sessionLost": "Votre session a expiré. Reconnectez-vous.",

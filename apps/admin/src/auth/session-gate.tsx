@@ -14,6 +14,7 @@ import { StepUpProvider } from "./step-up"
  */
 export function SessionGate() {
   const { t } = useTranslation(undefined, { keyPrefix: "admin.auth" })
+  const { t: tCommon } = useTranslation()
   const session = useSession()
   const reload = useReloadSession()
 
@@ -39,7 +40,7 @@ export function SessionGate() {
       return <SignIn />
     case "code":
       return (
-        <AuthScreen title={t("secondFactor.title")}>
+        <AuthScreen title={tCommon("common.secondFactor.title")}>
           <SecondFactorForm onVerified={reload} />
           <SignOutButton />
         </AuthScreen>

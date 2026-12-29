@@ -14,7 +14,7 @@ export function failureMessage(error: unknown, t: TFunction): string {
     case "otp.invalid":
       return t("backoffice.auth.errors.codeInvalid", { remaining: failure.remainingAttempts ?? 0 })
     case "mfa.invalid-code":
-      return t("admin.auth.errors.secondFactorInvalid", { remaining: failure.remainingAttempts ?? 0 })
+      return t("common.secondFactor.invalid", { remaining: failure.remainingAttempts ?? 0 })
     case "otp.expired":
       return t("backoffice.auth.errors.codeExpired")
     case "otp.locked":
