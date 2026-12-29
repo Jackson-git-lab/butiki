@@ -174,6 +174,39 @@
         ],
         "type": "object"
       },
+      "CommerceExport": {
+        "properties": {
+          "customerFiles": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedCustomerFile"
+            },
+            "type": "array"
+          },
+          "exportedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedOrder"
+            },
+            "type": "array"
+          },
+          "ownedShops": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedShop"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "customerFiles",
+          "exportedAt",
+          "orders",
+          "ownedShops"
+        ],
+        "type": "object"
+      },
       "ConsentRevocationRequest": {
         "properties": {
           "email": {
@@ -624,6 +657,194 @@
           "paymentMethods",
           "pickup",
           "zones"
+        ],
+        "type": "object"
+      },
+      "ExportedCustomerFile": {
+        "properties": {
+          "addresses": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerAddressResponse"
+            },
+            "type": "array"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/CustomerResponse"
+          },
+          "shopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "shopName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "addresses",
+          "customer",
+          "shopId"
+        ],
+        "type": "object"
+      },
+      "ExportedInvoice": {
+        "properties": {
+          "buyerEmail": {
+            "type": "string"
+          },
+          "buyerName": {
+            "type": "string"
+          },
+          "buyerPhone": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "issuedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "periodEnd": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "periodStart": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "totalAmount": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "buyerName",
+          "currency",
+          "issuedAt",
+          "number",
+          "totalAmount"
+        ],
+        "type": "object"
+      },
+      "ExportedOrder": {
+        "properties": {
+          "detailsOmitted": {
+            "type": "boolean"
+          },
+          "order": {
+            "$ref": "#/components/schemas/PlacedOrderResponse"
+          },
+          "shopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "shopName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "detailsOmitted",
+          "order",
+          "shopId"
+        ],
+        "type": "object"
+      },
+      "ExportedShop": {
+        "properties": {
+          "invoices": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedInvoice"
+            },
+            "type": "array"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ExportedShopProfile"
+          },
+          "subscription": {
+            "$ref": "#/components/schemas/ExportedSubscription"
+          }
+        },
+        "required": [
+          "invoices",
+          "profile"
+        ],
+        "type": "object"
+      },
+      "ExportedShopProfile": {
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "legal": {
+            "$ref": "#/components/schemas/SellerLegalInfo"
+          },
+          "moderationStatus": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "country",
+          "createdAt",
+          "id",
+          "moderationStatus",
+          "name",
+          "slug",
+          "status"
+        ],
+        "type": "object"
+      },
+      "ExportedSubscription": {
+        "properties": {
+          "currentPeriodEnd": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "currentPeriodStart": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "planCode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "trialEndsAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "planCode",
+          "status"
         ],
         "type": "object"
       },
@@ -3980,6 +4201,58 @@
         "summary": "Passer commande",
         "tags": [
           "Vitrine"
+        ]
+      }
+    },
+    "/orders/mine/export": {
+      "get": {
+        "description": "Commandes passées par le compte ou avec ses contacts vérifiés, fiches clients à ces contacts, boutiques possédées avec abonnement et factures. Une commande trouvée par son seul numéro sort sans nom ni adresse. Authentification de moins de 10 minutes, avec le second facteur s'il est activé ; 5 exports par jour.",
+        "operationId": "export",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommerceExport"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommerceExport"
+                }
+              }
+            },
+            "description": "auth.reauthentication-required ou mfa.required"
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommerceExport"
+                }
+              }
+            },
+            "description": "privacy.export-limit (retryAfterSeconds)"
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommerceExport"
+                }
+              }
+            },
+            "description": "privacy.unavailable"
+          }
+        },
+        "summary": "Exporter mes commandes et mes boutiques",
+        "tags": [
+          "Données personnelles"
         ]
       }
     },

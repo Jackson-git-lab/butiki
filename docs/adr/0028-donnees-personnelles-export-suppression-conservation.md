@@ -9,7 +9,7 @@ Une personne doit pouvoir obtenir ses données et supprimer son compte, alors qu
 
 ## Décision
 
-Les points 1 à 6 sont décidés mais pas encore réalisés.
+Le point 1 est réalisé ; la suppression (points 2 à 6) ne l'est pas encore en entier.
 
 1. **Export immédiat**, à la demande de la personne connectée et authentifiée depuis moins de 10 minutes. Chaque service renvoie sa part par HTTP, le navigateur assemble un fichier JSON. Aucune archive n'est gardée sur nos serveurs.
 2. **Suppression différée** : annulable pendant 7 jours, puis exécutée. Identité pilote par l'outbox et RabbitMQ ([ADR 0007](0007-rabbitmq-pour-les-evenements-entre-services.md), [ADR 0008](0008-saga-outbox-et-idempotence-pour-le-paiement.md)), Commerce efface d'abord, le compte est supprimé en dernier. Les événements ne portent que des identifiants.

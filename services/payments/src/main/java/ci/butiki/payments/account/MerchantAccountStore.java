@@ -3,6 +3,7 @@ package ci.butiki.payments.account;
 import ci.butiki.payments.jeko.ComplianceStatus;
 import ci.butiki.payments.secrets.EncryptedSecret;
 import ci.butiki.payments.secrets.SecretCipher;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -79,6 +80,11 @@ class MerchantAccountStore {
             values (?, ?, ?, 1, ?::jsonb, ?)
             """;
 
+    static final String HISTORY = """
+            select kind, from_value, to_value, at from payments.merchant_account_changes where shop_id = ?
+            order by position
+            """;
+
     /** Tâche transversale : les vérifications d'identité à relire, toutes boutiques confondues. */
     /** Tâche transversale : les boutiques qui ont un magasin chez Jèko, donc un relevé à rapprocher. */
     static final String WITH_STORE = """
@@ -130,6 +136,26 @@ class MerchantAccountStore {
     Optional<MerchantAccount> find(UUID shopId) {
         return jdbc.query(FIND, this::read, shopId).stream().findFirst();
     }
+
+    /** Journal du compte ; les numéros y sont masqués, et l'auteur d'un changement n'est pas rendu. */
+    List<Change> history(UUID shopId) {
+        return jdbc.query(
+                HISTORY,
+                (rs, row) -> new Change(
+                        rs.getString("kind"), rs.getString("from_value"), rs.getString("to_value"), instant(rs, "at")),
+                shopId);
+    }
+
+    @Schema(name = "ExportedPaymentChange")
+    record Change(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            String kind,
+
+            String from,
+            String to,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            Instant at) {}
 
     /** Réserve la ligne pour la durée {@code lease} ; vide si un autre traitement la tient ou si elle n'existe pas. */
     Optional<MerchantAccount> claim(UUID shopId, Duration lease) {

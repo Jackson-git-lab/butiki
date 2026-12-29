@@ -1692,6 +1692,58 @@
           }
         }
       }
+    },
+    "/payments/mine/export": {
+      "get": {
+        "tags": [
+          "Données personnelles"
+        ],
+        "summary": "Exporter les comptes de paiement de mes boutiques",
+        "description": "Comptes des boutiques possédées, numéros masqués. Authentification de moins de 10 minutes, avec le second facteur s'il est activé ; 5 exports par jour.",
+        "operationId": "export",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentsExport"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.reauthentication-required ou mfa.required",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentsExport"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "privacy.export-limit (retryAfterSeconds)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentsExport"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "privacy.unavailable",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentsExport"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3199,6 +3251,81 @@
         "required": [
           "decision",
           "reason"
+        ]
+      },
+      "ExportedPaymentChange": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "at",
+          "kind"
+        ]
+      },
+      "PaymentsExport": {
+        "type": "object",
+        "properties": {
+          "exportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedPaymentAccount"
+            }
+          }
+        },
+        "required": [
+          "accounts",
+          "exportedAt"
+        ]
+      },
+      "ExportedPaymentAccount": {
+        "type": "object",
+        "properties": {
+          "shopId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "country": {
+            "type": "string"
+          },
+          "businessName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "payoutNumberMasked": {
+            "type": "string"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedPaymentChange"
+            }
+          }
+        },
+        "required": [
+          "businessName",
+          "country",
+          "history",
+          "shopId",
+          "status"
         ]
       }
     }

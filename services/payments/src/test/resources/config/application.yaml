@@ -22,3 +22,9 @@ butiki:
       interval: 24h
       initial-delay: 1h
       dead-letter-initial-delay: 1h
+# Chaque contexte de test garde son pool ouvert sur le même PostgreSQL : des pools petits évitent de dépasser max_connections.
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 4
+      minimum-idle: 0

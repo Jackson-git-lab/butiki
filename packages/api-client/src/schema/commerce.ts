@@ -101,6 +101,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/mine/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exporter mes commandes et mes boutiques
+         * @description Commandes passées par le compte ou avec ses contacts vérifiés, fiches clients à ces contacts, boutiques possédées avec abonnement et factures. Une commande trouvée par son seul numéro sort sans nom ni adresse. Authentification de moins de 10 minutes, avec le second facteur s'il est activé ; 5 exports par jour.
+         */
+        get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/plans": {
         parameters: {
             query?: never;
@@ -1309,6 +1329,13 @@ export interface components {
             periodStart: string;
             status: string;
         };
+        CommerceExport: {
+            customerFiles: components["schemas"]["ExportedCustomerFile"][];
+            /** Format: date-time */
+            exportedAt: string;
+            orders: components["schemas"]["ExportedOrder"][];
+            ownedShops: components["schemas"]["ExportedShop"][];
+        };
         ConsentRevocationRequest: {
             /** @description false : retirer le consentement e-mail */
             email?: boolean;
@@ -1454,6 +1481,65 @@ export interface components {
             paymentMethods: ("WAVE" | "CARD" | "CASH_ON_DELIVERY")[];
             pickup: boolean;
             zones: components["schemas"]["Zone"][];
+        };
+        ExportedCustomerFile: {
+            addresses: components["schemas"]["CustomerAddressResponse"][];
+            customer: components["schemas"]["CustomerResponse"];
+            /** Format: uuid */
+            shopId: string;
+            shopName?: string;
+        };
+        ExportedInvoice: {
+            buyerEmail?: string;
+            buyerName: string;
+            buyerPhone?: string;
+            currency: string;
+            /** Format: date-time */
+            issuedAt: string;
+            number: string;
+            /** Format: date-time */
+            periodEnd?: string;
+            /** Format: date-time */
+            periodStart?: string;
+            /** Format: int64 */
+            totalAmount: number;
+        };
+        ExportedOrder: {
+            detailsOmitted: boolean;
+            order: components["schemas"]["PlacedOrderResponse"];
+            /** Format: uuid */
+            shopId: string;
+            shopName?: string;
+        };
+        ExportedShop: {
+            invoices: components["schemas"]["ExportedInvoice"][];
+            profile: components["schemas"]["ExportedShopProfile"];
+            subscription?: components["schemas"]["ExportedSubscription"];
+        };
+        ExportedShopProfile: {
+            category: string;
+            country: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            legal?: components["schemas"]["SellerLegalInfo"];
+            moderationStatus: string;
+            name: string;
+            /** Format: date-time */
+            publishedAt?: string;
+            slug: string;
+            status: string;
+        };
+        ExportedSubscription: {
+            /** Format: date-time */
+            currentPeriodEnd?: string;
+            /** Format: date-time */
+            currentPeriodStart?: string;
+            planCode: string;
+            status: string;
+            /** Format: date-time */
+            trialEndsAt?: string;
         };
         ImportReport: {
             categoriesCreated?: string[];
@@ -2753,6 +2839,53 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PlacedOrderResponse"];
+                };
+            };
+        };
+    };
+    export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CommerceExport"];
+                };
+            };
+            /** @description auth.reauthentication-required ou mfa.required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CommerceExport"];
+                };
+            };
+            /** @description privacy.export-limit (retryAfterSeconds) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CommerceExport"];
+                };
+            };
+            /** @description privacy.unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CommerceExport"];
                 };
             };
         };

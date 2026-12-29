@@ -2,6 +2,7 @@ import type { RouteObject } from "react-router"
 import { SecondFactorGate } from "./auth/second-factor-gate"
 import { Layout } from "./layout"
 import { ShopWizardPage } from "./onboarding/shop-wizard"
+import { AccountPage } from "./pages/account"
 import { CustomerDetailPage } from "./pages/customer-detail"
 import { CustomersPage } from "./pages/customers"
 import { DashboardPage } from "./pages/dashboard"
@@ -62,6 +63,7 @@ export const routes: RouteObject[] = [
           { path: "/paiements", element: <PaymentsPage /> },
           { path: "/offres", element: <PlansPage /> },
           { path: "/parametres", element: <SettingsPage /> },
+          { path: "/compte", element: <AccountPage /> },
           { path: "*", element: <NotFoundPage /> },
         ],
       },

@@ -3,6 +3,7 @@ package ci.butiki.identity.web;
 import ci.butiki.identity.admin.AdminRejectedException;
 import ci.butiki.identity.mfa.MfaRejectedException;
 import ci.butiki.identity.otp.OtpRejectedException;
+import ci.butiki.identity.privacy.ExportLimitException;
 import ci.butiki.identity.session.SessionRejectedException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -107,6 +108,19 @@ class ApiErrors {
             problem.setProperty("retryAfterSeconds", seconds);
         });
         return response.body(problem);
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> exportLimit(ExportLimitException e) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.TOO_MANY_REQUESTS);
+        problem.setTitle("Trop d'exports aujourd'hui");
+        problem.setProperty("code", "privacy.export-limit");
+        // Arrondi au-dessus : « Retry-After: 0 » inviterait à réessayer tout de suite.
+        long seconds = Math.max(1, (e.retryAfter().toMillis() + 999) / 1000);
+        problem.setProperty("retryAfterSeconds", seconds);
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(seconds))
+                .body(problem);
     }
 
     @ExceptionHandler
