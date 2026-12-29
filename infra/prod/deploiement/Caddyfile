@@ -28,6 +28,10 @@ import /etc/caddy/caddy-journaux.caddyfile
 		Referrer-Policy strict-origin-when-cross-origin
 	}
 	encode zstd gzip
+	# Le plus gros envoi accepté est le CSV d'import (3 Mio côté Commerce) ; les images vont droit au stockage.
+	request_body {
+		max_size 4MB
+	}
 }
 
 # Chemin /api/* du back-office et de l'administration : même origine, vers la passerelle.

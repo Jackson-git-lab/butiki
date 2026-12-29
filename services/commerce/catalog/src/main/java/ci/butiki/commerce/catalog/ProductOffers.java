@@ -3,6 +3,7 @@ package ci.butiki.commerce.catalog;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -13,6 +14,9 @@ public interface ProductOffers {
 
     /** Les produits en vente parmi {@code productIds}, par identifiant. */
     Map<UUID, Offer> offers(Collection<UUID> productIds);
+
+    /** Ceux de {@code productIds} qui sont au catalogue de la boutique, en vente ou non (brouillons, archivés). */
+    Set<UUID> existing(Collection<UUID> productIds);
 
     /**
      * @param imageUrl première photo, ou {@code null}

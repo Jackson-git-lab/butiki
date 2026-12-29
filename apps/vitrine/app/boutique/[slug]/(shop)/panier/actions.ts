@@ -23,7 +23,11 @@ async function call(slug: string, cartId: string, path: string, init: RequestIni
     const cart = (await response.json()) as PricedCart
     return response.ok ? { ok: true, cart } : { ok: false, cart }
   }
-  if (response.status === 429) return { ok: false, promoTooMany: true }
+  if (response.status === 429) {
+    // Seul le refus des codes promo se dit au client ; les autres 429 laissent le panier tel quel.
+    const problem = (await response.json().catch(() => null)) as { code?: string } | null
+    return problem?.code === "promo.too-many" ? { ok: false, promoTooMany: true } : { ok: false }
+  }
   return { ok: false }
 }
 

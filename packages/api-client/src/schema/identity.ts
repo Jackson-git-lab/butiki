@@ -32,7 +32,7 @@ export interface paths {
         put?: never;
         /**
          * Envoyer un code au numéro à ajouter
-         * @description Mêmes limites que /auth/otp.
+         * @description Mêmes limites que /auth/otp. Authentification de moins de 10 minutes.
          */
         post: operations["requestPhoneCode"];
         delete?: never;
@@ -52,7 +52,7 @@ export interface paths {
         put?: never;
         /**
          * Vérifier le code et lier le numéro au compte
-         * @description 409 phone.taken si le numéro appartient déjà à un autre compte.
+         * @description 409 phone.taken si le numéro appartient déjà à un autre compte. Authentification de moins de 10 minutes. Si le numéro change, les autres sessions sont fermées et le titulaire est prévenu.
          */
         post: operations["verifyPhone"];
         delete?: never;
@@ -801,6 +801,13 @@ export interface operations {
                     "*/*": components["schemas"]["PhoneRequested"];
                 };
             };
+            /** @description auth.reauthentication-required ou mfa.required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     verifyPhone: {
@@ -818,6 +825,13 @@ export interface operations {
         responses: {
             /** @description No Content */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.reauthentication-required ou mfa.required */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

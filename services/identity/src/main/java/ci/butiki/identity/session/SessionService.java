@@ -249,6 +249,15 @@ public class SessionService {
                 .ifPresent(session -> revoke(session, RevokedReason.LOGOUT, clock.instant()));
     }
 
+    /** Ferme toutes les autres sessions du compte, après un changement de son moyen de connexion. */
+    @Transactional
+    public void closeOthers(UUID accountId, UUID keptSessionId) {
+        Instant now = clock.instant();
+        sessions.findByAccountIdAndRevokedAtIsNull(accountId).stream()
+                .filter(session -> !session.id().equals(keptSessionId))
+                .forEach(session -> revoke(session, RevokedReason.PHONE_CHANGED, now));
+    }
+
     private SessionRejectedException alreadyUsed(Session session, Instant usedAt, Instant now) {
         if (usedAt.plus(properties.reuseGrace()).isAfter(now)) {
             return rejected(Reason.SUPERSEDED);

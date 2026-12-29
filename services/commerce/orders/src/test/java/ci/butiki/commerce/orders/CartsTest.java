@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -19,9 +20,11 @@ import ci.butiki.commerce.tenancy.Country;
 import ci.butiki.commerce.tenancy.ShopCountries;
 import ci.butiki.commerce.tenancy.ShopDirectory;
 import jakarta.servlet.http.HttpServletRequest;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +32,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.ErrorResponseException;
 
 class CartsTest {
 
@@ -41,11 +45,13 @@ class CartsTest {
     private final CartStore store = mock(CartStore.class);
     private final ProductOffers offers = mock(ProductOffers.class);
     private final ShopCountries countries = mock(ShopCountries.class);
-    private final Carts carts = new Carts(store, offers, countries);
+    private final CartCreationLimiter creations = mock(CartCreationLimiter.class);
+    private final Carts carts = new Carts(store, offers, countries, creations);
 
     @BeforeEach
     void catalog() {
         when(countries.of(shopId)).thenReturn(Country.CI);
+        when(offers.existing(anyCollection())).thenReturn(Set.of(robe, attieke));
         when(offers.offers(anyCollection()))
                 .thenReturn(Map.of(
                         robe,
@@ -72,7 +78,8 @@ class CartsTest {
                         new CartLine(robe, tailleM, 1, 15_000L),
                         new CartLine(attieke, null, 2, null),
                         new CartLine(attieke, null, 3, 1_000L),
-                        new CartLine(robe, tailleL, 0, null))));
+                        new CartLine(robe, tailleL, 0, null))),
+                "203.0.113.9");
 
         assertThat(cart.lines()).hasSize(2);
         assertThat(cart.lines().get(0).variantLabel()).isEqualTo("M");
@@ -107,6 +114,42 @@ class CartsTest {
         assertThat(cart.lines().get(1).available()).isZero();
         assertThat(cart.lines().get(2).previousPriceAmount()).isEqualTo(900L);
         assertThat(cart.ready()).isFalse();
+    }
+
+    @Test
+    void neverKeepsAProductTheShopDoesNotHave() {
+        var unknown = new CartLine(UUID.randomUUID(), null, 1, null);
+        var known = new CartLine(attieke, null, 1, null);
+
+        var cart = carts.replace(shopId, cartId, new CartRequest(List.of(known, unknown)), "203.0.113.9");
+
+        assertThat(cart.lines())
+                .extracting(PricedCart.PricedLine::status)
+                .containsExactly(LineStatus.OK, LineStatus.UNAVAILABLE);
+        verify(store).save(shopId, cartId, List.of(known));
+
+        UUID other = UUID.randomUUID();
+        carts.replace(shopId, other, new CartRequest(List.of(unknown)), "203.0.113.9");
+        verify(store).save(shopId, other, List.of());
+        verify(creations).acquire("203.0.113.9");
+    }
+
+    @Test
+    void refusesNewCartsOverTheLimitButStillSavesExistingOnes() {
+        var request = new CartRequest(List.of(new CartLine(attieke, null, 1, null)));
+        when(creations.acquire("203.0.113.9")).thenReturn(Optional.of(Duration.ofSeconds(42)));
+
+        assertThatThrownBy(() -> carts.replace(shopId, cartId, request, "203.0.113.9"))
+                .isInstanceOfSatisfying(ErrorResponseException.class, e -> {
+                    assertThat(e.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+                    assertThat(e.getHeaders().getFirst("Retry-After")).isEqualTo("42");
+                    assertThat(e.getBody().getProperties()).containsEntry("code", "cart.too-many");
+                });
+        verify(store, never()).save(any(), any(), any());
+
+        when(store.exists(shopId, cartId)).thenReturn(true);
+        carts.replace(shopId, cartId, request, "203.0.113.9");
+        verify(store).save(shopId, cartId, request.lines());
     }
 
     @ParameterizedTest
@@ -182,7 +225,8 @@ class CartsTest {
                                 cartId,
                                 new CartRequest(List.of(new CartLine(attieke, null, 1, null))),
                                 null,
-                                false)
+                                false,
+                                request)
                         .getBody()
                         .ready())
                 .isTrue();

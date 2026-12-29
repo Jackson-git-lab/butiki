@@ -85,7 +85,7 @@
           "Session"
         ],
         "summary": "Envoyer un code au numéro à ajouter",
-        "description": "Mêmes limites que /auth/otp.",
+        "description": "Mêmes limites que /auth/otp. Authentification de moins de 10 minutes.",
         "operationId": "requestPhoneCode",
         "requestBody": {
           "content": {
@@ -107,6 +107,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "auth.reauthentication-required ou mfa.required"
           }
         }
       }
@@ -117,7 +120,7 @@
           "Session"
         ],
         "summary": "Vérifier le code et lier le numéro au compte",
-        "description": "409 phone.taken si le numéro appartient déjà à un autre compte.",
+        "description": "409 phone.taken si le numéro appartient déjà à un autre compte. Authentification de moins de 10 minutes. Si le numéro change, les autres sessions sont fermées et le titulaire est prévenu.",
         "operationId": "verifyPhone",
         "requestBody": {
           "content": {
@@ -132,6 +135,9 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "403": {
+            "description": "auth.reauthentication-required ou mfa.required"
           }
         }
       }
