@@ -25,6 +25,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Sécurité
 
+- En production, chaque service ne reçoit plus que les variables qu'il lit (aucune pour les sites statiques) et se connecte à sa base avec son propre compte et son propre mot de passe. Installation existante : ajouter les `DB_PASSWORD_*` au fichier de secrets avant de déployer ([procédure sans coupure](docs/exploitation/secrets.md#comptes-de-base-des-services)).
 - Tomcat est monté à la version 11.0.29 pour corriger la vulnérabilité CVE-2026-118028.
 - Protection CSRF par double envoi du jeton.
 - Jetons d'accès JWT signés en RS256, jeton de rafraîchissement à rotation, révocation des sessions.
