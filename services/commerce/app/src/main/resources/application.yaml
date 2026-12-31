@@ -78,13 +78,14 @@ butiki:
   security:
     # Vitrine : lecture des boutiques en ligne et panier, sans connexion.
     # /internal/certificates : question de Caddy avant d'émettre un certificat ; la passerelle ne route pas /internal/**.
-    public-paths: /public/**, /internal/certificates
+    # /internal/privacy : rejeu après restauration, avec le secret entre services.
+    public-paths: /public/**, /internal/certificates, /internal/privacy/**
     # Commande : ouverte aux invités, mais le jeton d'un client connecté est lu pour rattacher la commande à son compte.
     optional-auth-paths: /orders
     csrf:
       # Pas de session par cookie sur ces chemins : rien qu'un autre site pourrait utiliser à la place du client.
       # Le panier est protégé par son identifiant, tiré au hasard par le navigateur.
-      ignored-paths: /public/**
+      ignored-paths: /public/**, /internal/privacy/**
   vitrine:
     # Après chaque changement, Commerce demande à la vitrine de régénérer les pages de la boutique.
     # Vide : pas d'appel (tests, service lancé seul).
@@ -148,6 +149,8 @@ butiki:
     # étant prévenu avant. L'équipe peut la rouvrir jusque-là.
     closed-shop-retention: 30d
     purge-notice: 7d
+    # Vrai seulement le temps de rejouer les effacements après une restauration (infra/prod/effacements/rejouer.sh).
+    replay-enabled: ${ERASURE_REPLAY_ENABLED:false}
   media:
     # Garage (S3) : make garage-init crée le compartiment et la clé.
     endpoint: ${S3_ENDPOINT:http://localhost:3900}

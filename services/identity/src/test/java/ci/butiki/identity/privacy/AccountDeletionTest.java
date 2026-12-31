@@ -12,10 +12,13 @@ import ci.butiki.identity.account.ShopMembershipRepository;
 import ci.butiki.identity.mail.MailSender;
 import ci.butiki.identity.sms.SmsSender;
 import ci.butiki.identity.token.AccessTokens;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
@@ -46,6 +49,7 @@ import tools.jackson.databind.json.JsonMapper;
             "butiki.sms.provider=test",
             "butiki.mail.provider=test",
             "butiki.privacy.deletion-enabled=true",
+            "butiki.privacy.replay-enabled=true",
             "butiki.privacy.deletion-interval=1h"
         })
 @Import({TestcontainersConfiguration.class, AccountDeletionTest.Captured.class})
@@ -92,6 +96,9 @@ class AccountDeletionTest {
 
     @Autowired
     AccountDeletions deletions;
+
+    @Autowired
+    MeterRegistry meters;
 
     private Account account;
 
@@ -267,6 +274,59 @@ class AccountDeletionTest {
 
         assertThat(accounts.findById(account.id())).isPresent();
         assertThat(status()).isEqualTo("RUNNING");
+    }
+
+    @Test
+    void onlyUnfinishedRequestsOlderThanTwentyDaysAreLate() throws Exception {
+        request();
+        assertThat(overdue()).isZero();
+
+        jdbc.update("update identity.privacy_requests set requested_at = now() - interval '21 days'");
+        assertThat(overdue()).isEqualTo(1);
+
+        send("DELETE", "/me/deletion", null);
+        assertThat(overdue()).isZero();
+    }
+
+    @Test
+    void anAccountBroughtBackByARestoreIsErasedAgain() throws Exception {
+        String ids = "{\"accountIds\":[\"" + account.id() + "\",\"" + UUID.randomUUID() + "\"]}";
+        assertThat(replay("", ids, "faux").statusCode()).isEqualTo(403);
+
+        var started = replay("", ids, "secret-de-test");
+
+        assertThat(started.body()).isEqualTo("{\"started\":1,\"absent\":1,\"refused\":0}");
+        assertThat(status()).isEqualTo("RUNNING");
+        assertThat(events()).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select status from identity.accounts where id = ?", String.class, account.id()))
+                .isEqualTo("ERASING");
+        assertThat(replay("/status", ids, "secret-de-test").body()).isEqualTo("{\"pending\":1,\"blocked\":0}");
+
+        // Relancé avant la réponse de Commerce : la même demande, redite.
+        replay("", ids, "secret-de-test");
+        UUID requestId = requestId();
+        deletions.apply(UUID.randomUUID(), outcome(requestId, ErasureOutcome.Result.DONE, null, false));
+
+        assertThat(accounts.findById(account.id())).isEmpty();
+        assertThat(replay("/status", ids, "secret-de-test").body()).isEqualTo("{\"pending\":0,\"blocked\":0}");
+        // La liste copiée hors du serveur nomme le compte, sans rien d'autre.
+        assertThat(jdbc.queryForList(
+                        Files.readString(Path.of("../../infra/prod/effacements/identity.sql")), String.class))
+                .containsExactly("compte " + account.id());
+    }
+
+    private double overdue() {
+        return meters.get("butiki.identity.privacy.deletions.overdue").gauge().value();
+    }
+
+    private HttpResponse<String> replay(String suffix, String body, String secret) throws Exception {
+        var request = HttpRequest.newBuilder(
+                        URI.create("http://localhost:" + port + "/internal/privacy/replay/accounts" + suffix))
+                .header("X-Internal-Token", secret)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body))
+                .build();
+        return http.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     private ErasureOutcome outcome(UUID requestId, ErasureOutcome.Result result, String reason, boolean banned) {

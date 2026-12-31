@@ -32,7 +32,7 @@ jobs:
         run: |
           if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             echo "back=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "$BASE" HEAD | grep -qE '^(services|contracts|tools/jeko-sim)/|^\.github/workflows/ci-backend\.yml$'; then
+          elif git diff --name-only "$BASE" HEAD | grep -qE '^(services|contracts|tools/jeko-sim|infra/prod/effacements)/|^\.github/workflows/ci-backend\.yml$'; then
             echo "back=true" >> "$GITHUB_OUTPUT"
           else
             echo "back=false" >> "$GITHUB_OUTPUT"

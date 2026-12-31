@@ -179,6 +179,43 @@ class ShopClosures {
         }
     }
 
+    /**
+     * Rejoue une fermeture, et son effacement s'il avait eu lieu, pour une boutique revenue avec la restauration d'une
+     * sauvegarde. La date de fermeture d'origine est gardée. Sûr à rejouer.
+     */
+    ShopReplay.Result replay(UUID shopId, Instant closedAt, boolean purged) {
+        boolean known = Boolean.TRUE.equals(
+                ShopContext.run(shopId, () -> transactions.execute(tx -> shops.existsById(shopId))));
+        if (!known) {
+            return ShopReplay.Result.ABSENT;
+        }
+        boolean toPurge = inShop(shopId, shop -> {
+            Instant at = now();
+            if (shop.getStatus() != ShopStatus.CLOSED) {
+                shop.close(closedAt);
+                Shop saved = shops.saveAndFlush(shop);
+                modules.forEach(module -> module.closed(shopId, "SYSTEM"));
+                log(shopId, "CLOSED", null, null, at);
+                publishClosed(saved);
+                events.publishEvent(new ShopChanged(shopId));
+            }
+            if (!purged || shop.getPurgedAt().isPresent()) {
+                return false;
+            }
+            // Le propriétaire a été prévenu la première fois : si l'effacement doit attendre, il n'attend pas l'avis.
+            shop.markPurgeNotified(at.minus(properties.purgeNotice()));
+            shops.saveAndFlush(shop);
+            return true;
+        });
+        if (!toPurge) {
+            return ShopReplay.Result.DONE;
+        }
+        purge(shopId);
+        return inShop(shopId, shop -> shop.getPurgedAt().isPresent())
+                ? ShopReplay.Result.DONE
+                : ShopReplay.Result.PENDING;
+    }
+
     private void purge(UUID shopId) {
         boolean done = ShopContext.run(
                 shopId,

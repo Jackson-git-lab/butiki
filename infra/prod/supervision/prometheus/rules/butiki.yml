@@ -155,6 +155,24 @@ groups:
           resume: "Connexions PostgreSQL à {{ $value | humanizePercentage }} du maximum"
           action: "Chercher les connexions inactives (pg_stat_activity) et redémarrer le service qui fuit."
 
+      - alert: SauvegardeEffacementsTropAncienne
+        expr: time() - butiki_sauvegarde_garage_derniere_reussite_timestamp_seconds{jeu="effacements"} > 26 * 3600
+        for: 10m
+        labels: {severity: avertissement}
+        annotations:
+          resume: "Dernière copie des identifiants effacés réussie il y a {{ $value | humanizeDuration }}"
+          action: "Lancer infra/prod/effacements/exporter.sh puis ./sauvegarder.sh effacements (infra/prod/garage-sauvegarde) et lire leurs journaux."
+
+  - name: donnees-personnelles
+    rules:
+      - alert: SuppressionEnRetard
+        expr: max(butiki_identity_privacy_deletions_overdue) > 0
+        for: 30m
+        labels: {severity: critique}
+        annotations:
+          resume: "{{ $value }} demande(s) de suppression de plus de 20 jours"
+          action: "Lire identity.privacy_requests (statut et motifs d'attente) et les journaux d'Identité et de Commerce : la réponse est due sous 30 jours."
+
   - name: paiements
     rules:
       - alert: ReversementEnRetard

@@ -74,6 +74,24 @@ public class AccountDeletions {
 
             View request) {}
 
+    /** Rejeu après une restauration : ce qu'est devenu un compte dont la suppression était faite. */
+    public enum Replay {
+        /** Le compte n'est pas revenu : rien à faire. */
+        ABSENT,
+        /** La suppression repart. */
+        STARTED,
+        /** Compte de l'équipe : à traiter à la main. */
+        REFUSED
+    }
+
+    /**
+     * Comptes d'une liste encore présents.
+     *
+     * @param pending effacement en cours, ou en attente de Commerce
+     * @param blocked effacement refusé ou jamais relancé
+     */
+    public record ReplayState(int pending, int blocked) {}
+
     private record Request(UUID id, UUID accountId, Status status, Instant announcedAt) {}
 
     private static final Logger log = LoggerFactory.getLogger(AccountDeletions.class);
@@ -235,6 +253,81 @@ public class AccountDeletions {
                         UUID.class,
                         Timestamp.from(now.minus(properties.announcementInterval())))
                 .forEach(id -> safely(id, () -> announceAgain(id, now)));
+    }
+
+    /**
+     * Relance une suppression déjà faite, pour un compte revenu avec la restauration d'une sauvegarde : la connexion
+     * est fermée et Commerce est prévenu aussitôt, sans délai d'annulation. Vaut même quand la suppression est
+     * désactivée. Sûr à rejouer.
+     */
+    public Replay replay(UUID accountId) {
+        return transaction.execute(tx -> {
+            Account account = accounts.findById(accountId).orElse(null);
+            if (account == null) {
+                return Replay.ABSENT;
+            }
+            if (account.platformRole().isPresent()) {
+                return Replay.REFUSED;
+            }
+            Instant now = now();
+            jdbc.update(
+                    "update identity.privacy_requests set status = 'CANCELLED' where account_id = ?"
+                            + " and status = 'REQUESTED'",
+                    accountId);
+            UUID requestId = jdbc
+                    .queryForList(
+                            "select id from identity.privacy_requests where account_id = ? and status = 'RUNNING'"
+                                    + " for update",
+                            UUID.class,
+                            accountId)
+                    .stream()
+                    .findFirst()
+                    .orElseGet(() -> insertRunning(accountId, now));
+            account.startErasure();
+            accounts.flush();
+            sessions.closeAll(accountId);
+            announce(requestId, accountId, now);
+            return Replay.STARTED;
+        });
+    }
+
+    /** Où en sont les comptes rejoués. */
+    public ReplayState replayState(List<UUID> accountIds) {
+        int pending = 0;
+        int blocked = 0;
+        for (UUID accountId : accountIds) {
+            if (accounts.existsById(accountId)) {
+                if (count(accountId, Status.RUNNING) > 0) {
+                    pending++;
+                } else {
+                    blocked++;
+                }
+            }
+        }
+        return new ReplayState(pending, blocked);
+    }
+
+    /** Demandes non abouties reçues depuis plus longtemps que le délai d'alerte. */
+    long overdue() {
+        Long count = jdbc.queryForObject(
+                "select count(*) from identity.privacy_requests where status in ('REQUESTED', 'RUNNING')"
+                        + " and requested_at <= ?",
+                Long.class,
+                Timestamp.from(now().minus(properties.overdueAfter())));
+        return count == null ? 0 : count;
+    }
+
+    private UUID insertRunning(UUID accountId, Instant now) {
+        // Personne ne reçoit de lien d'annulation : l'empreinte d'un jeton aléatoire remplit la colonne.
+        byte[] bytes = new byte[32];
+        random.nextBytes(bytes);
+        UUID requestId = UUID.randomUUID();
+        jdbc.update("""
+                insert into identity.privacy_requests
+                    (id, account_id, status, requested_at, execute_at, cancel_token_hash)
+                values (?, ?, 'RUNNING', ?, ?, ?)
+                """, requestId, accountId, Timestamp.from(now), Timestamp.from(now), bytes);
+        return requestId;
     }
 
     private void start(UUID requestId, Instant now) {

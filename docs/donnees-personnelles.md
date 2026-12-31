@@ -47,6 +47,7 @@ L'éditeur de Butiki est responsable des comptes et de la sécurité de la plate
 | Contacts et traces de messages (Notifications) | 90 jours ; contenu vidé dès l'envoi terminé                                                                                                                                                                                           |
 | Journaux des conteneurs                        | limités par la taille ; journaux d'accès Caddy 72 h quand ils sont activés                                                                                                                                                            |
 | Sauvegardes PostgreSQL                         | environ 5 semaines, chiffrées                                                                                                                                                                                                         |
+| Listes des identifiants effacés                | 90 jours, sans donnée personnelle, copiées chiffrées hors du serveur pour [rejouer les effacements](exploitation/effacements.md) après une restauration                                                                               |
 | Photos d'origine (métadonnées, position GPS)   | effacées après traitement, à défaut par la purge quotidienne (48 heures au plus) ; 30 jours dans la sauvegarde                                                                                                                        |
 | Médias supprimés                               | 30 jours dans la sauvegarde                                                                                                                                                                                                           |
 
@@ -65,7 +66,9 @@ Désactivée par défaut (`ACCOUNT_DELETION_ENABLED=false`) : elle est irrévers
 
 Effacé : le compte, ses sessions, connexions externes, consentements, appartenances, et l'identité portée par ses commandes et ses fiches clients (mêmes règles de rapprochement que l'export : contact vérifié seulement). Conservé : montants et dates des commandes, factures, journal de sécurité (1 an), journaux d'audit, dossiers de fraude.
 
-Avant de l'activer en production : validation par un juriste, ancienne version arrêtée (elle ne connaît pas le statut `ERASING`), files RabbitMQ créées. Le remboursement en cours n'est pas visible de Commerce et ne retient pas la suppression : Paiements garde de son côté le numéro du payeur, chiffré, 90 jours.
+Une demande non aboutie au bout de 20 jours déclenche une alerte. Les demandes reçues par e-mail suivent [leur procédure](exploitation/demandes-personnes.md).
+
+Avant de l'activer en production : validation par un juriste, ancienne version arrêtée (elle ne connaît pas le statut `ERASING`), files RabbitMQ créées, liste des effacements copiée chaque jour. Le remboursement en cours n'est pas visible de Commerce et ne retient pas la suppression : Paiements garde de son côté le numéro du payeur, chiffré, 90 jours.
 
 ## À confirmer par un juriste ou par l'autorité
 
