@@ -10,7 +10,6 @@ import ci.butiki.commerce.tenancy.ShopDirectory;
 import ci.butiki.commerce.tenancy.ShopProfile;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.annotation.PreDestroy;
-import java.net.URI;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.sql.Timestamp;
@@ -82,6 +81,8 @@ class Invoices {
 
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
             boolean pdfAvailable) {}
+
+    record Download(String fileName, byte[] content) {}
 
     private record Stored(String number, String pdfKey) {}
 
@@ -428,8 +429,16 @@ class Invoices {
         return stamp == null ? null : stamp.toInstant();
     }
 
-    /** URL signée de téléchargement. À appeler dans une transaction de la boutique. */
-    URI downloadUrl(UUID shopId, UUID invoiceId) {
+    /**
+     * PDF d'une facture de la boutique courante. À appeler hors transaction : la connexion à la base est rendue avant
+     * la lecture du stockage.
+     */
+    Download download(UUID shopId, UUID invoiceId) {
+        Stored invoice = tx.execute(status -> stored(shopId, invoiceId));
+        return new Download(invoice.number() + ".pdf", storage.read(invoice.pdfKey()));
+    }
+
+    private Stored stored(UUID shopId, UUID invoiceId) {
         var rows = jdbc.query(
                 "select number, pdf_key from subscriptions.invoices where shop_id = ? and id = ?",
                 (rs, row) -> new Stored(rs.getString("number"), rs.getString("pdf_key")),
@@ -442,6 +451,6 @@ class Invoices {
         if (invoice.pdfKey() == null) {
             throw new SubscriptionRejectedException(Reason.INVOICE_PENDING);
         }
-        return storage.presignDownload(invoice.pdfKey(), invoice.number() + ".pdf", properties.downloadUrlTtl());
+        return invoice;
     }
 }

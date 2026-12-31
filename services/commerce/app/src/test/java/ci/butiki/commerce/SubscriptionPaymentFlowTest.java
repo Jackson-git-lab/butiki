@@ -293,14 +293,15 @@ class SubscriptionPaymentFlowTest {
                         .statusCode())
                 .isEqualTo(404);
 
-        // Le PDF est rangé juste après la validation ; le téléchargement redirige vers l'URL signée.
-        when(invoiceStorage.presignDownload(anyString(), anyString(), any()))
-                .thenReturn(URI.create("http://localhost:3900/butiki-invoices/signed"));
+        // Le PDF est rangé juste après la validation ; Commerce le sert lui-même en pièce jointe.
+        when(invoiceStorage.read(anyString())).thenReturn("%PDF-essai".getBytes(StandardCharsets.UTF_8));
         await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
             var download = send("GET", pdf, null, shop.owner());
-            assertThat(download.statusCode()).as(download.body()).isEqualTo(302);
-            assertThat(download.headers().firstValue("Location"))
-                    .contains("http://localhost:3900/butiki-invoices/signed");
+            assertThat(download.statusCode()).as(download.body()).isEqualTo(200);
+            assertThat(download.headers().firstValue("Content-Type")).contains("application/pdf");
+            assertThat(download.headers().firstValue("Content-Disposition"))
+                    .hasValueSatisfying(value -> assertThat(value).startsWith("attachment"));
+            assertThat(download.body()).isEqualTo("%PDF-essai");
         });
         verify(invoiceStorage).write(startsWith("invoices/"), any());
 

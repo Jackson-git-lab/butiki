@@ -17,7 +17,6 @@ class InvoicePropertiesTest {
                 "butiki-invoices",
                 "",
                 "",
-                Duration.ofMinutes(5),
                 Duration.ofMinutes(1),
                 seller);
     }

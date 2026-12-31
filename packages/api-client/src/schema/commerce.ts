@@ -774,7 +774,7 @@ export interface paths {
         };
         /**
          * Télécharger une facture
-         * @description Redirige (302) vers une URL signée du compartiment privé, valable 5 minutes, qui force le téléchargement. Réservé au propriétaire.
+         * @description Le PDF, lu dans le compartiment privé et envoyé en pièce jointe. Réservé au propriétaire.
          */
         get: operations["downloadInvoice"];
         put?: never;
@@ -4294,12 +4294,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description URL signée dans Location */
-            302: {
+            /** @description Le PDF de la facture */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/pdf": string;
+                };
             };
             /** @description auth.forbidden : réservé au propriétaire */
             403: {
