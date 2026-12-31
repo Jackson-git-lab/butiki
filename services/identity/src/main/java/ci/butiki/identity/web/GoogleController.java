@@ -7,7 +7,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import java.net.URI;
 import java.time.Duration;
 import org.springframework.http.CacheControl;
@@ -73,19 +72,21 @@ class GoogleController {
             @RequestParam(required = false) String error,
             @Parameter(hidden = true) @CookieValue(name = SessionCookies.GOOGLE_STATE, required = false)
                     String stateFingerprint,
-            HttpServletRequest request,
-            HttpServletResponse response) {
-        // Le cookie ne sert qu'à un retour, réussi ou non.
-        var headers = new HttpHeaders();
-        cookies.writeGoogleState(headers, "", properties.callbackPath(), Duration.ZERO);
-        headers.getOrEmpty(HttpHeaders.SET_COOKIE)
-                .forEach(cookie -> response.addHeader(HttpHeaders.SET_COOKIE, cookie));
+            HttpServletRequest request) {
+        ResponseEntity<Void> answer;
         try {
             var signedIn = google.complete(code, state, error, stateFingerprint);
-            return signIns.openAndRedirect(signedIn.accountId(), request, URI.create(signedIn.returnPath()), "google");
+            answer =
+                    signIns.openAndRedirect(signedIn.accountId(), request, URI.create(signedIn.returnPath()), "google");
         } catch (GoogleRejectedException e) {
-            return failed(e);
+            answer = failed(e);
         }
+        // Le cookie ne sert qu'à un retour, réussi ou non. Ajouté à la réponse construite : posé avant sur la
+        // réponse servlet, il serait écrasé par les cookies de session.
+        var headers = new HttpHeaders();
+        headers.addAll(answer.getHeaders());
+        cookies.writeGoogleState(headers, "", properties.callbackPath(), Duration.ZERO);
+        return ResponseEntity.status(answer.getStatusCode()).headers(headers).build();
     }
 
     private static ResponseEntity<Void> failed(GoogleRejectedException e) {
