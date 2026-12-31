@@ -70,10 +70,19 @@ class GoogleFlowTest {
     }
 
     private HttpResponse<String> get(String pathAndQuery) throws Exception {
-        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + pathAndQuery))
-                .GET()
-                .build();
-        return http.send(request, HttpResponse.BodyHandlers.ofString());
+        return get(pathAndQuery, null);
+    }
+
+    private HttpResponse<String> get(String pathAndQuery, String cookie) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + pathAndQuery));
+        if (cookie != null) {
+            request.header("Cookie", cookie);
+        }
+        return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static boolean opensASession(HttpResponse<?> response) {
+        return response.headers().allValues("Set-Cookie").stream().anyMatch(c -> c.startsWith("butiki_access="));
     }
 
     private static String location(HttpResponse<?> response) {
@@ -84,16 +93,21 @@ class GoogleFlowTest {
         return UriComponentsBuilder.fromUriString(url).build().getQueryParams().getFirst(name);
     }
 
-    /** Démarre la connexion et renvoie le paramètre state ; le nonce est lu dans l'URL de Google. */
+    /** Démarre la connexion : state, nonce, URL de Google et cookie gardé par le navigateur. */
     private String[] start(String redirect) throws Exception {
         var started = get("/auth/google" + (redirect == null ? "" : "?redirect=" + redirect));
         assertThat(started.statusCode()).isEqualTo(302);
         String google = location(started);
-        return new String[] {param(google, "state"), param(google, "nonce"), google};
+        String cookie = started.headers().firstValue("Set-Cookie").orElseThrow().split(";")[0];
+        return new String[] {param(google, "state"), param(google, "nonce"), google, cookie};
     }
 
-    private HttpResponse<String> callback(String state) throws Exception {
-        return get("/auth/google/callback?code=code-de-google&state=" + state);
+    private HttpResponse<String> callback(String[] started) throws Exception {
+        return callback(started[0], started[3]);
+    }
+
+    private HttpResponse<String> callback(String state, String cookie) throws Exception {
+        return get("/auth/google/callback?code=code-de-google&state=" + state, cookie);
     }
 
     @Test
@@ -113,11 +127,45 @@ class GoogleFlowTest {
     }
 
     @Test
+    void bindsTheReturnToTheBrowserWithAShortLivedCookie() throws Exception {
+        var started = get("/auth/google");
+
+        String state = param(location(started), "state");
+        assertThat(started.headers().allValues("Set-Cookie"))
+                .singleElement()
+                .satisfies(c -> assertThat(c)
+                        .startsWith("butiki_google_state=" + GoogleSignIn.s256(state) + ";")
+                        .contains(
+                                "Path=/api/auth/google/callback", "Max-Age=600", "HttpOnly", "Secure", "SameSite=Lax"));
+    }
+
+    @Test
+    void refusesAReturnWithoutTheCookieOrWithAnotherOne() throws Exception {
+        String[] attacker = start(null);
+        String[] victim = start(null);
+        GOOGLE.nextIdToken(claims -> claims.claim("nonce", attacker[1]));
+
+        for (String cookie : new String[] {null, victim[3]}) {
+            var back = callback(attacker[0], cookie);
+            assertThat(location(back)).isEqualTo("/?auth_error=google.invalid-state");
+            assertThat(opensASession(back)).isFalse();
+        }
+        assertThat(accounts.count()).isZero();
+
+        // Le refus n'a pas consommé l'état du navigateur qui l'a créé.
+        var own = callback(attacker);
+        assertThat(opensASession(own)).isTrue();
+        assertThat(own.headers().allValues("Set-Cookie"))
+                .anySatisfy(
+                        c -> assertThat(c).startsWith("butiki_google_state=;").contains("Max-Age=0"));
+    }
+
+    @Test
     void firstSignInCreatesAccountThenReturnsToThePage() throws Exception {
         String[] started = start("/commandes");
         GOOGLE.nextIdToken(claims -> claims.claim("nonce", started[1]));
 
-        var back = callback(started[0]);
+        var back = callback(started);
 
         assertThat(back.statusCode()).isEqualTo(302);
         assertThat(location(back)).isEqualTo("/commandes");
@@ -148,7 +196,7 @@ class GoogleFlowTest {
     void sameGoogleAccountFindsTheSameButikiAccountEvenIfEmailChanged() throws Exception {
         String[] first = start(null);
         GOOGLE.nextIdToken(claims -> claims.claim("nonce", first[1]));
-        callback(first[0]);
+        callback(first);
         UUID id = externalLogins
                 .findById(new ExternalLogin.Id(ExternalLogin.Provider.GOOGLE, "google-sub-1"))
                 .orElseThrow()
@@ -156,7 +204,7 @@ class GoogleFlowTest {
 
         String[] second = start(null);
         GOOGLE.nextIdToken(claims -> claims.claim("nonce", second[1]).claim("email", "awa.nouvelle@gmail.com"));
-        assertThat(location(callback(second[0]))).isEqualTo("/");
+        assertThat(location(callback(second))).isEqualTo("/");
 
         assertThat(accounts.count()).isEqualTo(1);
         assertThat(accounts.findById(id))
@@ -170,7 +218,7 @@ class GoogleFlowTest {
         String[] started = start(null);
         GOOGLE.nextIdToken(claims -> claims.claim("nonce", started[1]));
 
-        assertThat(location(callback(started[0]))).isEqualTo("/");
+        assertThat(location(callback(started))).isEqualTo("/");
 
         assertThat(accounts.count()).isEqualTo(1);
         assertThat(externalLogins
@@ -193,7 +241,7 @@ class GoogleFlowTest {
         String[] started = start(null);
         GOOGLE.nextIdToken(claims -> claims.claim("nonce", started[1]));
 
-        var back = callback(started[0]);
+        var back = callback(started);
 
         String access = back.headers().allValues("Set-Cookie").stream()
                 .filter(c -> c.startsWith("butiki_access="))
@@ -213,10 +261,10 @@ class GoogleFlowTest {
         String[] started = start("/commandes");
         GOOGLE.nextIdToken(claims -> claims.claim("nonce", started[1]).claim("email_verified", false));
 
-        var back = callback(started[0]);
+        var back = callback(started);
 
         assertThat(location(back)).isEqualTo("/commandes?auth_error=google.email-unverified");
-        assertThat(back.headers().allValues("Set-Cookie")).isEmpty();
+        assertThat(opensASession(back)).isFalse();
         assertThat(externalLogins.count()).isZero();
     }
 
@@ -224,13 +272,14 @@ class GoogleFlowTest {
     void stateIsSingleUse() throws Exception {
         String[] started = start(null);
         GOOGLE.nextIdToken(claims -> claims.claim("nonce", started[1]));
-        assertThat(callback(started[0]).headers().allValues("Set-Cookie")).isNotEmpty();
+        assertThat(opensASession(callback(started))).isTrue();
 
-        var replayed = callback(started[0]);
+        var replayed = callback(started);
         assertThat(location(replayed)).isEqualTo("/?auth_error=google.invalid-state");
-        assertThat(replayed.headers().allValues("Set-Cookie")).isEmpty();
+        assertThat(opensASession(replayed)).isFalse();
 
-        assertThat(location(callback("etat-invente"))).isEqualTo("/?auth_error=google.invalid-state");
+        var invented = callback("etat-invente", "butiki_google_state=" + GoogleSignIn.s256("etat-invente"));
+        assertThat(location(invented)).isEqualTo("/?auth_error=google.invalid-state");
     }
 
     @Test
@@ -238,7 +287,7 @@ class GoogleFlowTest {
         String[] started = start(null);
         GOOGLE.nextIdToken(claims -> claims.claim("nonce", "autre-nonce"));
 
-        assertThat(location(callback(started[0]))).isEqualTo("/?auth_error=google.failed");
+        assertThat(location(callback(started))).isEqualTo("/?auth_error=google.failed");
         assertThat(accounts.count()).isZero();
     }
 
@@ -247,7 +296,7 @@ class GoogleFlowTest {
         String[] started = start(null);
         GOOGLE.nextIdToken(claims -> claims.claim("nonce", started[1]).audience("autre-application"));
 
-        assertThat(location(callback(started[0]))).isEqualTo("/?auth_error=google.failed");
+        assertThat(location(callback(started))).isEqualTo("/?auth_error=google.failed");
         assertThat(accounts.count()).isZero();
     }
 
@@ -256,7 +305,7 @@ class GoogleFlowTest {
         String[] started = start(null);
         GOOGLE.nextIdToken(claims -> claims.claim("nonce", started[1]).issuer("https://faux-google.com"));
 
-        assertThat(location(callback(started[0]))).isEqualTo("/?auth_error=google.failed");
+        assertThat(location(callback(started))).isEqualTo("/?auth_error=google.failed");
     }
 
     @Test
@@ -265,15 +314,15 @@ class GoogleFlowTest {
         GOOGLE.nextIdToken(claims -> claims.claim("nonce", started[1]));
         GOOGLE.signWithUnknownKey();
 
-        assertThat(location(callback(started[0]))).isEqualTo("/?auth_error=google.failed");
+        assertThat(location(callback(started))).isEqualTo("/?auth_error=google.failed");
         assertThat(accounts.count()).isZero();
     }
 
     @Test
     void cancelledAtGoogleReturnsToThePage() throws Exception {
-        String state = start("/commandes")[0];
+        String[] started = start("/commandes");
 
-        var back = get("/auth/google/callback?error=access_denied&state=" + state);
+        var back = get("/auth/google/callback?error=access_denied&state=" + started[0], started[3]);
 
         assertThat(location(back)).isEqualTo("/commandes?auth_error=google.cancelled");
     }
@@ -283,7 +332,7 @@ class GoogleFlowTest {
         String[] started = start("//faux-butiki.com/connexion");
         GOOGLE.nextIdToken(claims -> claims.claim("nonce", started[1]));
 
-        assertThat(location(callback(started[0]))).isEqualTo("/");
+        assertThat(location(callback(started))).isEqualTo("/");
     }
 
     @Test
@@ -294,6 +343,6 @@ class GoogleFlowTest {
         String[] started = start(null);
         GOOGLE.nextIdToken(claims -> claims.claim("nonce", started[1]));
 
-        assertThat(location(callback(started[0]))).isEqualTo("/?auth_error=account.suspended");
+        assertThat(location(callback(started))).isEqualTo("/?auth_error=account.suspended");
     }
 }

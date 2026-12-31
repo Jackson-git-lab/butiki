@@ -86,7 +86,14 @@ butiki:
       audience: butiki
       # Ici le jeton n'est pas examiné : un vieux cookie ne doit pas empêcher de se connecter
       # ni de renouveler ses jetons ; les webhooks n'en portent pas.
-      unchecked-paths: /auth/**, /.well-known/**, /webhooks/**, /public/**, /payments/public/**
+      # Sous /auth, chaque chemin est nommé : tout autre (réglages de /auth/2fa compris) est vérifié.
+      unchecked-paths: >-
+        /auth/csrf, /auth/methods,
+        /auth/email, /auth/email/verify,
+        /auth/otp, /auth/otp/verify,
+        /auth/google, /auth/google/callback,
+        /auth/refresh, /auth/shop, /auth/logout, /auth/2fa/verify,
+        /.well-known/**, /webhooks/**, /public/**, /payments/public/**
 
 server:
   port: ${PORT:8080}
