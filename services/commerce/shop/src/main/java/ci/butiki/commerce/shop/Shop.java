@@ -10,10 +10,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 import org.hibernate.annotations.Filter;
 import org.hibernate.annotations.Generated;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -112,9 +114,11 @@ public class Shop {
      * Nouvelle apparence choisie par le commerçant ; refusée si un champ est invalide. La révision augmente, ce
      * qui change les clés de cache de la vitrine.
      */
-    public void changeAppearance(ShopTemplate template, ShopTheme requested) {
+    public void changeAppearance(ShopTemplate template, ShopTheme requested, Predicate<String> ownMedia) {
         ShopTheme normalized = Objects.requireNonNull(requested, "theme").normalized();
-        List<String> invalid = normalized.invalidFields();
+        var invalid = new ArrayList<>(normalized.invalidFields());
+        checkImage(invalid, "logoUrl", normalized.logoUrl(), theme == null ? null : theme.logoUrl(), ownMedia);
+        checkImage(invalid, "bannerUrl", normalized.bannerUrl(), theme == null ? null : theme.bannerUrl(), ownMedia);
         if (!invalid.isEmpty()) {
             throw ShopRejectedException.invalidTheme(invalid);
         }
@@ -123,6 +127,14 @@ public class Shop {
         }
         int current = theme == null ? 0 : theme.currentRevision();
         this.theme = normalized.withRevision(current + 1);
+    }
+
+    /** Une adresse déjà enregistrée reste acceptée : seule une nouvelle image doit venir des médias de la boutique. */
+    private static void checkImage(
+            List<String> invalid, String field, String url, String current, Predicate<String> ownMedia) {
+        if (url != null && !url.equals(current) && !invalid.contains(field) && !ownMedia.test(url)) {
+            invalid.add(field);
+        }
     }
 
     /** Enregistre l'identité du vendeur ; refusée si un champ obligatoire manque ou est invalide. */

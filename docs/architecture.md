@@ -271,6 +271,9 @@ Identité émet les jetons ([ADR 0009](adr/0009-authentification-sans-etat-jwt-r
 2. Le navigateur envoie le fichier **directement à Garage** avec cette URL signée (10 min, type et taille imposés) : il ne passe pas par Commerce.
 3. `POST /shops/{id}/media/{mediaId}/complete` vérifie l'arrivée du fichier et lance le traitement en arrière-plan (2 images à la fois au plus).
 4. Le traitement lit les dimensions avant de décoder (refus des « bombes de décompression »), écrit une version WebP par largeur (320, 640, 1080, 1600) sous `…/v<version>/<largeur>.webp` avec `Cache-Control: immutable`, puis passe le média à `READY`. L'API renvoie un `srcset` prêt à l'emploi.
+5. La photo d'origine, qui garde la position GPS et les autres métadonnées de l'appareil, est effacée dès que le média est prêt (ou refusé). Une purge quotidienne efface celles qui restent depuis plus de 24 h.
+
+Une boutique n'enregistre que ses propres images : le logo, la bannière et les photos de produit doivent commencer par `MEDIA_PUBLIC_URL/shops/{shopId}/media/`. Une adresse enregistrée avant cette règle reste acceptée tant qu'elle n'est pas modifiée et s'affiche comme avant. Le serveur de la vitrine n'appelle, pour l'icône de l'application installée, que les adresses sous `MEDIA_PUBLIC_URL`, sans suivre de redirection et dans la limite de 2 Mo.
 
 ## Import de produits (CSV)
 

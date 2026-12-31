@@ -284,6 +284,7 @@ services:
     environment:
       API_URL: http://gateway-bleu:8080
       JEKO_SIMULATOR: "false"
+      MEDIA_PUBLIC_URL: ${MEDIA_PUBLIC_URL:?MEDIA_PUBLIC_URL manquant}
     mem_limit: 320m
     cpus: 0.75
 
@@ -395,6 +396,7 @@ services:
     environment:
       API_URL: http://gateway-vert:8080
       JEKO_SIMULATOR: "false"
+      MEDIA_PUBLIC_URL: ${MEDIA_PUBLIC_URL:?MEDIA_PUBLIC_URL manquant}
     mem_limit: 320m
     cpus: 0.75
 
