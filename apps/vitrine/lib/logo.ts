@@ -1,4 +1,8 @@
 const MAX_BYTES = 2_000_000
+/** Une image de quelques Ko peut annoncer des milliards de pixels : au-delà, elle n'est pas décodée. */
+const MAX_PIXELS = 16_000_000
+/** Côté de la plus grande icône servie. */
+const MAX_SIDE = 512
 
 /** Racine des médias : la seule adresse que le serveur de la vitrine accepte d'appeler pour un logo. */
 function mediaRoot(): string | null {
@@ -29,7 +33,20 @@ async function readBounded(response: Response): Promise<Buffer | null> {
   }
 }
 
-/** Logo de la boutique en data URI (png, jpeg, gif), ou null : médias seulement, sans redirection, petit. */
+/**
+ * Le moteur de rendu des icônes ne sait pas lire le WebP : réécrit en PNG, pas plus grand que l'icône. La signature est
+ * vérifiée d'abord, pour ne donner au décodeur que du WebP, quel que soit le type annoncé.
+ */
+async function webpToPng(bytes: Buffer): Promise<Buffer | null> {
+  if (bytes.toString("latin1", 0, 4) !== "RIFF" || bytes.toString("latin1", 8, 12) !== "WEBP") return null
+  const { default: sharp } = await import("sharp")
+  return sharp(bytes, { limitInputPixels: MAX_PIXELS })
+    .resize(MAX_SIDE, MAX_SIDE, { fit: "inside", withoutEnlargement: true })
+    .png()
+    .toBuffer()
+}
+
+/** Logo de la boutique en data URI (png, jpeg, gif ; le WebP devient PNG), ou null : médias seulement, sans redirection, petit. */
 export async function fetchLogo(url: string | null | undefined): Promise<string | null> {
   const root = mediaRoot()
   if (!url || !root) return null
@@ -39,9 +56,11 @@ export async function fetchLogo(url: string | null | undefined): Promise<string 
     // Pas de cache de données Next : il lirait la réponse entière avant la borne. L'icône, elle, est mise en cache.
     const response = await fetch(target, { redirect: "error", cache: "no-store", signal: AbortSignal.timeout(3000) })
     const type = response.headers.get("Content-Type")?.split(";")[0] ?? ""
-    if (!response.ok || !/^image\/(png|jpeg|gif)$/.test(type)) return null
+    if (!response.ok || !/^image\/(png|jpeg|gif|webp)$/.test(type)) return null
     const bytes = await readBounded(response)
-    return bytes && `data:${type};base64,${bytes.toString("base64")}`
+    if (!bytes) return null
+    const image = type === "image/webp" ? await webpToPng(bytes) : bytes
+    return image && `data:${type === "image/webp" ? "image/png" : type};base64,${image.toString("base64")}`
   } catch {
     return null
   }

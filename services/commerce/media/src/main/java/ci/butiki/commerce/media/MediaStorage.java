@@ -21,6 +21,9 @@ public interface MediaStorage {
 
     void delete(String key);
 
+    /** Toutes les clés commençant par {@code prefix}. */
+    List<String> keys(String prefix);
+
     /** Clés commençant par {@code prefix}, écrites avant {@code before}. */
     default List<String> keysOlderThan(String prefix, Instant before) {
         return List.of();

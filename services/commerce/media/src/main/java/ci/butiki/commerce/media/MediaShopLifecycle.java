@@ -7,8 +7,9 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Efface les photos et le logo d'une boutique fermée : les fichiers d'abord, puis la ligne. Une panne du stockage laisse
- * la ligne, et la reprise recommence.
+ * Efface les photos et le logo d'une boutique fermée : les fichiers d'abord, puis les lignes. Le stockage est lu par le
+ * préfixe de la boutique, pour prendre aussi les fichiers qu'aucune ligne ne décrit (traitement en échec en cours de
+ * route). Une panne du stockage laisse les lignes, et la reprise recommence.
  */
 @Component
 class MediaShopLifecycle implements ShopLifecycle {
@@ -25,11 +26,8 @@ class MediaShopLifecycle implements ShopLifecycle {
 
     @Override
     public boolean purge(UUID shopId) {
-        for (Media item : transaction.execute(status -> media.findAll())) {
-            storage.delete(item.originalKey());
-            item.allSizeKeys().forEach(storage::delete);
-            transaction.executeWithoutResult(status -> media.delete(item));
-        }
+        storage.keys("shops/" + shopId + "/media/").forEach(storage::delete);
+        transaction.executeWithoutResult(status -> media.deleteAll(media.findAll()));
         return true;
     }
 }
