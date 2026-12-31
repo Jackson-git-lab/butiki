@@ -1,0 +1,146 @@
+---
+- name: Vérifier le système et les clés publiques
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['distribution'] == 'Debian'
+      - ansible_facts['distribution_major_version'] | int >= 12
+      - base_admin_cles_ssh | length > 0
+      - base_deploiement_cles_ssh | length > 0
+      - >-
+        (base_admin_cles_ssh + base_deploiement_cles_ssh)
+        | reject('match', '^(sk-)?(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp[0-9]+)(@openssh\.com)? AAAA[A-Za-z0-9+/]')
+        | list | length == 0
+      - base_admin_utilisateur not in ['root', base_deploiement_utilisateur]
+    fail_msg: >-
+      Debian 12 ou plus est requis, avec au moins une clé publique valide pour base_admin_cles_ssh et
+      base_deploiement_cles_ssh, et un compte d'administration distinct de root et du compte de déploiement.
+
+- name: Installer les paquets de base
+  ansible.builtin.apt:
+    name: "{{ base_paquets }}"
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Mettre l'horloge en UTC (heures de la planification)
+  ansible.builtin.file:
+    src: /usr/share/zoneinfo/Etc/UTC
+    dest: /etc/localtime
+    state: link
+    force: true
+
+- name: Créer le compte d'administration
+  ansible.builtin.user:
+    name: "{{ base_admin_utilisateur }}"
+    groups: [sudo]
+    append: true
+    shell: /bin/bash
+
+- name: Créer le compte de déploiement
+  ansible.builtin.user:
+    name: "{{ base_deploiement_utilisateur }}"
+    shell: /bin/bash
+
+- name: Créer les dossiers .ssh
+  ansible.builtin.file:
+    path: "/home/{{ item }}/.ssh"
+    state: directory
+    owner: "{{ item }}"
+    group: "{{ item }}"
+    mode: "0700"
+  loop:
+    - "{{ base_admin_utilisateur }}"
+    - "{{ base_deploiement_utilisateur }}"
+
+- name: Installer les clés publiques autorisées
+  ansible.builtin.copy:
+    dest: "/home/{{ item.utilisateur }}/.ssh/authorized_keys"
+    content: "{{ item.cles | join('\n') }}\n"
+    owner: "{{ item.utilisateur }}"
+    group: "{{ item.utilisateur }}"
+    mode: "0600"
+  loop:
+    - { utilisateur: "{{ base_admin_utilisateur }}", cles: "{{ base_admin_cles_ssh }}" }
+    - { utilisateur: "{{ base_deploiement_utilisateur }}", cles: "{{ base_deploiement_cles_ssh }}" }
+  loop_control:
+    label: "{{ item.utilisateur }}"
+
+# Le compte n'a pas de mot de passe (connexion par clé) : sudo ne peut pas en demander un.
+- name: Donner sudo au compte d'administration
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/90-butiki-admin
+    content: "{{ base_admin_utilisateur }} ALL=(ALL) NOPASSWD: ALL\n"
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+
+# Le premier fichier lu l'emporte : 00- passe avant les réglages de l'hébergeur (cloud-init).
+- name: Durcir SSH (clé uniquement, pas de root)
+  ansible.builtin.template:
+    src: sshd.conf.j2
+    dest: /etc/ssh/sshd_config.d/00-butiki.conf
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Recharger SSH
+
+- name: Appliquer la configuration SSH
+  ansible.builtin.meta: flush_handlers
+
+- name: Lire la configuration SSH effective
+  ansible.builtin.command: /usr/sbin/sshd -T
+  register: base_sshd_effectif
+  changed_when: false
+
+- name: Vérifier que le durcissement est effectif
+  ansible.builtin.assert:
+    that:
+      - "'passwordauthentication no' in base_sshd_effectif.stdout_lines"
+      - "'permitrootlogin no' in base_sshd_effectif.stdout_lines"
+      - "'authenticationmethods publickey' in base_sshd_effectif.stdout_lines"
+    fail_msg: /etc/ssh/sshd_config ne lit pas sshd_config.d en premier, ou contredit le durcissement.
+
+# metriques et effacements : les conteneurs de sauvegarde tournent en root sans aucune capacité,
+# ils n'y écrivent que par le groupe.
+- name: Créer les dossiers de Butiki
+  ansible.builtin.file:
+    path: "{{ item.chemin }}"
+    state: directory
+    owner: "{{ base_deploiement_utilisateur }}"
+    group: "{{ item.groupe }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { chemin: /var/lib/butiki, groupe: "{{ base_deploiement_utilisateur }}", mode: "0755" }
+    - { chemin: /var/lib/butiki/effacements, groupe: root, mode: "0775" }
+    - { chemin: /var/lib/butiki/metriques, groupe: root, mode: "0775" }
+    - { chemin: /etc/butiki, groupe: "{{ base_deploiement_utilisateur }}", mode: "0700" }
+  loop_control:
+    label: "{{ item.chemin }}"
+
+- name: Installer sops
+  ansible.builtin.get_url:
+    url: >-
+      https://github.com/getsops/sops/releases/download/v{{ base_sops_version }}/sops-v{{ base_sops_version
+      }}.linux.{{ base_architecture }}
+    dest: /usr/local/bin/sops
+    checksum: "sha256:{{ base_sops_empreintes[base_architecture] }}"
+    mode: "0755"
+  vars:
+    base_architecture: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_facts['architecture']] }}"
+
+- name: Activer les mises à jour de sécurité automatiques
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "/etc/apt/apt.conf.d/{{ item.dest }}"
+    mode: "0644"
+  loop:
+    - { src: auto-upgrades.j2, dest: 20auto-upgrades }
+    - { src: mises-a-jour.j2, dest: 52butiki-mises-a-jour }
+
+- name: Démarrer les services de base
+  ansible.builtin.service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop:
+    - cron
+    - rsyslog
+    - ssh
+    - unattended-upgrades

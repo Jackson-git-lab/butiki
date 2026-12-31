@@ -1,0 +1,55 @@
+---
+- name: Retirer les paquets Docker de Debian, incompatibles
+  ansible.builtin.apt:
+    name: [docker.io, docker-compose, docker-doc, podman-docker]
+    state: absent
+
+- name: Installer le nécessaire pour ajouter un dépôt
+  ansible.builtin.apt:
+    name: [ca-certificates, python3-debian]
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Ajouter le dépôt officiel de Docker
+  ansible.builtin.deb822_repository:
+    name: docker
+    types: [deb]
+    uris: https://download.docker.com/linux/debian
+    suites: "{{ ansible_facts['distribution_release'] }}"
+    components: [stable]
+    signed_by: https://download.docker.com/linux/debian/gpg
+
+- name: Créer le dossier de configuration de Docker
+  ansible.builtin.file:
+    path: /etc/docker
+    state: directory
+    mode: "0755"
+
+# Avant l'installation : le premier démarrage prend déjà ces réglages.
+- name: Configurer Docker
+  ansible.builtin.template:
+    src: daemon.json.j2
+    dest: /etc/docker/daemon.json
+    mode: "0644"
+  notify: Redémarrer Docker
+
+- name: Installer Docker
+  ansible.builtin.apt:
+    name: "{{ docker_paquets }}"
+    update_cache: true
+
+- name: Démarrer Docker
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+
+# Le groupe docker équivaut à root : lui seul suffit au compte de déploiement, qui n'a pas sudo.
+- name: Autoriser le compte de déploiement à utiliser Docker
+  ansible.builtin.user:
+    name: "{{ docker_utilisateur }}"
+    groups: [docker]
+    append: true
+
+- name: Appliquer la configuration de Docker
+  ansible.builtin.meta: flush_handlers

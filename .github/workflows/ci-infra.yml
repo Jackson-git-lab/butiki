@@ -1,0 +1,67 @@
+name: CI serveurs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Le workflow tourne sur chaque PR (pour que la protection de main puisse exiger son résultat),
+  # mais le travail n'est fait que si les dossiers concernés ont changé ; sinon le job est sauté.
+  changes:
+    name: Fichiers modifiés
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ansible: ${{ steps.diff.outputs.ansible }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "ansible=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "$BASE" HEAD | grep -qE '^infra/ansible/|^tests/deploiement/parefeu\.sh$|^\.github/workflows/ci-infra\.yml$'; then
+            echo "ansible=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ansible=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  ansible:
+    needs: changes
+    if: needs.changes.outputs.ansible == 'true'
+    name: Provisionnement Ansible
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - run: pip install ansible-core==2.22.1 ansible-lint==26.11.1 yamllint==1.38.0
+
+      - name: Vérifier la syntaxe et les règles
+        working-directory: infra/ansible
+        run: |
+          yamllint .
+          ansible-playbook -i inventaire/exemple.yml --syntax-check amorcage.yml site.yml
+          ansible-lint --offline amorcage.yml site.yml
+
+      # Règles appliquées dans des réseaux jetables, sans toucher à celui de la machine.
+      - name: Vérifier le filtrage du pare-feu
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq nftables
+          sudo env "PATH=$PATH" tests/deploiement/parefeu.sh

@@ -1,0 +1,23 @@
+---
+# Copier en inventaire/production.yml (ignoré par Git) et remplacer toutes les valeurs.
+# Les adresses 203.0.113.x et 198.51.100.x sont réservées à la documentation.
+butiki:
+  hosts:
+    serveur1:
+      ansible_host: 203.0.113.10
+      wireguard_adresse: 10.8.0.1
+    # Second serveur, facultatif : décommenter.
+    # serveur2:
+    #   ansible_host: 203.0.113.20
+    #   wireguard_adresse: 10.8.0.2
+  vars:
+    ansible_user: exploitant
+    base_admin_utilisateur: exploitant
+    base_admin_cles_ssh:
+      - "ssh-ed25519 REMPLACER_PAR_LA_CLE_PUBLIQUE_D_ADMINISTRATION admin"
+    base_deploiement_cles_ssh:
+      - "ssh-ed25519 REMPLACER_PAR_LA_CLE_PUBLIQUE_DE_DEPLOIEMENT deploiement"
+    wireguard_admins: []
+    # - nom: poste-admin
+    #   cle_publique: REMPLACER_PAR_LA_CLE_PUBLIQUE_WIREGUARD
+    #   adresse: 10.8.0.100
