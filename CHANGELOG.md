@@ -21,6 +21,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Le reversement d'une commande se rouvre quand le commerçant déclare avoir remboursé.
 - Les routes manquantes de la passerelle sont ajoutées.
 - Le contrat OpenAPI de Commerce se génère de façon reproductible à partir des annotations.
+- En production, le téléchargement des factures fonctionne : Commerce renvoie lui-même le PDF, au lieu de rediriger vers une adresse interne du stockage.
 
 ### Sécurité
 

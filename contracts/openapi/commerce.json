@@ -6425,7 +6425,7 @@
     },
     "/shops/{shopId}/invoices/{invoiceId}/pdf": {
       "get": {
-        "description": "Redirige (302) vers une URL signée du compartiment privé, valable 5 minutes, qui force le téléchargement. Réservé au propriétaire.",
+        "description": "Le PDF, lu dans le compartiment privé et envoyé en pièce jointe. Réservé au propriétaire.",
         "operationId": "downloadInvoice",
         "parameters": [
           {
@@ -6448,8 +6448,16 @@
           }
         ],
         "responses": {
-          "302": {
-            "description": "URL signée dans Location"
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Le PDF de la facture"
           },
           "403": {
             "description": "auth.forbidden : réservé au propriétaire"

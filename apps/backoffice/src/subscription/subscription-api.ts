@@ -91,8 +91,8 @@ export async function listInvoices(shopId: string): Promise<InvoiceSummary[] | n
 }
 
 /**
- * Adresse de téléchargement : l'API répond par une redirection vers une URL signée qui force le téléchargement,
- * le navigateur envoie lui-même le cookie de session.
+ * Adresse de téléchargement : l'API renvoie le PDF en pièce jointe, le navigateur envoie lui-même le cookie de
+ * session.
  */
 export function invoicePdfUrl(shopId: string, invoiceId: string) {
   return `${API_URL}/shops/${shopId}/invoices/${invoiceId}/pdf`
