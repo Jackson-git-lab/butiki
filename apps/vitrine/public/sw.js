@@ -2,7 +2,7 @@
  * Service worker de la vitrine (un par boutique : chaque boutique a son propre nom d'hôte).
  * - Fichiers statiques (/_next/static, icônes) : cache d'abord, ils portent une empreinte dans leur nom.
  * - Pages de consultation déjà vues (accueil, produits, À propos, Contact) : stale-while-revalidate.
- * - Panier, commande, paiement, suivi, API : jamais gardés, jamais servis depuis une copie.
+ * - Panier, commande, paiement, suivi, données du compte, API : jamais gardés, jamais servis depuis une copie.
  * - Hors connexion sans copie : page /hors-ligne.
  * Seules les requêtes GET de navigation et les fichiers statiques sont traités ; tout le reste passe tel quel.
  */
@@ -17,7 +17,7 @@ const MAX_PAGES = 60
 // Les adresses de la boutique peuvent être préfixées par /boutique/<nom> quand on y accède sans sous-domaine.
 const PREFIX = "(?:/boutique/[^/]+)?"
 // Tout ce qui touche au panier, à la commande, au paiement et au suivi d'une commande (liens secrets).
-const SENSITIVE = new RegExp(`^${PREFIX}/(?:panier|commande|paiement|suivi|s|api|auth|compte)(?:/|$)`)
+const SENSITIVE = new RegExp(`^${PREFIX}/(?:panier|commande|paiement|suivi|s|api|auth|compte|mes-donnees)(?:/|$)`)
 // Seules ces pages de consultation sont gardées.
 const BROWSABLE = new RegExp(`^${PREFIX}/(?:|produits(?:/[0-9a-fA-F-]{36})?|a-propos|contact)/?$`)
 

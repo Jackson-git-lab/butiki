@@ -19,6 +19,7 @@ export function shopStyle(shop: PublicShop): CSSProperties {
 /** En-tête (logo ou nom) et pied de page (contact, À propos, vendeur) de chaque page de la boutique. */
 export function ShopFrame({ shop, children }: { shop: PublicShop; children: ReactNode }) {
   const t = useTranslations("vitrine.shop")
+  const myData = useTranslations("vitrine.myData")
   const searchLabels = { ...(useMessages() as Messages).vitrine.search, search: t("search") }
   const locale = useLocale()
   const theme = shop.theme ?? {}
@@ -99,9 +100,12 @@ export function ShopFrame({ shop, children }: { shop: PublicShop; children: Reac
             </div>
           )}
         </div>
-        <p className="mx-auto w-full max-w-7xl px-5 pb-8 text-xs text-muted-foreground md:px-10">
-          {t("legal", { year, seller: shop.sellerName ?? shop.name ?? "" })}
-        </p>
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-4 px-5 pb-8 text-xs text-muted-foreground md:px-10">
+          <p>{t("legal", { year, seller: shop.sellerName ?? shop.name ?? "" })}</p>
+          <a href="/mes-donnees" className="inline-flex min-h-11 items-center underline hover:text-foreground">
+            {myData("nav")}
+          </a>
+        </div>
       </footer>
     </div>
   )

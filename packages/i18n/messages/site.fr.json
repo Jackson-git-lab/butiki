@@ -633,7 +633,7 @@
     "draftText": "Il doit être relu et validé par un juriste avant d’engager qui que ce soit. Les passages surlignés restent à compléter. Il vise d’abord la Côte d’Ivoire : chaque pays où Butiki ouvre a sa propre loi sur les données et le commerce en ligne, à adapter.",
     "other": "Autres textes légaux",
     "toComplete": "à compléter : {what}",
-    "version": "Version projet du 27 décembre 2026.",
+    "version": "Version projet du 31 décembre 2026.",
     "terms": {
       "title": "Conditions d’utilisation",
       "sections": [
@@ -856,11 +856,12 @@
             {
               "list": [
                 "Commandes et accusés de réception : dix ans (loi n° 2013-546, article 40). Quand un client est effacé, son nom, son numéro et son repère de livraison sont retirés de ses commandes ; les produits, les montants et les dates restent. [[durée et anonymisation à confirmer]]",
-                "Compte du Commerçant : tant qu’il est ouvert, puis [[durée après fermeture]].",
+                "Compte : tant qu’il existe. Sa suppression prend effet après un délai d’annulation de 7 jours.",
+                "Boutique fermée : l’identité du vendeur, les photos et l’identité des clients sont effacées après 30 jours ; les factures et les montants des commandes restent.",
                 "Documents de vérification d’identité : [[durée, à fixer avec le juriste et Jèko]].",
-                "Journaux de connexion et de sécurité : [[durée]].",
+                "Journaux de connexion et de sécurité : un an.",
                 "Factures d’abonnement, avec le nom et le contact de l’acheteur : dix ans, sans modification. [[durée à confirmer]]",
-                "Coordonnées utilisées pour les messages : 90 jours. Numéro utilisé pour payer en ligne : effacé après 90 jours ; une empreinte et un numéro masqué restent. [[durée]] Panier : 30 jours.",
+                "Coordonnées utilisées pour les messages : 90 jours. Numéro utilisé pour payer en ligne : effacé après 90 jours ; une empreinte et un numéro masqué restent au plus 3 ans. Panier : 30 jours.",
                 "Signaux contre la fraude, sous forme d’empreintes et non en clair : de 90 jours à 3 ans.",
                 "Sauvegardes chiffrées : une donnée effacée peut y rester environ cinq semaines."
               ]
@@ -871,7 +872,21 @@
           "title": "6. Vos droits",
           "blocks": [
             {
-              "p": "Vous pouvez demander l’accès à vos données, leur rectification, leur suppression, et vous opposer à leur traitement pour un motif légitime. Écrivez à [{email}](mailto:{email}), en précisant « Données personnelles » dans l’objet. Vous pouvez aussi saisir l’ARTCI."
+              "p": "Vous pouvez demander l’accès à vos données, leur rectification, leur suppression, et vous opposer à leur traitement pour un motif légitime."
+            },
+            {
+              "p": "Avec un compte, vous téléchargez vos données dans le back-office, page « Compte et données », ou sur une boutique, page « Mes données » (adresse de la boutique suivie de /mes-donnees). La suppression en ligne s’y demande aussi, quand elle est ouverte :"
+            },
+            {
+              "list": [
+                "vous avez 7 jours pour l’annuler, par le lien envoyé à vos contacts ou depuis la même page ;",
+                "sont effacés le compte, ses connexions et votre identité dans les commandes ;",
+                "sont gardés les factures, les montants et dates des commandes, et les journaux de sécurité et d’audit ;",
+                "un Commerçant ferme d’abord sa boutique ; une commande en cours fait attendre la suppression."
+              ]
+            },
+            {
+              "p": "Pour toute autre demande, ou tant que la suppression en ligne n’est pas ouverte, écrivez à [{email}](mailto:{email}), en précisant « Données personnelles » dans l’objet. Pour les commandes passées sans compte, vous pouvez aussi vous adresser à la boutique. Vous pouvez saisir l’ARTCI."
             }
           ]
         },

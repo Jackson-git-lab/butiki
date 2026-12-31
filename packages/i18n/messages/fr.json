@@ -36,6 +36,52 @@
       "invalid": "Code incorrect. Il vous reste {remaining, plural, one {# essai} other {# essais}}.",
       "signOut": "Se déconnecter",
       "signOutFailed": "Déconnexion impossible pour le moment : votre session reste ouverte. Réessayez."
+    },
+    "accountDeletion": {
+      "title": "Supprimer mon compte",
+      "description": "Vous avez 7 jours pour changer d’avis. Ensuite, la suppression est définitive.",
+      "unavailable": "La suppression en ligne n’est pas encore disponible. Pour supprimer votre compte, écrivez à Butiki : l’adresse est dans la politique de confidentialité.",
+      "open": "Supprimer mon compte",
+      "confirmTitle": "Confirmer la suppression",
+      "confirmIntro": "Vous serez prévenu à tous vos contacts, avec un lien d’annulation valable 7 jours.",
+      "erasedTitle": "Ce qui est effacé",
+      "erasedList": "Votre compte et vos connexions, ainsi que votre nom, vos contacts et vos adresses dans vos commandes.",
+      "keptTitle": "Ce qui est gardé",
+      "keptList": "Les factures, les montants et les dates des commandes, et les journaux de sécurité, sans votre identité quand c’est possible.",
+      "shopFirst": "Si vous avez une boutique, fermez-la d’abord : la suppression est possible 30 jours après sa fermeture.",
+      "keep": "Garder mon compte",
+      "confirm": "Demander la suppression",
+      "sending": "Envoi…",
+      "status": {
+        "requested": "Suppression demandée le {requested}. Elle commencera le {date} : jusque-là, vous pouvez l’annuler.",
+        "running": "La suppression a commencé. Elle ne peut plus être annulée.",
+        "blocked": "La demande du {requested} n’a pas pu aboutir : votre compte reste utilisable.",
+        "cancelled": "La demande du {requested} a été annulée : votre compte est conservé.",
+        "completed": "Votre compte a été supprimé."
+      },
+      "paused": "La suppression est suspendue pour le moment : rien n’est effacé tant qu’elle n’est pas rétablie.",
+      "waiting": "Ce qui retient la suppression",
+      "reasons": {
+        "shopOpen": "Une de vos boutiques est encore ouverte. Fermez-la d’abord.",
+        "shopNotPurged": "Une boutique fermée n’est pas encore effacée. Cela arrive 30 jours après sa fermeture.",
+        "ordersInProgress": "Une commande est encore en cours. La suppression reprendra quand elle sera terminée.",
+        "platformRole": "Ce compte fait partie de l’équipe Butiki : son rôle doit d’abord être retiré.",
+        "other": "Une vérification est encore en cours. Écrivez-nous si cela dure."
+      },
+      "cancel": "Annuler la suppression",
+      "cancelled": "La demande est annulée.",
+      "loading": "Chargement de votre demande…",
+      "loadFailed": "Impossible de connaître l’état de votre demande pour le moment.",
+      "retry": "Réessayer",
+      "errors": {
+        "generic": "Une erreur est survenue. Réessayez dans un instant.",
+        "offline": "Vous êtes hors connexion. Vérifiez votre réseau puis réessayez.",
+        "unavailable": "Le serveur ne répond pas. Réessayez dans un instant.",
+        "signedOut": "Connectez-vous pour gérer la suppression de votre compte.",
+        "platformRole": "Ce compte fait partie de l’équipe Butiki : son rôle doit d’abord être retiré.",
+        "started": "La suppression a déjà commencé : elle ne peut plus être annulée."
+      },
+      "privacy": "Politique de confidentialité et contact"
     }
   },
   "backoffice": {
@@ -1554,6 +1600,19 @@
         "reauthentication": "Confirmez votre identité pour continuer.",
         "limit": "Vous avez atteint la limite de téléchargements. Réessayez dans {hours} h."
       }
+    },
+    "deletionCancel": {
+      "title": "Annuler la suppression",
+      "description": "Confirmez pour garder votre compte Butiki.",
+      "action": "Garder mon compte",
+      "sending": "Envoi…",
+      "done": "C’est fait : la suppression est annulée et votre compte est conservé.",
+      "missing": "Ce lien est incomplet. Ouvrez-le en entier depuis le message reçu.",
+      "unknown": "Ce lien n’est pas reconnu. Vérifiez que vous l’avez ouvert en entier.",
+      "started": "La suppression a déjà commencé : elle ne peut plus être annulée.",
+      "offline": "Vous êtes hors connexion. Vérifiez votre réseau puis réessayez.",
+      "unavailable": "Le serveur ne répond pas. Réessayez dans un instant.",
+      "signIn": "Se connecter"
     }
   },
   "admin": {
@@ -2268,6 +2327,55 @@
       "notFoundTitle": "Lien introuvable",
       "notFoundDescription": "Ce lien est incorrect ou n’existe plus. Contactez la boutique pour retirer votre accord.",
       "backToShop": "Retour à la boutique"
+    },
+    "myData": {
+      "nav": "Mes données",
+      "title": "Mes données",
+      "intro": "Téléchargez ou supprimez les données de votre compte Butiki. Le même compte vaut pour toutes les boutiques.",
+      "identify": "Recevoir un code de connexion",
+      "channel": "Recevoir le code par",
+      "byEmail": "E-mail",
+      "bySms": "SMS",
+      "email": "Adresse e-mail",
+      "country": "Pays",
+      "phone": "Numéro de téléphone",
+      "send": "Recevoir le code",
+      "noSms": "La connexion par SMS n’est pas encore disponible. Si vous avez commandé avec un numéro de téléphone seulement, contactez la boutique ou Butiki.",
+      "shopContact": "Contacter la boutique : {contact}",
+      "butikiContact": "Contacter Butiki (politique de confidentialité)",
+      "codeTitle": "Saisissez le code",
+      "codeSent": "Code envoyé à {address}.",
+      "code": "Code à 6 chiffres",
+      "verify": "Se connecter",
+      "change": "Changer d’adresse ou de numéro",
+      "factorTitle": "Validation en deux étapes",
+      "accountTitle": "Votre compte",
+      "signOut": "Se déconnecter",
+      "signInAgain": "Cette action demande une connexion récente. Reconnectez-vous, puis recommencez.",
+      "expired": "Votre session a expiré. Reconnectez-vous.",
+      "download": {
+        "title": "Télécharger mes données",
+        "description": "Un fichier JSON avec votre compte, vos connexions et vos commandes. Gardez-le en lieu sûr.",
+        "action": "Télécharger",
+        "preparing": "Préparation…",
+        "done": "Le fichier a été téléchargé."
+      },
+      "errors": {
+        "email": "Saisissez une adresse e-mail valide.",
+        "emailDisposable": "Les adresses e-mail temporaires sont refusées.",
+        "phone": "Saisissez un numéro de {digits} chiffres.",
+        "codeLength": "Saisissez les 6 chiffres du code.",
+        "codeInvalid": "Code incorrect. Essais restants : {remaining}.",
+        "codeExpired": "Ce code a expiré. Demandez-en un nouveau.",
+        "locked": "Trop de codes incorrects. Réessayez dans {minutes} min.",
+        "tooMany": "Trop de demandes. Réessayez dans {minutes} min.",
+        "sms": "L’envoi de SMS est indisponible. Utilisez votre e-mail.",
+        "suspended": "Ce compte est suspendu.",
+        "erasing": "La suppression de ce compte est en cours : la connexion est fermée.",
+        "exportLimit": "Vous avez atteint la limite de téléchargements. Réessayez dans {hours} h.",
+        "offline": "Vous êtes hors connexion. Vérifiez votre réseau puis réessayez.",
+        "unavailable": "Le serveur ne répond pas. Réessayez dans un instant."
+      }
     }
   }
 }

@@ -58,7 +58,7 @@ Les files mortes RabbitMQ peuvent garder un message contenant un nom et un numé
 | Demande               | Aujourd'hui                                                                                                                                                                                                                  |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Client d'une boutique | le propriétaire de la boutique exporte ou efface la fiche depuis le back-office                                                                                                                                              |
-| Titulaire d'un compte | télécharge ses données depuis le back-office ; suppression par l'API (les écrans restent à faire) quand elle est activée ; les autres demandes par e-mail à l'adresse de la politique de confidentialité, traitées à la main |
+| Titulaire d'un compte | télécharge ses données et, quand la suppression est activée, la demande ou l'annule depuis le back-office (« Compte et données ») ou la page `/mes-donnees` d'une boutique ; les autres demandes par e-mail à l'adresse de la politique de confidentialité, traitées à la main |
 
 ## Suppression d'un compte
 
