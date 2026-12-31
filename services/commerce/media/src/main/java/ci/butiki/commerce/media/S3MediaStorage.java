@@ -89,6 +89,13 @@ class S3MediaStorage implements MediaStorage {
     }
 
     @Override
+    public List<String> keys(String prefix) {
+        return client.listObjectsV2Paginator(l -> l.bucket(bucket).prefix(prefix)).contents().stream()
+                .map(S3Object::key)
+                .toList();
+    }
+
+    @Override
     public List<String> keysOlderThan(String prefix, Instant before) {
         return client.listObjectsV2Paginator(l -> l.bucket(bucket).prefix(prefix)).contents().stream()
                 .filter(object -> object.lastModified().isBefore(before))

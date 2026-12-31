@@ -24,6 +24,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Le contrat OpenAPI de Commerce se génère de façon reproductible à partir des annotations.
 - En production, le téléchargement des factures fonctionne : Commerce renvoie lui-même le PDF, au lieu de rediriger vers une adresse interne du stockage.
 - En production, l'envoi des photos depuis le back-office passe par `media.`, seul ouvert aux URL d'envoi signées.
+- Le logo de la boutique apparaît sur l'icône de l'application installée, qui n'affichait que la couleur de fond avec les logos envoyés (WebP).
+- La fermeture d'une boutique efface aussi les fichiers laissés par un traitement d'image interrompu.
 
 ### Sécurité
 

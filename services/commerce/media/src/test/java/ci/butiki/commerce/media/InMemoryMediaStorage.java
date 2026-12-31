@@ -45,6 +45,11 @@ class InMemoryMediaStorage implements MediaStorage {
     }
 
     @Override
+    public List<String> keys(String prefix) {
+        return files.keySet().stream().filter(key -> key.startsWith(prefix)).toList();
+    }
+
+    @Override
     public List<String> keysOlderThan(String prefix, Instant before) {
         return files.keySet().stream()
                 .filter(key -> key.startsWith(prefix))

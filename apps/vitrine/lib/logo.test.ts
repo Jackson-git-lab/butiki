@@ -1,4 +1,5 @@
 // @vitest-environment node
+import sharp from "sharp"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { fetchLogo } from "./logo"
 
@@ -24,6 +25,35 @@ describe("fetchLogo", () => {
     expect(await fetchLogo(LOGO)).toBe("data:image/png;base64,AQID")
     expect(fetcher.mock.calls[0]?.[1]).toMatchObject({ redirect: "error" })
   })
+
+  const webp = async (width: number, height: number) =>
+    new Uint8Array(
+      await sharp({ create: { width, height, channels: 3, background: "#ff0000" } })
+        .webp({ lossless: true, effort: 0 })
+        .toBuffer(),
+    )
+  const served = (body: BodyInit) => new Response(body, { headers: { "Content-Type": "image/webp" } })
+
+  it("rend un logo WebP en PNG, pas plus grand que l'icône", async () => {
+    fetcher.mockResolvedValue(served(await webp(1280, 640)))
+    const logo = await fetchLogo(LOGO.replace(".png", ".webp"))
+    expect(logo).toMatch(/^data:image\/png;base64,/)
+    const image = await sharp(Buffer.from(logo!.split(",")[1]!, "base64")).metadata()
+    expect(image).toMatchObject({ format: "png", width: 512, height: 256 })
+  })
+
+  it.each([
+    ["des octets qui ne sont pas du WebP", '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>'],
+    ["un WebP abîmé", "RIFF0000WEBPabîmé"],
+  ])("refuse %s", async (_cas, body) => {
+    fetcher.mockResolvedValue(served(body))
+    expect(await fetchLogo(LOGO)).toBeNull()
+  })
+
+  it("refuse un WebP aux dimensions démesurées", async () => {
+    fetcher.mockResolvedValue(served(await webp(4001, 4001)))
+    expect(await fetchLogo(LOGO)).toBeNull()
+  }, 30_000)
 
   it.each([
     "https://evil.test/logo.png",
