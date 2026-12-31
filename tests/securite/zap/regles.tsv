@@ -1,0 +1,7 @@
+# Règles ZAP ignorées, une par ligne : identifiant, IGNORE, puis la raison (colonnes séparées par des tabulations).
+# Lu par ZAP (option -c) et par verifier.py. Une règle ignorée sans raison fait échouer la vérification.
+# N'ignorer que ce qui tient à la pile de test ou à un choix documenté, jamais pour faire passer une vraie faille.
+10011	IGNORE	Cookie sans Secure : la pile de test tourne en HTTP (COOKIE_SECURE=false dans stack.sh) ; infra/prod/compose.yaml impose true.
+10020	IGNORE	Protection contre l'affichage dans un cadre : ajoutée en production par Caddy (X-Frame-Options, frame-ancestors), absent de la pile de test.
+10021	IGNORE	X-Content-Type-Options : ajouté en production par Caddy sur toutes les réponses, absent de la pile de test.
+10038	IGNORE	Content-Security-Policy : ajoutée en production par Caddy sur les pages (frame-ancestors, le reste en mode signalement), absente de la pile de test.

@@ -9,6 +9,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 ### Ajouté
 
 - **Provisionnement des serveurs** (Ansible, `infra/ansible`) : comptes, SSH par clé, mises à jour de sécurité, pare-feu ouvert à Cloudflare seulement sur 80 et 443, WireGuard et Docker ([serveurs](docs/exploitation/serveurs.md)).
+- **Vérifications de sécurité** : analyse OWASP ZAP hebdomadaire de la pile locale (vitrine et API publique), bloquante sur les alertes de risque élevé, et tests d'isolation entre boutiques étendus à toutes les routes commerçant ([sécurité](docs/securite.md)).
 - **Export comptable** (offre Business) : le propriétaire télécharge depuis les paramètres un CSV des ventes et des remboursements, ou des factures d’abonnement, sur 366 jours au plus, après une authentification récente. Le montant d’un remboursement déclaré par le commerçant, qui n’est pas conservé sur la commande, reste vide.
 - **Écrans des données personnelles** : page « Compte et données » du back-office, annulation d'une suppression par le lien reçu, page « Mes données » des boutiques pour les acheteurs, politique de confidentialité à jour.
 - **Suppression d'un compte** (désactivée par défaut) : demande avec authentification récente, avis à tous les contacts, 7 jours pour annuler, effacement de l'identité dans les commandes et les fiches clients puis suppression du compte. Refusée tant qu'une boutique n'est pas fermée et effacée. Identité se connecte désormais à RabbitMQ, dont la panne ne bloque pas la connexion.

@@ -206,6 +206,12 @@ class PromoCodesTest {
         var foreignUpdate = send("PUT", "/shops/" + other + "/promo-codes/" + id, update, otherOwner, "1", null);
         assertThat(foreignUpdate.statusCode()).isEqualTo(404);
         assertThat(foreignUpdate.body()).contains("promo.not-found");
+        for (String action : new String[] {"/activate", "/deactivate"}) {
+            assertThat(send("POST", "/shops/" + other + "/promo-codes/" + id + action, null, otherOwner, null, null)
+                            .statusCode())
+                    .as(action)
+                    .isEqualTo(404);
+        }
         assertThat(send("DELETE", "/shops/" + other + "/promo-codes/" + id, null, otherOwner, null, null)
                         .statusCode())
                 .isEqualTo(404);
