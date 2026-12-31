@@ -30,6 +30,9 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Protection CSRF par double envoi du jeton.
 - Jetons d'accès JWT signés en RS256, jeton de rafraîchissement à rotation, révocation des sessions.
 - Limitation du débit par adresse IP et par boutique.
+- Les vitrines, le back-office et l'administration ne peuvent plus être affichés dans un cadre. Une politique de sécurité du contenu (CSP) y est posée en mode signalement, sans rien bloquer.
 - Changer le numéro de connexion demande une authentification récente, ferme les autres sessions et prévient le titulaire.
 - Isolation des données entre boutiques, vérifiée par des tests de sécurité au niveau des lignes.
 - Les actions sensibles de l'administration exigent une authentification récente.
+- Le retour de la connexion Google n'est accepté que dans le navigateur qui l'a commencée.
+- Une session fermée est aussi refusée sur les réglages de la validation en deux étapes.

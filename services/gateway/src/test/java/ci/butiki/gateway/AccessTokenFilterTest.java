@@ -129,6 +129,41 @@ class AccessTokenFilterTest {
         assertThat(get("/webhooks/wave", "butiki_access=perime").statusCode()).isEqualTo(200);
     }
 
+    @Test
+    void everySignInPathIgnoresAStaleCookie() throws Exception {
+        for (String path : new String[] {
+            "/auth/csrf",
+            "/auth/methods",
+            "/auth/email",
+            "/auth/email/verify",
+            "/auth/otp",
+            "/auth/otp/verify",
+            "/auth/google",
+            "/auth/google/callback",
+            "/auth/refresh",
+            "/auth/shop",
+            "/auth/logout",
+            "/auth/2fa/verify"
+        }) {
+            assertThat(get(path, "butiki_access=perime").statusCode()).as(path).isEqualTo(200);
+        }
+    }
+
+    @Test
+    void closedSessionIsRefusedOnSecondFactorSettings() throws Exception {
+        String sid = UUID.randomUUID().toString();
+        String token = TestTokens.token(c -> c.claim("sid", sid));
+        redis.opsForValue().set(AccessTokenFilter.REVOKED_PREFIX + sid, "1", Duration.ofMinutes(15));
+
+        for (String path : new String[] {
+            "/auth/2fa", "/auth/2fa/setup", "/auth/2fa/setup/confirm", "/auth/2fa/recovery-codes", "/auth/2fa/disable"
+        }) {
+            var refused = get(path, "butiki_access=" + token);
+            assertThat(refused.statusCode()).as(path).isEqualTo(401);
+            assertThat(refused.body()).contains("\"code\":\"auth.revoked\"");
+        }
+    }
+
     private HttpResponse<String> get(String path, String cookie) throws Exception {
         var request = HttpRequest.newBuilder(uri(path));
         if (cookie != null) {
