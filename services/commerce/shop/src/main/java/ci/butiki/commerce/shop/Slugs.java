@@ -21,6 +21,7 @@ final class Slugs {
             "www",
             "api",
             "app",
+            "pro",
             "admin",
             "administration",
             "backoffice",

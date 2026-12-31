@@ -141,6 +141,58 @@ describe("paiements", () => {
     expect(api.find(`POST ${ACCOUNT}`)).toBeUndefined()
   })
 
+  it("demande le code envoyé au nouveau numéro avant de le remplacer", async () => {
+    const sent: unknown[] = []
+    const api = fakeApi({
+      ...base,
+      [`POST ${ACCOUNT}`]: async (request) => {
+        const body = (await request.json()) as { payoutNumberCode?: string }
+        sent.push(body.payoutNumberCode)
+        return body.payoutNumberCode
+          ? Response.json({ status: "KYC_PENDING" })
+          : problem(409, "payment-account.number-code-required")
+      },
+      [`POST ${ACCOUNT}/number-code`]: () => new Response(null, { status: 204 }),
+    })
+    open()
+
+    await fillForm()
+    await send()
+    await user.type(await screen.findByLabelText("Code reçu par SMS"), "123456")
+    expect(await api.find(`POST ${ACCOUNT}/number-code`)!.json()).toEqual({ payoutNumber: "+2250701020304" })
+    await send()
+
+    expect(await screen.findByText("Vérification en cours")).toBeInTheDocument()
+    expect(sent).toEqual([undefined, "123456"])
+  })
+
+  it("fait confirmer l’identité puis renvoie le formulaire une seule fois", async () => {
+    let confirmed = false
+    let posts = 0
+    fakeApi({
+      ...base,
+      "GET /me": () =>
+        Response.json({ accountId: "a", roles: ["CUSTOMER", "SHOP_OWNER"], shopId: SHOP_ID, mfaEnabled: true }),
+      "POST /auth/2fa/verify": () => {
+        confirmed = true
+        return Response.json({ accountId: "a", expiresIn: 900 })
+      },
+      [`POST ${ACCOUNT}`]: () => {
+        posts++
+        return confirmed ? Response.json({ status: "KYC_PENDING" }) : problem(403, "auth.reauthentication-required")
+      },
+    })
+    open()
+
+    await fillForm()
+    await send()
+    await user.type(await screen.findByLabelText(/code/i, { selector: "#reauth-code" }), "123456")
+    await user.click(screen.getByRole("button", { name: "Vérifier" }))
+
+    expect(await screen.findByText("Vérification en cours")).toBeInTheDocument()
+    expect(posts).toBe(2)
+  })
+
   it("renvoie vers l’assistance quand un compte de paiement existe déjà pour ce numéro", async () => {
     fakeApi({ ...base, [`POST ${ACCOUNT}`]: () => problem(409, "payment-account.jeko-account-exists") })
     open()

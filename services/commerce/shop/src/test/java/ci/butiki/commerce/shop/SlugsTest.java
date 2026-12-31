@@ -34,7 +34,7 @@ class SlugsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"www", "api", "admin", "butiki", "paiement", "wave", "orange-money"})
+    @ValueSource(strings = {"www", "api", "admin", "media", "pro", "butiki", "paiement", "wave", "orange-money"})
     void refusesReservedAddresses(String slug) {
         assertThat(Slugs.check(slug)).contains(Problem.RESERVED);
     }

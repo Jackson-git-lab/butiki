@@ -10,6 +10,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -131,8 +132,20 @@ class SubscriptionFlowTest {
     void anOfflinePeriodOpensTheShopAndAnOverduePeriodPausesIt() throws Exception {
         Shop shop = createShop(UUID.randomUUID());
         send("PUT", "/shops/" + shop.id() + "/legal", LEGAL, shop.owner());
-        String admin = tokens.admin(UUID.randomUUID());
+        String admin = tokens.platform(UUID.randomUUID(), "ADMIN", true, Instant.now());
         String body = "{\"amount\":5000,\"note\":\"Virement du 17 décembre\"}";
+        String path = "/admin/shops/" + shop.id() + "/subscription/manual-period";
+        assertThat(send("POST", path, body, tokens.platform(UUID.randomUUID(), "ADMIN", false, Instant.now()))
+                        .statusCode())
+                .as("sans validation en deux étapes")
+                .isEqualTo(403);
+        var stale = send(
+                "POST",
+                path,
+                body,
+                tokens.platform(UUID.randomUUID(), "ADMIN", true, Instant.now().minusSeconds(660)));
+        assertThat(stale.statusCode()).isEqualTo(403);
+        assertThat(stale.body()).contains("\"code\":\"auth.reauthentication-required\"");
 
         assertThat(send("POST", "/admin/shops/" + shop.id() + "/subscription/manual-period", body, shop.owner())
                         .statusCode())

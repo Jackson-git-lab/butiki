@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 /**
  * État des codes dans Valkey. Toutes les clés expirent seules ; aucune ne contient le numéro, l'adresse e-mail ni
  * le code en clair (seulement leurs empreintes, voir {@link OtpHasher}). {@code {adresse}} désigne l'empreinte d'un
- * numéro ou d'une adresse e-mail.
+ * numéro ou d'une adresse e-mail ; les clés de blocage existent aussi pour le couple {@code {adresse}:{ip}}.
  *
  * <pre>
  * otp:code:{adresse}        empreinte du code en cours           durée de vie du code

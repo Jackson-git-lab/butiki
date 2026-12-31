@@ -33,6 +33,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Limitation du débit par adresse IP et par boutique.
 - Les vitrines, le back-office et l'administration ne peuvent plus être affichés dans un cadre. Une politique de sécurité du contenu (CSP) y est posée en mode signalement, sans rien bloquer.
 - Changer le numéro de connexion demande une authentification récente, ferme les autres sessions et prévient le titulaire.
+- Remplacer le numéro Wave avant l'activation du paiement demande une authentification récente et un code envoyé à ce numéro.
+- Cinq codes de connexion faux bloquent l'adresse IP qui les a saisis, vingt au total bloquent le numéro ou l'e-mail ; les essais sont comptés avant d'être comparés.
+- L'enregistrement d'une période payée hors ligne demande la validation en deux étapes et une authentification récente.
+- L'adresse de boutique `pro`, celle du back-office, est réservée.
 - Isolation des données entre boutiques, vérifiée par des tests de sécurité au niveau des lignes.
 - Les actions sensibles de l'administration exigent une authentification récente.
 - Le retour de la connexion Google n'est accepté que dans le navigateur qui l'a commencée.

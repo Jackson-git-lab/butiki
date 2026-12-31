@@ -45,6 +45,11 @@ class PaymentAccountErrors {
                         "payment-account.number-changed-recently",
                         "Un seul changement de numéro par semaine");
             case CLOSED -> problem(HttpStatus.CONFLICT, "payment-account.closed", "Boutique fermée");
+            case NUMBER_CODE_REQUIRED ->
+                problem(
+                        HttpStatus.CONFLICT,
+                        "payment-account.number-code-required",
+                        "Confirmez le nouveau numéro avec le code envoyé à ce numéro");
             case LOGIN_TOO_OLD ->
                 problem(HttpStatus.FORBIDDEN, "auth.reauthentication-required", "Reconnectez-vous pour continuer");
         };

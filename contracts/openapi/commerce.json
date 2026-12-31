@@ -4010,7 +4010,7 @@
     },
     "/admin/shops/{shopId}/subscription/manual-period": {
       "post": {
-        "description": "Réservé à l'équipe Butiki : pays sans paiement en ligne, ou incident. La période est payée tout de suite, sans frais de paiement ; la boutique redevient publiable et sa pause est levée.",
+        "description": "ADMIN seulement, avec une authentification de moins de 10 minutes : pays sans paiement en ligne, ou incident. La période est payée tout de suite, sans frais de paiement ; la boutique redevient publiable et sa pause est levée.",
         "operationId": "activate",
         "parameters": [
           {
@@ -4053,6 +4053,16 @@
               }
             },
             "description": "subscription.manual-period-invalid"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualPeriodResponse"
+                }
+              }
+            },
+            "description": "auth.forbidden, auth.reauthentication-required"
           },
           "404": {
             "content": {

@@ -302,7 +302,10 @@
         "wave": {
           "title": "Wave number",
           "description": "The number that will receive the money from your sales. Check it carefully.",
-          "number": "Wave number"
+          "number": "Wave number",
+          "code": "Code received by text",
+          "codeHint": "To replace the number already saved, enter the code sent to the new number, then submit again.",
+          "resend": "Send the code again"
         },
         "owner": {
           "title": "Owner",
@@ -347,7 +350,9 @@
         "invalidValue": "Check this field.",
         "phone": "The number must have {digits} digits.",
         "birthDate": "Enter a date in the past.",
-        "range": "The maximum must be at least the minimum."
+        "range": "The maximum must be at least the minimum.",
+        "code": "Enter the 6 digits of the code.",
+        "codeInvalid": "Wrong code. Check the text you received."
       }
     },
     "settings": {
