@@ -36,6 +36,52 @@
       "invalid": "Wrong code. You have {remaining, plural, one {# attempt} other {# attempts}} left.",
       "signOut": "Sign out",
       "signOutFailed": "Cannot sign out right now: your session is still open. Try again."
+    },
+    "accountDeletion": {
+      "title": "Delete my account",
+      "description": "You have 7 days to change your mind. After that, deletion is permanent.",
+      "unavailable": "Online deletion is not available yet. To delete your account, write to Butiki: the address is in the privacy policy.",
+      "open": "Delete my account",
+      "confirmTitle": "Confirm deletion",
+      "confirmIntro": "We will notify all your contacts, with a cancellation link valid for 7 days.",
+      "erasedTitle": "What is erased",
+      "erasedList": "Your account and sign-ins, and your name, contacts and addresses on your orders.",
+      "keptTitle": "What is kept",
+      "keptList": "Invoices, order amounts and dates, and security logs, without your identity where possible.",
+      "shopFirst": "If you have a shop, close it first: deletion is possible 30 days after closure.",
+      "keep": "Keep my account",
+      "confirm": "Request deletion",
+      "sending": "Sending…",
+      "status": {
+        "requested": "Deletion requested on {requested}. It starts on {date}: you can cancel until then.",
+        "running": "Deletion has started. It can no longer be cancelled.",
+        "blocked": "The request of {requested} could not be completed: you can keep using your account.",
+        "cancelled": "The request of {requested} was cancelled: your account is kept.",
+        "completed": "Your account was deleted."
+      },
+      "paused": "Deletion is paused for now: nothing is erased until it resumes.",
+      "waiting": "What is holding deletion back",
+      "reasons": {
+        "shopOpen": "One of your shops is still open. Close it first.",
+        "shopNotPurged": "A closed shop has not been erased yet. This happens 30 days after closure.",
+        "ordersInProgress": "An order is still in progress. Deletion will resume once it is finished.",
+        "platformRole": "This account belongs to the Butiki team: its role must be removed first.",
+        "other": "A check is still in progress. Write to us if this lasts."
+      },
+      "cancel": "Cancel deletion",
+      "cancelled": "The request is cancelled.",
+      "loading": "Loading your request…",
+      "loadFailed": "The state of your request cannot be read right now.",
+      "retry": "Try again",
+      "errors": {
+        "generic": "Something went wrong. Try again in a moment.",
+        "offline": "You are offline. Check your network and try again.",
+        "unavailable": "The server is not responding. Try again in a moment.",
+        "signedOut": "Sign in to manage the deletion of your account.",
+        "platformRole": "This account belongs to the Butiki team: its role must be removed first.",
+        "started": "Deletion has already started: it can no longer be cancelled."
+      },
+      "privacy": "Privacy policy and contact"
     }
   },
   "backoffice": {
@@ -1554,6 +1600,19 @@
         "reauthentication": "Confirm your identity to continue.",
         "limit": "You have reached the download limit. Try again in {hours} h."
       }
+    },
+    "deletionCancel": {
+      "title": "Cancel deletion",
+      "description": "Confirm to keep your Butiki account.",
+      "action": "Keep my account",
+      "sending": "Sending…",
+      "done": "Done: the deletion is cancelled and your account is kept.",
+      "missing": "This link is incomplete. Open the whole link from the message you received.",
+      "unknown": "This link is not recognised. Check that you opened all of it.",
+      "started": "Deletion has already started: it can no longer be cancelled.",
+      "offline": "You are offline. Check your network and try again.",
+      "unavailable": "The server is not responding. Try again in a moment.",
+      "signIn": "Sign in"
     }
   },
   "admin": {
@@ -2268,6 +2327,55 @@
       "notFoundTitle": "Link not found",
       "notFoundDescription": "This link is wrong or no longer exists. Contact the shop to withdraw your consent.",
       "backToShop": "Back to the shop"
+    },
+    "myData": {
+      "nav": "My data",
+      "title": "My data",
+      "intro": "Download or delete the data of your Butiki account. The same account works for every shop.",
+      "identify": "Get a sign-in code",
+      "channel": "Send the code by",
+      "byEmail": "Email",
+      "bySms": "Text message",
+      "email": "Email address",
+      "country": "Country",
+      "phone": "Phone number",
+      "send": "Send the code",
+      "noSms": "Sign-in by text message is not available yet. If you only ordered with a phone number, contact the shop or Butiki.",
+      "shopContact": "Contact the shop: {contact}",
+      "butikiContact": "Contact Butiki (privacy policy)",
+      "codeTitle": "Enter the code",
+      "codeSent": "Code sent to {address}.",
+      "code": "6-digit code",
+      "verify": "Sign in",
+      "change": "Change address or number",
+      "factorTitle": "Two-step verification",
+      "accountTitle": "Your account",
+      "signOut": "Sign out",
+      "signInAgain": "This action needs a recent sign-in. Sign in again, then retry.",
+      "expired": "Your session has expired. Sign in again.",
+      "download": {
+        "title": "Download my data",
+        "description": "A JSON file with your account, sign-ins and orders. Keep it in a safe place.",
+        "action": "Download",
+        "preparing": "Preparing…",
+        "done": "The file was downloaded."
+      },
+      "errors": {
+        "email": "Enter a valid email address.",
+        "emailDisposable": "Temporary email addresses are not accepted.",
+        "phone": "Enter a {digits}-digit number.",
+        "codeLength": "Enter the 6 digits of the code.",
+        "codeInvalid": "Wrong code. Attempts left: {remaining}.",
+        "codeExpired": "This code has expired. Ask for a new one.",
+        "locked": "Too many wrong codes. Try again in {minutes} min.",
+        "tooMany": "Too many requests. Try again in {minutes} min.",
+        "sms": "Text messages are unavailable. Use your email.",
+        "suspended": "This account is suspended.",
+        "erasing": "This account is being deleted: sign-in is closed.",
+        "exportLimit": "You reached the download limit. Try again in {hours} h.",
+        "offline": "You are offline. Check your network and try again.",
+        "unavailable": "The server is not responding. Try again in a moment."
+      }
     }
   }
 }

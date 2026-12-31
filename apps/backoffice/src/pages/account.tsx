@@ -3,11 +3,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@buti
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
+import { DeletionCard } from "../account/deletion-card"
 import { collectMyData, exportFailure, type ExportFailure } from "../account/account-api"
 import { ReauthDialog } from "../auth/reauth-dialog"
 import { downloadJson } from "../customers/customers-api"
 
-/** Compte et données, pour le propriétaire comme pour les employés : télécharger ses données personnelles. */
+/** Compte et données, pour le propriétaire comme pour les employés : télécharger ou supprimer son compte. */
 export function AccountPage() {
   const { t } = useTranslation(undefined, { keyPrefix: "backoffice.account" })
   const [busy, setBusy] = useState(false)
@@ -67,6 +68,7 @@ export function AccountPage() {
           )}
         </CardContent>
       </Card>
+      <DeletionCard />
       {reauth && (
         <ReauthDialog
           onVerified={() => {

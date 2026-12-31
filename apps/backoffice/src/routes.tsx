@@ -5,6 +5,7 @@ import { ShopWizardPage } from "./onboarding/shop-wizard"
 import { AccountPage } from "./pages/account"
 import { CustomerDetailPage } from "./pages/customer-detail"
 import { CustomersPage } from "./pages/customers"
+import { DeletionCancelPage } from "./pages/deletion-cancel"
 import { DashboardPage } from "./pages/dashboard"
 import { OrderDetailPage } from "./pages/order-detail"
 import { OrderSlipPage } from "./pages/order-slip"
@@ -30,6 +31,8 @@ import { SignUpPage } from "./pages/sign-up"
 export const routes: RouteObject[] = [
   { path: "/connexion", element: <SignInPage /> },
   { path: "/bienvenue", element: <SignUpPage /> },
+  // Lien reçu avec une demande de suppression : sans connexion, le jeton suffit.
+  { path: "/annuler-suppression", element: <DeletionCancelPage /> },
   // Pages publiques du lien de renouvellement : sans connexion, sans en-tête du back-office.
   { path: "/r/retour", element: <RenewalReturnPage /> },
   { path: "/r/:token", element: <RenewalLinkPage /> },

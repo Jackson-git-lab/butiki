@@ -7,6 +7,11 @@
 @source "../../../packages/ui/src/components/ui/button.tsx";
 @source "../../../packages/ui/src/components/logo.tsx";
 @source "../../../packages/ui/src/components/pwa-prompts.tsx";
+@source "../../../packages/ui/src/components/second-factor-form.tsx";
+@source "../../../packages/ui/src/components/ui/field.tsx";
+@source "../../../packages/ui/src/components/ui/input.tsx";
+@source "../../../packages/ui/src/components/ui/label.tsx";
+@source "../../../packages/ui/src/components/ui/separator.tsx";
 
 /* La vitrine est sur fond blanc : les photos des produits ressortent mieux. */
 :root {

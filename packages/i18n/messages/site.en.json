@@ -633,7 +633,7 @@
     "draftText": "It must be reviewed and approved by a lawyer before it binds anyone. Highlighted passages remain to be completed. It is written for Côte d’Ivoire first: each country where Butiki opens has its own data and e-commerce laws to adapt to. This is a translation of the French draft.",
     "other": "Other legal texts",
     "toComplete": "to be completed: {what}",
-    "version": "Draft version of 27 December 2026.",
+    "version": "Draft version of 31 December 2026.",
     "terms": {
       "title": "Terms of use",
       "sections": [
@@ -856,11 +856,12 @@
             {
               "list": [
                 "Orders and acknowledgements: ten years (law no. 2013-546, article 40). When a customer is erased, their name, number and delivery landmark are removed from their orders; products, amounts and dates remain. [[period and anonymisation to be confirmed]]",
-                "Merchant account: while open, then [[period after closure]].",
+                "Account: while it exists. Deletion takes effect after a 7-day cancellation period.",
+                "Closed shop: the seller’s identity, photos and customers’ identity are erased after 30 days; invoices and order amounts remain.",
                 "Identity check documents: [[period, to be set with a lawyer and Jèko]].",
-                "Sign-in and security logs: [[period]].",
+                "Sign-in and security logs: one year.",
                 "Subscription invoices, with the buyer’s name and contact: ten years, unaltered. [[period to be confirmed]]",
-                "Contact details used for messages: 90 days. Number used to pay online: erased after 90 days; a fingerprint and a masked number remain. [[period]] Cart: 30 days.",
+                "Contact details used for messages: 90 days. Number used to pay online: erased after 90 days; a fingerprint and a masked number remain for up to 3 years. Cart: 30 days.",
                 "Anti-fraud signals, stored as fingerprints rather than in clear: from 90 days to 3 years.",
                 "Encrypted backups: erased data may remain there for about five weeks."
               ]
@@ -871,7 +872,21 @@
           "title": "6. Your rights",
           "blocks": [
             {
-              "p": "You may ask to access, correct or delete your data, and object to its processing on legitimate grounds. Write to [{email}](mailto:{email}) with “Personal data” in the subject. You may also contact the ARTCI."
+              "p": "You may ask to access, correct or delete your data, and object to its processing on legitimate grounds."
+            },
+            {
+              "p": "With an account, you can download your data in the back office, on the “Account and data” page, or on a shop, on the “My data” page (the shop’s address followed by /mes-donnees). Online deletion is requested there too, once open:"
+            },
+            {
+              "list": [
+                "you have 7 days to cancel it, through the link sent to your contacts or from the same page;",
+                "the account, its sign-ins and your identity on orders are erased;",
+                "invoices, order amounts and dates, and security and audit logs are kept;",
+                "a Merchant closes their shop first; an order in progress makes deletion wait."
+              ]
+            },
+            {
+              "p": "For any other request, or while online deletion is not open, write to [{email}](mailto:{email}) with “Personal data” in the subject. For orders placed without an account, you may also contact the shop. You may contact the ARTCI."
             }
           ]
         },
