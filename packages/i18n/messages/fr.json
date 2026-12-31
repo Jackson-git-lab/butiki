@@ -1003,7 +1003,7 @@
         "title": "Effacer {name} ?",
         "intro": "Cette action protège la vie privée du client, mais elle est irréversible.",
         "erasedTitle": "Ce qui est effacé",
-        "erasedList": "Le nom, le téléphone, l’e-mail, les consentements, les adresses et le lien avec son compte, y compris dans ses commandes. Les liens de suivi de ses commandes cessent de fonctionner.",
+        "erasedList": "Le nom, le téléphone, l’e-mail, les consentements, les adresses, le blocage de son numéro et le lien avec son compte, y compris dans ses commandes. Les liens de suivi de ses commandes cessent de fonctionner.",
         "keptTitle": "Ce qui est gardé",
         "keptList": "Les commandes et leurs montants, pour votre comptabilité, sans aucune identité.",
         "cancel": "Annuler",
@@ -1014,6 +1014,30 @@
         "confirm": "Effacer définitivement",
         "erasing": "Effacement…",
         "done": "Client effacé. {orders, plural, one {# commande gardée} other {# commandes gardées}}, {addresses, plural, one {# adresse supprimée} other {# adresses supprimées}}."
+      },
+      "blocked": {
+        "link": "Numéros bloqués",
+        "title": "Numéros bloqués",
+        "intro": "Les commandes passées avec ces numéros sont refusées. L’acheteur voit un simple échec, sans savoir pourquoi.",
+        "phone": "Numéro de téléphone",
+        "phoneHint": "Au format international, par exemple +225 07 00 00 00 01.",
+        "add": "Bloquer",
+        "adding": "Blocage…",
+        "empty": "Aucun numéro bloqué.",
+        "since": "Bloqué le {date}",
+        "unblock": "Débloquer",
+        "unblockLabel": "Débloquer le {phone}",
+        "blocked": "Numéro bloqué",
+        "unblocked": "Numéro débloqué",
+        "status": "Les nouvelles commandes de ce numéro sont refusées.",
+        "block": "Bloquer ce numéro",
+        "confirmTitle": "Bloquer le {phone} ?",
+        "confirmIntro": "Ses prochaines commandes seront refusées, sans qu’il sache pourquoi. Les commandes déjà passées ne changent pas. Vous pourrez le débloquer à tout moment.",
+        "cancel": "Annuler",
+        "errors": {
+          "invalid": "Saisissez un numéro valide, avec l’indicatif du pays.",
+          "forbidden": "Votre profil ne permet pas de bloquer ou débloquer un numéro."
+        }
       }
     },
     "media": {

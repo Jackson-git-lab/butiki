@@ -61,6 +61,7 @@ class CheckoutTest {
     private final OrderTracking tracking = mock(OrderTracking.class);
     private final PromoPricing promoPricing = mock(PromoPricing.class);
     private final PromoRedemptions redemptions = mock(PromoRedemptions.class);
+    private final BlockedPhones blockedPhones = mock(BlockedPhones.class);
     private final Checkout checkout = new Checkout(
             directory,
             carts,
@@ -75,6 +76,7 @@ class CheckoutTest {
             tracking,
             promoPricing,
             redemptions,
+            blockedPhones,
             mock(PlatformTransactionManager.class));
 
     private DeliverySettings settings;
@@ -443,6 +445,7 @@ class CheckoutTest {
                 tracking,
                 promoPricing,
                 redemptions,
+                blockedPhones,
                 transactions);
         Order[] committed = new Order[1];
         doAnswer(call -> {
@@ -463,6 +466,21 @@ class CheckoutTest {
         assertThat(placement.order()).isSameAs(committed[0]);
         assertThat(transactions.rolledBack).isEqualTo(1);
         verify(cartStore, never()).save(any(), any(), any());
+    }
+
+    @Test
+    void aBlockedPhoneIsRefusedWithoutWritingAnything() {
+        when(blockedPhones.isBlocked("+2250712345678")).thenReturn(true);
+
+        assertThatThrownBy(() -> checkout.place(request(11_500), key, null))
+                .isInstanceOfSatisfying(
+                        OrderRejectedException.class,
+                        e -> assertThat(e.reason()).isEqualTo(OrderRejectedException.Reason.UNAVAILABLE));
+
+        // L'essai compte dans la limite du numéro, comme pour n'importe quel client.
+        verify(limiter).acquire(shopId, "+2250712345678");
+        verify(orders, never()).place(any());
+        verify(numbers, never()).next(any());
     }
 
     @Test

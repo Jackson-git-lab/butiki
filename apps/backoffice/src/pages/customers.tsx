@@ -23,7 +23,12 @@ export function CustomersPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
+        <Button asChild variant="outline" className="min-h-11">
+          <Link to="/clients/numeros-bloques">{t("blocked.link")}</Link>
+        </Button>
+      </div>
       {shop.kind === "loading" && <ListSkeleton label={t("loading")} />}
       {shop.kind === "error" && (
         <p role="alert" className="text-danger">

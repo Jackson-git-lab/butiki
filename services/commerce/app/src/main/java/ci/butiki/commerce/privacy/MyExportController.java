@@ -48,6 +48,9 @@ class MyExportController {
             List<SubjectData.SubjectOrder> orders,
 
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            List<SubjectData.BlockedNumber> blockedPhones,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
             List<Shop> ownedShops) {}
 
     private final SubjectLookup subjects;
@@ -71,7 +74,8 @@ class MyExportController {
     @Operation(
             summary = "Exporter mes commandes et mes boutiques",
             description = "Commandes passées par le compte ou avec ses contacts vérifiés, fiches clients à ces"
-                    + " contacts, boutiques possédées avec abonnement et factures. Une commande trouvée par son seul"
+                    + " contacts, boutiques possédées avec abonnement et factures, boutiques qui ont bloqué son numéro."
+                    + " Une commande trouvée par son seul"
                     + " numéro sort sans nom ni adresse. Authentification de moins de 10 minutes, avec le second"
                     + " facteur s'il est activé ; 5 exports par jour.")
     @ApiResponse(responseCode = "200", description = "OK", useReturnTypeSchema = true)
@@ -91,6 +95,6 @@ class MyExportController {
                 .toList();
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(new Export(clock.instant(), found.customerFiles(), found.orders(), owned));
+                .body(new Export(clock.instant(), found.customerFiles(), found.orders(), found.blockedPhones(), owned));
     }
 }

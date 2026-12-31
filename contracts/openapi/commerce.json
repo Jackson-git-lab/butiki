@@ -17,6 +17,72 @@
         },
         "type": "object"
       },
+      "BlockedPhonePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BlockedPhoneResponse"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalItems": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalItems",
+          "totalPages"
+        ],
+        "type": "object"
+      },
+      "BlockedPhoneRequest": {
+        "properties": {
+          "phone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone"
+        ],
+        "type": "object"
+      },
+      "BlockedPhoneResponse": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "createdAt",
+          "id",
+          "phone"
+        ],
+        "type": "object"
+      },
       "CartLine": {
         "properties": {
           "productId": {
@@ -216,6 +282,12 @@
       },
       "CommerceExport": {
         "properties": {
+          "blockedPhones": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedBlockedPhone"
+            },
+            "type": "array"
+          },
           "customerFiles": {
             "items": {
               "$ref": "#/components/schemas/ExportedCustomerFile"
@@ -240,6 +312,7 @@
           }
         },
         "required": [
+          "blockedPhones",
           "customerFiles",
           "exportedAt",
           "orders",
@@ -435,6 +508,10 @@
               "$ref": "#/components/schemas/PlacedOrderResponse"
             },
             "type": "array"
+          },
+          "phoneBlockedAt": {
+            "format": "date-time",
+            "type": "string"
           }
         },
         "required": [
@@ -697,6 +774,30 @@
           "paymentMethods",
           "pickup",
           "zones"
+        ],
+        "type": "object"
+      },
+      "ExportedBlockedPhone": {
+        "properties": {
+          "blockedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "shopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "shopName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "blockedAt",
+          "phone",
+          "shopId"
         ],
         "type": "object"
       },
@@ -1342,6 +1443,10 @@
       },
       "OrderDetail": {
         "properties": {
+          "blockedPhoneId": {
+            "format": "uuid",
+            "type": "string"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -4332,7 +4437,7 @@
                 }
               }
             },
-            "description": "order.payment-method-unavailable ou order.idempotency-key-reused"
+            "description": "order.payment-method-unavailable, order.idempotency-key-reused ou order.unavailable (commande impossible à enregistrer)"
           },
           "429": {
             "content": {
@@ -4363,7 +4468,7 @@
     },
     "/orders/mine/export": {
       "get": {
-        "description": "Commandes passées par le compte ou avec ses contacts vérifiés, fiches clients à ces contacts, boutiques possédées avec abonnement et factures. Une commande trouvée par son seul numéro sort sans nom ni adresse. Authentification de moins de 10 minutes, avec le second facteur s'il est activé ; 5 exports par jour.",
+        "description": "Commandes passées par le compte ou avec ses contacts vérifiés, fiches clients à ces contacts, boutiques possédées avec abonnement et factures, boutiques qui ont bloqué son numéro. Une commande trouvée par son seul numéro sort sans nom ni adresse. Authentification de moins de 10 minutes, avec le second facteur s'il est activé ; 5 exports par jour.",
         "operationId": "export",
         "responses": {
           "200": {
@@ -5720,6 +5825,155 @@
         "summary": "Lire sa boutique",
         "tags": [
           "Boutique"
+        ]
+      }
+    },
+    "/shops/{shopId}/blocked-phones": {
+      "get": {
+        "description": "Les derniers bloqués d'abord. 100 numéros par page au plus.",
+        "operationId": "listBlockedPhones",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockedPhonePage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Lister les numéros bloqués",
+        "tags": [
+          "Clients"
+        ]
+      },
+      "post": {
+        "description": "Les nouvelles commandes passées avec ce numéro sont refusées, sans que l'acheteur sache pourquoi. Les commandes déjà passées ne changent pas. Redemander ne change rien.",
+        "operationId": "blockPhone",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockedPhoneRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockedPhoneResponse"
+                }
+              }
+            },
+            "description": "Numéro déjà bloqué"
+          },
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockedPhoneResponse"
+                }
+              }
+            },
+            "description": "Numéro bloqué"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockedPhoneResponse"
+                }
+              }
+            },
+            "description": "blocked-phone.invalid"
+          }
+        },
+        "summary": "Bloquer un numéro",
+        "tags": [
+          "Clients"
+        ]
+      }
+    },
+    "/shops/{shopId}/blocked-phones/{blockedPhoneId}": {
+      "delete": {
+        "description": "Sans effet s'il n'est plus bloqué.",
+        "operationId": "unblockPhone",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "blockedPhoneId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Numéro débloqué"
+          }
+        },
+        "summary": "Débloquer un numéro",
+        "tags": [
+          "Clients"
         ]
       }
     },

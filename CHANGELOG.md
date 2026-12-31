@@ -8,6 +8,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- **Numéros bloqués** : le commerçant, ou un employé qui gère les clients, bloque un numéro depuis le détail d'une commande ou la page « Numéros bloqués » des clients, et le débloque. Les nouvelles commandes de ce numéro sont refusées sans que l'acheteur sache pourquoi. Le blocage est effacé avec le client, avec le compte de la personne et à la fermeture de la boutique, et figure dans les exports.
 - **Écrans des données personnelles** : page « Compte et données » du back-office, annulation d'une suppression par le lien reçu, page « Mes données » des boutiques pour les acheteurs, politique de confidentialité à jour.
 - **Suppression d'un compte** (désactivée par défaut) : demande avec authentification récente, avis à tous les contacts, 7 jours pour annuler, effacement de l'identité dans les commandes et les fiches clients puis suppression du compte. Refusée tant qu'une boutique n'est pas fermée et effacée. Identité se connecte désormais à RabbitMQ, dont la panne ne bloque pas la connexion.
 - **Exploitation des effacements** : alerte quand une demande de suppression a plus de 20 jours ; liste quotidienne des identifiants effacés, sans donnée personnelle, copiée chiffrée hors du serveur ; rejeu de cette liste après une restauration, avant de rouvrir le trafic ; procédure des demandes reçues par e-mail. Installation existante : reconstruire l'image de la copie de Garage et mettre à jour le cron ([effacements](docs/exploitation/effacements.md)).
