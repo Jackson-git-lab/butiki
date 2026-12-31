@@ -53,14 +53,7 @@ class InvoicesTest {
     private final SubscriptionOutbox outbox = mock(SubscriptionOutbox.class);
     private final ShopDirectory directory = mock(ShopDirectory.class);
     private final InvoiceProperties properties = new InvoiceProperties(
-            URI.create("http://localhost:3900"),
-            "garage",
-            "butiki-invoices",
-            "",
-            "",
-            Duration.ofMinutes(5),
-            Duration.ofMinutes(1),
-            SELLER);
+            URI.create("http://localhost:3900"), "garage", "butiki-invoices", "", "", Duration.ofMinutes(1), SELLER);
     private final UUID shop = UUID.randomUUID();
     private final UUID charge = UUID.randomUUID();
     private final UUID payment = UUID.randomUUID();
@@ -269,25 +262,26 @@ class InvoicesTest {
     }
 
     @Test
-    void theDownloadUrlIsSignedForFiveMinutesAndOnlyOnceThePdfExists() {
+    void thePdfIsReadFromThePrivateBucketOnlyOnceItExists() {
         UUID id = UUID.randomUUID();
-        URI signed = URI.create("http://localhost:3900/butiki-invoices/x?signature=1");
-        when(storage.presignDownload("invoices/2026/BTK-2026-000142.pdf", "BTK-2026-000142.pdf", Duration.ofMinutes(5)))
-                .thenReturn(signed);
+        byte[] stored = {'%', 'P', 'D', 'F'};
+        when(storage.read("invoices/2026/BTK-2026-000142.pdf")).thenReturn(stored);
         Map<String, Object> row = new HashMap<>();
         row.put("number", "BTK-2026-000142");
         row.put("pdf_key", "invoices/2026/BTK-2026-000142.pdf");
         jdbc.rows = List.of(row);
 
-        assertThat(invoices.downloadUrl(shop, id)).isEqualTo(signed);
+        Invoices.Download download = invoices.download(shop, id);
+        assertThat(download.fileName()).isEqualTo("BTK-2026-000142.pdf");
+        assertThat(download.content()).isEqualTo(stored);
 
         row.remove("pdf_key");
-        assertThatThrownBy(() -> invoices.downloadUrl(shop, id))
+        assertThatThrownBy(() -> invoices.download(shop, id))
                 .isInstanceOfSatisfying(
                         SubscriptionRejectedException.class,
                         e -> assertThat(e.reason()).isEqualTo(Reason.INVOICE_PENDING));
         jdbc.rows = List.of();
-        assertThatThrownBy(() -> invoices.downloadUrl(shop, id))
+        assertThatThrownBy(() -> invoices.download(shop, id))
                 .isInstanceOfSatisfying(
                         SubscriptionRejectedException.class,
                         e -> assertThat(e.reason()).isEqualTo(Reason.INVOICE_NOT_FOUND));

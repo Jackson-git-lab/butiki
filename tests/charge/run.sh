@@ -21,6 +21,8 @@ mkdir -p "$RESULTS"
 
 # Le test part d'une seule adresse IP : on relève la limite de débit de la passerelle pour ne mesurer que le serveur.
 export RATE_LIMIT_PER_SECOND="${RATE_LIMIT_PER_SECOND:-2000}" RATE_LIMIT_BURST="${RATE_LIMIT_BURST:-4000}"
+# De même pour les nouveaux paniers.
+export CART_CREATIONS_PER_HOUR="${CART_CREATIONS_PER_HOUR:-1000000}"
 
 cleanup() { [ -n "${KEEP_STACK:-}" ] || "$ROOT/tests/e2e/scripts/stack.sh" down; }
 trap cleanup EXIT

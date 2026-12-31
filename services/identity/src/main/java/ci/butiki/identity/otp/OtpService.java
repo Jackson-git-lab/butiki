@@ -7,10 +7,12 @@ import ci.butiki.identity.account.Emails;
 import ci.butiki.identity.account.PhoneNumbers;
 import ci.butiki.identity.mail.MailSender;
 import ci.butiki.identity.otp.OtpRejectedException.Reason;
+import ci.butiki.identity.session.SessionService;
 import ci.butiki.identity.sms.SmsSender;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -38,6 +40,8 @@ public class OtpService {
     private final MailSender mail;
     private final DisposableEmailDomains disposableDomains;
     private final AccountRepository accounts;
+    private final SessionService sessions;
+    private final PhoneChangeNotices phoneNotices;
     private final TransactionTemplate transaction;
     private final Clock clock;
 
@@ -49,6 +53,8 @@ public class OtpService {
             MailSender mail,
             DisposableEmailDomains disposableDomains,
             AccountRepository accounts,
+            SessionService sessions,
+            PhoneChangeNotices phoneNotices,
             TransactionTemplate transaction,
             Clock clock) {
         this.properties = properties;
@@ -58,6 +64,8 @@ public class OtpService {
         this.mail = mail;
         this.disposableDomains = disposableDomains;
         this.accounts = accounts;
+        this.sessions = sessions;
+        this.phoneNotices = phoneNotices;
         this.transaction = transaction;
         this.clock = clock;
     }
@@ -70,6 +78,7 @@ public class OtpService {
         String addressKey = hasher.addressKey(channel, address);
 
         rejectIfLocked(addressKey);
+        rejectIfLocked(guesserKey(addressKey, clientIp));
         // L'adresse IP d'abord : un robot qui essaie des milliers de numéros est arrêté avant le premier envoi.
         if (store.increment(OtpStore.key("sends", "ip:" + clientIp), properties.window())
                 > properties.maxSendsPerIp()) {
@@ -101,24 +110,40 @@ public class OtpService {
     }
 
     /**
-     * Ajoute un numéro vérifié à un compte ouvert par e-mail ou par Google. Le code a été demandé par
-     * {@link #requestCode} ; un numéro déjà lié à un autre compte est refusé, mais seulement après le bon code : on
-     * ne peut pas s'en servir pour savoir quels numéros sont inscrits.
+     * Ajoute ou remplace le numéro d'un compte. Le code a été demandé par {@link #requestCode} ; un numéro déjà lié à
+     * un autre compte est refusé, mais seulement après le bon code : on ne peut pas s'en servir pour savoir quels
+     * numéros sont inscrits. Si le numéro change, les autres sessions du compte sont fermées et le titulaire est
+     * prévenu à son ancien numéro et par e-mail.
+     *
+     * @param currentSessionId la session qui fait la demande, seule à rester ouverte
      */
-    public void verifyPhoneForAccount(UUID accountId, String rawPhone, String code, String clientIp) {
+    public void verifyPhoneForAccount(
+            UUID accountId, UUID currentSessionId, String rawPhone, String code, String clientIp) {
         String phone = checkCode(Channel.SMS, rawPhone, code, clientIp);
-        transaction.executeWithoutResult(status -> {
+        PhoneChange change = transaction.execute(status -> {
             accounts.findByPhone(phone)
                     .filter(other -> !other.id().equals(accountId))
                     .ifPresent(other -> {
                         throw OtpRejectedException.of(Reason.PHONE_TAKEN);
                     });
             Account account = accounts.findById(accountId).orElseThrow();
+            String previous = account.phone().orElse(null);
             account.changePhone(phone);
             account.markPhoneVerified(clock.instant());
             accounts.save(account);
+            if (Objects.equals(previous, phone)) {
+                return null;
+            }
+            sessions.closeOthers(accountId, currentSessionId);
+            return new PhoneChange(previous, account.email().orElse(null), account.locale());
         });
+        // Après la validation : on n'annonce pas un changement qui a été annulé.
+        if (change != null) {
+            phoneNotices.send(change.previousPhone(), change.email(), phone, change.locale());
+        }
     }
+
+    private record PhoneChange(String previousPhone, String email, String locale) {}
 
     /**
      * Code qui prouve qu'un numéro Wave est bien entre les mains du commerçant avant d'y envoyer l'argent d'une
@@ -157,7 +182,9 @@ public class OtpService {
         if (store.increment(checks, properties.window()) > properties.maxVerificationsPerIp()) {
             throw tooMany(checks);
         }
-        consume(payoutKey(shopId, hasher.addressKey(Channel.SMS, phone)), phone, code);
+        String key = payoutKey(shopId, hasher.addressKey(Channel.SMS, phone));
+        // Demandé par Paiements pour le propriétaire connecté : l'adresse IP du navigateur n'arrive pas jusqu'ici.
+        consume(key, phone, code, new Limit(key, properties.maxAttempts()));
     }
 
     /** Les codes par SMS ne sont possibles qu'avec un fournisseur. */
@@ -169,6 +196,10 @@ public class OtpService {
         if (!sms.available()) {
             throw OtpRejectedException.of(Reason.SMS_UNAVAILABLE);
         }
+    }
+
+    static String guesserKey(String addressKey, String clientIp) {
+        return addressKey + ":" + clientIp;
     }
 
     private static String payoutKey(UUID shopId, String numberKey) {
@@ -184,29 +215,69 @@ public class OtpService {
                 > properties.maxVerificationsPerIp()) {
             throw tooMany(OtpStore.key("verifications", "ip:" + clientIp));
         }
-        consume(addressKey, address, code);
+        // Le blocage vise d'abord celui qui se trompe : un tiers ne bloque pas le titulaire depuis une autre adresse
+        // IP.
+        // Le plafond sur le numéro borne les essais répartis entre plusieurs adresses IP.
+        consume(
+                addressKey,
+                address,
+                code,
+                new Limit(guesserKey(addressKey, clientIp), properties.maxAttempts()),
+                new Limit(addressKey, properties.maxAttemptsPerAddress()));
         return address;
     }
 
-    private void consume(String addressKey, String address, String code) {
-        rejectIfLocked(addressKey);
+    /** Nombre de codes faux toléré pour une clé avant son blocage. */
+    private record Limit(String key, int max) {}
 
-        String expected = store.code(addressKey);
+    /**
+     * Contrôle et consomme le code. Chaque essai est compté avant la comparaison : des envois simultanés ne donnent
+     * pas plus d'essais que la limite.
+     */
+    private void consume(String codeKey, String address, String code, Limit... limits) {
+        for (Limit limit : limits) {
+            rejectIfLocked(limit.key());
+        }
+        String expected = store.code(codeKey);
         if (expected == null) {
             throw OtpRejectedException.of(Reason.EXPIRED);
         }
-        if (!OtpHasher.matches(expected, hasher.codeHash(address, code))) {
-            long attempts = store.increment(OtpStore.key("attempts", addressKey), properties.lockDuration());
-            if (attempts >= properties.maxAttempts()) {
-                throw OtpRejectedException.retryAfter(Reason.LOCKED, lock(addressKey));
+
+        long[] attempts = new long[limits.length];
+        long remaining = Long.MAX_VALUE;
+        for (int i = 0; i < limits.length; i++) {
+            String key = limits[i].key();
+            attempts[i] = store.increment(OtpStore.key("attempts", key), properties.lockDuration());
+            if (attempts[i] > limits[i].max()) {
+                // L'essai qui a atteint la limite pose le blocage : ne pas le doubler une seconde fois.
+                throw OtpRejectedException.retryAfter(
+                        Reason.LOCKED, remainingOr(OtpStore.key("lock", key), properties.lockDuration()));
             }
-            throw OtpRejectedException.invalidCode((int) (properties.maxAttempts() - attempts));
+            // Un blocage posé entre-temps a remis le compteur à zéro : il s'applique quand même.
+            rejectIfLocked(key);
+            remaining = Math.min(remaining, limits[i].max() - attempts[i]);
+        }
+
+        if (!OtpHasher.matches(expected, hasher.codeHash(address, code))) {
+            Duration locked = null;
+            for (int i = 0; i < limits.length; i++) {
+                if (attempts[i] >= limits[i].max()) {
+                    Duration duration = lock(limits[i].key());
+                    locked = locked == null || duration.compareTo(locked) > 0 ? duration : locked;
+                }
+            }
+            if (locked != null) {
+                throw OtpRejectedException.retryAfter(Reason.LOCKED, locked);
+            }
+            throw OtpRejectedException.invalidCode((int) remaining);
         }
         // Deux vérifications simultanées du même bon code : une seule passe.
-        if (!store.consumeCode(addressKey)) {
+        if (!store.consumeCode(codeKey)) {
             throw OtpRejectedException.of(Reason.EXPIRED);
         }
-        store.clearAttempts(addressKey);
+        for (Limit limit : limits) {
+            store.clearAttempts(limit.key());
+        }
     }
 
     /**

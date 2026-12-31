@@ -22,12 +22,23 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Le reversement d'une commande se rouvre quand le commerçant déclare avoir remboursé.
 - Les routes manquantes de la passerelle sont ajoutées.
 - Le contrat OpenAPI de Commerce se génère de façon reproductible à partir des annotations.
+- En production, le téléchargement des factures fonctionne : Commerce renvoie lui-même le PDF, au lieu de rediriger vers une adresse interne du stockage.
+- En production, l'envoi des photos depuis le back-office passe par `media.`, seul ouvert aux URL d'envoi signées.
 
 ### Sécurité
 
+- En production, chaque service ne reçoit plus que les variables qu'il lit (aucune pour les sites statiques) et se connecte à sa base avec son propre compte et son propre mot de passe. Installation existante : ajouter les `DB_PASSWORD_*` au fichier de secrets avant de déployer ([procédure sans coupure](docs/exploitation/secrets.md#comptes-de-base-des-services)).
 - Tomcat est monté à la version 11.0.29 pour corriger la vulnérabilité CVE-2026-118028.
 - Protection CSRF par double envoi du jeton.
 - Jetons d'accès JWT signés en RS256, jeton de rafraîchissement à rotation, révocation des sessions.
 - Limitation du débit par adresse IP et par boutique.
+- Les vitrines, le back-office et l'administration ne peuvent plus être affichés dans un cadre. Une politique de sécurité du contenu (CSP) y est posée en mode signalement, sans rien bloquer.
+- Changer le numéro de connexion demande une authentification récente, ferme les autres sessions et prévient le titulaire.
+- Remplacer le numéro Wave avant l'activation du paiement demande une authentification récente et un code envoyé à ce numéro.
+- Cinq codes de connexion faux bloquent l'adresse IP qui les a saisis, vingt au total bloquent le numéro ou l'e-mail ; les essais sont comptés avant d'être comparés.
+- L'enregistrement d'une période payée hors ligne demande la validation en deux étapes et une authentification récente.
+- L'adresse de boutique `pro`, celle du back-office, est réservée.
 - Isolation des données entre boutiques, vérifiée par des tests de sécurité au niveau des lignes.
 - Les actions sensibles de l'administration exigent une authentification récente.
+- Le retour de la connexion Google n'est accepté que dans le navigateur qui l'a commencée.
+- Une session fermée est aussi refusée sur les réglages de la validation en deux étapes.

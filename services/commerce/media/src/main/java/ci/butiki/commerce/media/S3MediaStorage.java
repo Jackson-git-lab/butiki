@@ -37,7 +37,8 @@ class S3MediaStorage implements MediaStorage {
                 .serviceConfiguration(pathStyle)
                 .build();
         this.presigner = S3Presigner.builder()
-                .endpointOverride(properties.endpoint())
+                // L'hôte fait partie de la signature : il doit être celui que le navigateur appelle.
+                .endpointOverride(properties.publicEndpoint())
                 .region(region)
                 .credentialsProvider(credentials)
                 .serviceConfiguration(pathStyle)

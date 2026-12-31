@@ -103,17 +103,23 @@ class PublicCartController {
     @PutMapping("/public/shops/{slug}/carts/{cartId}")
     @Operation(
             summary = "Remplacer le panier",
-            description = "Ajout, retrait et quantités : le panier complet est envoyé.")
+            description = "Ajout, retrait et quantités : le panier complet est envoyé. Les produits inconnus de la"
+                    + " boutique sont rendus indisponibles et ne sont pas enregistrés.")
     @ApiResponse(responseCode = "200", description = "Le panier recalculé")
     @ApiResponse(responseCode = "400", description = "Trop de lignes (cart.invalid)")
     @ApiResponse(responseCode = "404", description = "Boutique inconnue ou pas encore en ligne")
+    @ApiResponse(
+            responseCode = "429",
+            description = "cart.too-many : trop de nouveaux paniers depuis cette adresse, réessayer après Retry-After")
     ResponseEntity<PricedCart> replaceCart(
             @PathVariable String slug,
             @PathVariable UUID cartId,
             @RequestBody CartRequest request,
             @Parameter(description = DELIVERY_AREA) @RequestParam(required = false) String area,
-            @Parameter(description = PICKUP) @RequestParam(defaultValue = "false") boolean pickup) {
-        return inShop(slug, shopId -> withDelivery(carts.replace(shopId, cartId, request), area, pickup));
+            @Parameter(description = PICKUP) @RequestParam(defaultValue = "false") boolean pickup,
+            HttpServletRequest servletRequest) {
+        String ip = PublicTrackingController.clientIp(servletRequest);
+        return inShop(slug, shopId -> withDelivery(carts.replace(shopId, cartId, request, ip), area, pickup));
     }
 
     @PostMapping("/public/shops/{slug}/carts/{cartId}/validate")

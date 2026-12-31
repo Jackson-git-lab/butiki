@@ -84,6 +84,9 @@ describe("service worker du back-office", () => {
     ["authentification", "/api/auth/csrf"],
     ["renouvellement de session", "/api/auth/refresh"],
     ["compte de paiement", "/api/shops/s1/payment-account"],
+    ["export du compte", "/api/me/export"],
+    ["export des commandes", "/api/orders/mine/export"],
+    ["export des paiements", "/api/payments/mine/export"],
     ["remboursements", "/api/shops/s1/refunds"],
     ["factures", "/api/shops/s1/invoices"],
     ["abonnement", "/api/shops/s1/subscription"],
@@ -116,6 +119,10 @@ describe("service worker du back-office", () => {
     await worker.dispatchFetch(get("/api/me"))
     expect(await cachedUrls(worker)).toHaveLength(1)
     await worker.dispatchFetch(get("/api/auth/otp/verify", { method: "POST", body: "{}" }))
+    expect(await cachedUrls(worker)).toEqual([])
+
+    await worker.dispatchFetch(get("/api/me"))
+    await worker.dispatchFetch(get("/api/auth/2fa/verify", { method: "POST", body: "{}" }))
     expect(await cachedUrls(worker)).toEqual([])
 
     await worker.dispatchFetch(get("/api/me"))

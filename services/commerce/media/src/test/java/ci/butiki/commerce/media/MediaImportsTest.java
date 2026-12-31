@@ -30,6 +30,7 @@ class MediaImportsTest {
     private final InMemoryMediaStorage storage = new InMemoryMediaStorage();
     private final MediaProperties properties = new MediaProperties(
             URI.create("http://localhost:3900"),
+            URI.create("http://localhost:3900"),
             "garage",
             "butiki-media",
             null,

@@ -298,7 +298,7 @@ public class Checkout {
         return new Placement(order, true);
     }
 
-    /** Le panier est vidé une fois la commande enregistrée ; s'il ne l'est pas, il expire seul (30 jours). */
+    /** Le panier est vidé une fois la commande enregistrée ; s'il ne l'est pas, il expire seul. */
     private void clearCart(UUID shopId, UUID cartId) {
         try {
             CompletableFuture.runAsync(() -> cartStore.save(shopId, cartId, List.of()))

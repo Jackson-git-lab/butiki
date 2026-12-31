@@ -36,6 +36,7 @@ import tools.jackson.databind.ObjectMapper;
             "butiki.sms.provider=test",
             "butiki.otp.max-sends-per-address=3",
             "butiki.otp.max-sends-per-ip=4",
+            "butiki.otp.max-attempts-per-address=8",
             "butiki.otp.max-verifications-per-ip=8"
         })
 @Import({TestcontainersConfiguration.class, OtpFlowTest.CapturedSms.class})
@@ -199,8 +200,11 @@ class OtpFlowTest {
     @Test
     void eachNewLockLastsTwiceAsLong() throws Exception {
         for (long expected : new long[] {900, 1800, 3600}) {
-            redis.delete(List.of(OtpStore.key("lock", phoneKey()), OtpStore.key("resend", phoneKey())));
-            ip = "192.0.2." + expected / 100;
+            redis.delete(List.of(
+                    OtpStore.key("lock", guesserKey()),
+                    OtpStore.key("attempts", phoneKey()),
+                    OtpStore.key("verifications", "ip:" + ip),
+                    OtpStore.key("resend", phoneKey())));
             requestCode(PHONE);
             String code = lastCode();
             HttpResponse<String> response = null;
@@ -210,6 +214,49 @@ class OtpFlowTest {
             assertThat(response.statusCode()).isEqualTo(429);
             assertThat(response.headers().firstValue("Retry-After")).hasValue(Long.toString(expected));
         }
+    }
+
+    @Test
+    void wrongCodesFromOneIpDoNotLockTheOwnerOut() throws Exception {
+        requestCode(PHONE);
+        String code = lastCode();
+        for (int i = 0; i < 5; i++) {
+            verify(PHONE, wrong(code));
+        }
+        assertThat(verify(PHONE, code).statusCode()).isEqualTo(429);
+
+        ip = "192.0.2.10";
+        assertThat(verify(PHONE, code).statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void wrongCodesSpreadOverSeveralIpsLockTheNumber() throws Exception {
+        requestCode(PHONE);
+        String code = lastCode();
+        HttpResponse<String> response = null;
+        for (int i = 0; i < 8; i++) {
+            ip = "192.0.2." + (20 + i / 4);
+            response = verify(PHONE, wrong(code));
+        }
+        assertThat(body(response).get("code").asString()).isEqualTo("otp.locked");
+
+        ip = "192.0.2.30";
+        assertThat(verify(PHONE, code).statusCode()).isEqualTo(429);
+        redis.delete(OtpStore.key("resend", phoneKey()));
+        assertThat(requestCode(PHONE).statusCode()).isEqualTo(429);
+    }
+
+    @Test
+    void attemptsAreCountedBeforeTheCodeIsCompared() throws Exception {
+        requestCode(PHONE);
+        String code = lastCode();
+        // Cinq essais déjà en cours de traitement : le suivant ne doit pas être comparé, même avec le bon code.
+        redis.opsForValue().set(OtpStore.key("attempts", guesserKey()), "5");
+
+        var refused = verify(PHONE, code);
+
+        assertThat(refused.statusCode()).isEqualTo(429);
+        assertThat(body(refused).get("code").asString()).isEqualTo("otp.locked");
     }
 
     @Test
@@ -294,6 +341,10 @@ class OtpFlowTest {
             assertThat(redis.opsForValue().get(key)).doesNotContain(code).doesNotContain("0712345678");
         }
         assertThat(redis.getExpire(OtpStore.key("code", phoneKey()))).isBetween(1L, 300L);
+    }
+
+    private String guesserKey() {
+        return OtpService.guesserKey(phoneKey(), ip);
     }
 
     private String phoneKey() {

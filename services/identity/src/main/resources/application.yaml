@@ -73,8 +73,10 @@ butiki:
     max-owned-per-account: 3
   otp:
     code-ttl: 5m
-    # 5 codes faux : plus d'essai possible pendant 15 min, puis 30 min, 1 h… jusqu'à 24 h
+    # 5 codes faux depuis une adresse IP : plus d'essai pour elle pendant 15 min, puis 30 min, 1 h… jusqu'à 24 h.
+    # 20 codes faux toutes adresses confondues : le numéro est bloqué de la même façon pour tout le monde.
     max-attempts: 5
+    max-attempts-per-address: 20
     lock-duration: 15m
     max-lock-duration: 24h
     resend-delay: 60s

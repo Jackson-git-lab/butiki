@@ -92,7 +92,7 @@ export interface paths {
         put?: never;
         /**
          * Enregistrer une période payée hors ligne
-         * @description Réservé à l'équipe Butiki : pays sans paiement en ligne, ou incident. La période est payée tout de suite, sans frais de paiement ; la boutique redevient publiable et sa pause est levée.
+         * @description ADMIN seulement, avec une authentification de moins de 10 minutes : pays sans paiement en ligne, ou incident. La période est payée tout de suite, sans frais de paiement ; la boutique redevient publiable et sa pause est levée.
          */
         post: operations["activate"];
         delete?: never;
@@ -115,6 +115,26 @@ export interface paths {
          * @description Prix, frais de livraison et frais de paiement sont recalculés par le serveur. Le client envoie le montant qu'il a vu : s'il diffère, la commande est refusée. Avec la même clé d'idempotence et le même contenu, un nouvel envoi renvoie la commande déjà créée, sans le jeton de suivi (donné une seule fois, à la création : la base n'en garde que l'empreinte). Avec promoCode, la remise est déduite des articles ; un code refusé rend 409 promo.rejected, sans commande.
          */
         post: operations["placeOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/mine/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exporter mes commandes et mes boutiques
+         * @description Commandes passées par le compte ou avec ses contacts vérifiés, fiches clients à ces contacts, boutiques possédées avec abonnement et factures. Une commande trouvée par son seul numéro sort sans nom ni adresse. Authentification de moins de 10 minutes, avec le second facteur s'il est activé ; 5 exports par jour.
+         */
+        get: operations["export"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -215,7 +235,7 @@ export interface paths {
         get: operations["getCart"];
         /**
          * Remplacer le panier
-         * @description Ajout, retrait et quantités : le panier complet est envoyé.
+         * @description Ajout, retrait et quantités : le panier complet est envoyé. Les produits inconnus de la boutique sont rendus indisponibles et ne sont pas enregistrés.
          */
         put: operations["replaceCart"];
         post?: never;
@@ -798,7 +818,7 @@ export interface paths {
         };
         /**
          * Télécharger une facture
-         * @description Redirige (302) vers une URL signée du compartiment privé, valable 5 minutes, qui force le téléchargement. Réservé au propriétaire.
+         * @description Le PDF, lu dans le compartiment privé et envoyé en pièce jointe. Réservé au propriétaire.
          */
         get: operations["downloadInvoice"];
         put?: never;
@@ -1370,6 +1390,13 @@ export interface components {
             /** @description Les données d'identité sont effacées */
             purged: boolean;
         };
+        CommerceExport: {
+            customerFiles: components["schemas"]["ExportedCustomerFile"][];
+            /** Format: date-time */
+            exportedAt: string;
+            orders: components["schemas"]["ExportedOrder"][];
+            ownedShops: components["schemas"]["ExportedShop"][];
+        };
         ConsentRevocationRequest: {
             /** @description false : retirer le consentement e-mail */
             email?: boolean;
@@ -1515,6 +1542,65 @@ export interface components {
             paymentMethods: ("WAVE" | "CARD" | "CASH_ON_DELIVERY")[];
             pickup: boolean;
             zones: components["schemas"]["Zone"][];
+        };
+        ExportedCustomerFile: {
+            addresses: components["schemas"]["CustomerAddressResponse"][];
+            customer: components["schemas"]["CustomerResponse"];
+            /** Format: uuid */
+            shopId: string;
+            shopName?: string;
+        };
+        ExportedInvoice: {
+            buyerEmail?: string;
+            buyerName: string;
+            buyerPhone?: string;
+            currency: string;
+            /** Format: date-time */
+            issuedAt: string;
+            number: string;
+            /** Format: date-time */
+            periodEnd?: string;
+            /** Format: date-time */
+            periodStart?: string;
+            /** Format: int64 */
+            totalAmount: number;
+        };
+        ExportedOrder: {
+            detailsOmitted: boolean;
+            order: components["schemas"]["PlacedOrderResponse"];
+            /** Format: uuid */
+            shopId: string;
+            shopName?: string;
+        };
+        ExportedShop: {
+            invoices: components["schemas"]["ExportedInvoice"][];
+            profile: components["schemas"]["ExportedShopProfile"];
+            subscription?: components["schemas"]["ExportedSubscription"];
+        };
+        ExportedShopProfile: {
+            category: string;
+            country: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            legal?: components["schemas"]["SellerLegalInfo"];
+            moderationStatus: string;
+            name: string;
+            /** Format: date-time */
+            publishedAt?: string;
+            slug: string;
+            status: string;
+        };
+        ExportedSubscription: {
+            /** Format: date-time */
+            currentPeriodEnd?: string;
+            /** Format: date-time */
+            currentPeriodStart?: string;
+            planCode: string;
+            status: string;
+            /** Format: date-time */
+            trialEndsAt?: string;
         };
         ImportReport: {
             categoriesCreated?: string[];
@@ -2769,6 +2855,15 @@ export interface operations {
                     "*/*": components["schemas"]["ManualPeriodResponse"];
                 };
             };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ManualPeriodResponse"];
+                };
+            };
             /** @description subscription.not-found */
             404: {
                 headers: {
@@ -2884,6 +2979,53 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PlacedOrderResponse"];
+                };
+            };
+        };
+    };
+    export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CommerceExport"];
+                };
+            };
+            /** @description auth.reauthentication-required ou mfa.required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CommerceExport"];
+                };
+            };
+            /** @description privacy.export-limit (retryAfterSeconds) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CommerceExport"];
+                };
+            };
+            /** @description privacy.unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CommerceExport"];
                 };
             };
         };
@@ -3132,6 +3274,15 @@ export interface operations {
             };
             /** @description Boutique inconnue ou pas encore en ligne */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PricedCart"];
+                };
+            };
+            /** @description cart.too-many : trop de nouveaux paniers depuis cette adresse, réessayer après Retry-After */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4367,12 +4518,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description URL signée dans Location */
-            302: {
+            /** @description Le PDF de la facture */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/pdf": string;
+                };
             };
             /** @description auth.forbidden : réservé au propriétaire */
             403: {

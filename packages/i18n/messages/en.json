@@ -25,6 +25,17 @@
       "offline": {
         "readOnly": "You are offline. Data you have already viewed stays available read-only; changes are disabled."
       }
+    },
+    "secondFactor": {
+      "title": "Two-step verification",
+      "codeLabel": "Code from your authenticator app",
+      "recoveryLabel": "Recovery code",
+      "submit": "Verify",
+      "useRecovery": "Use a recovery code",
+      "useApp": "Use the authenticator app",
+      "invalid": "Wrong code. You have {remaining, plural, one {# attempt} other {# attempts}} left.",
+      "signOut": "Sign out",
+      "signOutFailed": "Cannot sign out right now: your session is still open. Try again."
     }
   },
   "backoffice": {
@@ -243,6 +254,7 @@
         "categoryRequired": "Choose the category that fits you best.",
         "productName": "Give your product a name.",
         "productPrice": "Enter the product price.",
+        "reauthentication": "Confirm it is you to save this number.",
         "phoneTaken": "This number is already linked to another Butiki account. A number can start only one free trial.",
         "limitReached": "You have reached the maximum number of shops for one account."
       },
@@ -290,7 +302,10 @@
         "wave": {
           "title": "Wave number",
           "description": "The number that will receive the money from your sales. Check it carefully.",
-          "number": "Wave number"
+          "number": "Wave number",
+          "code": "Code received by text",
+          "codeHint": "To replace the number already saved, enter the code sent to the new number, then submit again.",
+          "resend": "Send the code again"
         },
         "owner": {
           "title": "Owner",
@@ -335,7 +350,9 @@
         "invalidValue": "Check this field.",
         "phone": "The number must have {digits} digits.",
         "birthDate": "Enter a date in the past.",
-        "range": "The maximum must be at least the minimum."
+        "range": "The maximum must be at least the minimum.",
+        "code": "Enter the 6 digits of the code.",
+        "codeInvalid": "Wrong code. Check the text you received."
       }
     },
     "settings": {
@@ -1515,6 +1532,27 @@
         "merchant-new-order-cod": "For each cash on delivery order",
         "merchant-payout-blocked": "If a payout is blocked"
       }
+    },
+    "account": {
+      "nav": "Account and data",
+      "title": "Account and data",
+      "signIn": "Sign in",
+      "export": {
+        "title": "Download my data",
+        "description": "A JSON file with your account, your sign-ins, your orders and, if you have a shop, its details, invoices and payment account.",
+        "care": "This file holds personal information: keep it somewhere safe. 5 downloads a day, and you are notified each time.",
+        "action": "Download",
+        "preparing": "Preparing…",
+        "done": "The file was downloaded."
+      },
+      "errors": {
+        "generic": "Something went wrong. Try again in a moment.",
+        "offline": "You are offline. Check your network and try again.",
+        "unavailable": "The server is not responding. Try again in a moment.",
+        "signedOut": "Sign in to download your data.",
+        "reauthentication": "Confirm your identity to continue.",
+        "limit": "You have reached the download limit. Try again in {hours} h."
+      }
     }
   },
   "admin": {
@@ -1856,14 +1894,6 @@
       "loading": "Loading…",
       "retry": "Try again",
       "signOut": "Sign out",
-      "secondFactor": {
-        "title": "Two-step verification",
-        "codeLabel": "Code from your authenticator app",
-        "recoveryLabel": "Recovery code",
-        "submit": "Verify",
-        "useRecovery": "Use a recovery code",
-        "useApp": "Use the authenticator app"
-      },
       "setup": {
         "title": "Turn on two-step verification",
         "intro": "It is required for the team. Get an authenticator app ready on your phone.",
@@ -1888,7 +1918,6 @@
         "description": "This account cannot use the administration. Only the Butiki team can."
       },
       "errors": {
-        "secondFactorInvalid": "Wrong code. You have {remaining, plural, one {# attempt} other {# attempts}} left.",
         "phoneInvalid": "This phone number is not valid.",
         "setupExpired": "The setup expired. Start again.",
         "sessionLost": "Your session has expired. Sign in again.",

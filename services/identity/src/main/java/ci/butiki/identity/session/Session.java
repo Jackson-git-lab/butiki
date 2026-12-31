@@ -12,12 +12,19 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
 
-/** Une connexion sur un appareil. Ses jetons de rafraîchissement successifs forment une même famille. */
+/**
+ * Une connexion sur un appareil. Ses jetons de rafraîchissement successifs forment une même famille.
+ *
+ * <p>Seules les colonnes modifiées sont écrites : un renouvellement en cours n'efface pas une fermeture décidée
+ * pendant ce temps par une autre requête.
+ */
 @Entity
+@DynamicUpdate
 @Table(name = "sessions", schema = "identity")
 public class Session {
 
@@ -26,7 +33,8 @@ public class Session {
         LOGOUT,
         /** Un jeton déjà échangé est revenu : il a été copié. */
         REUSE_DETECTED,
-        ACCOUNT_SUSPENDED
+        ACCOUNT_SUSPENDED,
+        PHONE_CHANGED
     }
 
     /** Valeur d'{@code amr} qui dit qu'un second facteur a été saisi. */

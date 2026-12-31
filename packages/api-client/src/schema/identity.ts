@@ -32,7 +32,7 @@ export interface paths {
         put?: never;
         /**
          * Envoyer un code au numéro à ajouter
-         * @description Mêmes limites que /auth/otp.
+         * @description Mêmes limites que /auth/otp. Authentification de moins de 10 minutes.
          */
         post: operations["requestPhoneCode"];
         delete?: never;
@@ -52,7 +52,7 @@ export interface paths {
         put?: never;
         /**
          * Vérifier le code et lier le numéro au compte
-         * @description 409 phone.taken si le numéro appartient déjà à un autre compte.
+         * @description 409 phone.taken si le numéro appartient déjà à un autre compte. Authentification de moins de 10 minutes. Si le numéro change, les autres sessions sont fermées et le titulaire est prévenu.
          */
         post: operations["verifyPhone"];
         delete?: never;
@@ -482,6 +482,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exporter les données de mon compte
+         * @description Compte, appareils, consentements, boutiques et journal de sécurité. Authentification de moins de 10 minutes, avec le second facteur s'il est activé. 5 exports par jour ; le titulaire est prévenu.
+         */
+        get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -633,6 +653,70 @@ export interface components {
             /** Format: uuid */
             shopId?: string;
         };
+        AccountExport: {
+            /** Format: date-time */
+            exportedAt: string;
+            account: components["schemas"]["ExportedAccount"];
+            twoStepEnabled: boolean;
+            externalAccounts: components["schemas"]["ExportedExternalAccount"][];
+            sessions: components["schemas"]["ExportedSession"][];
+            consents: components["schemas"]["ExportedConsent"][];
+            shops: components["schemas"]["ExportedMembership"][];
+            securityEvents: components["schemas"]["ExportedSecurityEvent"][];
+        };
+        ExportedAccount: {
+            /** Format: uuid */
+            id: string;
+            phone?: string;
+            phoneVerified: boolean;
+            email?: string;
+            emailVerified: boolean;
+            displayName?: string;
+            locale: string;
+            platformRole?: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ExportedConsent: {
+            channel: string;
+            granted: boolean;
+            /** Format: date-time */
+            changedAt: string;
+        };
+        ExportedExternalAccount: {
+            provider: string;
+            subject: string;
+            /** Format: date-time */
+            linkedAt: string;
+        };
+        ExportedMembership: {
+            /** Format: uuid */
+            shopId: string;
+            role: string;
+            staffProfile?: string;
+            shopName?: string;
+            displayName?: string;
+            /** Format: date-time */
+            since: string;
+        };
+        ExportedSecurityEvent: {
+            type: string;
+            userAgent?: string;
+            /** Format: date-time */
+            at: string;
+        };
+        ExportedSession: {
+            userAgent?: string;
+            signInMethods: string[];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastUsedAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            revokedAt?: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -717,6 +801,13 @@ export interface operations {
                     "*/*": components["schemas"]["PhoneRequested"];
                 };
             };
+            /** @description auth.reauthentication-required ou mfa.required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     verifyPhone: {
@@ -734,6 +825,13 @@ export interface operations {
         responses: {
             /** @description No Content */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.reauthentication-required ou mfa.required */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1387,6 +1485,44 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MyShop"][];
+                };
+            };
+        };
+    };
+    export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountExport"];
+                };
+            };
+            /** @description auth.reauthentication-required ou mfa.required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountExport"];
+                };
+            };
+            /** @description privacy.export-limit (retryAfterSeconds) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountExport"];
                 };
             };
         };

@@ -19,9 +19,10 @@ IMAGE_SONDE=caddy:2.11-alpine
 RESEAU=butiki
 
 SERVICES_JAVA=(gateway identity commerce payments notifications)
+BASES=(identity commerce payments notifications)
 SERVICES_TOUS=(gateway identity commerce payments notifications vitrine backoffice admin landing)
 # Services joints par Caddy, avec leur port : un fichier de /actif chacun.
-SERVICES_CADDY=(gateway:8080 vitrine:3000 backoffice:8080 admin:8080 landing:8080)
+SERVICES_CADDY=(gateway:8080 commerce:8082 vitrine:3000 backoffice:8080 admin:8080 landing:8080)
 
 journal() {
   local ligne
@@ -197,6 +198,71 @@ demarrer_donnees() {
   journal "Vérification des services de données"
   # Sans recréation : une modification de leur configuration ne s'applique pas pendant un déploiement.
   compose up -d --no-recreate --wait postgres valkey rabbitmq garage
+}
+
+# Valeur d'une variable du fichier de secrets écrite sur une ligne (guillemets retirés), vide si absente.
+lire_secret() { # nom
+  local v
+  v=$(sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1)
+  v=${v%$'\r'}
+  if [[ $v == \"*\" || $v == \'*\' ]]; then v=${v:1:${#v}-2}; fi
+  printf '%s' "$v"
+}
+
+# psql en superutilisateur dans le conteneur ; le script SQL est lu sur l'entrée standard.
+sql_admin() {
+  # shellcheck disable=SC2016 # POSTGRES_USER est celle du conteneur.
+  compose exec -T postgres sh -c 'exec psql -X -q -At -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres'
+}
+
+# Crée les comptes « <base>_app » qui manquent. Les rôles existants ne changent pas. Le mot de passe passe par
+# l'entrée standard, jamais par la ligne de commande.
+creer_comptes_base() {
+  local base nom mdp
+  # Tout vérifier avant de créer quoi que ce soit.
+  for base in "${BASES[@]}"; do
+    nom=DB_PASSWORD_${base^^}
+    mdp=$(lire_secret "$nom")
+    [[ -n $mdp ]] || { journal "$nom manquant dans $ENV_FILE"; return 1; }
+    [[ $mdp =~ ^[A-Za-z0-9+/=_.-]+$ ]] \
+      || { journal "$nom : caractères non pris en charge (openssl rand -base64 32)"; return 1; }
+  done
+  journal "Vérification des comptes de base des services"
+  for base in "${BASES[@]}"; do
+    mdp=$(lire_secret "DB_PASSWORD_${base^^}")
+    sql_admin <<SQL || { journal "Création du compte ${base}_app impossible"; return 1; }
+\set mdp '$mdp'
+SELECT format('CREATE ROLE %I NOLOGIN', '$base')
+  WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '$base') \gexec
+SELECT format('CREATE ROLE %I LOGIN PASSWORD %L IN ROLE %I', '${base}_app', :'mdp', '$base')
+  WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '${base}_app') \gexec
+-- Les objets créés par le service (migrations comprises) appartiennent au rôle de la base.
+ALTER ROLE ${base}_app SET role = '$base';
+SQL
+  done
+}
+
+# Ferme la connexion par les anciens comptes, une fois qu'aucun jeu ne les utilise plus.
+retirer_anciens_acces() {
+  local base liste connexions sans_compte
+  liste=$(printf "'%s'," "${BASES[@]}")
+  liste=${liste%,}
+  sans_compte=$(sql_admin <<SQL
+SELECT count(*) FROM unnest(ARRAY[$liste]) AS b
+  WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = b || '_app' AND rolcanlogin);
+SQL
+  ) || { journal "PostgreSQL injoignable"; return 1; }
+  [[ $sans_compte == 0 ]] || { journal "Comptes « _app » absents : déployer d'abord"; return 1; }
+  connexions=$(sql_admin <<SQL
+SELECT count(*) FROM pg_stat_activity WHERE usename IN ($liste);
+SQL
+  ) || { journal "PostgreSQL injoignable"; return 1; }
+  [[ $connexions == 0 ]] \
+    || { journal "$connexions connexion(s) ouverte(s) avec les anciens comptes : un jeu les utilise encore"; return 1; }
+  for base in "${BASES[@]}"; do
+    sql_admin <<<"ALTER ROLE $base NOLOGIN PASSWORD NULL;" || { journal "Fermeture du compte $base impossible"; return 1; }
+  done
+  journal "Anciens comptes fermés : DB_PASSWORD peut être retiré du fichier de secrets"
 }
 
 # Bascule le trafic vers $1 ; en cas d'échec, remet $2 (couleur précédente, éventuellement vide).

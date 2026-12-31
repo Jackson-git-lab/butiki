@@ -1,6 +1,8 @@
 import type { RouteObject } from "react-router"
+import { SecondFactorGate } from "./auth/second-factor-gate"
 import { Layout } from "./layout"
 import { ShopWizardPage } from "./onboarding/shop-wizard"
+import { AccountPage } from "./pages/account"
 import { CustomerDetailPage } from "./pages/customer-detail"
 import { CustomersPage } from "./pages/customers"
 import { DashboardPage } from "./pages/dashboard"
@@ -28,36 +30,43 @@ import { SignUpPage } from "./pages/sign-up"
 export const routes: RouteObject[] = [
   { path: "/connexion", element: <SignInPage /> },
   { path: "/bienvenue", element: <SignUpPage /> },
-  { path: "/bienvenue/boutique", element: <ShopWizardPage /> },
-  // Imprimé pleine page : sans l'en-tête du back-office.
-  { path: "/commandes/:orderId/bon", element: <OrderSlipPage /> },
-  // Affiche imprimée pleine page.
-  { path: "/partager/affiche", element: <PosterPage /> },
   // Pages publiques du lien de renouvellement : sans connexion, sans en-tête du back-office.
   { path: "/r/retour", element: <RenewalReturnPage /> },
   { path: "/r/:token", element: <RenewalLinkPage /> },
   {
-    element: <Layout />,
+    // Une session qui attend encore son second facteur ne voit aucune de ces pages.
+    element: <SecondFactorGate />,
     children: [
-      { index: true, element: <DashboardPage /> },
-      { path: "/commandes", element: <OrdersPage /> },
-      { path: "/commandes/:orderId", element: <OrderDetailPage /> },
-      { path: "/clients", element: <CustomersPage /> },
-      { path: "/clients/:customerId", element: <CustomerDetailPage /> },
-      { path: "/messages", element: <MessagesPage /> },
-      { path: "/produits", element: <ProductsPage /> },
-      { path: "/produits/nouveau", element: <ProductEditPage /> },
-      { path: "/produits/import", element: <ProductImportPage /> },
-      { path: "/produits/:productId", element: <ProductEditPage /> },
-      { path: "/apparence", element: <AppearancePage /> },
-      { path: "/partager", element: <SharePage /> },
-      { path: "/livraison", element: <DeliveryPage /> },
-      { path: "/codes-promo", element: <PromoCodesPage /> },
-      { path: "/statistiques", element: <StatsPage /> },
-      { path: "/paiements", element: <PaymentsPage /> },
-      { path: "/offres", element: <PlansPage /> },
-      { path: "/parametres", element: <SettingsPage /> },
-      { path: "*", element: <NotFoundPage /> },
+      { path: "/bienvenue/boutique", element: <ShopWizardPage /> },
+      // Imprimé pleine page : sans l'en-tête du back-office.
+      { path: "/commandes/:orderId/bon", element: <OrderSlipPage /> },
+      // Affiche imprimée pleine page.
+      { path: "/partager/affiche", element: <PosterPage /> },
+      {
+        element: <Layout />,
+        children: [
+          { index: true, element: <DashboardPage /> },
+          { path: "/commandes", element: <OrdersPage /> },
+          { path: "/commandes/:orderId", element: <OrderDetailPage /> },
+          { path: "/clients", element: <CustomersPage /> },
+          { path: "/clients/:customerId", element: <CustomerDetailPage /> },
+          { path: "/messages", element: <MessagesPage /> },
+          { path: "/produits", element: <ProductsPage /> },
+          { path: "/produits/nouveau", element: <ProductEditPage /> },
+          { path: "/produits/import", element: <ProductImportPage /> },
+          { path: "/produits/:productId", element: <ProductEditPage /> },
+          { path: "/apparence", element: <AppearancePage /> },
+          { path: "/partager", element: <SharePage /> },
+          { path: "/livraison", element: <DeliveryPage /> },
+          { path: "/codes-promo", element: <PromoCodesPage /> },
+          { path: "/statistiques", element: <StatsPage /> },
+          { path: "/paiements", element: <PaymentsPage /> },
+          { path: "/offres", element: <PlansPage /> },
+          { path: "/parametres", element: <SettingsPage /> },
+          { path: "/compte", element: <AccountPage /> },
+          { path: "*", element: <NotFoundPage /> },
+        ],
+      },
     ],
   },
 ]

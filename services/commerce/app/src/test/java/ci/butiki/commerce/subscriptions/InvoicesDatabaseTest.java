@@ -8,7 +8,7 @@ import ci.butiki.commerce.TestcontainersConfiguration;
 import ci.butiki.commerce.tenancy.Country;
 import ci.butiki.commerce.tenancy.Ids;
 import ci.butiki.commerce.tenancy.ShopContext;
-import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -84,8 +84,8 @@ class InvoicesDatabaseTest {
         }
 
         @Override
-        public URI presignDownload(String key, String fileName, Duration ttl) {
-            return URI.create("https://garage.test/" + key);
+        public byte[] read(String key) {
+            return key.getBytes(StandardCharsets.UTF_8);
         }
     }
 
@@ -283,7 +283,7 @@ class InvoicesDatabaseTest {
 
         assertThat(inShop(other.shop(), () -> invoices.list(other.shop()))).isEmpty();
         assertThat(inShop(mine.shop(), () -> invoices.list(mine.shop()))).hasSize(1);
-        assertThatThrownBy(() -> inShop(other.shop(), () -> invoices.downloadUrl(other.shop(), invoiceId(mine))))
+        assertThatThrownBy(() -> inShop(other.shop(), () -> invoices.download(other.shop(), invoiceId(mine))))
                 .isInstanceOf(RuntimeException.class);
     }
 

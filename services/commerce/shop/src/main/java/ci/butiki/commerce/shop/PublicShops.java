@@ -36,6 +36,14 @@ class PublicShops implements ShopDirectory {
                                 .map(shop -> PublicShopResponse.of(shop, sellerName(id)))));
     }
 
+    /** Vrai pour une boutique publiée, même en pause ou suspendue : sa page d'indisponibilité reste servie. */
+    boolean isPublished(String slug) {
+        return idOf(slug)
+                .map(id -> ShopContext.run(id, () -> reads.get(id)))
+                .filter(shop -> shop.status() == ShopStatus.PUBLISHED)
+                .isPresent();
+    }
+
     @Override
     public Optional<UUID> publishedShopId(String slug) {
         return idOf(slug)

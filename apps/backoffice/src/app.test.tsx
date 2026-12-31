@@ -9,19 +9,19 @@ function renderAt(path: string) {
 }
 
 describe("back-office", () => {
-  it("salue le commerçant à l'accueil", () => {
+  it("salue le commerçant à l'accueil", async () => {
     renderAt("/")
-    expect(screen.getByRole("heading", { name: /^(Bonjour|Bonsoir)$/ })).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: /^(Bonjour|Bonsoir)$/ })).toBeInTheDocument()
   })
 
-  it("affiche une page introuvable pour une adresse inconnue", () => {
+  it("affiche une page introuvable pour une adresse inconnue", async () => {
     renderAt("/nimporte-quoi")
-    expect(screen.getByRole("heading", { name: "Page introuvable" })).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "Page introuvable" })).toBeInTheDocument()
   })
 
   it("passe en anglais quand on choisit EN", async () => {
     renderAt("/")
-    await userEvent.click(screen.getByRole("radio", { name: "English" }))
+    await userEvent.click(await screen.findByRole("radio", { name: "English" }))
 
     expect(screen.getByRole("heading", { name: /^(Hello|Good evening)$/ })).toBeInTheDocument()
     expect(document.documentElement.lang).toBe("en")

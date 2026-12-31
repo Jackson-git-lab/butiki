@@ -23,6 +23,20 @@ export function openPaymentAccount(shopId: string, body: PaymentAccountRequest) 
   )
 }
 
+/** Envoie au nouveau numéro le code exigé pour remplacer celui déjà enregistré. */
+export function sendNumberCode(shopId: string, payoutNumber: string) {
+  return call(async () => {
+    const result = await withRefresh(() =>
+      api.payments.POST("/shops/{shopId}/payment-account/number-code", {
+        ...forShop(shopId),
+        body: { payoutNumber },
+      }),
+    )
+    // 204 : pas de corps, mais c'est un succès.
+    return result.response.status === 204 ? { ...result, data: true } : result
+  })
+}
+
 /** Demande un lien de vérification, ou reprend une inscription interrompue. */
 export function requestVerification(shopId: string) {
   return call(() => withRefresh(() => api.payments.POST("/shops/{shopId}/payment-account/compliance", forShop(shopId))))

@@ -25,6 +25,17 @@
       "offline": {
         "readOnly": "Vous êtes hors connexion. Les données déjà consultées restent visibles en lecture seule ; les modifications sont désactivées."
       }
+    },
+    "secondFactor": {
+      "title": "Validation en deux étapes",
+      "codeLabel": "Code de l’application d’authentification",
+      "recoveryLabel": "Code de secours",
+      "submit": "Vérifier",
+      "useRecovery": "Utiliser un code de secours",
+      "useApp": "Utiliser l’application d’authentification",
+      "invalid": "Code incorrect. Il vous reste {remaining, plural, one {# essai} other {# essais}}.",
+      "signOut": "Se déconnecter",
+      "signOutFailed": "Déconnexion impossible pour le moment : votre session reste ouverte. Réessayez."
     }
   },
   "backoffice": {
@@ -243,6 +254,7 @@
         "categoryRequired": "Choisissez la catégorie qui vous correspond le mieux.",
         "productName": "Donnez un nom à votre produit.",
         "productPrice": "Indiquez le prix du produit.",
+        "reauthentication": "Confirmez que c’est bien vous pour enregistrer ce numéro.",
         "phoneTaken": "Ce numéro est déjà lié à un autre compte Butiki. Un numéro ne peut ouvrir qu’un seul essai gratuit.",
         "limitReached": "Vous avez atteint le nombre maximum de boutiques pour un compte."
       },
@@ -290,7 +302,10 @@
         "wave": {
           "title": "Numéro Wave",
           "description": "Le numéro qui recevra l’argent de vos ventes. Vérifiez-le bien.",
-          "number": "Numéro Wave"
+          "number": "Numéro Wave",
+          "code": "Code reçu par SMS",
+          "codeHint": "Pour remplacer le numéro déjà enregistré, saisissez le code envoyé au nouveau numéro, puis validez à nouveau.",
+          "resend": "Renvoyer le code"
         },
         "owner": {
           "title": "Propriétaire",
@@ -335,7 +350,9 @@
         "invalidValue": "Vérifiez ce champ.",
         "phone": "Le numéro doit avoir {digits} chiffres.",
         "birthDate": "Indiquez une date passée.",
-        "range": "Le maximum doit être au moins égal au minimum."
+        "range": "Le maximum doit être au moins égal au minimum.",
+        "code": "Saisissez les 6 chiffres du code.",
+        "codeInvalid": "Code incorrect. Vérifiez le SMS reçu."
       }
     },
     "settings": {
@@ -1515,6 +1532,27 @@
         "merchant-new-order-cod": "À chaque commande payée à la livraison",
         "merchant-payout-blocked": "Si un reversement est bloqué"
       }
+    },
+    "account": {
+      "nav": "Compte et données",
+      "title": "Compte et données",
+      "signIn": "Se connecter",
+      "export": {
+        "title": "Télécharger mes données",
+        "description": "Un fichier JSON avec votre compte, vos connexions, vos commandes et, si vous avez une boutique, ses informations, ses factures et son compte de paiement.",
+        "care": "Ce fichier contient des informations personnelles : gardez-le en lieu sûr. 5 téléchargements par jour, et vous êtes prévenu à chaque fois.",
+        "action": "Télécharger",
+        "preparing": "Préparation…",
+        "done": "Le fichier a été téléchargé."
+      },
+      "errors": {
+        "generic": "Une erreur est survenue. Réessayez dans un instant.",
+        "offline": "Vous êtes hors connexion. Vérifiez votre réseau puis réessayez.",
+        "unavailable": "Le serveur ne répond pas. Réessayez dans un instant.",
+        "signedOut": "Connectez-vous pour télécharger vos données.",
+        "reauthentication": "Confirmez votre identité pour continuer.",
+        "limit": "Vous avez atteint la limite de téléchargements. Réessayez dans {hours} h."
+      }
     }
   },
   "admin": {
@@ -1856,14 +1894,6 @@
       "loading": "Chargement…",
       "retry": "Réessayer",
       "signOut": "Se déconnecter",
-      "secondFactor": {
-        "title": "Validation en deux étapes",
-        "codeLabel": "Code de l’application d’authentification",
-        "recoveryLabel": "Code de secours",
-        "submit": "Vérifier",
-        "useRecovery": "Utiliser un code de secours",
-        "useApp": "Utiliser l’application d’authentification"
-      },
       "setup": {
         "title": "Activer la validation en deux étapes",
         "intro": "Elle est obligatoire pour l’équipe. Préparez une application d’authentification sur votre téléphone.",
@@ -1888,7 +1918,6 @@
         "description": "Ce compte n’a pas accès à l’administration. Seule l’équipe Butiki peut l’utiliser."
       },
       "errors": {
-        "secondFactorInvalid": "Code incorrect. Il vous reste {remaining, plural, one {# essai} other {# essais}}.",
         "phoneInvalid": "Ce numéro de téléphone n’est pas valide.",
         "setupExpired": "L’activation a expiré. Recommencez.",
         "sessionLost": "Votre session a expiré. Reconnectez-vous.",

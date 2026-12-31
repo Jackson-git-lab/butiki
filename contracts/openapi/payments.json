@@ -222,7 +222,7 @@
             }
           },
           "409": {
-            "description": "payment-account.country-unavailable, payment-account.jeko-account-exists, payment-account.already-active, payment-account.busy ou payment-account.closed",
+            "description": "payment-account.country-unavailable, payment-account.jeko-account-exists, payment-account.number-code-required, payment-account.already-active, payment-account.busy ou payment-account.closed",
             "content": {
               "*/*": {
                 "schema": {
@@ -233,6 +233,112 @@
           },
           "422": {
             "description": "payment-account.rejected : refus de Jèko, raison dans reason",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "payment-account.unavailable",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden, ou auth.reauthentication-required pour remplacer le numéro Wave",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "otp.locked ou otp.too-many",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops/{shopId}/payment-account/number-code": {
+      "post": {
+        "tags": [
+          "Compte de paiement"
+        ],
+        "summary": "Envoyer un code pour remplacer le numéro Wave avant l'activation",
+        "description": "Le code part au nouveau numéro, puis accompagne le formulaire dans payoutNumberCode. Exige une connexion de moins de 10 minutes.",
+        "operationId": "sendNumberCode",
+        "parameters": [
+          {
+            "name": "shopId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NumberCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Code envoyé"
+          },
+          "400": {
+            "description": "payment-account.invalid ou phone.invalid",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden, auth.reauthentication-required",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "payment-account.incomplete, payment-account.same-number, payment-account.already-active ou payment-account.closed",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "otp.resend-too-soon, otp.too-many ou otp.locked",
             "content": {
               "*/*": {
                 "schema": {
@@ -1692,6 +1798,58 @@
           }
         }
       }
+    },
+    "/payments/mine/export": {
+      "get": {
+        "tags": [
+          "Données personnelles"
+        ],
+        "summary": "Exporter les comptes de paiement de mes boutiques",
+        "description": "Comptes des boutiques possédées, numéros masqués. Authentification de moins de 10 minutes, avec le second facteur s'il est activé ; 5 exports par jour.",
+        "operationId": "export",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentsExport"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.reauthentication-required ou mfa.required",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentsExport"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "privacy.export-limit (retryAfterSeconds)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentsExport"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "privacy.unavailable",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentsExport"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1840,6 +1998,9 @@
         "type": "object",
         "properties": {
           "payoutNumber": {
+            "type": "string"
+          },
+          "payoutNumberCode": {
             "type": "string"
           },
           "owner": {
@@ -3200,6 +3361,89 @@
           "decision",
           "reason"
         ]
+      },
+      "ExportedPaymentChange": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "at",
+          "kind"
+        ]
+      },
+      "PaymentsExport": {
+        "type": "object",
+        "properties": {
+          "exportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedPaymentAccount"
+            }
+          }
+        },
+        "required": [
+          "accounts",
+          "exportedAt"
+        ]
+      },
+      "ExportedPaymentAccount": {
+        "type": "object",
+        "properties": {
+          "shopId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "country": {
+            "type": "string"
+          },
+          "businessName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "payoutNumberMasked": {
+            "type": "string"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExportedPaymentChange"
+            }
+          }
+        },
+        "required": [
+          "businessName",
+          "country",
+          "history",
+          "shopId",
+          "status"
+        ]
+      },
+      "NumberCodeRequest": {
+        "type": "object",
+        "properties": {
+          "payoutNumber": {
+            "type": "string"
+          }
+        }
       }
     }
   }

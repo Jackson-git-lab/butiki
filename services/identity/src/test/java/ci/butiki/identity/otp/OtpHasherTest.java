@@ -15,6 +15,7 @@ class OtpHasherTest {
         return new OtpProperties(
                 Duration.ofMinutes(5),
                 5,
+                20,
                 Duration.ofMinutes(15),
                 Duration.ofHours(24),
                 Duration.ofSeconds(60),

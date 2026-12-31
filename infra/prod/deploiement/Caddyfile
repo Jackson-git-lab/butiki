@@ -11,9 +11,9 @@
 		trusted_proxies_strict
 		client_ip_headers X-Forwarded-For
 	}
-	# Certificats des sous-domaines de boutiques créés à la demande, après l'accord du site interne plus bas.
+	# Certificats des sous-domaines de boutiques créés à la demande, après l'accord de Commerce (relais plus bas).
 	on_demand_tls {
-		ask http://127.0.0.1:9123/accord
+		ask http://127.0.0.1:9123/internal/certificates
 	}
 }
 
@@ -28,6 +28,23 @@ import /etc/caddy/caddy-journaux.caddyfile
 		Referrer-Policy strict-origin-when-cross-origin
 	}
 	encode zstd gzip
+	# Le plus gros envoi accepté est le CSV d'import (3 Mio côté Commerce) ; les images vont droit au stockage.
+	request_body {
+		max_size 4MB
+	}
+}
+
+# Pages web (vitrines, back-office, administration). L'affichage dans un cadre est refusé tout de suite ; le reste de
+# la politique est seulement signalé (console du navigateur), rien n'est bloqué.
+# Arguments : sources de script-src, puis de connect-src. Les styles en ligne servent aux couleurs des boutiques,
+# « https: » aux images données par leur adresse, « data: » et « blob: » aux aperçus de photos.
+# La connexion Google et la page de paiement sont des navigations : la politique ne les limite pas.
+(pages_web) {
+	header {
+		X-Frame-Options DENY
+		Content-Security-Policy "frame-ancestors 'none'"
+		Content-Security-Policy-Report-Only "default-src 'self'; script-src {args[0]}; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self' data:; connect-src {args[1]}; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+	}
 }
 
 # Chemin /api/* du back-office et de l'administration : même origine, vers la passerelle.
@@ -56,18 +73,27 @@ import /etc/caddy/caddy-journaux.caddyfile
 	}
 }
 
-# Question de Caddy avant d'émettre un certificat : seuls les sous-domaines de boutiques sont acceptés.
+# Question de Caddy avant d'émettre un certificat. Les noms de la plateforme, que le joker *. couvre aussi, sont
+# acceptés ici : leurs certificats ne dépendent pas de Commerce. Tout autre nom est soumis au Commerce du jeu actif,
+# qui n'accepte que les boutiques publiées. Tout accepter laisserait épuiser le quota Let's Encrypt.
 http://127.0.0.1:9123 {
 	bind 127.0.0.1
-	@boutique query domain=*.{$ROOT_DOMAIN}
-	respond @boutique 200
-	respond 403
+	@plateforme query domain=api.{$ROOT_DOMAIN} domain=pro.{$ROOT_DOMAIN} domain=admin.{$ROOT_DOMAIN} domain=media.{$ROOT_DOMAIN}
+	handle @plateforme {
+		respond 200
+	}
+	handle /internal/certificates {
+		import /etc/caddy/actif/commerce.caddy
+	}
+	handle {
+		respond 404
+	}
 }
 
 {$ROOT_DOMAIN} {
 	import entetes
 	import journaux
-	header X-Frame-Options DENY
+	import pages_web "'self' 'unsafe-inline'" "'self'"
 	import /etc/caddy/actif/landing.caddy
 }
 
@@ -85,7 +111,8 @@ api.{$ROOT_DOMAIN} {
 pro.{$ROOT_DOMAIN} {
 	import entetes
 	import journaux
-	header X-Frame-Options DENY
+	# Les photos sont envoyées directement au stockage, sur media.
+	import pages_web "'self'" "'self' https://media.{$ROOT_DOMAIN}"
 	import sans_plateforme
 	import sans_actuator
 	import api
@@ -98,7 +125,7 @@ pro.{$ROOT_DOMAIN} {
 admin.{$ROOT_DOMAIN} {
 	import entetes
 	import journaux
-	header X-Frame-Options DENY
+	import pages_web "'self'" "'self'"
 	@interdit not remote_ip {$ADMIN_ALLOWED_IPS}
 	# route garde l'ordre écrit : sans lui, les blocs handle passeraient avant le refus.
 	route {
@@ -111,15 +138,59 @@ admin.{$ROOT_DOMAIN} {
 	}
 }
 
-# Images des boutiques (site web de Garage, bucket public).
+# Images des boutiques : lecture par le site web de Garage (bucket public), envoi par son API S3 avec une URL signée.
 media.{$ROOT_DOMAIN} {
-	import entetes
 	import journaux
-	# Les photos d'origine portent leurs métadonnées (position GPS) : seules les versions retaillées sont publiées.
-	@original path */original
-	respond @original 404
-	reverse_proxy garage:3902 {
-		header_up Host butiki-media.web.butiki.internal
+
+	# Seule porte vers l'API S3 : le dépôt d'une photo d'origine par URL signée, et la demande CORS qui le précède.
+	# La signature est vérifiée par Garage.
+	@depot {
+		method PUT
+		path_regexp ^/butiki-media/shops/[^/]+/media/[^/]+/original$
+		query X-Amz-Algorithm=AWS4-HMAC-SHA256 X-Amz-Signature=*
+	}
+	@prevol {
+		method OPTIONS
+		path_regexp ^/butiki-media/shops/[^/]+/media/[^/]+/original$
+	}
+	handle @prevol {
+		header {
+			-Server
+			Access-Control-Allow-Origin https://pro.{$ROOT_DOMAIN}
+			Access-Control-Allow-Methods PUT
+			Access-Control-Allow-Headers Content-Type
+			Access-Control-Max-Age 600
+			Vary Origin
+		}
+		respond 204
+	}
+	handle @depot {
+		header {
+			-Server
+			Strict-Transport-Security "max-age=31536000"
+			X-Content-Type-Options nosniff
+			>Access-Control-Allow-Origin https://pro.{$ROOT_DOMAIN}
+			>Vary Origin
+		}
+		# Taille maximale d'une image (butiki.media.max-bytes). Ce bloc n'importe pas « entetes » : une limite
+		# posée là pour le reste du trafic s'ajouterait à celle-ci.
+		request_body {
+			max_size 10MiB
+		}
+		reverse_proxy garage:3900 {
+			# Aucun autre ordre S3 ne se glisse avec l'URL signée (copie d'un objet, autre authentification).
+			header_up -X-Amz-*
+			header_up -Authorization
+		}
+	}
+	handle {
+		import entetes
+		# Les photos d'origine portent leurs métadonnées (position GPS) : seules les versions retaillées sont publiées.
+		@original path */original
+		respond @original 404
+		reverse_proxy garage:3902 {
+			header_up Host butiki-media.web.butiki.internal
+		}
 	}
 }
 
@@ -127,6 +198,7 @@ media.{$ROOT_DOMAIN} {
 *.{$ROOT_DOMAIN} {
 	import entetes
 	import journaux
+	import pages_web "'self' 'unsafe-inline'" "'self'"
 	tls {
 		on_demand
 	}

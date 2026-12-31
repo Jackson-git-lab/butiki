@@ -77,7 +77,8 @@ butiki:
       "[INVOICE_SELLER_PLACEHOLDER_ALLOWED]": ${butiki.invoices.seller.placeholder-allowed}
   security:
     # Vitrine : lecture des boutiques en ligne et panier, sans connexion.
-    public-paths: /public/**
+    # /internal/certificates : question de Caddy avant d'émettre un certificat ; la passerelle ne route pas /internal/**.
+    public-paths: /public/**, /internal/certificates
     # Commande : ouverte aux invités, mais le jeton d'un client connecté est lu pour rattacher la commande à son compte.
     optional-auth-paths: /orders
     csrf:
@@ -131,6 +132,9 @@ butiki:
         payout-rate-bps: 150
         min-amount: 100
         max-amount: 2000000
+  carts:
+    # Nouveaux paniers acceptés par heure depuis une même adresse IP (relevé par le test de charge).
+    new-per-hour: ${CART_CREATIONS_PER_HOUR:100}
   cache:
     # Filet de sécurité : les changements vident déjà le cache, le TTL rattrape une invalidation manquée.
     ttl: 10m
@@ -138,6 +142,7 @@ butiki:
     identity-url: ${IDENTITY_URL:http://localhost:8081}
     # Secret partagé des appels entre services : le même que butiki.internal.token d'Identité.
     internal-token: ${INTERNAL_TOKEN:dev-seulement-a-remplacer}
+    root-domain: ${ROOT_DOMAIN:butiki.ci}
   privacy:
     # Boutique fermée : identité du vendeur, médias et identité des clients effacés après ce délai, le propriétaire
     # étant prévenu avant. L'équipe peut la rouvrir jusque-là.
@@ -146,6 +151,8 @@ butiki:
   media:
     # Garage (S3) : make garage-init crée le compartiment et la clé.
     endpoint: ${S3_ENDPOINT:http://localhost:3900}
+    # Adresse de l'API S3 vue par le navigateur (URL d'envoi signées). En production : media., relayé par Caddy.
+    public-endpoint: ${S3_PUBLIC_ENDPOINT:${S3_ENDPOINT:http://localhost:3900}}
     region: ${S3_REGION:garage}
     bucket: ${S3_BUCKET:butiki-media}
     access-key: ${S3_ACCESS_KEY:}
@@ -159,7 +166,6 @@ butiki:
     bucket: ${S3_INVOICES_BUCKET:butiki-invoices}
     access-key: ${S3_INVOICES_ACCESS_KEY:}
     secret-key: ${S3_INVOICES_SECRET_KEY:}
-    download-url-ttl: 5m
     # Mentions légales du vendeur, à valider avec un comptable : « à compléter » est refusé au démarrage, sauf si
     # placeholder-allowed est vrai (développement seulement).
     seller:

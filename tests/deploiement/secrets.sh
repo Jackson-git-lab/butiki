@@ -18,6 +18,7 @@ export PATH="$tmp/bin:$PATH"
 age-keygen -o "$tmp/age.key" 2>/dev/null
 age-keygen -o "$tmp/autre.key" 2>/dev/null
 printf 'JEKO_API_KEY=factice\nJWT_SIGNING_KEY="ligne 1\nligne 2"\n' >"$tmp/clair"
+printf 'DB_PASSWORD_%s=factice\n' IDENTITY COMMERCE PAYMENTS NOTIFICATIONS >>"$tmp/clair"
 sops --config /dev/null encrypt --age "$(age-keygen -y "$tmp/age.key")" \
   --input-type binary --output-type binary "$tmp/clair" >"$tmp/chiffre.sops"
 refuser grep -q factice "$tmp/chiffre.sops"
