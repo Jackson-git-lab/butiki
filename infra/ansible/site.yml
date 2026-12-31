@@ -1,0 +1,11 @@
+---
+# wireguard passe avant firewall : le tunnel existe avant que le pare-feu ne s'applique.
+# firewall passe avant docker : aucun port n'est publié sans filtrage.
+- name: Provisionner les serveurs
+  hosts: butiki
+  become: true
+  roles:
+    - base
+    - wireguard
+    - firewall
+    - docker

@@ -1,0 +1,63 @@
+#!/usr/sbin/nft -f
+# Géré par Ansible (infra/ansible). Seule la table « inet butiki » est remplacée : jamais de
+# « flush ruleset », qui effacerait les règles de Docker et de CrowdSec.
+table inet butiki
+delete table inet butiki
+
+table inet butiki {
+	set cloudflare_ipv4 {
+		type ipv4_addr
+		flags interval
+		elements = { {{ firewall_cloudflare_ipv4 | join(', ') }} }
+	}
+
+	set cloudflare_ipv6 {
+		type ipv6_addr
+		flags interval
+		elements = { {{ firewall_cloudflare_ipv6 | join(', ') }} }
+	}
+
+	chain entree {
+		type filter hook input priority filter; policy drop;
+
+		ct state established,related accept
+		ct state invalid drop
+		iifname "lo" accept
+		iifname "{{ firewall_wireguard_interface }}" accept
+		meta l4proto { icmp, ipv6-icmp } accept
+		udp sport 67 udp dport 68 accept
+		ip6 saddr fe80::/10 udp sport 547 udp dport 546 accept
+
+{% if firewall_ssh_sources_ipv4 %}
+		ip saddr { {{ firewall_ssh_sources_ipv4 | join(', ') }} } tcp dport { {{ firewall_ssh_ports | join(', ') }} } accept
+{% endif %}
+{% if firewall_ssh_sources_ipv6 %}
+		ip6 saddr { {{ firewall_ssh_sources_ipv6 | join(', ') }} } tcp dport { {{ firewall_ssh_ports | join(', ') }} } accept
+{% endif %}
+		udp dport {{ firewall_wireguard_port }} accept
+
+		# Conteneurs qui appellent l'adresse publique du serveur.
+		iifname "docker0" tcp dport { 80, 443 } accept
+		iifname "br-*" tcp dport { 80, 443 } accept
+		# Sert aussi l'IPv6 relayé par docker-proxy, qui ne passe pas par « transit ».
+		ip saddr @cloudflare_ipv4 tcp dport { 80, 443 } accept
+		ip6 saddr @cloudflare_ipv6 tcp dport { 80, 443 } accept
+	}
+
+	# Les ports publiés par Docker sont redirigés vers les conteneurs et ne passent pas par « entree » :
+	# ils sont filtrés ici. Un refus est définitif, quelles que soient les règles de Docker.
+	chain transit {
+		type filter hook forward priority filter; policy accept;
+
+		ct state established,related accept
+		ct state invalid drop
+		iifname "docker0" accept
+		iifname "br-*" accept
+		iifname "{{ firewall_wireguard_interface }}" accept
+
+		# Toute autre interface est considérée comme publique. Les ports sont ceux d'avant redirection.
+		meta l4proto tcp ct status dnat ct original proto-dst { 80, 443 } ip saddr @cloudflare_ipv4 accept
+		meta l4proto tcp ct status dnat ct original proto-dst { 80, 443 } ip6 saddr @cloudflare_ipv6 accept
+		drop
+	}
+}
