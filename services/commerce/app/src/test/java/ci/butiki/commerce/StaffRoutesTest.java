@@ -42,6 +42,8 @@ class StaffRoutesTest {
             Map.entry("PUT /shops/{shopId}/theme", OWNER),
             Map.entry("POST /shops/{shopId}/publish", OWNER),
             Map.entry("POST /shops/{shopId}/unpublish", OWNER),
+            Map.entry("GET /shops/{shopId}/closure", OWNER),
+            Map.entry("POST /shops/{shopId}/closure", OWNER),
             Map.entry("GET /shops/{shopId}/subscription", OWNER),
             Map.entry("GET /shops/{shopId}/subscription/checkout", OWNER),
             Map.entry("POST /shops/{shopId}/subscription/checkout", OWNER),
