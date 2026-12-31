@@ -180,6 +180,30 @@ final class Lifecycle {
         return Transition.of(s, "CLOSED", Map.of());
     }
 
+    /**
+     * Boutique rouverte : l'abonnement reprend selon ce qui a été payé. Période ou essai encore en cours : il continue ;
+     * jamais payé : essai terminé ; période dépassée : en pause, sans nouvelle grâce.
+     */
+    Transition reopen(Subscription current, Instant now) {
+        Subscription s = current.copy();
+        s.graceEndsAt = null;
+        s.graceExtension = Duration.ZERO;
+        s.pausedAt = null;
+        if (s.currentPeriodEnd != null) {
+            if (s.currentPeriodEnd.isAfter(now)) {
+                s.status = SubscriptionStatus.ACTIVE;
+            } else {
+                s.status = SubscriptionStatus.PAUSED;
+                s.pausedAt = now;
+            }
+        } else {
+            boolean onTrial = s.trialGranted && s.trialEndsAt != null && s.trialEndsAt.isAfter(now);
+            s.status = onTrial ? SubscriptionStatus.TRIALING : SubscriptionStatus.TRIAL_ENDED;
+        }
+        s.nextActionAt = schedule(s);
+        return Transition.of(s, "REOPENED", Map.of());
+    }
+
     /** Fin d'une période de {@code months} mois civils dans le fuseau du pays ; le 31 devient le dernier jour du mois. */
     static Instant addMonths(Instant start, int months, Country country) {
         return start.atZone(country.timeZone()).plusMonths(months).toInstant();

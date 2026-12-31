@@ -26,7 +26,7 @@ class ShopSettingsUnitTest {
     private final List<Object> events = new ArrayList<>();
     private final PublicationGate gate = mock(PublicationGate.class);
     private final ShopSettings settings = new ShopSettings(shops, events::add, gate);
-    private final ShopController controller = new ShopController(shops, null, settings, new ShopReads(shops));
+    private final ShopController controller = new ShopController(shops, null, settings, new ShopReads(shops), null);
     private final Shop shop = new Shop(
             shopId, "chez-awa", "Chez Awa", ShopCategory.FOOD, ShopTemplate.GROCERY, Country.CI, UUID.randomUUID());
 

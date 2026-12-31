@@ -61,6 +61,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/shops/{id}/reopening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rouvrir une boutique fermée
+         * @description ADMIN seulement, avec une authentification de moins de 10 minutes et un motif de 3 à 500 caractères, dans les 30 jours qui suivent la fermeture. La boutique redevient un brouillon. Si le compte de paiement était déjà fermé, il n'est pas rétabli.
+         */
+        post: operations["reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/shops/{shopId}/subscription/manual-period": {
         parameters: {
             query?: never;
@@ -518,6 +538,30 @@ export interface paths {
          * @description Ses produits restent, sans catégorie.
          */
         delete: operations["deleteCategory"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/closure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Où en est la fermeture
+         * @description 204 si la boutique n'est pas fermée.
+         */
+        get: operations["closure"];
+        put?: never;
+        /**
+         * Fermer la boutique
+         * @description Réservé au propriétaire, avec une authentification de moins de 10 minutes et le nom de la boutique retapé. La vitrine est fermée et l'abonnement s'arrête. L'argent en cours est reversé ou remboursé avant la fermeture du compte de paiement. 30 jours plus tard, après un avis, l'identité du vendeur, les photos et l'identité des clients sont effacées ; les montants et les factures restent. Sans effet si la boutique est déjà fermée.
+         */
+        post: operations["close"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1309,6 +1353,23 @@ export interface components {
             periodStart: string;
             status: string;
         };
+        ClosureRequest: {
+            /** @description Nom exact de la boutique */
+            name: string;
+        };
+        ClosureResponse: {
+            /** Format: date-time */
+            closedAt: string;
+            /** @description L'argent est soldé et le compte de paiement fermé */
+            paymentsSettled: boolean;
+            /**
+             * Format: date-time
+             * @description Au plus tôt : identité du vendeur, médias et identité des clients effacés
+             */
+            purgeAt: string;
+            /** @description Les données d'identité sont effacées */
+            purged: boolean;
+        };
         ConsentRevocationRequest: {
             /** @description false : retirer le consentement e-mail */
             email?: boolean;
@@ -2093,6 +2154,14 @@ export interface components {
             periodStart: string;
             planName: string;
         };
+        ReopeningRequest: {
+            /** @description 3 à 500 caractères, sans donnée personnelle */
+            reason: string;
+        };
+        ReopeningResponse: {
+            /** @description Le compte de paiement avait déjà été fermé : le paiement en ligne n'est pas rétabli */
+            paymentAccountClosed: boolean;
+        };
         Sales: {
             /** Format: int64 */
             orderCount: number;
@@ -2601,6 +2670,68 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ShopDetail"];
+                };
+            };
+        };
+    };
+    reopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReopeningRequest"];
+            };
+        };
+        responses: {
+            /** @description Boutique rouverte */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReopeningResponse"];
+                };
+            };
+            /** @description shop.moderation-reason-invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReopeningResponse"];
+                };
+            };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReopeningResponse"];
+                };
+            };
+            /** @description Boutique inconnue */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReopeningResponse"];
+                };
+            };
+            /** @description shop.not-reopenable */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReopeningResponse"];
                 };
             };
         };
@@ -3661,6 +3792,90 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    closure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La fermeture en cours */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ClosureResponse"];
+                };
+            };
+            /** @description Boutique ouverte */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ClosureResponse"];
+                };
+            };
+        };
+    };
+    close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClosureRequest"];
+            };
+        };
+        responses: {
+            /** @description Boutique fermée, effacement à venir */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ClosureResponse"];
+                };
+            };
+            /** @description shop.name-mismatch */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ClosureResponse"];
+                };
+            };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ClosureResponse"];
+                };
+            };
+            /** @description shop.orders-in-progress */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ClosureResponse"];
+                };
             };
         };
     };

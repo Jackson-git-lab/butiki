@@ -17,13 +17,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import org.slf4j.MDC;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Modération des boutiques par l'équipe de la plateforme. La liste lit toutes les boutiques, en lecture seule, par la
@@ -34,7 +32,6 @@ import tools.jackson.databind.json.JsonMapper;
 class ShopModeration {
 
     static final String EVENT = "commerce.shop.moderated";
-    private static final String CORRELATION_FIELD = "X-Correlation-Id";
 
     /** Filtres de la liste ; chacun est facultatif. */
     record Filters(String query, ModerationStatus moderation, ShopStatus status, String country) {}
@@ -44,14 +41,16 @@ class ShopModeration {
     private final ShopRepository shops;
     private final ApplicationEventPublisher events;
     private final Clock clock;
-    private final JsonMapper json = JsonMapper.builder().build();
+    private final ShopOutbox outbox;
 
     ShopModeration(
             JdbcTemplate jdbc,
             TransactionTemplate transactions,
             ShopRepository shops,
             ApplicationEventPublisher events,
-            Clock clock) {
+            Clock clock,
+            ShopOutbox outbox) {
+        this.outbox = outbox;
         this.jdbc = jdbc;
         this.transactions = transactions;
         this.shops = shops;
@@ -149,17 +148,7 @@ class ShopModeration {
         data.put("shopCountry", shop.getCountry().code());
         data.put("moderatedBy", actor.toString());
         data.put("moderatedAt", at.toString());
-        jdbc.update(
-                """
-                insert into shop.outbox_events (shop_id, id, type, version, payload, correlation_id, occurred_at)
-                values (?, ?, ?, 1, ?::jsonb, ?, ?)
-                """,
-                shop.getId(),
-                Ids.next(),
-                EVENT,
-                json.writeValueAsString(data),
-                MDC.get(CORRELATION_FIELD),
-                Timestamp.from(at));
+        outbox.publish(shop.getId(), EVENT, data, at);
     }
 
     private List<ModerationEntry> history(UUID shopId) {

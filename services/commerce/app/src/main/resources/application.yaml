@@ -138,6 +138,11 @@ butiki:
     identity-url: ${IDENTITY_URL:http://localhost:8081}
     # Secret partagé des appels entre services : le même que butiki.internal.token d'Identité.
     internal-token: ${INTERNAL_TOKEN:dev-seulement-a-remplacer}
+  privacy:
+    # Boutique fermée : identité du vendeur, médias et identité des clients effacés après ce délai, le propriétaire
+    # étant prévenu avant. L'équipe peut la rouvrir jusque-là.
+    closed-shop-retention: 30d
+    purge-notice: 7d
   media:
     # Garage (S3) : make garage-init crée le compartiment et la clé.
     endpoint: ${S3_ENDPOINT:http://localhost:3900}

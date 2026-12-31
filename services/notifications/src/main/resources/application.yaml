@@ -100,6 +100,7 @@ butiki:
       tracking: "{slug}.butiki.ci/s/{code}"
       merchant-orders: ${MERCHANT_ORDERS_URL:pro.butiki.ci/commandes}
       merchant-payments: ${MERCHANT_PAYMENTS_URL:pro.butiki.ci/paiements}
+      merchant-settings: ${MERCHANT_SETTINGS_URL:pro.butiki.ci/parametres}
       # Clé du code de suivi : la même que butiki.tracking.code-key de Commerce.
       code-key: ${TRACKING_CODE_KEY:dev-seulement-a-remplacer}
     retention:

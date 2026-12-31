@@ -30,7 +30,15 @@ public class ShopRejectedException extends RuntimeException {
         /** Action de modération impossible depuis le statut actuel (déjà suspendue, déjà active…). */
         MODERATION_NOT_ALLOWED,
         /** Filtre ou action de l'administration invalide. */
-        INVALID_FILTER
+        INVALID_FILTER,
+        /** La boutique est fermée : ses réglages ne changent plus. */
+        CLOSED,
+        /** Fermeture refusée : le nom retapé n'est pas celui de la boutique. */
+        NAME_MISMATCH,
+        /** Fermeture refusée : une commande n'est pas terminée. */
+        ORDERS_IN_PROGRESS,
+        /** Réouverture refusée : boutique pas fermée, délai passé ou données déjà effacées. */
+        NOT_REOPENABLE
     }
 
     private final Reason reason;

@@ -31,6 +31,6 @@ class AccountClosureStoreTest {
                 assertThat(sql).as(field.getName()).containsPattern("(where|and) (\\w+\\.)?shop_id = \\?");
             }
         }
-        assertThat(checked).isEqualTo(8);
+        assertThat(checked).isEqualTo(10);
     }
 }

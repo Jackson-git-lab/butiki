@@ -174,6 +174,46 @@
         ],
         "type": "object"
       },
+      "ClosureRequest": {
+        "properties": {
+          "name": {
+            "description": "Nom exact de la boutique",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "ClosureResponse": {
+        "properties": {
+          "closedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "paymentsSettled": {
+            "description": "L'argent est soldé et le compte de paiement fermé",
+            "type": "boolean"
+          },
+          "purgeAt": {
+            "description": "Au plus tôt : identité du vendeur, médias et identité des clients effacés",
+            "format": "date-time",
+            "type": "string"
+          },
+          "purged": {
+            "description": "Les données d'identité sont effacées",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "closedAt",
+          "paymentsSettled",
+          "purgeAt",
+          "purged"
+        ],
+        "type": "object"
+      },
       "ConsentRevocationRequest": {
         "properties": {
           "email": {
@@ -2495,6 +2535,30 @@
         ],
         "type": "object"
       },
+      "ReopeningRequest": {
+        "properties": {
+          "reason": {
+            "description": "3 à 500 caractères, sans donnée personnelle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
+      "ReopeningResponse": {
+        "properties": {
+          "paymentAccountClosed": {
+            "description": "Le compte de paiement avait déjà été fermé : le paiement en ligne n'est pas rétabli",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "paymentAccountClosed"
+        ],
+        "type": "object"
+      },
       "Sales": {
         "properties": {
           "orderCount": {
@@ -3782,6 +3846,89 @@
           }
         },
         "summary": "Suspendre, bannir ou réactiver une boutique",
+        "tags": [
+          "Modération"
+        ]
+      }
+    },
+    "/admin/shops/{id}/reopening": {
+      "post": {
+        "description": "ADMIN seulement, avec une authentification de moins de 10 minutes et un motif de 3 à 500 caractères, dans les 30 jours qui suivent la fermeture. La boutique redevient un brouillon. Si le compte de paiement était déjà fermé, il n'est pas rétabli.",
+        "operationId": "reopen",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReopeningRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReopeningResponse"
+                }
+              }
+            },
+            "description": "Boutique rouverte"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReopeningResponse"
+                }
+              }
+            },
+            "description": "shop.moderation-reason-invalid"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReopeningResponse"
+                }
+              }
+            },
+            "description": "auth.forbidden, auth.reauthentication-required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReopeningResponse"
+                }
+              }
+            },
+            "description": "Boutique inconnue"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReopeningResponse"
+                }
+              }
+            },
+            "description": "shop.not-reopenable"
+          }
+        },
+        "summary": "Rouvrir une boutique fermée",
         "tags": [
           "Modération"
         ]
@@ -5400,6 +5547,120 @@
         "summary": "Supprimer une catégorie",
         "tags": [
           "Catalogue"
+        ]
+      }
+    },
+    "/shops/{shopId}/closure": {
+      "get": {
+        "description": "204 si la boutique n'est pas fermée.",
+        "operationId": "closure",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClosureResponse"
+                }
+              }
+            },
+            "description": "La fermeture en cours"
+          },
+          "204": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClosureResponse"
+                }
+              }
+            },
+            "description": "Boutique ouverte"
+          }
+        },
+        "summary": "Où en est la fermeture",
+        "tags": [
+          "Boutique"
+        ]
+      },
+      "post": {
+        "description": "Réservé au propriétaire, avec une authentification de moins de 10 minutes et le nom de la boutique retapé. La vitrine est fermée et l'abonnement s'arrête. L'argent en cours est reversé ou remboursé avant la fermeture du compte de paiement. 30 jours plus tard, après un avis, l'identité du vendeur, les photos et l'identité des clients sont effacées ; les montants et les factures restent. Sans effet si la boutique est déjà fermée.",
+        "operationId": "close",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClosureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClosureResponse"
+                }
+              }
+            },
+            "description": "Boutique fermée, effacement à venir"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClosureResponse"
+                }
+              }
+            },
+            "description": "shop.name-mismatch"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClosureResponse"
+                }
+              }
+            },
+            "description": "auth.forbidden, auth.reauthentication-required"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClosureResponse"
+                }
+              }
+            },
+            "description": "shop.orders-in-progress"
+          }
+        },
+        "summary": "Fermer la boutique",
+        "tags": [
+          "Boutique"
         ]
       }
     },

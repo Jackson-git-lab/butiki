@@ -73,4 +73,14 @@ final class AdminShopViews {
 
             @Schema(requiredMode = RequiredMode.REQUIRED, description = "3 à 500 caractères, sans donnée personnelle")
             String reason) {}
+
+    record ReopeningRequest(
+            @Schema(requiredMode = RequiredMode.REQUIRED, description = "3 à 500 caractères, sans donnée personnelle")
+            String reason) {}
+
+    record ReopeningResponse(
+            @Schema(
+                    requiredMode = RequiredMode.REQUIRED,
+                    description = "Le compte de paiement avait déjà été fermé : le paiement en ligne n'est pas rétabli")
+            boolean paymentAccountClosed) {}
 }

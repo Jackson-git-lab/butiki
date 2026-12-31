@@ -39,6 +39,15 @@ class AccountClosureStore {
             update payments.account_closures set completed_at = ? where shop_id = ? and completed_at is null
             """;
 
+    /** Une fermeture déjà confirmée reste : le compte effacé ne revient pas. */
+    static final String CANCEL_PENDING = """
+            delete from payments.account_closures where shop_id = ? and completed_at is null
+            """;
+
+    static final String LOCK_PENDING = """
+            select shop_id from payments.account_closures where shop_id = ? and completed_at is null for update
+            """;
+
     /** Tâche transversale : les fermetures à faire avancer, toutes boutiques confondues. */
     static final String CLAIM_DUE = """
             update payments.account_closures set next_attempt_at = ?
@@ -147,6 +156,11 @@ class AccountClosureStore {
         });
     }
 
+    /** La boutique a rouvert : la fermeture pas encore faite est abandonnée. */
+    void cancel(UUID shopId) {
+        jdbc.update(CANCEL_PENDING, shopId);
+    }
+
     boolean requested(UUID shopId) {
         return jdbc.queryForObject(REQUESTED, Integer.class, shopId) > 0;
     }
@@ -180,12 +194,16 @@ class AccountClosureStore {
     /**
      * Efface les clés et le numéro du compte réservé, et publie la confirmation, ensemble ou pas du tout.
      *
-     * @return faux si rien n'a été effacé : un mouvement d'argent est apparu, ou le compte a été repris
+     * @return faux si rien n'a été effacé : un mouvement d'argent est apparu, le compte a été repris, ou la boutique a
+     *     rouvert
      */
     boolean close(MerchantAccount account) {
         return Boolean.TRUE.equals(transactions.execute(tx -> {
             var previous = jdbc.queryForList(LOCK_ACCOUNT, String.class, account.shopId, account.version);
-            if (previous.isEmpty() || !pending(account.shopId).none()) {
+            if (previous.isEmpty()
+                    || jdbc.queryForList(LOCK_PENDING, UUID.class, account.shopId)
+                            .isEmpty()
+                    || !pending(account.shopId).none()) {
                 return false;
             }
             AccountStatus status = AccountStatus.valueOf(previous.getFirst());

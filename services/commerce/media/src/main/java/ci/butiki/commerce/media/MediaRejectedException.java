@@ -10,7 +10,9 @@ public class MediaRejectedException extends RuntimeException {
         TOO_LARGE,
         /** Le fichier n'a pas été envoyé, ou pas avec la taille annoncée. */
         NOT_UPLOADED,
-        NOT_FOUND
+        NOT_FOUND,
+        /** La boutique est fermée : plus rien ne s'y ajoute. */
+        SHOP_CLOSED
     }
 
     private final Reason reason;

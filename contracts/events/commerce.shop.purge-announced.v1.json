@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/commerce.shop.purge-announced.v1.json",
+  "title": "EffacementAnnoncé (commerce.shop.purge-announced, v1)",
+  "description": "Les données d'identité de la boutique fermée (enveloppe, shopId) seront effacées à partir de purgeAt ; Notifications prévient le propriétaire. Pas publié pour une boutique sans informations légales.",
+  "x-producer": "Commerce (boutiques)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["shopName", "shopCountry", "purgeAt", "merchant"],
+  "properties": {
+    "shopName": {
+      "type": "string"
+    },
+    "shopCountry": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "purgeAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "merchant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["phone"],
+      "properties": {
+        "phone": {
+          "type": "string",
+          "pattern": "^\\+[1-9][0-9]{7,14}$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        }
+      }
+    }
+  }
+}

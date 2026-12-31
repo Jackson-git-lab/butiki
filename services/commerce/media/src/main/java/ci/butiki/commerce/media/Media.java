@@ -13,6 +13,7 @@ import java.io.Serializable;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import org.hibernate.annotations.Filter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -87,6 +88,15 @@ public class Media {
     /** Clé d'une largeur : la version en fait partie, l'URL peut donc être mise en cache pour toujours. */
     String sizeKey(int width) {
         return "shops/" + shopId + "/media/" + id + "/v" + version + "/" + width + ".webp";
+    }
+
+    /** Les clés de toutes les largeurs, versions précédentes comprises. */
+    List<String> allSizeKeys() {
+        return IntStream.rangeClosed(1, version)
+                .boxed()
+                .flatMap(v -> getWidths().stream()
+                        .map(width -> "shops/" + shopId + "/media/" + id + "/v" + v + "/" + width + ".webp"))
+                .toList();
     }
 
     void processing() {

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/commerce.shop.reopened.v1.json",
+  "title": "BoutiqueRouverte (commerce.shop.reopened, v1)",
+  "description": "L'équipe a rouvert la boutique (enveloppe, shopId) fermée. Paiements abandonne une fermeture de compte pas encore faite.",
+  "x-producer": "Commerce (boutiques)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["reopenedAt"],
+  "properties": {
+    "reopenedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

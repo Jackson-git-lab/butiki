@@ -19,6 +19,9 @@ interface OrderRepository extends JpaRepository<Order, OrderKey> {
     /** Commandes d'un client, les plus récentes d'abord. */
     Page<Order> findByShopCustomerIdOrderByCreatedAtDescIdDesc(UUID shopCustomerId, Pageable pageable);
 
+    /** Des commandes de la boutique courante sont-elles dans l'un de ces statuts ? */
+    boolean existsByStatusIn(Collection<OrderStatus> statuses);
+
     boolean existsByShopCustomerIdAndStatusIn(UUID shopCustomerId, Collection<OrderStatus> statuses);
 
     Page<Order> findByStatus(OrderStatus status, Pageable pageable);

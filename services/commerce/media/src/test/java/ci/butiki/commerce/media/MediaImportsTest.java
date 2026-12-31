@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import ci.butiki.commerce.media.MediaRejectedException.Reason;
+import ci.butiki.commerce.tenancy.ShopDirectory;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
@@ -56,7 +57,8 @@ class MediaImportsTest {
                 properties,
                 new TransactionTemplate(mock(PlatformTransactionManager.class)),
                 Runnable::run);
-        var uploads = new MediaUploads(repository, storage, processor, properties, Clock.systemUTC());
+        var uploads = new MediaUploads(
+                repository, storage, processor, properties, Clock.systemUTC(), mock(ShopDirectory.class));
         imports = new MediaImports(repository, storage, processor, uploads, properties);
     }
 
