@@ -51,6 +51,8 @@ class PaymentAccounts {
     private final SecretCipher cipher;
     private final NumberFingerprint fingerprint;
     private final AccountProperties properties;
+    private final PayoutNumberProperties numberSettings;
+    private final IdentityOtp identity;
     private final Clock clock;
 
     private volatile CachedOptions options;
@@ -64,6 +66,8 @@ class PaymentAccounts {
             SecretCipher cipher,
             NumberFingerprint fingerprint,
             AccountProperties properties,
+            PayoutNumberProperties numberSettings,
+            IdentityOtp identity,
             Clock clock) {
         this.store = store;
         this.closures = closures;
@@ -73,6 +77,8 @@ class PaymentAccounts {
         this.cipher = cipher;
         this.fingerprint = fingerprint;
         this.properties = properties;
+        this.numberSettings = numberSettings;
+        this.identity = identity;
         this.clock = clock;
     }
 
@@ -103,7 +109,8 @@ class PaymentAccounts {
     }
 
     /** Inscrit le commerçant (ou reprend son inscription) et lance la vérification d'identité. */
-    PaymentAccountResponse open(UUID shopId, UUID actor, PaymentAccountRequest request, String accessToken) {
+    PaymentAccountResponse open(
+            UUID shopId, UUID actor, Instant authTime, PaymentAccountRequest request, String accessToken) {
         BusinessOnboarding onboarding = request.toOnboarding(LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC));
         ShopLookup.Shop shop = shops.find(shopId, accessToken);
         openCountry(shop.country());
@@ -123,12 +130,29 @@ class PaymentAccounts {
                 throw new AccountRejectedException(Reason.ALREADY_ACTIVE);
             }
             // Tant que rien n'a été reversé, une faute de frappe dans le numéro se corrige ici.
-            changePayoutNumber(account, number, actor);
+            changePayoutNumber(account, number, request.payoutNumberCode(), actor, authTime, accessToken);
             if (account.businessId == null) {
                 onboard(account, onboarding, actor);
             }
             return finishSetup(account, actor);
         });
+    }
+
+    /** Envoie le code qui permet de remplacer le numéro enregistré tant que le compte n'est pas actif. */
+    void sendNumberCode(UUID shopId, Instant authTime, String number, String language, String accessToken) {
+        requireRecentLogin(authTime);
+        if (number == null || !PaymentAccountRequest.phone(number)) {
+            throw AccountRejectedException.invalid(List.of("payoutNumber"));
+        }
+        requireOpenShop(shopId);
+        var account = store.find(shopId).orElseThrow(() -> new AccountRejectedException(Reason.INCOMPLETE));
+        if (account.status == AccountStatus.READY || account.status == AccountStatus.SUSPENDED) {
+            throw new AccountRejectedException(Reason.ALREADY_ACTIVE);
+        }
+        if (fingerprint.of(number).equals(account.payoutNumberHash)) {
+            throw new AccountRejectedException(Reason.SAME_NUMBER);
+        }
+        identity.sendCode(shopId, accessToken, number, language);
     }
 
     /** Nouveau lien de vérification, ou reprise d'une inscription interrompue après la création de l'entreprise. */
@@ -218,15 +242,34 @@ class PaymentAccounts {
         }
     }
 
-    private void changePayoutNumber(MerchantAccount account, String number, UUID actor) {
+    /**
+     * Remplacer le numéro détournerait les futurs reversements : connexion récente et code reçu sur le nouveau numéro,
+     * comme pour un compte actif.
+     */
+    private void changePayoutNumber(
+            MerchantAccount account, String number, String code, UUID actor, Instant authTime, String accessToken) {
         String hash = fingerprint.of(number);
         if (hash.equals(account.payoutNumberHash)) {
             return;
         }
+        requireRecentLogin(authTime);
+        if (code == null || code.isBlank()) {
+            throw new AccountRejectedException(Reason.NUMBER_CODE_REQUIRED);
+        }
+        if (!code.matches("\\d{6}")) {
+            throw AccountRejectedException.invalid(List.of("payoutNumberCode"));
+        }
+        identity.verifyCode(account.shopId, accessToken, number, code);
         account.payoutNumber = cipher.encrypt(number, account.shopId, "payout_number_enc");
         account.payoutNumberHash = hash;
         account.payoutNumberMasked = NumberFingerprint.mask(number);
         store.save(account, actor);
+    }
+
+    private void requireRecentLogin(Instant authTime) {
+        if (authTime == null || authTime.isBefore(clock.instant().minus(numberSettings.recentLogin()))) {
+            throw new AccountRejectedException(Reason.LOGIN_TOO_OLD);
+        }
     }
 
     private void onboard(MerchantAccount account, BusinessOnboarding onboarding, UUID actor) {

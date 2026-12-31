@@ -72,7 +72,7 @@ export interface paths {
         put?: never;
         /**
          * Enregistrer une période payée hors ligne
-         * @description Réservé à l'équipe Butiki : pays sans paiement en ligne, ou incident. La période est payée tout de suite, sans frais de paiement ; la boutique redevient publiable et sa pause est levée.
+         * @description ADMIN seulement, avec une authentification de moins de 10 minutes : pays sans paiement en ligne, ou incident. La période est payée tout de suite, sans frais de paiement ; la boutique redevient publiable et sa pause est levée.
          */
         post: operations["activate"];
         delete?: never;
@@ -774,7 +774,7 @@ export interface paths {
         };
         /**
          * Télécharger une facture
-         * @description Redirige (302) vers une URL signée du compartiment privé, valable 5 minutes, qui force le téléchargement. Réservé au propriétaire.
+         * @description Le PDF, lu dans le compartiment privé et envoyé en pièce jointe. Réservé au propriétaire.
          */
         get: operations["downloadInvoice"];
         put?: never;
@@ -2724,6 +2724,15 @@ export interface operations {
                     "*/*": components["schemas"]["ManualPeriodResponse"];
                 };
             };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ManualPeriodResponse"];
+                };
+            };
             /** @description subscription.not-found */
             404: {
                 headers: {
@@ -4294,12 +4303,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description URL signée dans Location */
-            302: {
+            /** @description Le PDF de la facture */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/pdf": string;
+                };
             };
             /** @description auth.forbidden : réservé au propriétaire */
             403: {

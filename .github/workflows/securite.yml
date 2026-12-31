@@ -41,6 +41,20 @@ jobs:
       - name: Chercher des secrets dans l'historique
         run: ./gitleaks git --redact --no-banner --exit-code 1 .
 
+  variables:
+    name: Variables et comptes des services
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      # Chaque service ne reçoit que les variables qu'il lit, et aucune de celles qu'il lit ne manque.
+      - name: Vérifier les variables du Compose de production
+        run: tests/deploiement/variables.py
+
+      - name: Vérifier les comptes de base des services
+        run: tests/deploiement/comptes-base.sh
+
   dependances:
     name: Dépendances (Trivy)
     runs-on: ubuntu-latest

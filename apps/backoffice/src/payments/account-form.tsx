@@ -10,8 +10,10 @@ import { memo, useMemo, useState, type ComponentProps, type FormEvent } from "re
 import { useTranslation } from "react-i18next"
 import { AmountInput } from "../amount-input"
 import { AuthError } from "../auth/auth-api"
+import { failureMessage } from "../auth/messages"
+import { ReauthDialog } from "../auth/reauth-dialog"
 import { alpha3, countryOptions } from "./nationalities"
-import { openPaymentAccount, type PaymentAccount, type PaymentAccountOptions } from "./payments-api"
+import { openPaymentAccount, sendNumberCode, type PaymentAccount, type PaymentAccountOptions } from "./payments-api"
 import { SupportLink } from "./support-link"
 
 type Choice = { value: string; label: string }
@@ -44,6 +46,8 @@ type Values = Record<TextField | PhoneField, string> & Record<AmountField, numbe
 
 type Failure = "generic" | "busy" | "accountExists" | "rejected" | "invalid" | "countryUnavailable"
 
+const problemOf = (err: unknown) => (err instanceof AuthError && err.failure.kind === "problem" ? err.failure : null)
+
 const today = () => new Date().toISOString().slice(0, 10)
 
 function initialValues(shopName: string): Values {
@@ -75,12 +79,19 @@ export function AccountForm({
   onAlreadyActive: () => void
 }) {
   const { t, i18n } = useTranslation(undefined, { keyPrefix: "backoffice.payments" })
+  const { t: tAll } = useTranslation()
   const country = getCountry()
   const [values, setValues] = useState(() => initialValues(shopName))
   const [tried, setTried] = useState(false)
   const [serverFields, setServerFields] = useState<string[]>([])
   const [failure, setFailure] = useState<Failure | null>(null)
   const [busy, setBusy] = useState(false)
+  // Remplacer un numéro déjà enregistré demande un code : numéro auquel il est parti, puis saisie.
+  const [codeFor, setCodeFor] = useState<string | null>(null)
+  const [code, setCode] = useState("")
+  const [codeError, setCodeError] = useState<string | null>(null)
+  // Action à reprendre une fois l'identité confirmée.
+  const [retry, setRetry] = useState<"submit" | "code" | null>(null)
   const countries = useMemo(() => countryOptions(i18n.language), [i18n.language])
 
   const set = (name: FieldName, value: string | number | null) => {
@@ -112,8 +123,42 @@ export function AccountForm({
   const error = (name: FieldName) =>
     (tried ? localError(name) : undefined) ?? (serverFields.includes(name) ? t("errors.invalidValue") : undefined)
 
-  async function submit(e: FormEvent) {
-    e.preventDefault()
+  const payoutNumber = `+${country.dial}${values.payoutNumber}`
+  // Le code ne vaut que pour le numéro auquel il a été envoyé.
+  const needsCode = codeFor === payoutNumber
+
+  /** Refus liés à la connexion ou au code ; faux si l'erreur est d'une autre nature. */
+  function numberRefusal(err: unknown, action: "submit" | "code") {
+    const problem = problemOf(err)
+    if (problem?.code === "auth.reauthentication-required") setRetry(action)
+    else if (problem?.code === "otp.invalid") setCodeError(t("errors.codeInvalid"))
+    else if (problem?.code.startsWith("otp.")) setCodeError(failureMessage(problem, tAll))
+    else return false
+    return true
+  }
+
+  async function sendCode() {
+    setBusy(true)
+    setFailure(null)
+    setCodeError(null)
+    try {
+      await sendNumberCode(shopId, payoutNumber)
+      setCodeFor(payoutNumber)
+      setCode("")
+    } catch (err) {
+      if (!numberRefusal(err, "code")) setFailure("generic")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function resume() {
+    const action = retry
+    setRetry(null)
+    void (action === "code" ? sendCode() : submit())
+  }
+
+  async function submit() {
     setTried(true)
     setFailure(null)
     const names: FieldName[] = [
@@ -124,11 +169,14 @@ export function AccountForm({
       "business.estimatedRevenueHigh",
     ]
     if (busy || names.some((name) => localError(name))) return
+    setCodeError(null)
+    if (needsCode && code.length !== 6) return setCodeError(t("errors.code"))
     setBusy(true)
     const text = (name: TextField) => values[name].trim()
     try {
       const account = await openPaymentAccount(shopId, {
-        payoutNumber: `+${country.dial}${values.payoutNumber}`,
+        payoutNumber,
+        ...(needsCode && { payoutNumberCode: code }),
         owner: {
           phone: `+${country.dial}${values["owner.phone"]}`,
           firstName: text("owner.firstName"),
@@ -155,12 +203,14 @@ export function AccountForm({
       })
       onOpened(account)
     } catch (err) {
-      const problem = err instanceof AuthError && err.failure.kind === "problem" ? err.failure : null
-      switch (problem?.code) {
+      if (numberRefusal(err, "submit")) return
+      switch (problemOf(err)?.code) {
+        case "payment-account.number-code-required":
+          return await sendCode()
         case "payment-account.already-active":
           return onAlreadyActive()
         case "payment-account.invalid":
-          setServerFields(problem.fields ?? [])
+          setServerFields(problemOf(err)?.fields ?? [])
           return setFailure("invalid")
         case "payment-account.jeko-account-exists":
           return setFailure("accountExists")
@@ -274,72 +324,121 @@ export function AccountForm({
     )
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-5">
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("form.wave.title")}</CardTitle>
-          <CardDescription>{t("form.wave.description")}</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2">{phone("payoutNumber", t("form.wave.number"))}</CardContent>
-      </Card>
+    <>
+      <form
+        noValidate
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault()
+          void submit()
+        }}
+        className="flex flex-col gap-5"
+      >
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("form.wave.title")}</CardTitle>
+            <CardDescription>{t("form.wave.description")}</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 md:grid-cols-2">
+            {phone("payoutNumber", t("form.wave.number"))}
+            {needsCode ? (
+              <Field data-invalid={!!codeError || undefined}>
+                <FieldLabel htmlFor="pay-code">{t("form.wave.code")}</FieldLabel>
+                <Input
+                  id="pay-code"
+                  className="tabular"
+                  autoFocus
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                  aria-invalid={!!codeError || undefined}
+                />
+                {codeError ? (
+                  <FieldError>{codeError}</FieldError>
+                ) : (
+                  <FieldDescription>{t("form.wave.codeHint")}</FieldDescription>
+                )}
+                <Button
+                  type="button"
+                  variant="link"
+                  className="self-start"
+                  disabled={busy}
+                  onClick={() => void sendCode()}
+                >
+                  {t("form.wave.resend")}
+                </Button>
+              </Field>
+            ) : (
+              codeError && (
+                <p role="alert" className="self-end text-sm text-danger">
+                  {codeError}
+                </p>
+              )
+            )}
+          </CardContent>
+        </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("form.owner.title")}</CardTitle>
-          <CardDescription>{t("form.owner.description")}</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2">
-          {text("owner.lastName", t("form.owner.lastName"), { autoComplete: "family-name" })}
-          {text("owner.firstName", t("form.owner.firstName"), { autoComplete: "given-name" })}
-          {select("owner.sex", t("form.owner.sex"), [
-            { value: "F", label: t("form.owner.female") },
-            { value: "M", label: t("form.owner.male") },
-          ])}
-          {text("owner.birthDate", t("form.owner.birthDate"), { type: "date", max: today(), autoComplete: "bday" })}
-          {text("owner.birthPlace", t("form.owner.birthPlace"))}
-          {countrySelect("owner.nationality", t("form.owner.nationality"))}
-          {countrySelect("owner.countryOfResidence", t("form.owner.residence"))}
-          {phone("owner.phone", t("form.owner.phone"))}
-          {text("owner.city", t("form.owner.city"), { autoComplete: "address-level2" })}
-          {text("owner.municipality", t("form.owner.municipality"))}
-          {text("owner.address", t("form.owner.address"), { autoComplete: "street-address" })}
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("form.owner.title")}</CardTitle>
+            <CardDescription>{t("form.owner.description")}</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 md:grid-cols-2">
+            {text("owner.lastName", t("form.owner.lastName"), { autoComplete: "family-name" })}
+            {text("owner.firstName", t("form.owner.firstName"), { autoComplete: "given-name" })}
+            {select("owner.sex", t("form.owner.sex"), [
+              { value: "F", label: t("form.owner.female") },
+              { value: "M", label: t("form.owner.male") },
+            ])}
+            {text("owner.birthDate", t("form.owner.birthDate"), { type: "date", max: today(), autoComplete: "bday" })}
+            {text("owner.birthPlace", t("form.owner.birthPlace"))}
+            {countrySelect("owner.nationality", t("form.owner.nationality"))}
+            {countrySelect("owner.countryOfResidence", t("form.owner.residence"))}
+            {phone("owner.phone", t("form.owner.phone"))}
+            {text("owner.city", t("form.owner.city"), { autoComplete: "address-level2" })}
+            {text("owner.municipality", t("form.owner.municipality"))}
+            {text("owner.address", t("form.owner.address"), { autoComplete: "street-address" })}
+          </CardContent>
+        </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("form.business.title")}</CardTitle>
-          <CardDescription>{t("form.business.revenue")}</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2">
-          {text("business.name", t("form.business.name"), { autoComplete: "organization" })}
-          {text("business.address", t("form.business.address"))}
-          {select(
-            "business.category",
-            t("form.business.category"),
-            choices(options.categories),
-            "business.categoryActivity",
-          )}
-          {select("business.categoryActivity", t("form.business.activity"), choices(category?.activities))}
-          {select("business.city", t("form.business.city"), choices(options.cities), "business.municipality")}
-          {select("business.municipality", t("form.business.municipality"), choices(city?.municipalities))}
-          {amount("business.estimatedRevenueLow", t("form.business.low"))}
-          {amount("business.estimatedRevenueHigh", t("form.business.high"))}
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("form.business.title")}</CardTitle>
+            <CardDescription>{t("form.business.revenue")}</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 md:grid-cols-2">
+            {text("business.name", t("form.business.name"), { autoComplete: "organization" })}
+            {text("business.address", t("form.business.address"))}
+            {select(
+              "business.category",
+              t("form.business.category"),
+              choices(options.categories),
+              "business.categoryActivity",
+            )}
+            {select("business.categoryActivity", t("form.business.activity"), choices(category?.activities))}
+            {select("business.city", t("form.business.city"), choices(options.cities), "business.municipality")}
+            {select("business.municipality", t("form.business.municipality"), choices(city?.municipalities))}
+            {amount("business.estimatedRevenueLow", t("form.business.low"))}
+            {amount("business.estimatedRevenueHigh", t("form.business.high"))}
+          </CardContent>
+        </Card>
 
-      {failure && (
-        <Alert variant="destructive">
-          <AlertDescription>
-            <p>{failure === "countryUnavailable" ? t("countryUnavailable") : t(`errors.${failure}`)}</p>
-            {(failure === "accountExists" || failure === "rejected") && <SupportLink />}
-          </AlertDescription>
-        </Alert>
-      )}
-      <Button type="submit" className="self-start" disabled={busy}>
-        {busy ? t("form.submitting") : t("form.submit")}
-      </Button>
-    </form>
+        {failure && (
+          <Alert variant="destructive">
+            <AlertDescription>
+              <p>{failure === "countryUnavailable" ? t("countryUnavailable") : t(`errors.${failure}`)}</p>
+              {(failure === "accountExists" || failure === "rejected") && <SupportLink />}
+            </AlertDescription>
+          </Alert>
+        )}
+        <Button type="submit" className="self-start" disabled={busy}>
+          {busy ? t("form.submitting") : t("form.submit")}
+        </Button>
+      </form>
+      {/* Hors du formulaire : la validation du dialogue remonterait sinon jusqu’à lui. */}
+      {retry && <ReauthDialog onVerified={resume} onCancel={() => setRetry(null)} />}
+    </>
   )
 }
 

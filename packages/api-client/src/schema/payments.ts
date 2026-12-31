@@ -65,6 +65,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shops/{shopId}/payment-account/number-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envoyer un code pour remplacer le numéro Wave avant l'activation
+         * @description Le code part au nouveau numéro, puis accompagne le formulaire dans payoutNumberCode. Exige une connexion de moins de 10 minutes.
+         */
+        post: operations["sendNumberCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shops/{shopId}/payment-account/compliance": {
         parameters: {
             query?: never;
@@ -557,6 +577,7 @@ export interface components {
         };
         PaymentAccountRequest: {
             payoutNumber?: string;
+            payoutNumberCode?: string;
             owner?: components["schemas"]["Owner"];
             business?: components["schemas"]["Activity"];
         };
@@ -987,6 +1008,9 @@ export interface components {
             payoutNumberMasked?: string;
             history: components["schemas"]["ExportedPaymentChange"][];
         };
+        NumberCodeRequest: {
+            payoutNumber?: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -1154,7 +1178,16 @@ export interface operations {
                     "*/*": components["schemas"]["PaymentAccountResponse"];
                 };
             };
-            /** @description payment-account.country-unavailable, payment-account.jeko-account-exists, payment-account.already-active, payment-account.busy ou payment-account.closed */
+            /** @description auth.forbidden, ou auth.reauthentication-required pour remplacer le numéro Wave */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentAccountResponse"];
+                };
+            };
+            /** @description payment-account.country-unavailable, payment-account.jeko-account-exists, payment-account.number-code-required, payment-account.already-active, payment-account.busy ou payment-account.closed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1165,6 +1198,84 @@ export interface operations {
             };
             /** @description payment-account.rejected : refus de Jèko, raison dans reason */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentAccountResponse"];
+                };
+            };
+            /** @description otp.locked ou otp.too-many */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentAccountResponse"];
+                };
+            };
+            /** @description payment-account.unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentAccountResponse"];
+                };
+            };
+        };
+    };
+    sendNumberCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NumberCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Code envoyé */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description payment-account.invalid ou phone.invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentAccountResponse"];
+                };
+            };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentAccountResponse"];
+                };
+            };
+            /** @description payment-account.incomplete, payment-account.same-number, payment-account.already-active ou payment-account.closed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentAccountResponse"];
+                };
+            };
+            /** @description otp.resend-too-soon, otp.too-many ou otp.locked */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

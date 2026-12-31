@@ -11,8 +11,9 @@ import java.util.regex.Pattern;
  * Formulaire d'inscription. L'identité du propriétaire est transmise à Jèko sans être gardée ni journalisée.
  *
  * @param payoutNumber numéro Wave qui recevra les reversements, au format international
+ * @param payoutNumberCode code reçu sur ce numéro ; exigé seulement quand il remplace un numéro déjà enregistré
  */
-record PaymentAccountRequest(String payoutNumber, Owner owner, Activity business) {
+record PaymentAccountRequest(String payoutNumber, String payoutNumberCode, Owner owner, Activity business) {
 
     private static final Pattern PHONE = Pattern.compile("\\+[1-9]\\d{7,14}");
     private static final Pattern ALPHA3 = Pattern.compile("[A-Z]{3}");
@@ -124,7 +125,7 @@ record PaymentAccountRequest(String payoutNumber, Owner owner, Activity business
         }
     }
 
-    private static boolean phone(String value) {
+    static boolean phone(String value) {
         return value != null && PHONE.matcher(value).matches();
     }
 

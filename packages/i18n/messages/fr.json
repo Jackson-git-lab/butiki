@@ -302,7 +302,10 @@
         "wave": {
           "title": "Numéro Wave",
           "description": "Le numéro qui recevra l’argent de vos ventes. Vérifiez-le bien.",
-          "number": "Numéro Wave"
+          "number": "Numéro Wave",
+          "code": "Code reçu par SMS",
+          "codeHint": "Pour remplacer le numéro déjà enregistré, saisissez le code envoyé au nouveau numéro, puis validez à nouveau.",
+          "resend": "Renvoyer le code"
         },
         "owner": {
           "title": "Propriétaire",
@@ -347,7 +350,9 @@
         "invalidValue": "Vérifiez ce champ.",
         "phone": "Le numéro doit avoir {digits} chiffres.",
         "birthDate": "Indiquez une date passée.",
-        "range": "Le maximum doit être au moins égal au minimum."
+        "range": "Le maximum doit être au moins égal au minimum.",
+        "code": "Saisissez les 6 chiffres du code.",
+        "codeInvalid": "Code incorrect. Vérifiez le SMS reçu."
       }
     },
     "settings": {

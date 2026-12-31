@@ -4010,7 +4010,7 @@
     },
     "/admin/shops/{shopId}/subscription/manual-period": {
       "post": {
-        "description": "Réservé à l'équipe Butiki : pays sans paiement en ligne, ou incident. La période est payée tout de suite, sans frais de paiement ; la boutique redevient publiable et sa pause est levée.",
+        "description": "ADMIN seulement, avec une authentification de moins de 10 minutes : pays sans paiement en ligne, ou incident. La période est payée tout de suite, sans frais de paiement ; la boutique redevient publiable et sa pause est levée.",
         "operationId": "activate",
         "parameters": [
           {
@@ -4053,6 +4053,16 @@
               }
             },
             "description": "subscription.manual-period-invalid"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualPeriodResponse"
+                }
+              }
+            },
+            "description": "auth.forbidden, auth.reauthentication-required"
           },
           "404": {
             "content": {
@@ -6425,7 +6435,7 @@
     },
     "/shops/{shopId}/invoices/{invoiceId}/pdf": {
       "get": {
-        "description": "Redirige (302) vers une URL signée du compartiment privé, valable 5 minutes, qui force le téléchargement. Réservé au propriétaire.",
+        "description": "Le PDF, lu dans le compartiment privé et envoyé en pièce jointe. Réservé au propriétaire.",
         "operationId": "downloadInvoice",
         "parameters": [
           {
@@ -6448,8 +6458,16 @@
           }
         ],
         "responses": {
-          "302": {
-            "description": "URL signée dans Location"
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Le PDF de la facture"
           },
           "403": {
             "description": "auth.forbidden : réservé au propriétaire"

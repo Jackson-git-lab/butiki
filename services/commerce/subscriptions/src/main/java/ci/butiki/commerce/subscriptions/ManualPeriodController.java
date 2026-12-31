@@ -1,5 +1,6 @@
 package ci.butiki.commerce.subscriptions;
 
+import ci.butiki.security.RecentAuth;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -32,14 +33,16 @@ class ManualPeriodController {
     }
 
     @PostMapping("/admin/shops/{shopId}/subscription/manual-period")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@platformAccess.admin()")
+    @RecentAuth
     @Operation(
             summary = "Enregistrer une période payée hors ligne",
             description =
-                    "Réservé à l'équipe Butiki : pays sans paiement en ligne, ou incident. La période est payée tout"
-                            + " de suite, sans frais de paiement ; la boutique redevient publiable et sa pause est levée.")
+                    "ADMIN seulement, avec une authentification de moins de 10 minutes : pays sans paiement en"
+                            + " ligne, ou incident. La période est payée tout de suite, sans frais de paiement ; la boutique redevient publiable et sa pause est levée.")
     @ApiResponse(responseCode = "200", description = "Nouvelle période")
     @ApiResponse(responseCode = "400", description = "subscription.manual-period-invalid")
+    @ApiResponse(responseCode = "403", description = "auth.forbidden, auth.reauthentication-required")
     @ApiResponse(responseCode = "404", description = "subscription.not-found")
     @ApiResponse(responseCode = "409", description = "subscription.closed")
     ManualPeriodResponse activate(

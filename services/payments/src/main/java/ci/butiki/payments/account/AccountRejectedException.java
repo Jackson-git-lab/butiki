@@ -18,6 +18,7 @@ class AccountRejectedException extends RuntimeException {
         NO_CHANGE,
         CHANGED_RECENTLY,
         LOGIN_TOO_OLD,
+        NUMBER_CODE_REQUIRED,
         CLOSED
     }
 
