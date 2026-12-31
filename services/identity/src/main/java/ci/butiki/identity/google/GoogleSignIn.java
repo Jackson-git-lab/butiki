@@ -42,6 +42,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  *
  * <ol>
  *   <li>{@link #start} : on renvoie le navigateur chez Google avec un {@code state}, un {@code nonce} et le défi PKCE.
+ *       Le navigateur garde l'empreinte du {@code state} : un retour ouvert dans un autre navigateur est refusé.
  *   <li>Google renvoie le navigateur avec un code ; {@link #complete} échange ce code contre un jeton d'identité, de
  *       serveur à serveur, puis vérifie sa signature (clés publiques de Google), {@code iss}, {@code aud},
  *       l'expiration et le {@code nonce}.
@@ -54,6 +55,9 @@ public class GoogleSignIn {
 
     /** Connexion réussie ; {@code returnPath} est la page où renvoyer l'utilisateur. */
     public record GoogleSignedIn(UUID accountId, boolean newAccount, String returnPath) {}
+
+    /** Départ vers Google ; {@code stateFingerprint} reste dans le navigateur qui a commencé la connexion. */
+    public record Started(URI location, String stateFingerprint) {}
 
     private static final Logger log = LoggerFactory.getLogger(GoogleSignIn.class);
     private static final String[] SCOPES = {"openid", "email", "profile"};
@@ -87,8 +91,8 @@ public class GoogleSignIn {
         this.registration = properties.enabled() ? registration(properties) : null;
     }
 
-    /** Adresse de la page de connexion de Google. */
-    public URI start(String rawReturnPath) {
+    /** Adresse de la page de connexion de Google, et ce qui lie son retour à ce navigateur. */
+    public Started start(String rawReturnPath) {
         String returnPath = ReturnPaths.sanitize(rawReturnPath);
         if (registration == null) {
             throw new GoogleRejectedException(Reason.UNAVAILABLE, returnPath);
@@ -96,11 +100,14 @@ public class GoogleSignIn {
         String state = randomToken();
         var pending = new Pending(randomToken(), randomToken(), returnPath);
         states.save(state, pending, properties.stateTtl());
-        return URI.create(authorizationRequest(state, pending).getAuthorizationRequestUri());
+        URI location = URI.create(authorizationRequest(state, pending).getAuthorizationRequestUri());
+        return new Started(location, s256(state));
     }
 
-    public GoogleSignedIn complete(String code, String state, String error) {
-        Pending pending = state == null ? null : states.take(state).orElse(null);
+    public GoogleSignedIn complete(String code, String state, String error, String stateFingerprint) {
+        // Contrôlé avant de consommer l'état : un autre navigateur ne peut pas non plus le brûler.
+        Pending pending =
+                sameBrowser(state, stateFingerprint) ? states.take(state).orElse(null) : null;
         if (pending == null) {
             throw new GoogleRejectedException(Reason.INVALID_STATE, "/");
         }
@@ -120,6 +127,14 @@ public class GoogleSignIn {
             throw new GoogleRejectedException(Reason.FAILED, returnPath);
         }
         return transaction.execute(status -> signIn(idToken, returnPath));
+    }
+
+    private static boolean sameBrowser(String state, String stateFingerprint) {
+        return state != null
+                && stateFingerprint != null
+                && MessageDigest.isEqual(
+                        s256(state).getBytes(StandardCharsets.US_ASCII),
+                        stateFingerprint.getBytes(StandardCharsets.US_ASCII));
     }
 
     private Jwt exchange(String code, String state, Pending pending) {
@@ -224,9 +239,9 @@ public class GoogleSignIn {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
-    static String s256(String verifier) {
+    static String s256(String value) {
         try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII));
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.US_ASCII));
             return Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);

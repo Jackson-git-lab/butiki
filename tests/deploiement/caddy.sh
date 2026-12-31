@@ -122,6 +122,24 @@ attendre 200 admin.butiki.test/api/admin/shops
 attendre 200 chez-awa.butiki.test/
 attendre 404 pro.butiki.test/api/admin/shops
 
+# En-têtes des pages : cadre refusé tout de suite, politique complète seulement signalée.
+entete() {
+  local hote=$1 attendu=$2
+  if docker exec "$nom" wget -S -q -O /dev/null --no-check-certificate "https://$hote/" 2>&1 |
+    tr -d '\r' | grep -i -- "$attendu" >/dev/null; then
+    echo "ok : $hote envoie $attendu"
+  else
+    echo "échec : $hote n'envoie pas $attendu" >&2
+    echecs=$((echecs + 1))
+  fi
+}
+for hote in butiki.test pro.butiki.test admin.butiki.test chez-awa.butiki.test; do
+  entete "$hote" "Content-Security-Policy: frame-ancestors 'none'"
+  entete "$hote" "X-Frame-Options: DENY"
+  entete "$hote" "Content-Security-Policy-Report-Only: default-src 'self';"
+done
+entete pro.butiki.test "connect-src 'self' https://media.butiki.test;"
+
 # Administration fermée aux adresses hors liste : la demande part d'un autre conteneur.
 adresse=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$nom")
 for chemin in "" api/auth/refresh api/actuator; do

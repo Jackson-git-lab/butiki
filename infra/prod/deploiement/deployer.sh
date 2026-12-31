@@ -44,6 +44,7 @@ annuler() {
 ecrire_etat version-"$cible" "$version"
 
 demarrer_donnees || { restaurer_secrets; echec "services de données indisponibles"; }
+creer_comptes_base || { restaurer_secrets; echec "comptes de base non créés"; }
 
 if ! $coupure; then
   demarrer_jeu "$cible" --pull || { annuler; echec "images introuvables ou démarrage impossible pour $version"; }

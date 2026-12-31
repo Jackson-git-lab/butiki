@@ -79,7 +79,8 @@ jobs:
           ssh_options=(-i ~/.ssh/id_deploiement -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -p "${SSH_PORT:-22}")
           cible="$SSH_UTILISATEUR@$SSH_HOTE"
           # Envoi des scripts et du Compose de cette version, puis exécution sur le serveur.
-          tar -C infra -czf - prod | ssh "${ssh_options[@]}" "$cible" 'mkdir -p butiki/infra && tar -C butiki/infra -xzf -'
+          # dev/postgres : script de création des bases, monté par le Compose de production.
+          tar -C infra -czf - prod dev/postgres | ssh "${ssh_options[@]}" "$cible" 'mkdir -p butiki/infra && tar -C butiki/infra -xzf -'
           options=
           [ "$AVEC_COUPURE" = oui ] && options=--avec-coupure
           # La version est validée plus haut : l'expansion côté client est voulue.

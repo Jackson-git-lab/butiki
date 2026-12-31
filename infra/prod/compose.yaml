@@ -3,8 +3,11 @@
 # l'autre sert au déploiement suivant (infra/prod/deploiement/deployer.sh).
 # Les services nommés *-bleu et *-vert ne démarrent que par leur profil ; les données et Caddy, toujours.
 #
-# Variables : le fichier de secrets (BUTIKI_ENV_FILE, hors dépôt, droits 600) fournit les valeurs
-# lues par les services ; deployer.sh le passe aussi à `docker compose --env-file`.
+# Variables : chaque service ne reçoit que celles qu'il lit, listées sous « environment » ; les sites
+# statiques n'en reçoivent aucune. Les valeurs viennent du fichier de secrets (hors dépôt, droits 600),
+# passé à `docker compose --env-file` par deployer.sh. Une variable écrite sans valeur (« NOM: ») est
+# transmise telle quelle si le fichier la définit, et absente du conteneur sinon : le défaut de
+# l'application s'applique. tests/deploiement/variables.py vérifie les listes.
 name: butiki
 
 x-journaux: &journaux
@@ -15,9 +18,6 @@ x-service: &service
   restart: unless-stopped
   networks: [butiki]
   logging: *journaux
-  env_file:
-    - path: ${BUTIKI_ENV_FILE:-/etc/butiki/butiki.env}
-      required: false
   stop_grace_period: 40s
 
 # Java : le tas suit la limite de mémoire du conteneur (MaxRAMPercentage=75 dans l'image).
@@ -37,18 +37,35 @@ x-statique: &statique
   mem_limit: 48m
   cpus: 0.25
 
-x-donnees-java: &donnees-java
+# Variables communes à plusieurs services Java.
+x-commun-java: &commun-java
   # Le service refuse de démarrer avec un réglage de développement (butiki.env.example).
   SPRING_PROFILES_ACTIVE: prod
-  DB_HOST: postgres
-  VALKEY_HOST: valkey
-  RABBITMQ_HOST: rabbitmq
-  MAIL_PROVIDER: ${MAIL_PROVIDER:-smtp}
-  # « none » : pas de SMS tant qu'aucun fournisseur n'est branché (connexion par e-mail et Google).
-  SMS_PROVIDER: ${SMS_PROVIDER:-none}
-  SMS_DEFAULT_PROVIDER: ${SMS_DEFAULT_PROVIDER:-none}
   JWT_ISSUER: https://api.${ROOT_DOMAIN:-butiki.ci}
-  ROOT_DOMAIN: ${ROOT_DOMAIN:-butiki.ci}
+  OTLP_EXPORT:
+  OTLP_TRACES_URL:
+  OTLP_LOGS_URL:
+  TRACING_SAMPLING:
+
+# Cookies de session, vérifiés par les services qui lisent les jetons.
+x-cookies: &cookies
+  COOKIE_SECURE: "true"
+  COOKIE_DOMAIN:
+
+x-postgresql: &postgresql
+  DB_HOST: postgres
+  DB_PORT:
+
+x-valkey: &valkey
+  VALKEY_HOST: valkey
+  VALKEY_PORT:
+  VALKEY_PASSWORD:
+
+x-rabbitmq: &rabbitmq
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT:
+  RABBITMQ_USER:
+  RABBITMQ_PASSWORD:
 
 services:
   # --- Données : jamais publiées sur le réseau du serveur ------------------------------------
@@ -66,7 +83,12 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant}
       POSTGRES_DB: postgres
       BUTIKI_DATABASES: identity commerce payments notifications
-      BUTIKI_DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD manquant}
+      # Un mot de passe par base, pour le compte « <base>_app » de chaque service. Sur une installation
+      # existante, les comptes sont créés par deploiement/comptes-base.sh.
+      BUTIKI_DB_PASSWORD_IDENTITY: ${DB_PASSWORD_IDENTITY:?DB_PASSWORD_IDENTITY manquant}
+      BUTIKI_DB_PASSWORD_COMMERCE: ${DB_PASSWORD_COMMERCE:?DB_PASSWORD_COMMERCE manquant}
+      BUTIKI_DB_PASSWORD_PAYMENTS: ${DB_PASSWORD_PAYMENTS:?DB_PASSWORD_PAYMENTS manquant}
+      BUTIKI_DB_PASSWORD_NOTIFICATIONS: ${DB_PASSWORD_NOTIFICATIONS:?DB_PASSWORD_NOTIFICATIONS manquant}
       # pgBackRest se connecte en tant que superutilisateur du cluster (pas de rôle « postgres »).
       PGBACKREST_PG1_USER: ${POSTGRES_USER}
       PGBACKREST_REPO1_TYPE: s3
@@ -198,7 +220,7 @@ services:
     image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-gateway:${VERSION_BLEU:-main}
     profiles: [bleu]
     environment:
-      <<: *donnees-java
+      <<: [*commun-java, *valkey]
       PORT: "8080"
       IDENTITY_URL: http://identity-bleu:8081
       COMMERCE_URL: http://commerce-bleu:8082
@@ -206,6 +228,11 @@ services:
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-1}
       ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS:-10.0.0.0/8}
       ALLOWED_ORIGINS: https://pro.${ROOT_DOMAIN:-butiki.ci},https://admin.${ROOT_DOMAIN:-butiki.ci}
+      RATE_LIMIT_PER_SECOND:
+      RATE_LIMIT_BURST:
+      MAX_CONCURRENT_REQUESTS:
+      CATALOGUE_RATE_LIMIT_PER_SECOND:
+      CATALOGUE_RATE_LIMIT_BURST:
     mem_limit: 320m
     cpus: 1
 
@@ -214,15 +241,33 @@ services:
     image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-identity:${VERSION_BLEU:-main}
     profiles: [bleu]
     environment:
-      <<: *donnees-java
+      <<: [*commun-java, *cookies, *postgresql, *valkey]
       PORT: "8081"
-      DB_USER: identity
+      DB_USER: identity_app
+      DB_PASSWORD: ${DB_PASSWORD_IDENTITY:?DB_PASSWORD_IDENTITY manquant}
       IDENTITY_URL: http://identity-bleu:8081
-      COMMERCE_URL: http://commerce-bleu:8082
-      PAYMENTS_URL: http://payments-bleu:8083
-      COOKIE_SECURE: "true"
       # Chemin vu par le navigateur : le proxy expose l'API sous /api.
       REFRESH_COOKIE_PATH: /api/auth
+      # « none » : pas de SMS tant qu'aucun fournisseur n'est branché (connexion par e-mail et Google).
+      SMS_PROVIDER: ${SMS_PROVIDER:-none}
+      MAIL_PROVIDER: ${MAIL_PROVIDER:-smtp}
+      MAIL_FROM:
+      SMTP_HOST:
+      SMTP_PORT:
+      SMTP_USERNAME:
+      SMTP_PASSWORD:
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE:
+      INTERNAL_TOKEN:
+      JWT_SIGNING_KEY:
+      OTP_HMAC_KEY:
+      IDENTITY_RECOVERY_HMAC_KEY:
+      IDENTITY_SECRETS_KEY_1:
+      IDENTITY_SECRETS_KEY_2:
+      IDENTITY_SECRETS_KEY_3:
+      IDENTITY_SECRETS_ACTIVE_VERSION:
+      GOOGLE_CLIENT_ID:
+      GOOGLE_CLIENT_SECRET:
+      GOOGLE_REDIRECT_URI:
     mem_limit: 384m
     cpus: 1
 
@@ -231,17 +276,37 @@ services:
     image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-commerce:${VERSION_BLEU:-main}
     profiles: [bleu]
     environment:
-      <<: *donnees-java
+      <<: [*commun-java, *cookies, *postgresql, *valkey, *rabbitmq]
       PORT: "8082"
-      DB_USER: commerce
+      DB_USER: commerce_app
+      DB_PASSWORD: ${DB_PASSWORD_COMMERCE:?DB_PASSWORD_COMMERCE manquant}
       IDENTITY_URL: http://identity-bleu:8081
-      COMMERCE_URL: http://commerce-bleu:8082
-      PAYMENTS_URL: http://payments-bleu:8083
+      ROOT_DOMAIN: ${ROOT_DOMAIN:-butiki.ci}
       S3_ENDPOINT: http://garage:3900
       # Envoi des images par le navigateur : seules les URL signées passent (route de Caddy sur media.).
       S3_PUBLIC_ENDPOINT: https://media.${ROOT_DOMAIN:-butiki.ci}
       MEDIA_PUBLIC_URL: ${MEDIA_PUBLIC_URL:?MEDIA_PUBLIC_URL manquant}
       VITRINE_URL: http://vitrine-bleu:3000
+      S3_REGION:
+      S3_BUCKET:
+      S3_ACCESS_KEY:
+      S3_SECRET_KEY:
+      S3_INVOICES_BUCKET:
+      S3_INVOICES_ACCESS_KEY:
+      S3_INVOICES_SECRET_KEY:
+      INTERNAL_TOKEN:
+      PAYMENT_LINK_KEY:
+      RENEWAL_LINK_KEY:
+      TRACKING_CODE_KEY:
+      RISK_IP_KEY:
+      VITRINE_REVALIDATE_TOKEN:
+      CART_CREATIONS_PER_HOUR:
+      INVOICE_SELLER_NAME:
+      INVOICE_SELLER_ADDRESS:
+      INVOICE_SELLER_RCCM:
+      INVOICE_SELLER_NCC:
+      INVOICE_SELLER_VAT_NOTE:
+      INVOICE_SELLER_PLACEHOLDER_ALLOWED:
     mem_limit: 640m
     cpus: 1.5
 
@@ -250,13 +315,31 @@ services:
     image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-payments:${VERSION_BLEU:-main}
     profiles: [bleu]
     environment:
-      <<: *donnees-java
+      <<: [*commun-java, *cookies, *postgresql, *valkey, *rabbitmq]
       PORT: "8083"
-      DB_USER: payments
+      DB_USER: payments_app
+      DB_PASSWORD: ${DB_PASSWORD_PAYMENTS:?DB_PASSWORD_PAYMENTS manquant}
       IDENTITY_URL: http://identity-bleu:8081
       COMMERCE_URL: http://commerce-bleu:8082
-      PAYMENTS_URL: http://payments-bleu:8083
       PAYMENTS_INSTANCES: "1"
+      INTERNAL_TOKEN:
+      PAYMENT_LINK_KEY:
+      PAYMENTS_SECRETS_KEY:
+      PAYMENTS_HASH_KEY:
+      JEKO_SIMULATOR:
+      JEKO_BASE_URL:
+      JEKO_API_KEY_ID:
+      JEKO_API_KEY:
+      JEKO_FEE_CATALOG_ID:
+      JEKO_PLATFORM_CI_KEY_ID:
+      JEKO_PLATFORM_CI_KEY:
+      JEKO_PLATFORM_CI_STORE_ID:
+      JEKO_PLATFORM_CI_WEBHOOK_SECRET:
+      BUTIKI_WAVE_CI:
+      JEKO_WEBHOOK_URL:
+      PAYMENTS_RETURN_URL:
+      PAYOUT_CANCEL_URL:
+      SUBSCRIPTION_RETURN_URL:
     mem_limit: 384m
     cpus: 1
 
@@ -265,13 +348,29 @@ services:
     image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-notifications:${VERSION_BLEU:-main}
     profiles: [bleu]
     environment:
-      <<: *donnees-java
+      <<: [*commun-java, *cookies, *postgresql, *rabbitmq]
       PORT: "8084"
-      DB_USER: notifications
+      DB_USER: notifications_app
+      DB_PASSWORD: ${DB_PASSWORD_NOTIFICATIONS:?DB_PASSWORD_NOTIFICATIONS manquant}
       IDENTITY_URL: http://identity-bleu:8081
-      COMMERCE_URL: http://commerce-bleu:8082
-      PAYMENTS_URL: http://payments-bleu:8083
+      SMS_DEFAULT_PROVIDER: ${SMS_DEFAULT_PROVIDER:-none}
+      MAIL_PROVIDER: ${MAIL_PROVIDER:-smtp}
       NOTIFICATIONS_REDUCED_SMS: ${NOTIFICATIONS_REDUCED_SMS:-true}
+      MAIL_FROM:
+      MAIL_HOST:
+      MAIL_PORT:
+      SMTP_USERNAME:
+      SMTP_PASSWORD:
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE:
+      ORANGE_SMS_ENABLED:
+      ORANGE_SMS_CLIENT_ID:
+      ORANGE_SMS_CLIENT_SECRET:
+      ORANGE_SMS_SENDER_ADDRESS:
+      ORANGE_SMS_SENDER:
+      NOTIFICATIONS_HASH_KEY:
+      TRACKING_CODE_KEY:
+      MERCHANT_ORDERS_URL:
+      MERCHANT_PAYMENTS_URL:
     mem_limit: 288m
     cpus: 0.75
 
@@ -284,6 +383,8 @@ services:
     environment:
       API_URL: http://gateway-bleu:8080
       JEKO_SIMULATOR: "false"
+      # Même valeur que celle de Commerce, qui demande la régénération des pages.
+      VITRINE_REVALIDATE_TOKEN:
     mem_limit: 320m
     cpus: 0.75
 
@@ -309,7 +410,7 @@ services:
     image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-gateway:${VERSION_VERT:-main}
     profiles: [vert]
     environment:
-      <<: *donnees-java
+      <<: [*commun-java, *valkey]
       PORT: "8080"
       IDENTITY_URL: http://identity-vert:8081
       COMMERCE_URL: http://commerce-vert:8082
@@ -317,6 +418,11 @@ services:
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-1}
       ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS:-10.0.0.0/8}
       ALLOWED_ORIGINS: https://pro.${ROOT_DOMAIN:-butiki.ci},https://admin.${ROOT_DOMAIN:-butiki.ci}
+      RATE_LIMIT_PER_SECOND:
+      RATE_LIMIT_BURST:
+      MAX_CONCURRENT_REQUESTS:
+      CATALOGUE_RATE_LIMIT_PER_SECOND:
+      CATALOGUE_RATE_LIMIT_BURST:
     mem_limit: 320m
     cpus: 1
 
@@ -325,15 +431,33 @@ services:
     image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-identity:${VERSION_VERT:-main}
     profiles: [vert]
     environment:
-      <<: *donnees-java
+      <<: [*commun-java, *cookies, *postgresql, *valkey]
       PORT: "8081"
-      DB_USER: identity
+      DB_USER: identity_app
+      DB_PASSWORD: ${DB_PASSWORD_IDENTITY:?DB_PASSWORD_IDENTITY manquant}
       IDENTITY_URL: http://identity-vert:8081
-      COMMERCE_URL: http://commerce-vert:8082
-      PAYMENTS_URL: http://payments-vert:8083
-      COOKIE_SECURE: "true"
       # Chemin vu par le navigateur : le proxy expose l'API sous /api.
       REFRESH_COOKIE_PATH: /api/auth
+      # « none » : pas de SMS tant qu'aucun fournisseur n'est branché (connexion par e-mail et Google).
+      SMS_PROVIDER: ${SMS_PROVIDER:-none}
+      MAIL_PROVIDER: ${MAIL_PROVIDER:-smtp}
+      MAIL_FROM:
+      SMTP_HOST:
+      SMTP_PORT:
+      SMTP_USERNAME:
+      SMTP_PASSWORD:
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE:
+      INTERNAL_TOKEN:
+      JWT_SIGNING_KEY:
+      OTP_HMAC_KEY:
+      IDENTITY_RECOVERY_HMAC_KEY:
+      IDENTITY_SECRETS_KEY_1:
+      IDENTITY_SECRETS_KEY_2:
+      IDENTITY_SECRETS_KEY_3:
+      IDENTITY_SECRETS_ACTIVE_VERSION:
+      GOOGLE_CLIENT_ID:
+      GOOGLE_CLIENT_SECRET:
+      GOOGLE_REDIRECT_URI:
     mem_limit: 384m
     cpus: 1
 
@@ -342,17 +466,37 @@ services:
     image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-commerce:${VERSION_VERT:-main}
     profiles: [vert]
     environment:
-      <<: *donnees-java
+      <<: [*commun-java, *cookies, *postgresql, *valkey, *rabbitmq]
       PORT: "8082"
-      DB_USER: commerce
+      DB_USER: commerce_app
+      DB_PASSWORD: ${DB_PASSWORD_COMMERCE:?DB_PASSWORD_COMMERCE manquant}
       IDENTITY_URL: http://identity-vert:8081
-      COMMERCE_URL: http://commerce-vert:8082
-      PAYMENTS_URL: http://payments-vert:8083
+      ROOT_DOMAIN: ${ROOT_DOMAIN:-butiki.ci}
       S3_ENDPOINT: http://garage:3900
       # Envoi des images par le navigateur : seules les URL signées passent (route de Caddy sur media.).
       S3_PUBLIC_ENDPOINT: https://media.${ROOT_DOMAIN:-butiki.ci}
       MEDIA_PUBLIC_URL: ${MEDIA_PUBLIC_URL:?MEDIA_PUBLIC_URL manquant}
       VITRINE_URL: http://vitrine-vert:3000
+      S3_REGION:
+      S3_BUCKET:
+      S3_ACCESS_KEY:
+      S3_SECRET_KEY:
+      S3_INVOICES_BUCKET:
+      S3_INVOICES_ACCESS_KEY:
+      S3_INVOICES_SECRET_KEY:
+      INTERNAL_TOKEN:
+      PAYMENT_LINK_KEY:
+      RENEWAL_LINK_KEY:
+      TRACKING_CODE_KEY:
+      RISK_IP_KEY:
+      VITRINE_REVALIDATE_TOKEN:
+      CART_CREATIONS_PER_HOUR:
+      INVOICE_SELLER_NAME:
+      INVOICE_SELLER_ADDRESS:
+      INVOICE_SELLER_RCCM:
+      INVOICE_SELLER_NCC:
+      INVOICE_SELLER_VAT_NOTE:
+      INVOICE_SELLER_PLACEHOLDER_ALLOWED:
     mem_limit: 640m
     cpus: 1.5
 
@@ -361,13 +505,31 @@ services:
     image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-payments:${VERSION_VERT:-main}
     profiles: [vert]
     environment:
-      <<: *donnees-java
+      <<: [*commun-java, *cookies, *postgresql, *valkey, *rabbitmq]
       PORT: "8083"
-      DB_USER: payments
+      DB_USER: payments_app
+      DB_PASSWORD: ${DB_PASSWORD_PAYMENTS:?DB_PASSWORD_PAYMENTS manquant}
       IDENTITY_URL: http://identity-vert:8081
       COMMERCE_URL: http://commerce-vert:8082
-      PAYMENTS_URL: http://payments-vert:8083
       PAYMENTS_INSTANCES: "1"
+      INTERNAL_TOKEN:
+      PAYMENT_LINK_KEY:
+      PAYMENTS_SECRETS_KEY:
+      PAYMENTS_HASH_KEY:
+      JEKO_SIMULATOR:
+      JEKO_BASE_URL:
+      JEKO_API_KEY_ID:
+      JEKO_API_KEY:
+      JEKO_FEE_CATALOG_ID:
+      JEKO_PLATFORM_CI_KEY_ID:
+      JEKO_PLATFORM_CI_KEY:
+      JEKO_PLATFORM_CI_STORE_ID:
+      JEKO_PLATFORM_CI_WEBHOOK_SECRET:
+      BUTIKI_WAVE_CI:
+      JEKO_WEBHOOK_URL:
+      PAYMENTS_RETURN_URL:
+      PAYOUT_CANCEL_URL:
+      SUBSCRIPTION_RETURN_URL:
     mem_limit: 384m
     cpus: 1
 
@@ -376,13 +538,29 @@ services:
     image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-notifications:${VERSION_VERT:-main}
     profiles: [vert]
     environment:
-      <<: *donnees-java
+      <<: [*commun-java, *cookies, *postgresql, *rabbitmq]
       PORT: "8084"
-      DB_USER: notifications
+      DB_USER: notifications_app
+      DB_PASSWORD: ${DB_PASSWORD_NOTIFICATIONS:?DB_PASSWORD_NOTIFICATIONS manquant}
       IDENTITY_URL: http://identity-vert:8081
-      COMMERCE_URL: http://commerce-vert:8082
-      PAYMENTS_URL: http://payments-vert:8083
+      SMS_DEFAULT_PROVIDER: ${SMS_DEFAULT_PROVIDER:-none}
+      MAIL_PROVIDER: ${MAIL_PROVIDER:-smtp}
       NOTIFICATIONS_REDUCED_SMS: ${NOTIFICATIONS_REDUCED_SMS:-true}
+      MAIL_FROM:
+      MAIL_HOST:
+      MAIL_PORT:
+      SMTP_USERNAME:
+      SMTP_PASSWORD:
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE:
+      ORANGE_SMS_ENABLED:
+      ORANGE_SMS_CLIENT_ID:
+      ORANGE_SMS_CLIENT_SECRET:
+      ORANGE_SMS_SENDER_ADDRESS:
+      ORANGE_SMS_SENDER:
+      NOTIFICATIONS_HASH_KEY:
+      TRACKING_CODE_KEY:
+      MERCHANT_ORDERS_URL:
+      MERCHANT_PAYMENTS_URL:
     mem_limit: 288m
     cpus: 0.75
 
@@ -395,6 +573,8 @@ services:
     environment:
       API_URL: http://gateway-vert:8080
       JEKO_SIMULATOR: "false"
+      # Même valeur que celle de Commerce, qui demande la régénération des pages.
+      VITRINE_REVALIDATE_TOKEN:
     mem_limit: 320m
     cpus: 0.75
 

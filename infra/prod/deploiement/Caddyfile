@@ -34,6 +34,19 @@ import /etc/caddy/caddy-journaux.caddyfile
 	}
 }
 
+# Pages web (vitrines, back-office, administration). L'affichage dans un cadre est refusé tout de suite ; le reste de
+# la politique est seulement signalé (console du navigateur), rien n'est bloqué.
+# Arguments : sources de script-src, puis de connect-src. Les styles en ligne servent aux couleurs des boutiques,
+# « https: » aux images données par leur adresse, « data: » et « blob: » aux aperçus de photos.
+# La connexion Google et la page de paiement sont des navigations : la politique ne les limite pas.
+(pages_web) {
+	header {
+		X-Frame-Options DENY
+		Content-Security-Policy "frame-ancestors 'none'"
+		Content-Security-Policy-Report-Only "default-src 'self'; script-src {args[0]}; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self' data:; connect-src {args[1]}; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+	}
+}
+
 # Chemin /api/* du back-office et de l'administration : même origine, vers la passerelle.
 (api) {
 	handle_path /api/* {
@@ -80,7 +93,7 @@ http://127.0.0.1:9123 {
 {$ROOT_DOMAIN} {
 	import entetes
 	import journaux
-	header X-Frame-Options DENY
+	import pages_web "'self' 'unsafe-inline'" "'self'"
 	import /etc/caddy/actif/landing.caddy
 }
 
@@ -98,7 +111,8 @@ api.{$ROOT_DOMAIN} {
 pro.{$ROOT_DOMAIN} {
 	import entetes
 	import journaux
-	header X-Frame-Options DENY
+	# Les photos sont envoyées directement au stockage, sur media.
+	import pages_web "'self'" "'self' https://media.{$ROOT_DOMAIN}"
 	import sans_plateforme
 	import sans_actuator
 	import api
@@ -111,7 +125,7 @@ pro.{$ROOT_DOMAIN} {
 admin.{$ROOT_DOMAIN} {
 	import entetes
 	import journaux
-	header X-Frame-Options DENY
+	import pages_web "'self'" "'self'"
 	@interdit not remote_ip {$ADMIN_ALLOWED_IPS}
 	# route garde l'ordre écrit : sans lui, les blocs handle passeraient avant le refus.
 	route {
@@ -184,6 +198,7 @@ media.{$ROOT_DOMAIN} {
 *.{$ROOT_DOMAIN} {
 	import entetes
 	import journaux
+	import pages_web "'self' 'unsafe-inline'" "'self'"
 	tls {
 		on_demand
 	}

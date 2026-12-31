@@ -12,7 +12,6 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param endpoint API S3 de Garage
  * @param bucket compartiment privé des factures, jamais servi par le site web de Garage ni par le CDN
  * @param accessKey clé propre à Commerce pour ce seul compartiment
- * @param downloadUrlTtl durée de validité de l'URL signée de téléchargement
  * @param catchUpMinAge âge minimal d'une facture sans PDF avant que la tâche de rattrapage la reprenne
  * @param seller mentions légales du vendeur, reprises telles quelles dans chaque facture
  */
@@ -23,7 +22,6 @@ record InvoiceProperties(
         @DefaultValue("butiki-invoices") String bucket,
         String accessKey,
         String secretKey,
-        @DefaultValue("5m") Duration downloadUrlTtl,
         @DefaultValue("1m") Duration catchUpMinAge,
         @DefaultValue Seller seller) {
 
@@ -31,7 +29,7 @@ record InvoiceProperties(
     static final String TO_COMPLETE = "à compléter";
 
     InvoiceProperties {
-        if (downloadUrlTtl.isNegative() || downloadUrlTtl.isZero() || catchUpMinAge.isNegative()) {
+        if (catchUpMinAge.isNegative()) {
             throw new IllegalStateException("butiki.invoices : durées invalides");
         }
     }
