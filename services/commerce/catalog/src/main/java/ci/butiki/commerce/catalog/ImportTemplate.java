@@ -1,5 +1,6 @@
 package ci.butiki.commerce.catalog;
 
+import ci.butiki.commerce.export.CsvWriter;
 import java.util.Arrays;
 import java.util.List;
 

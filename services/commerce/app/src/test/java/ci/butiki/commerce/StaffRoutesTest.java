@@ -49,6 +49,8 @@ class StaffRoutesTest {
             Map.entry("POST /shops/{shopId}/subscription/checkout", OWNER),
             Map.entry("GET /shops/{shopId}/invoices", OWNER),
             Map.entry("GET /shops/{shopId}/invoices/{invoiceId}/pdf", OWNER),
+            Map.entry("GET /shops/{shopId}/exports/sales.csv", OWNER),
+            Map.entry("GET /shops/{shopId}/exports/invoices.csv", OWNER),
             Map.entry("GET /shops/{shopId}/orders", "ORDERS"),
             Map.entry("GET /shops/{shopId}/orders/{orderId}", "ORDERS"),
             Map.entry("POST /shops/{shopId}/orders/{orderId}/status", "ORDERS"),

@@ -17,6 +17,9 @@ public interface PlanLimits {
     /** Recherche avancée de la vitrine. */
     String ADVANCED_SEARCH = "ADVANCED_SEARCH";
 
+    /** Export comptable des ventes et des factures. */
+    String ACCOUNTING = "ACCOUNTING";
+
     /**
      * Plafonds de l'offre payée ; vide tant que la boutique est en essai (chaque module garde alors son plafond par
      * défaut).
