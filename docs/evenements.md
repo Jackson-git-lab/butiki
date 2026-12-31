@@ -49,8 +49,10 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 | `commerce.subscription.invoice-issued`   | commerce (abonnements) | notifications (file `notifications.subscriptions`)                                                         |
 | `commerce.customer.erased`               | commerce (commandes)   | notifications (file `notifications.customer-erased`)                                                       |
 | `commerce.shop.moderated`                | commerce (boutiques)   | aucun pour l'instant (journal et audit)                                                                    |
-| `commerce.shop.closed`                   | commerce (boutiques)   | payments (file `payments.shop-closed`) ; pas encore émis                                                   |
-| `payments.account.closed`                | payments               | aucun pour l'instant ; attendu par commerce                                                                |
+| `commerce.shop.closed`                   | commerce (boutiques)   | payments (file `payments.shop-closed`)                                                                     |
+| `commerce.shop.reopened`                 | commerce (boutiques)   | payments (file `payments.shop-closed`)                                                                     |
+| `commerce.shop.purge-announced`          | commerce (boutiques)   | notifications (file `notifications.shop-purge`)                                                            |
+| `payments.account.closed`                | payments               | commerce (boutiques, file `commerce.account-closed`), notifications (file `notifications.shop-closed`)     |
 
 `payments.payment.confirmed` porte le prix (`amount`), le montant payé (`grossAmount`) et `late` quand le paiement est constaté après la réservation. `payments.payment.failed` informe d'un essai échoué ou expiré, avec `retryable` : la commande n'est pas annulée pour autant. Le remboursement reste à faire ([ADR 0021](adr/0021-paiement-wave-par-jeko-butiki-fournisseur-de-services.md)).
 
@@ -64,7 +66,13 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 
 `commerce.shop.moderated` est publié à chaque décision de l'équipe sur une boutique (suspension, bannissement, levée), depuis la table `shop.outbox_events`. `data` porte `action` (`SUSPEND`, `BAN`, `REACTIVATE`), `moderationStatus` et `previousStatus` (`ACTIVE`, `SUSPENDED`, `BANNED`), `shopSlug`, `shopCountry`, `moderatedBy` (identifiant interne du compte de l'équipe) et `moderatedAt`. Le motif n'y figure pas : il reste dans le journal `shop.moderation_log`, qui est en ajout seul.
 
-`commerce.shop.closed` ferme le compte de paiement de la boutique. Paiements n'efface rien tant qu'un paiement de commande est ouvert, qu'un paiement encaissé n'est ni reversé ni remboursé, ou qu'un reversement ou un remboursement est en cours ou bloqué : les reversements retenus le restent, et la tâche revient toutes les 10 minutes. Un remboursement bloqué dont rien n'est parti ne retient pas la fermeture quand le prix de ce même paiement a été reversé. Un paiement au montant divergent la retient tant que l'équipe ne l'a pas réglé. Ensuite l'abonnement aux webhooks est supprimé chez Jèko, les clés et le numéro sont effacés (le compte passe `CLOSED`) et `payments.account.closed` est publié, aussi pour une boutique sans compte. Commerce redemande tant qu'il n'a pas cette confirmation : elle est alors publiée de nouveau. L'empreinte du numéro est effacée trois ans après (`butiki.privacy.fingerprint-retention`).
+`commerce.shop.closed` ferme le compte de paiement de la boutique. Paiements n'efface rien tant qu'un paiement de commande est ouvert, qu'un paiement encaissé n'est ni reversé ni remboursé, ou qu'un reversement ou un remboursement est en cours ou bloqué : les reversements retenus le restent, et la tâche revient toutes les 10 minutes. Un remboursement bloqué dont rien n'est parti ne retient pas la fermeture quand le prix de ce même paiement a été reversé. Un paiement au montant divergent la retient tant que l'équipe ne l'a pas réglé. Ensuite l'abonnement aux webhooks est supprimé chez Jèko, les clés et le numéro sont effacés (le compte passe `CLOSED`) et `payments.account.closed` est publié, aussi pour une boutique sans compte. Commerce redemande chaque jour tant qu'il n'a pas cette confirmation : elle est alors publiée de nouveau. L'empreinte du numéro est effacée trois ans après (`butiki.privacy.fingerprint-retention`).
+
+`commerce.shop.reopened` (`reopenedAt`) arrive dans la même file que `commerce.shop.closed`, pour garder leur ordre : Paiements abandonne une fermeture pas encore faite. Un compte déjà fermé n'est pas rétabli.
+
+`commerce.shop.purge-announced` prévient le propriétaire avant l'effacement (`butiki.privacy.purge-notice`, 7 jours). Il porte `shopName`, `shopCountry`, `purgeAt` et `merchant` (téléphone, e-mail) : Notifications a effacé son contact à la fermeture du compte de paiement et n'enregistre pas celui-ci. L'effacement attend la confirmation de Paiements et la fin du préavis. Les commandes sans fiche client effacées à ce moment sont annoncées par `commerce.customer.erased` sans `shopCustomerId`.
+
+Les files `payments.shop-closed`, `notifications.shop-closed`, `notifications.shop-purge` et `commerce.account-closed` doivent exister avant le premier envoi : déployer Paiements et Notifications avant Commerce. Le consommateur de `commerce.account-closed` se coupe avec `butiki.shop.consumers.enabled=false`.
 
 Quand le compte de paiement passe `READY`, Commerce publie `commerce.shop.payment-ready` avec le pays de la boutique et le contact du commerçant (téléphone, e-mail) : une boutique sans commande est ainsi prévenue, sans que Paiements publie de numéro.
 
@@ -120,6 +128,8 @@ RabbitMQ indisponible : rien n'est marqué, le relais réessaie après 1 s, 2 s,
 | `notifications.subscriptions`   | `commerce.subscription.invoice-issued`                                  | facture disponible, au commerçant, par e-mail                                  |
 | `notifications.customer-erased` | `commerce.customer.erased`                                              | aucun ; annule et efface                                                       |
 | `notifications.risk`            | `payments.risk.flagged`                                                 | contrôle en cours ou reversements retenus, au commerçant, par e-mail seulement |
+| `notifications.shop-closed`     | `payments.account.closed`                                               | aucun ; efface le contact du commerçant                                        |
+| `notifications.shop-purge`      | `commerce.shop.purge-announced`                                         | effacement à venir, au propriétaire                                            |
 
 Les messages de paiement vont à l'adresse du commerçant s'il y en a une, sinon à son numéro, pris du dernier `commerce.order.created` de la boutique (ou de `commerce.shop.payment-ready`). En mode économe, un reversement fait ne donne jamais de SMS. Sans contact connu, rien n'est envoyé.
 

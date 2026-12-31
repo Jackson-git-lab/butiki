@@ -209,6 +209,9 @@ public class Checkout {
         Placement placement;
         try {
             placement = transaction.execute(status -> {
+                if (!directory.holdOpen(shopId)) {
+                    throw OrderRejectedException.of(Reason.SHOP_NOT_FOUND);
+                }
                 Optional<Order> concurrent = repository.findByIdempotencyKey(idempotencyKey);
                 if (concurrent.isPresent()) {
                     return replay(concurrent.get(), hash);

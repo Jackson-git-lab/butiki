@@ -85,6 +85,34 @@ class MessagingConfiguration {
     }
 
     @Bean
+    ShopClosedConsumer shopClosedConsumer(
+            JsonMapper json,
+            PlatformTransactionManager transactionManager,
+            ProcessedEvents processedEvents,
+            MerchantContacts merchants,
+            NotificationsMetrics metrics) {
+        return new ShopClosedConsumer(
+                json, new TransactionTemplate(transactionManager), processedEvents, merchants, metrics);
+    }
+
+    @Bean
+    PurgeAnnouncedConsumer purgeAnnouncedConsumer(
+            JsonMapper json,
+            PlatformTransactionManager transactionManager,
+            ProcessedEvents processedEvents,
+            MerchantPaymentMessages messages,
+            NotificationsProperties properties,
+            NotificationsMetrics metrics) {
+        return new PurgeAnnouncedConsumer(
+                json,
+                new TransactionTemplate(transactionManager),
+                processedEvents,
+                messages,
+                properties.links().merchantSettings(),
+                metrics);
+    }
+
+    @Bean
     MerchantPaymentMessages merchantPaymentMessages(OrderMessages messages, NotificationsProperties properties) {
         return new MerchantPaymentMessages(messages, properties.reducedSms());
     }

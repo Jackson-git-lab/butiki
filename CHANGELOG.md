@@ -8,6 +8,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- **Fermeture d'une boutique** : le propriétaire ferme sa boutique depuis les paramètres. La vitrine et l'abonnement s'arrêtent, l'argent en cours est soldé, puis l'identité du vendeur, les photos et l'identité des clients sont effacées 30 jours plus tard, après un avis. Montants des commandes et factures sont conservés. L'équipe peut rouvrir la boutique pendant ce délai.
 - **Vitrine** : boutiques publiques rendues côté serveur, recherche plein texte et recherche avancée, panier avec code promo, commande en invité ou avec compte, suivi de commande par lien, application installable avec un mode hors-ligne partiel, référencement, partage et affiche QR code de la boutique. Interface en français et en anglais.
 - **Back-office commerçant** : assistant de création de boutique, catalogue (produits, variantes, stock, catégories, photos, import CSV et import d'images depuis des URL publiques), commandes et statuts, zones et frais de livraison, clients, codes promo, statistiques, apparence de la boutique, informations légales, offres et factures d'abonnement.
 - **Administration** : modération des boutiques, moteur de risque avec dossiers et page des signaux, consultation des paiements, fiche clients par boutique, catalogue des offres, accueil. L'accès est réservé à l'équipe et exige une double validation TOTP.

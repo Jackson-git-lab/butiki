@@ -23,6 +23,7 @@ class ShopClosedMessaging {
 
     static final String QUEUE = "payments.shop-closed";
     static final String KEY = "commerce.shop.closed";
+    static final String REOPENED_KEY = "commerce.shop.reopened";
     private static final String DEAD_QUEUE = QUEUE + ".dlq";
 
     @Bean
@@ -42,6 +43,7 @@ class ShopClosedMessaging {
                 queue,
                 dead,
                 BindingBuilder.bind(queue).to(events).with(KEY),
+                BindingBuilder.bind(queue).to(events).with(REOPENED_KEY),
                 BindingBuilder.bind(dead).to(deadLetters).with(QUEUE));
     }
 

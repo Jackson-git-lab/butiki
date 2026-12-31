@@ -75,6 +75,21 @@ public class Shop {
     private String moderationReason;
     private UUID moderatedBy;
 
+    /** Fermeture demandée par le propriétaire ; null tant que la boutique est ouverte. */
+    private Instant closedAt;
+
+    /** Paiements a soldé l'argent et effacé le compte de paiement. */
+    private Instant paymentsSettledAt;
+
+    /** Dernière publication de {@code commerce.shop.closed}, répétée tant que Paiements n'a pas confirmé. */
+    private Instant closureAnnouncedAt;
+
+    /** Avis de l'effacement à venir envoyé au propriétaire. */
+    private Instant purgeNotifiedAt;
+
+    /** Identité du vendeur, médias et identité des clients effacés. */
+    private Instant purgedAt;
+
     /** Null tant que la boutique n'est pas enregistrée : Spring Data sait ainsi qu'elle est nouvelle. */
     @Version
     private Long version;
@@ -115,6 +130,7 @@ public class Shop {
      * qui change les clés de cache de la vitrine.
      */
     public void changeAppearance(ShopTemplate template, ShopTheme requested, Predicate<String> ownMedia) {
+        requireOpen();
         ShopTheme normalized = Objects.requireNonNull(requested, "theme").normalized();
         var invalid = new ArrayList<>(normalized.invalidFields());
         checkImage(invalid, "logoUrl", normalized.logoUrl(), theme == null ? null : theme.logoUrl(), ownMedia);
@@ -139,6 +155,7 @@ public class Shop {
 
     /** Enregistre l'identité du vendeur ; refusée si un champ obligatoire manque ou est invalide. */
     public void changeLegal(SellerLegalInfo info) {
+        requireOpen();
         SellerLegalInfo normalized = Objects.requireNonNull(info, "info").normalized();
         List<String> invalid = normalized.invalidFields();
         if (!invalid.isEmpty()) {
@@ -200,6 +217,77 @@ public class Shop {
         this.moderationReason = cleaned;
         this.moderatedBy = Objects.requireNonNull(actor, "actor");
         this.moderatedAt = Objects.requireNonNull(at, "at");
+    }
+
+    /**
+     * Ferme la boutique : la vitrine n'est plus visible. Une boutique suspendue ou bannie peut fermer, la décision de la
+     * plateforme reste.
+     */
+    public void close(Instant at) {
+        if (status == ShopStatus.CLOSED) {
+            throw new IllegalStateException("Boutique déjà fermée : " + id);
+        }
+        status = ShopStatus.CLOSED;
+        closedAt = Objects.requireNonNull(at, "at");
+        closureAnnouncedAt = at;
+        paymentsSettledAt = null;
+        purgeNotifiedAt = null;
+    }
+
+    /** Rouvre en brouillon : le propriétaire republie lui-même. Impossible une fois les données effacées. */
+    public void reopen() {
+        if (status != ShopStatus.CLOSED || purgedAt != null) {
+            throw new ShopRejectedException(ShopRejectedException.Reason.NOT_REOPENABLE);
+        }
+        status = ShopStatus.DRAFT;
+        closedAt = null;
+        closureAnnouncedAt = null;
+        paymentsSettledAt = null;
+        purgeNotifiedAt = null;
+    }
+
+    public void announceClosure(Instant at) {
+        closureAnnouncedAt = at;
+    }
+
+    public void markPurgeNotified(Instant at) {
+        purgeNotifiedAt = at;
+    }
+
+    /** Efface l'identité du vendeur et l'apparence (logo, bannière, pages À propos et Contact). */
+    public void purge(Instant at) {
+        if (status != ShopStatus.CLOSED) {
+            throw new IllegalStateException("Seule une boutique fermée s'efface : " + id);
+        }
+        legal = null;
+        theme = ShopTheme.DEFAULT;
+        purgedAt = Objects.requireNonNull(at, "at");
+    }
+
+    public Optional<Instant> getClosedAt() {
+        return Optional.ofNullable(closedAt);
+    }
+
+    public Optional<Instant> getPaymentsSettledAt() {
+        return Optional.ofNullable(paymentsSettledAt);
+    }
+
+    public Optional<Instant> getClosureAnnouncedAt() {
+        return Optional.ofNullable(closureAnnouncedAt);
+    }
+
+    public Optional<Instant> getPurgeNotifiedAt() {
+        return Optional.ofNullable(purgeNotifiedAt);
+    }
+
+    public Optional<Instant> getPurgedAt() {
+        return Optional.ofNullable(purgedAt);
+    }
+
+    private void requireOpen() {
+        if (status == ShopStatus.CLOSED) {
+            throw new ShopRejectedException(ShopRejectedException.Reason.CLOSED);
+        }
     }
 
     public boolean isModerated() {

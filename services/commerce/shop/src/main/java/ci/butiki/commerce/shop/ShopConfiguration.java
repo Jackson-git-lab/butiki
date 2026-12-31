@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.client.RestClient;
 
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties(ShopProperties.class)
+@EnableConfigurationProperties({ShopProperties.class, ClosureProperties.class})
 class ShopConfiguration {
 
     @Bean

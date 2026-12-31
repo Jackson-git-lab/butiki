@@ -323,4 +323,38 @@ class LifecycleTest {
         assertThat(SubscriptionStatus.TRIALING.hasPaidPlan()).isFalse();
         assertThat(SubscriptionStatus.PAUSED.hasPaidPlan()).isTrue();
     }
+
+    @Test
+    void aReopenedShopKeepsItsPaidPeriod() {
+        Subscription closed =
+                lifecycle.close(active(T0.plus(Duration.ofDays(20)))).after();
+        assertThat(closed.status).isEqualTo(SubscriptionStatus.CLOSED);
+        assertThat(closed.nextActionAt).isNull();
+
+        Subscription s = lifecycle.reopen(closed, T0.plus(Duration.ofDays(10))).after();
+
+        assertThat(s.status).isEqualTo(SubscriptionStatus.ACTIVE);
+        assertThat(s.nextActionAt).isNotNull();
+    }
+
+    @Test
+    void aShopReopenedAfterItsPeriodIsPausedWithoutANewGrace() {
+        Subscription closed =
+                lifecycle.close(active(T0.plus(Duration.ofDays(5)))).after();
+
+        Subscription s = lifecycle.reopen(closed, T0.plus(Duration.ofDays(10))).after();
+
+        assertThat(s.status).isEqualTo(SubscriptionStatus.PAUSED);
+        assertThat(s.graceEndsAt).isNull();
+    }
+
+    @Test
+    void aNeverPaidShopReopensOnItsRemainingTrial() {
+        Subscription closed = lifecycle.close(trial()).after();
+
+        assertThat(lifecycle.reopen(closed, T0.plus(Duration.ofDays(3))).after().status)
+                .isEqualTo(SubscriptionStatus.TRIALING);
+        assertThat(lifecycle.reopen(closed, T0.plus(Duration.ofDays(30))).after().status)
+                .isEqualTo(SubscriptionStatus.TRIAL_ENDED);
+    }
 }

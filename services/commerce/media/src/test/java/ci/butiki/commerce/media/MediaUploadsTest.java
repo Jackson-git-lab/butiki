@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import ci.butiki.commerce.media.MediaRejectedException.Reason;
 import ci.butiki.commerce.tenancy.ShopContext;
+import ci.butiki.commerce.tenancy.ShopDirectory;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
@@ -52,12 +53,14 @@ class MediaUploadsTest {
             properties,
             new TransactionTemplate(mock(PlatformTransactionManager.class)),
             Runnable::run);
+    private final ShopDirectory shops = mock(ShopDirectory.class);
     private final MediaUploads uploads = new MediaUploads(
             repository,
             storage,
             processor,
             properties,
-            Clock.fixed(Instant.parse("2026-12-10T10:00:00Z"), ZoneOffset.UTC));
+            Clock.fixed(Instant.parse("2026-12-10T10:00:00Z"), ZoneOffset.UTC),
+            shops);
     private final MediaController controller = new MediaController(uploads);
 
     @BeforeEach
@@ -68,6 +71,17 @@ class MediaUploadsTest {
             return m;
         });
         when(repository.findById(any())).thenAnswer(call -> Optional.ofNullable(rows.get(call.getArgument(0))));
+    }
+
+    @Test
+    void nothingIsUploadedToAClosedShop() {
+        when(shops.isClosed(shopId)).thenReturn(true);
+
+        assertThatThrownBy(() -> inShop(() -> uploads.start("image/jpeg", 1_000)))
+                .isInstanceOfSatisfying(
+                        MediaRejectedException.class,
+                        e -> assertThat(e.reason()).isEqualTo(MediaRejectedException.Reason.SHOP_CLOSED));
+        assertThat(rows).isEmpty();
     }
 
     private <T> T inShop(Supplier<T> work) {

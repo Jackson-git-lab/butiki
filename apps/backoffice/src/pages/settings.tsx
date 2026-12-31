@@ -3,6 +3,8 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useLocation } from "react-router"
 import { SHOP_WIZARD } from "./sign-up"
+import { ClosedCard } from "../settings/closed-card"
+import { ClosureCard } from "../settings/closure-card"
 import { LegalCard } from "../settings/legal-card"
 import { PublicationCard } from "../settings/publication-card"
 import { currentShop, legalInfo, type SellerLegalInfo, type Shop } from "../settings/settings-api"
@@ -13,7 +15,7 @@ type State =
   | { kind: "no-shop" }
   | { kind: "ready"; shop: Shop; legal: SellerLegalInfo | null }
 
-/** Paramètres de la boutique : publication et informations légales (`/parametres#informations-legales`). */
+/** Paramètres de la boutique : publication, informations légales et fermeture (`/parametres#informations-legales`). */
 export function SettingsPage() {
   const { t } = useTranslation(undefined, { keyPrefix: "backoffice.settings" })
   const { hash } = useLocation()
@@ -60,10 +62,12 @@ export function SettingsPage() {
           </Button>
         </div>
       )}
-      {state.kind === "ready" && (
+      {state.kind === "ready" && state.shop.status === "CLOSED" && <ClosedCard shopId={state.shop.id!} />}
+      {state.kind === "ready" && state.shop.status !== "CLOSED" && (
         <>
           <PublicationCard shop={state.shop} onChange={update} />
           <LegalCard shop={state.shop} initial={state.legal} onSaved={update} />
+          <ClosureCard shop={state.shop} onClosed={() => update({ ...state.shop, status: "CLOSED" })} />
         </>
       )}
     </div>

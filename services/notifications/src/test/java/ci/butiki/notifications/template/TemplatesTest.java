@@ -26,7 +26,9 @@ class TemplatesTest {
                 "trackingUrl", link,
                 "ordersUrl", "pro.butiki.ci/commandes",
                 "paymentsUrl", "pro.butiki.ci/paiements",
-                "holdUntil", "30 sept. 2026, 23:59");
+                "holdUntil", "30 sept. 2026, 23:59",
+                "date", "30 septembre 2026",
+                "settingsUrl", "pro.butiki.ci/parametres");
         for (String template : catalog.templates()) {
             for (String locale : PropertiesTemplateCatalog.LOCALES) {
                 String sms = catalog.sms(template, locale, worst);

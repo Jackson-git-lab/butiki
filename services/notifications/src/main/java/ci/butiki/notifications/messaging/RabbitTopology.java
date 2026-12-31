@@ -42,6 +42,12 @@ class RabbitTopology {
     static final String PAYMENT_READY_QUEUE = "notifications.payment-ready";
     static final String PAYMENT_READY_KEY = "commerce.shop.payment-ready";
 
+    static final String SHOP_CLOSED_QUEUE = "notifications.shop-closed";
+    static final String ACCOUNT_CLOSED_KEY = "payments.account.closed";
+
+    static final String SHOP_PURGE_QUEUE = "notifications.shop-purge";
+    static final String PURGE_ANNOUNCED_KEY = "commerce.shop.purge-announced";
+
     static final String RISK_QUEUE = "notifications.risk";
     static final String RISK_FLAGGED_KEY = "payments.risk.flagged";
 
@@ -103,5 +109,15 @@ class RabbitTopology {
     @Bean
     Declarables riskQueues(TopicExchange paymentsExchange, DirectExchange deadLetterExchange) {
         return ConsumerQueues.declare(RISK_QUEUE, paymentsExchange, deadLetterExchange, RISK_FLAGGED_KEY);
+    }
+
+    @Bean
+    Declarables shopClosedQueues(TopicExchange paymentsExchange, DirectExchange deadLetterExchange) {
+        return ConsumerQueues.declare(SHOP_CLOSED_QUEUE, paymentsExchange, deadLetterExchange, ACCOUNT_CLOSED_KEY);
+    }
+
+    @Bean
+    Declarables shopPurgeQueues(TopicExchange commerceExchange, DirectExchange deadLetterExchange) {
+        return ConsumerQueues.declare(SHOP_PURGE_QUEUE, commerceExchange, deadLetterExchange, PURGE_ANNOUNCED_KEY);
     }
 }

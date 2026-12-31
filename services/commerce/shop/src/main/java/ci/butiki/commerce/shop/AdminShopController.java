@@ -1,6 +1,8 @@
 package ci.butiki.commerce.shop;
 
 import ci.butiki.commerce.shop.AdminShopViews.ModerationRequest;
+import ci.butiki.commerce.shop.AdminShopViews.ReopeningRequest;
+import ci.butiki.commerce.shop.AdminShopViews.ReopeningResponse;
 import ci.butiki.commerce.shop.AdminShopViews.ShopDetail;
 import ci.butiki.commerce.shop.AdminShopViews.ShopPage;
 import ci.butiki.security.RecentAuth;
@@ -34,7 +36,10 @@ class AdminShopController {
 
     private final ShopModeration moderation;
 
-    AdminShopController(ShopModeration moderation) {
+    private final ShopClosures closures;
+
+    AdminShopController(ShopModeration moderation, ShopClosures closures) {
+        this.closures = closures;
         this.moderation = moderation;
     }
 
@@ -99,6 +104,25 @@ class AdminShopController {
             throw new ShopRejectedException(ShopRejectedException.Reason.INVALID_FILTER);
         }
         return noStore(moderation.moderate(id, body.action(), body.reason(), UUID.fromString(jwt.getSubject())));
+    }
+
+    @PostMapping("/{id}/reopening")
+    @PreAuthorize("@platformAccess.admin()")
+    @RecentAuth
+    @Operation(
+            summary = "Rouvrir une boutique fermée",
+            description = "ADMIN seulement, avec une authentification de moins de 10 minutes et un motif de 3 à 500"
+                    + " caractères, dans les 30 jours qui suivent la fermeture. La boutique redevient un brouillon. Si le"
+                    + " compte de paiement était déjà fermé, il n'est pas rétabli.")
+    @ApiResponse(responseCode = "200", description = "Boutique rouverte")
+    @ApiResponse(responseCode = "400", description = "shop.moderation-reason-invalid")
+    @ApiResponse(responseCode = "403", description = "auth.forbidden, auth.reauthentication-required")
+    @ApiResponse(responseCode = "404", description = "Boutique inconnue")
+    @ApiResponse(responseCode = "409", description = "shop.not-reopenable")
+    ResponseEntity<ReopeningResponse> reopen(
+            @PathVariable UUID id, @RequestBody ReopeningRequest body, @AuthenticationPrincipal Jwt jwt) {
+        boolean closed = closures.reopen(id, body.reason(), UUID.fromString(jwt.getSubject()));
+        return noStore(new ReopeningResponse(closed));
     }
 
     private static <T> ResponseEntity<T> noStore(T body) {

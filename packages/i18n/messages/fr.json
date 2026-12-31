@@ -289,7 +289,7 @@
         "readyHint": "Votre identité est vérifiée. L’argent des paiements Wave de vos clients sera envoyé sur votre numéro.",
         "refusedHint": "Votre identité n’a pas pu être vérifiée. Recommencez avec une pièce d’identité valide et une photo nette.",
         "suspendedHint": "Le paiement en ligne de votre boutique est suspendu.",
-        "closedHint": "Le compte de paiement a été fermé avec la boutique.",
+        "closedHint": "Le compte de paiement a été fermé avec la boutique. Si elle a rouvert, écrivez à l’assistance pour en ouvrir un nouveau.",
         "number": "Numéro Wave : {number}"
       },
       "actions": {
@@ -412,6 +412,43 @@
         "legalIncomplete": "Complétez d’abord les informations légales.",
         "notPublishable": "Une boutique suspendue ou fermée ne peut pas être publiée.",
         "subscriptionRequired": "Un abonnement est nécessaire pour publier la boutique : payez votre offre dans « Offre et facturation »."
+      },
+      "closure": {
+        "title": "Fermer la boutique",
+        "description": "Arrêtez de vendre sur Butiki. La vitrine est fermée tout de suite, et les noms et contacts sont effacés 30 jours plus tard.",
+        "open": "Fermer la boutique",
+        "dialogTitle": "Fermer la boutique « {name} » ?",
+        "intro": "Toutes les commandes doivent être terminées. L’argent en cours vous est reversé, ou remboursé au client, avant la fermeture du compte de paiement. L’abonnement s’arrête.",
+        "erasedTitle": "Effacé après 30 jours",
+        "erasedList": "Votre identité de vendeur, vos photos et votre logo, les noms, numéros, e-mails et adresses de vos clients.",
+        "keptTitle": "Gardé",
+        "keptList": "Les montants, produits et dates des commandes, vos factures d’abonnement et le nom de la boutique. Son adresse n’est pas réattribuée.",
+        "export": "Avant l’effacement, exportez ce que vous devez garder depuis les fiches de vos clients. Pendant 30 jours, notre assistance peut rouvrir la boutique ; un compte de paiement déjà fermé n’est pas rétabli.",
+        "cancel": "Annuler",
+        "continue": "Continuer",
+        "confirmTitle": "Confirmez la fermeture de « {name} »",
+        "confirmIntro": "La vitrine sera fermée dès la confirmation.",
+        "nameLabel": "Retapez le nom de la boutique : {name}",
+        "back": "Retour",
+        "confirm": "Fermer définitivement",
+        "closing": "Fermeture…",
+        "seeOrders": "Voir les commandes",
+        "errors": {
+          "generic": "Le service ne répond pas pour le moment. Réessayez dans un instant.",
+          "offline": "Vous êtes hors connexion.",
+          "ordersInProgress": "Des commandes ne sont pas terminées. Livrez-les, annulez-les ou remboursez-les d’abord.",
+          "nameMismatch": "Ce nom n’est pas celui de la boutique."
+        }
+      },
+      "closed": {
+        "title": "Boutique fermée",
+        "badge": "Fermée",
+        "description": "Votre vitrine n’est plus visible par vos clients. Pour la rouvrir dans les 30 jours, écrivez à l’assistance.",
+        "purgeAt": "Exportez ce que vous devez garder : à partir du {date}, votre identité de vendeur, vos photos et l’identité de vos clients sont effacées.",
+        "purged": "Votre identité de vendeur, vos photos et l’identité de vos clients ont été effacées.",
+        "moneyPending": "Le compte de paiement n’est pas encore fermé. Vérifiez qu’aucun reversement ni remboursement n’est bloqué : vous pouvez les relancer depuis les paiements. Rien n’est effacé avant.",
+        "payments": "Voir les paiements",
+        "unavailable": "Impossible de lire l’état de la fermeture. Réessayez dans un instant."
       }
     },
     "appearance": {

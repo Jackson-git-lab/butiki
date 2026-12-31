@@ -275,6 +275,37 @@ class Subscriptions {
                 }));
     }
 
+    /** Boutique fermée : plus de tâche, et l'échéance ouverte est annulée. Dans la transaction de la fermeture. */
+    void close(UUID shopId, String actor) {
+        store.lock(shopId)
+                .filter(before -> before.status != SubscriptionStatus.CLOSED)
+                .ifPresent(before -> {
+                    Transition closed = lifecycle.close(before);
+                    store.update(closed.after());
+                    store.appendEvent(
+                            shopId, closed.type(), before.status, closed.after().status, closed.detail(), actor);
+                    charges.open(shopId).ifPresent(open -> charges.cancel(shopId, open.id()));
+                });
+    }
+
+    /** Boutique rouverte par l'équipe, dans la transaction de la réouverture. */
+    void reopen(UUID shopId, String actor) {
+        store.lock(shopId)
+                .filter(before -> before.status == SubscriptionStatus.CLOSED)
+                .ifPresent(before -> {
+                    Instant now = clock.instant();
+                    Transition reopened = lifecycle.reopen(before, now);
+                    Subscription after = reopened.after();
+                    store.update(after);
+                    store.appendEvent(shopId, reopened.type(), before.status, after.status, reopened.detail(), actor);
+                    if (after.status == SubscriptionStatus.PAUSED) {
+                        shopPause.pause(shopId, now);
+                    } else {
+                        shopPause.resume(shopId);
+                    }
+                });
+    }
+
     /** Pause et reprise de la boutique, dans la transaction de l'abonnement. */
     void syncShop(Subscription before, Subscription after) {
         if (after.status == SubscriptionStatus.PAUSED && before.status != SubscriptionStatus.PAUSED) {

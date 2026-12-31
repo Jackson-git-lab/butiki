@@ -11,8 +11,9 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Consomme {@code commerce.shop.closed} : enregistre seulement la demande, {@link AccountClosureJob} fait le reste. Aucun
- * appel à Jèko ici : une panne ne renvoie pas le message en file morte.
+ * Consomme {@code commerce.shop.closed} et {@code commerce.shop.reopened}, dans la même file pour garder leur ordre.
+ * Enregistre seulement la demande, {@link AccountClosureJob} fait le reste, ou l'abandonne si la boutique a rouvert.
+ * Aucun appel à Jèko ici : une panne ne renvoie pas le message en file morte.
  */
 class ShopClosedConsumer {
 
@@ -36,9 +37,12 @@ class ShopClosedConsumer {
     void onMessage(Message message) {
         UUID eventId;
         UUID shopId;
+        boolean reopened;
         try {
             JsonNode event = json.readTree(message.getBody());
-            if (!ShopClosedMessaging.KEY.equals(event.path("type").asString(""))
+            String type = event.path("type").asString("");
+            reopened = ShopClosedMessaging.REOPENED_KEY.equals(type);
+            if (!(reopened || ShopClosedMessaging.KEY.equals(type))
                     || event.path("version").asInt(0) != 1) {
                 throw new AmqpRejectAndDontRequeueException("Type ou version d'événement inattendu");
             }
@@ -49,7 +53,11 @@ class ShopClosedConsumer {
         }
         transactions.executeWithoutResult(tx -> {
             if (processed.markProcessed(ShopClosedMessaging.QUEUE, eventId)) {
-                closures.request(shopId);
+                if (reopened) {
+                    closures.cancel(shopId);
+                } else {
+                    closures.request(shopId);
+                }
             }
         });
     }

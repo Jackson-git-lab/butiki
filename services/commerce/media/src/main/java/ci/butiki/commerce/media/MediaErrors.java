@@ -18,6 +18,7 @@ class MediaErrors {
             case TOO_LARGE -> new Spec(HttpStatus.BAD_REQUEST, "media.too-large", "Image trop lourde");
             case NOT_UPLOADED -> new Spec(HttpStatus.CONFLICT, "media.not-uploaded", "Fichier non reçu");
             case NOT_FOUND -> new Spec(HttpStatus.NOT_FOUND, "media.not-found", "Média introuvable");
+            case SHOP_CLOSED -> new Spec(HttpStatus.CONFLICT, "shop.closed", "Boutique fermée");
         };
         ProblemDetail problem = ProblemDetail.forStatus(spec.status());
         problem.setTitle(spec.title());

@@ -119,3 +119,54 @@ describe("paramètres : informations légales et publication", () => {
     )
   })
 })
+
+describe("paramètres : fermeture de la boutique", () => {
+  const closure = {
+    closedAt: "2026-12-29T10:00:00Z",
+    purgeAt: "2027-01-28T10:00:00Z",
+    paymentsSettled: false,
+    purged: false,
+  }
+  const open = () => ({
+    "GET /me": me,
+    [`GET /shops/${SHOP_ID}`]: () => Response.json(shop()),
+    [`GET /shops/${SHOP_ID}/legal`]: () => new Response(null, { status: 204 }),
+    [`GET /shops/${SHOP_ID}/closure`]: () => Response.json(closure),
+  })
+
+  async function fill(name: string) {
+    await user.click(await screen.findByRole("button", { name: "Fermer la boutique" }))
+    expect(screen.getByText("Effacé après 30 jours")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Continuer" }))
+    await user.type(screen.getByLabelText("Retapez le nom de la boutique : Chez Awa"), name)
+  }
+
+  it("ferme après les deux étapes et le nom retapé, puis montre la date d'effacement", async () => {
+    const api = fakeApi({
+      ...open(),
+      [`POST /shops/${SHOP_ID}/closure`]: () => Response.json(closure, { status: 202 }),
+    })
+    renderSettings()
+
+    await fill("Chez")
+    expect(screen.getByRole("button", { name: "Fermer définitivement" })).toBeDisabled()
+    await user.type(screen.getByLabelText("Retapez le nom de la boutique : Chez Awa"), " Awa")
+    await user.click(screen.getByRole("button", { name: "Fermer définitivement" }))
+
+    expect(await screen.findByText("Boutique fermée")).toBeInTheDocument()
+    expect(await screen.findByText(/à partir du 28 janvier 2027/)).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Voir les paiements" })).toHaveAttribute("href", "/paiements")
+    expect(await api.find(`POST /shops/${SHOP_ID}/closure`)!.json()).toEqual({ name: "Chez Awa" })
+  })
+
+  it("garde la boutique ouverte quand des commandes sont en cours", async () => {
+    fakeApi({ ...open(), [`POST /shops/${SHOP_ID}/closure`]: () => problem(409, "shop.orders-in-progress") })
+    renderSettings()
+
+    await fill("Chez Awa")
+    await user.click(screen.getByRole("button", { name: "Fermer définitivement" }))
+
+    expect(await screen.findByText(/Des commandes ne sont pas terminées/)).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Voir les commandes" })).toHaveAttribute("href", "/commandes")
+  })
+})

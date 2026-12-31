@@ -46,8 +46,8 @@ class ShopModerationUnitTest {
     private final TransactionTemplate transactions = mock(TransactionTemplate.class);
     private final ShopRepository shops = mock(ShopRepository.class);
     private final List<Object> events = new ArrayList<>();
-    private final ShopModeration moderation =
-            new ShopModeration(jdbc, transactions, shops, events::add, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final ShopModeration moderation = new ShopModeration(
+            jdbc, transactions, shops, events::add, Clock.fixed(NOW, ZoneOffset.UTC), new ShopOutbox(jdbc));
 
     @SuppressWarnings("unchecked")
     private void runTransactions() {
@@ -198,7 +198,7 @@ class ShopModerationUnitTest {
     @Test
     void theControllerChecksFiltersAndTheAction() {
         ShopModeration service = mock(ShopModeration.class);
-        AdminShopController controller = new AdminShopController(service);
+        AdminShopController controller = new AdminShopController(service, null);
         when(service.list(any(), anyInt(), anyInt())).thenReturn(new ShopPage(List.of(), 0, 50, 0));
 
         assertThat(controller.list(null, null, null, "CI", 500, -3).getStatusCode())

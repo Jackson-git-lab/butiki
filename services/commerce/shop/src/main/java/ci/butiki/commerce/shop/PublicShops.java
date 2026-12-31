@@ -6,6 +6,7 @@ import ci.butiki.commerce.tenancy.ShopProfile;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 /**
@@ -18,8 +19,10 @@ class PublicShops implements ShopDirectory {
     private final ShopSlugRepository slugs;
     private final ShopReads reads;
     private final ShopRepository shops;
+    private final JdbcTemplate jdbc;
 
-    PublicShops(ShopSlugRepository slugs, ShopReads reads, ShopRepository shops) {
+    PublicShops(ShopSlugRepository slugs, ShopReads reads, ShopRepository shops, JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
         this.slugs = slugs;
         this.reads = reads;
         this.shops = shops;
@@ -76,6 +79,19 @@ class PublicShops implements ShopDirectory {
                                 shop.getCountry(),
                                 shop.getLegal().map(SellerLegalInfo::phone).orElse(null),
                                 shop.getLegal().map(SellerLegalInfo::email).orElse(null))));
+    }
+
+    @Override
+    public boolean isClosed(UUID shopId) {
+        return ShopContext.run(shopId, () -> shops.findById(shopId))
+                .map(shop -> shop.getStatus() == ShopStatus.CLOSED)
+                .orElse(false);
+    }
+
+    @Override
+    public boolean holdOpen(UUID shopId) {
+        return jdbc.queryForList("select status from shop.shops where id = ? for share", String.class, shopId).stream()
+                .noneMatch(ShopStatus.CLOSED.name()::equals);
     }
 
     private Optional<UUID> idOf(String slug) {

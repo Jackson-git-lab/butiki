@@ -1,6 +1,7 @@
 package ci.butiki.commerce.shop;
 
 import ci.butiki.commerce.tenancy.ShopContext;
+import ci.butiki.security.RecentAuth;
 import ci.butiki.security.StaffAccess;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -28,7 +29,15 @@ class ShopController {
     private final ShopSettings settings;
     private final ShopReads reads;
 
-    ShopController(ShopRepository shops, ShopCreation creation, ShopSettings settings, ShopReads reads) {
+    private final ShopClosures closures;
+
+    ShopController(
+            ShopRepository shops,
+            ShopCreation creation,
+            ShopSettings settings,
+            ShopReads reads,
+            ShopClosures closures) {
+        this.closures = closures;
         this.reads = reads;
         this.shops = shops;
         this.creation = creation;
@@ -130,5 +139,36 @@ class ShopController {
     @ApiResponse(responseCode = "200", description = "La boutique, redevenue brouillon")
     ShopResponse unpublish(@PathVariable UUID shopId) {
         return ShopResponse.of(settings.unpublish());
+    }
+
+    @PostMapping("/shops/{shopId}/closure")
+    @PreAuthorize("@shopAccess.owns(#shopId)")
+    @RecentAuth
+    @Operation(
+            summary = "Fermer la boutique",
+            description = "Réservé au propriétaire, avec une authentification de moins de 10 minutes et le nom de la"
+                    + " boutique retapé. La vitrine est fermée et l'abonnement s'arrête. L'argent en cours est reversé ou"
+                    + " remboursé avant la fermeture du compte de paiement. 30 jours plus tard, après un avis, l'identité"
+                    + " du vendeur, les photos et l'identité des clients sont effacées ; les montants et les factures"
+                    + " restent. Sans effet si la boutique est déjà fermée.")
+    @ApiResponse(responseCode = "202", description = "Boutique fermée, effacement à venir")
+    @ApiResponse(responseCode = "400", description = "shop.name-mismatch")
+    @ApiResponse(responseCode = "403", description = "auth.forbidden, auth.reauthentication-required")
+    @ApiResponse(responseCode = "409", description = "shop.orders-in-progress")
+    ResponseEntity<ClosureResponse> close(
+            @PathVariable UUID shopId, @RequestBody ClosureRequest body, @AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.accepted()
+                .body(closures.close(ShopContext.require(), body.name(), UUID.fromString(jwt.getSubject())));
+    }
+
+    @GetMapping("/shops/{shopId}/closure")
+    @PreAuthorize("@shopAccess.owns(#shopId)")
+    @Operation(summary = "Où en est la fermeture", description = "204 si la boutique n'est pas fermée.")
+    @ApiResponse(responseCode = "200", description = "La fermeture en cours")
+    @ApiResponse(responseCode = "204", description = "Boutique ouverte")
+    ResponseEntity<ClosureResponse> closure(@PathVariable UUID shopId) {
+        return closures.find(ShopContext.require())
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 }

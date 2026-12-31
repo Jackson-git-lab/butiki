@@ -29,6 +29,11 @@ public class MerchantContacts {
                 """, shopId, contact.phone(), contact.email(), contact.shopCountry());
     }
 
+    /** La boutique a fermé et son argent est soldé : son contact n'a plus d'usage. */
+    public void delete(UUID shopId) {
+        jdbc.update("DELETE FROM notifications.merchant_contacts WHERE shop_id = ?", shopId);
+    }
+
     public Optional<Contact> find(UUID shopId) {
         return jdbc
                 .query(

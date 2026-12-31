@@ -245,4 +245,46 @@ interface ShopCustomerRepository extends JpaRepository<ShopCustomer, ShopCustome
             value = "select count(*) from orders.orders where shop_id = :shopId and shop_customer_id = :id",
             nativeQuery = true)
     int countOrders(@Param("shopId") UUID shopId, @Param("id") UUID id);
+
+    /** Les fiches pas encore effacées, par lots. */
+    @Query(
+            value = "select id from orders.shop_customers where shop_id = :shopId and erased_at is null limit :max",
+            nativeQuery = true)
+    List<UUID> findIdsToErase(@Param("shopId") UUID shopId, @Param("max") int max);
+
+    /** Commandes sans fiche client (antérieures aux fiches) qui portent encore une identité, par lots. */
+    @Query(value = """
+            select id from orders.orders
+            where shop_id = :shopId and shop_customer_id is null and customer_phone <> :placeholderPhone limit :max
+            """, nativeQuery = true)
+    List<UUID> findUnattachedOrderIds(
+            @Param("shopId") UUID shopId, @Param("placeholderPhone") String placeholderPhone, @Param("max") int max);
+
+    @Modifying(flushAutomatically = true)
+    @Query(
+            value = "delete from orders.order_tracking where shop_id = :shopId and order_id in (:ids)",
+            nativeQuery = true)
+    int deleteTrackingTokensOf(@Param("shopId") UUID shopId, @Param("ids") List<UUID> ids);
+
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+            update orders.orders set customer_phone = :placeholderPhone, customer_name = null,
+                customer_account_id = null, delivery_landmark = null, sms_marketing_consent = false,
+                version = version + 1
+            where shop_id = :shopId and id in (:ids)
+            """, nativeQuery = true)
+    int anonymizeOrdersOf(
+            @Param("shopId") UUID shopId,
+            @Param("ids") List<UUID> ids,
+            @Param("placeholderPhone") String placeholderPhone);
+
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+            update orders.promo_code_redemptions set customer_phone = :placeholderPhone
+            where shop_id = :shopId and order_id in (:ids)
+            """, nativeQuery = true)
+    int anonymizeRedemptionsOf(
+            @Param("shopId") UUID shopId,
+            @Param("ids") List<UUID> ids,
+            @Param("placeholderPhone") String placeholderPhone);
 }

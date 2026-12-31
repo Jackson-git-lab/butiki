@@ -2,6 +2,7 @@ package ci.butiki.commerce.media;
 
 import ci.butiki.commerce.media.MediaRejectedException.Reason;
 import ci.butiki.commerce.tenancy.ShopContext;
+import ci.butiki.commerce.tenancy.ShopDirectory;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
@@ -28,13 +29,16 @@ class MediaUploads {
     private final MediaProcessor processor;
     private final MediaProperties properties;
     private final Clock clock;
+    private final ShopDirectory shops;
 
     MediaUploads(
             MediaRepository media,
             MediaStorage storage,
             MediaProcessor processor,
             MediaProperties properties,
-            Clock clock) {
+            Clock clock,
+            ShopDirectory shops) {
+        this.shops = shops;
         this.media = media;
         this.storage = storage;
         this.processor = processor;
@@ -49,6 +53,9 @@ class MediaUploads {
         }
         if (sizeBytes <= 0 || sizeBytes > properties.maxBytes()) {
             throw new MediaRejectedException(Reason.TOO_LARGE);
+        }
+        if (shops.isClosed(ShopContext.require())) {
+            throw new MediaRejectedException(Reason.SHOP_CLOSED);
         }
         Media item = media.save(new Media(ShopContext.require(), contentType, sizeBytes));
         URI url = storage.presignUpload(item.originalKey(), contentType, sizeBytes, properties.uploadUrlTtl());

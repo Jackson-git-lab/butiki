@@ -24,4 +24,17 @@ public interface ShopDirectory {
     default Optional<ShopProfile> profileOf(UUID shopId) {
         return Optional.empty();
     }
+
+    /** La boutique est fermée : plus rien ne s'y ajoute. */
+    default boolean isClosed(UUID shopId) {
+        return false;
+    }
+
+    /**
+     * Retient la boutique ouverte jusqu'à la fin de la transaction en cours : une fermeture attend qu'elle se termine,
+     * et voit ce qu'elle a écrit. Faux si la boutique est déjà fermée.
+     */
+    default boolean holdOpen(UUID shopId) {
+        return true;
+    }
 }

@@ -39,6 +39,12 @@ class ShopErrors {
             case MODERATION_NOT_ALLOWED ->
                 new Spec(HttpStatus.CONFLICT, "shop.moderation-not-allowed", "Action impossible depuis ce statut");
             case INVALID_FILTER -> new Spec(HttpStatus.BAD_REQUEST, "shop.invalid-filter", "Filtre ou action invalide");
+            case CLOSED -> new Spec(HttpStatus.CONFLICT, "shop.closed", "Boutique fermée");
+            case NAME_MISMATCH ->
+                new Spec(HttpStatus.BAD_REQUEST, "shop.name-mismatch", "Nom différent de celui de la boutique");
+            case ORDERS_IN_PROGRESS ->
+                new Spec(HttpStatus.CONFLICT, "shop.orders-in-progress", "Des commandes sont en cours");
+            case NOT_REOPENABLE -> new Spec(HttpStatus.CONFLICT, "shop.not-reopenable", "Réouverture impossible");
         };
         ProblemDetail problem = ProblemDetail.forStatus(spec.status());
         problem.setTitle(spec.title());

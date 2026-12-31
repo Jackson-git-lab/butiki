@@ -82,6 +82,7 @@ class CheckoutTest {
     @BeforeEach
     void shopWithCashOnDelivery() {
         when(directory.publishedShopId("chez-awa")).thenReturn(Optional.of(shopId));
+        when(directory.holdOpen(shopId)).thenReturn(true);
         when(directory.profileOf(shopId))
                 .thenReturn(Optional.of(new ShopProfile("Chez Awa", "chez-awa", Country.CI, "+2250700000001", null)));
         settings = DeliverySettings.defaults(shopId);
@@ -153,6 +154,17 @@ class CheckoutTest {
 
         checkout.place(request(11_500), key, account);
         assertThat(savedOrder().customer().accountId()).isEqualTo(account);
+    }
+
+    @Test
+    void aShopClosedInTheMeantimeTakesNoOrder() {
+        when(directory.holdOpen(shopId)).thenReturn(false);
+
+        assertThatThrownBy(() -> checkout.place(request(11_500), key, null))
+                .isInstanceOfSatisfying(
+                        OrderRejectedException.class,
+                        e -> assertThat(e.reason()).isEqualTo(OrderRejectedException.Reason.SHOP_NOT_FOUND));
+        verify(orders, never()).place(any());
     }
 
     @Test

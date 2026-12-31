@@ -199,13 +199,46 @@ public class MerchantCustomers {
         return new CustomerErasureResponse(id, now, ordersKept, addressesDeleted);
     }
 
+    @Transactional(readOnly = true)
+    public boolean hasOrdersInProgress() {
+        return orders.existsByStatusIn(OrderStatus.IN_PROGRESS);
+    }
+
+    /** Au plus {@code max} fiches clients pas encore effacées. */
+    @Transactional(readOnly = true)
+    public List<UUID> customersToErase(int max) {
+        return customers.findIdsToErase(ShopContext.require(), max);
+    }
+
+    /**
+     * Retire l'identité d'au plus {@code max} commandes qui n'ont pas de fiche client, pour l'effacement d'une boutique
+     * fermée.
+     *
+     * @return le nombre de commandes traitées ; 0 : il n'en reste pas
+     */
+    @Transactional
+    public int eraseUnattachedOrders(int max) {
+        UUID shopId = ShopContext.require();
+        List<UUID> orderIds = customers.findUnattachedOrderIds(shopId, ErasedCustomer.PHONE, max);
+        if (orderIds.isEmpty()) {
+            return 0;
+        }
+        customers.deleteTrackingTokensOf(shopId, orderIds);
+        customers.anonymizeRedemptionsOf(shopId, orderIds, ErasedCustomer.PHONE);
+        customers.anonymizeOrdersOf(shopId, orderIds, ErasedCustomer.PHONE);
+        announceErasure(shopId, null, orderIds, clock.instant());
+        return orderIds.size();
+    }
+
     private void announceErasure(UUID shopId, UUID customerId, List<UUID> orderIds, Instant now) {
         for (int from = 0; from < orderIds.size(); from += ERASED_ORDERS_PER_EVENT) {
             List<String> batch =
                     orderIds.subList(from, Math.min(from + ERASED_ORDERS_PER_EVENT, orderIds.size())).stream()
                             .map(UUID::toString)
                             .toList();
-            Map<String, Object> data = Map.of("shopCustomerId", customerId.toString(), "orderIds", batch);
+            Map<String, Object> data = customerId == null
+                    ? Map.of("orderIds", batch)
+                    : Map.of("shopCustomerId", customerId.toString(), "orderIds", batch);
             outbox.save(new OrderEvent(shopId, CUSTOMER_ERASED, 1, data, now));
         }
     }

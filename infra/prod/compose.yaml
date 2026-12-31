@@ -371,6 +371,7 @@ services:
       TRACKING_CODE_KEY:
       MERCHANT_ORDERS_URL:
       MERCHANT_PAYMENTS_URL:
+      MERCHANT_SETTINGS_URL:
     mem_limit: 288m
     cpus: 0.75
 
@@ -562,6 +563,7 @@ services:
       TRACKING_CODE_KEY:
       MERCHANT_ORDERS_URL:
       MERCHANT_PAYMENTS_URL:
+      MERCHANT_SETTINGS_URL:
     mem_limit: 288m
     cpus: 0.75
 

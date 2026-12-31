@@ -289,7 +289,7 @@
         "readyHint": "Your identity is verified. The money from your customers’ Wave payments will be sent to your number.",
         "refusedHint": "Your identity could not be verified. Try again with a valid ID and a clear photo.",
         "suspendedHint": "Online payment is suspended for your shop.",
-        "closedHint": "The payment account was closed with the shop.",
+        "closedHint": "The payment account was closed with the shop. If it has reopened, write to support to set up a new one.",
         "number": "Wave number: {number}"
       },
       "actions": {
@@ -412,6 +412,43 @@
         "legalIncomplete": "Complete the legal information first.",
         "notPublishable": "A suspended or closed shop cannot be published.",
         "subscriptionRequired": "A subscription is required to publish the shop: pay for your plan in “Plan and billing”."
+      },
+      "closure": {
+        "title": "Close the shop",
+        "description": "Stop selling on Butiki. The storefront closes right away, and names and contacts are erased 30 days later.",
+        "open": "Close the shop",
+        "dialogTitle": "Close the shop “{name}”?",
+        "intro": "All orders must be finished. Money still in progress is paid out to you, or refunded to the customer, before the payment account is closed. The subscription stops.",
+        "erasedTitle": "Erased after 30 days",
+        "erasedList": "Your seller identity, your photos and logo, your customers’ names, numbers, emails and addresses.",
+        "keptTitle": "Kept",
+        "keptList": "Order amounts, products and dates, your subscription invoices and the shop name. Its web address is not given to anyone else.",
+        "export": "Before the data is erased, export what you need from your customer records. For 30 days our support team can reopen the shop; a payment account already closed is not restored.",
+        "cancel": "Cancel",
+        "continue": "Continue",
+        "confirmTitle": "Confirm closing “{name}”",
+        "confirmIntro": "The storefront will close as soon as you confirm.",
+        "nameLabel": "Type the shop name again: {name}",
+        "back": "Back",
+        "confirm": "Close permanently",
+        "closing": "Closing…",
+        "seeOrders": "See orders",
+        "errors": {
+          "generic": "The service is not responding right now. Try again in a moment.",
+          "offline": "You are offline.",
+          "ordersInProgress": "Some orders are not finished. Deliver, cancel or refund them first.",
+          "nameMismatch": "This is not the shop name."
+        }
+      },
+      "closed": {
+        "title": "Shop closed",
+        "badge": "Closed",
+        "description": "Your customers can no longer see your storefront. To reopen it within 30 days, write to support.",
+        "purgeAt": "Export what you need to keep: from {date}, your seller identity, your photos and your customers’ identities are erased.",
+        "purged": "Your seller identity, your photos and your customers’ identities have been erased.",
+        "moneyPending": "The payment account is not closed yet. Check that no payout or refund is blocked: you can retry them from payments. Nothing is erased before that.",
+        "payments": "See payments",
+        "unavailable": "We could not read the closure status. Try again in a moment."
       }
     },
     "appearance": {
