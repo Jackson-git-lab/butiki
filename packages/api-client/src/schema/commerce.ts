@@ -833,6 +833,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shops/{shopId}/exports/invoices.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exporter les factures d'abonnement
+         * @description CSV des factures émises pendant la période, une ligne par ligne de facture (les frais de paiement ont la leur). Jours de la boutique, au plus 366, pas dans le futur ; au plus 20 000 lignes. Réservé au propriétaire, avec une authentification de moins de 10 minutes.
+         */
+        get: operations["exportInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/exports/sales.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exporter les ventes
+         * @description CSV des ventes et des remboursements de la période, une ligne par opération, sans donnée sur les clients. Une vente est datée de son paiement en ligne ou, à la livraison, de la remise au client. Jours de la boutique, au plus 366, pas dans le futur ; au plus 20 000 lignes. Réservé au propriétaire, avec une authentification de moins de 10 minutes.
+         */
+        get: operations["exportSales"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shops/{shopId}/invoices": {
         parameters: {
             query?: never;
@@ -4636,6 +4676,106 @@ export interface operations {
             };
             /** @description delivery.zone-not-found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    exportInvoices: {
+        parameters: {
+            query: {
+                /** @description Premier jour */
+                from: string;
+                /** @description Dernier jour */
+                to: string;
+                /** @description Langue des colonnes : fr ou en */
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Le fichier CSV */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description export.invalid-period */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.forbidden : réservé au propriétaire ; auth.reauthentication-required ; plan.feature-unavailable */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description export.too-large */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    exportSales: {
+        parameters: {
+            query: {
+                /** @description Premier jour */
+                from: string;
+                /** @description Dernier jour */
+                to: string;
+                /** @description Langue des colonnes : fr ou en */
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Le fichier CSV */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description export.invalid-period */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.forbidden : réservé au propriétaire ; auth.reauthentication-required ; plan.feature-unavailable */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description export.too-large */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

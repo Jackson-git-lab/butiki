@@ -334,6 +334,14 @@ class RefundFlowTest {
                 .isEqualTo(403);
         assertThat(call("POST", retry, issuer.owner(account, UUID.randomUUID())).statusCode())
                 .isEqualTo(403);
+        // Le propriétaire d'une autre boutique, chez lui : rien à lire, rien à relancer.
+        UUID otherShop = UUID.randomUUID();
+        String intruder = issuer.owner(UUID.randomUUID(), otherShop);
+        String otherPath = "/shops/" + otherShop + "/refunds";
+        assertThat(call("GET", otherPath, intruder).body()).isEqualTo("[]");
+        assertThat(call("POST", otherPath + "/" + refund("id") + "/retry", intruder)
+                        .statusCode())
+                .isEqualTo(404);
         String owner = issuer.owner(account, shopId);
         var list = call("GET", path, owner);
         assertThat(list.body())

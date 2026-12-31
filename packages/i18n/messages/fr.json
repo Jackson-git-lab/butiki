@@ -496,6 +496,31 @@
         "moneyPending": "Le compte de paiement n’est pas encore fermé. Vérifiez qu’aucun reversement ni remboursement n’est bloqué : vous pouvez les relancer depuis les paiements. Rien n’est effacé avant.",
         "payments": "Voir les paiements",
         "unavailable": "Impossible de lire l’état de la fermeture. Réessayez dans un instant."
+      },
+      "export": {
+        "title": "Export comptable",
+        "description": "Les ventes avec leurs remboursements, ou les factures d’abonnement, au format CSV pour un tableur. 366 jours au plus.",
+        "from": "Du",
+        "to": "Au",
+        "download": {
+          "sales": "Télécharger les ventes",
+          "invoices": "Télécharger les factures"
+        },
+        "downloading": "Préparation…",
+        "file": {
+          "sales": "ventes",
+          "invoices": "factures"
+        },
+        "seePlans": "Voir les offres",
+        "errors": {
+          "generic": "Le fichier n’a pas pu être préparé. Réessayez.",
+          "offline": "Vous êtes hors connexion. Réessayez une fois reconnecté.",
+          "period": "Choisissez deux dates : la première avant la seconde, pas dans le futur, sur 366 jours au plus.",
+          "tooLarge": "Trop de lignes sur cette période. Choisissez une période plus courte.",
+          "plan": "Votre offre ne comprend pas l’export comptable.",
+          "ownerOnly": "Seul le propriétaire de la boutique peut exporter les comptes.",
+          "reauthentication": "Confirmez votre identité pour continuer."
+        }
       }
     },
     "appearance": {

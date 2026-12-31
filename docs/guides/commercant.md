@@ -25,7 +25,7 @@ Pour vous reconnecter, ouvrez **Connexion**.
 | Statistiques      | Ventes dans le temps                                                                               |
 | Paiements         | Moyens de paiement et numéro Wave qui reçoit les versements                                        |
 | Offres            | Abonnement de votre boutique à Butiki                                                              |
-| Paramètres        | Mentions légales, publication ou mise hors ligne de la boutique                                    |
+| Paramètres        | Mentions légales, publication ou mise hors ligne de la boutique, export comptable                  |
 | Compte et données | Télécharger vos données personnelles (ouvert aussi aux employés)                                   |
 
 ## Vos données personnelles
@@ -48,6 +48,10 @@ Le remboursement d'une commande payée en ligne est réservé au propriétaire d
 ### Refuser les commandes d'un numéro
 
 Depuis le détail d'une commande (**Bloquer ce numéro**) ou la page **Numéros bloqués** des clients. Les commandes suivantes de ce numéro sont refusées ; l'acheteur voit un simple échec, sans savoir pourquoi. Les commandes déjà passées ne changent pas, et le déblocage est immédiat. Réservé au propriétaire et aux employés au profil Gérant.
+
+## Export comptable
+
+Avec l'offre Business, le propriétaire télécharge depuis **Paramètres** un fichier CSV des ventes et des remboursements, ou des factures d'abonnement, sur 366 jours au plus, après avoir confirmé son identité. Une vente est datée de son paiement ou, à la livraison, de la remise au client. Les frais indiqués sont ceux que le client a payés. Le montant d'un remboursement que vous avez déclaré vous-même n'y figure pas.
 
 ## Paiements et versements
 

@@ -6899,6 +6899,152 @@
         ]
       }
     },
+    "/shops/{shopId}/exports/invoices.csv": {
+      "get": {
+        "description": "CSV des factures émises pendant la période, une ligne par ligne de facture (les frais de paiement ont la leur). Jours de la boutique, au plus 366, pas dans le futur ; au plus 20 000 lignes. Réservé au propriétaire, avec une authentification de moins de 10 minutes.",
+        "operationId": "exportInvoices",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Premier jour",
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Dernier jour",
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Langue des colonnes : fr ou en",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "fr",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Le fichier CSV"
+          },
+          "400": {
+            "description": "export.invalid-period"
+          },
+          "403": {
+            "description": "auth.forbidden : réservé au propriétaire ; auth.reauthentication-required ; plan.feature-unavailable"
+          },
+          "422": {
+            "description": "export.too-large"
+          }
+        },
+        "summary": "Exporter les factures d'abonnement",
+        "tags": [
+          "Export comptable"
+        ]
+      }
+    },
+    "/shops/{shopId}/exports/sales.csv": {
+      "get": {
+        "description": "CSV des ventes et des remboursements de la période, une ligne par opération, sans donnée sur les clients. Une vente est datée de son paiement en ligne ou, à la livraison, de la remise au client. Jours de la boutique, au plus 366, pas dans le futur ; au plus 20 000 lignes. Réservé au propriétaire, avec une authentification de moins de 10 minutes.",
+        "operationId": "exportSales",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Premier jour",
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Dernier jour",
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Langue des colonnes : fr ou en",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "default": "fr",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Le fichier CSV"
+          },
+          "400": {
+            "description": "export.invalid-period"
+          },
+          "403": {
+            "description": "auth.forbidden : réservé au propriétaire ; auth.reauthentication-required ; plan.feature-unavailable"
+          },
+          "422": {
+            "description": "export.too-large"
+          }
+        },
+        "summary": "Exporter les ventes",
+        "tags": [
+          "Export comptable"
+        ]
+      }
+    },
     "/shops/{shopId}/invoices": {
       "get": {
         "description": "Les factures d'abonnement, les plus récentes d'abord. pdfAvailable est faux tant que le PDF n'est pas rangé (quelques minutes au plus). Réservé au propriétaire.",
