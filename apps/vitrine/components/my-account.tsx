@@ -1,6 +1,5 @@
 "use client"
 
-import { Button } from "@butiki/ui/components/ui/button"
 import { useLocale, useTranslations } from "next-intl"
 import { useEffect, useEffectEvent, useRef, useState } from "react"
 import {
@@ -12,6 +11,7 @@ import {
 } from "../app/boutique/[slug]/(shop)/mes-donnees/actions"
 import type { Failure } from "../lib/my-data"
 import { failureText } from "../lib/my-data-messages"
+import { Button } from "./my-controls"
 import { MyFactor } from "./my-factor"
 
 const REASONS = {
@@ -183,7 +183,7 @@ export function MyAccount({
       <section className="flex flex-col items-start gap-3">
         <h3 className="font-semibold">{t("download.title")}</h3>
         <p className="text-sm text-muted-foreground">{t("download.description")}</p>
-        <Button className="min-h-11" disabled={!!busy} onClick={() => void run("download")}>
+        <Button disabled={!!busy} onClick={() => void run("download")}>
           {t(busy === "download" ? "download.preparing" : "download.action")}
         </Button>
         <p role="status" className="text-sm">
@@ -199,7 +199,7 @@ export function MyAccount({
         {(loadFailed || (account && !deletion)) && (
           <>
             <p>{d("loadFailed")}</p>
-            <Button variant="outline" className="min-h-11" onClick={() => void load()}>
+            <Button variant="outline" onClick={() => void load()}>
               {d("retry")}
             </Button>
           </>
@@ -233,14 +233,14 @@ export function MyAccount({
           </>
         )}
         {request?.status === "REQUESTED" && (
-          <Button variant="outline" className="min-h-11" disabled={!!busy} onClick={() => void run("cancel")}>
+          <Button variant="outline" disabled={!!busy} onClick={() => void run("cancel")}>
             {d("cancel")}
           </Button>
         )}
         {deletion?.available && !pending && request?.status !== "COMPLETED" && !confirming && (
           <Button
             variant="destructive"
-            className="min-h-11"
+
             onClick={() => {
               setError(null)
               setConfirming(true)
@@ -265,10 +265,10 @@ export function MyAccount({
             </p>
             <p className="text-muted-foreground">{d("shopFirst")}</p>
             <div className="flex flex-wrap gap-3">
-              <Button variant="outline" className="min-h-11" disabled={!!busy} onClick={() => setConfirming(false)}>
+              <Button variant="outline" disabled={!!busy} onClick={() => setConfirming(false)}>
                 {d("keep")}
               </Button>
-              <Button variant="destructive" className="min-h-11" disabled={!!busy} onClick={() => void run("request")}>
+              <Button variant="destructive" disabled={!!busy} onClick={() => void run("request")}>
                 {d(busy === "request" ? "sending" : "confirm")}
               </Button>
             </div>

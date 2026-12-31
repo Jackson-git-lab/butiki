@@ -1,14 +1,12 @@
 "use client"
 
-import { Button } from "@butiki/ui/components/ui/button"
-import { Field, FieldError, FieldLabel } from "@butiki/ui/components/ui/field"
-import { Input } from "@butiki/ui/components/ui/input"
 import { COUNTRIES, phoneDigits } from "@butiki/ui/lib/countries"
 import { useLocale, useTranslations } from "next-intl"
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { sendCode, signOut, verifyCode, type Channel } from "../app/boutique/[slug]/(shop)/mes-donnees/actions"
 import { failureText } from "../lib/my-data-messages"
 import { MyAccount } from "./my-account"
+import { Button, Field } from "./my-controls"
 import { MyFactor } from "./my-factor"
 
 const countryOf = (code: string) => COUNTRIES.find((c) => c.code === code) ?? COUNTRIES[0]!
@@ -123,7 +121,7 @@ export function MyData({ initialStep, phoneOpen, country: shopCountry, shopPhone
       <>
         {title(t("accountTitle"))}
         <MyAccount onSignedOut={leave} privacyUrl={privacyUrl} />
-        <Button variant="outline" className="min-h-11 self-start" disabled={busy} onClick={() => void leave()}>
+        <Button variant="outline" className="self-start" disabled={busy} onClick={() => void leave()}>
           {t("signOut")}
         </Button>
       </>
@@ -133,7 +131,7 @@ export function MyData({ initialStep, phoneOpen, country: shopCountry, shopPhone
       <>
         {title(t("factorTitle"))}
         <MyFactor onVerified={() => go("account")} />
-        <Button variant="outline" className="min-h-11 self-start" disabled={busy} onClick={() => void leave()}>
+        <Button variant="outline" className="self-start" disabled={busy} onClick={() => void leave()}>
           {factor("signOut")}
         </Button>
       </>
@@ -143,25 +141,21 @@ export function MyData({ initialStep, phoneOpen, country: shopCountry, shopPhone
       <form noValidate className="flex flex-col gap-4" onSubmit={verify}>
         {title(t("codeTitle"))}
         <p className="wrap-anywhere">{t("codeSent", { address })}</p>
-        <Field data-invalid={!!error || undefined}>
-          <FieldLabel htmlFor="my-code">{t("code")}</FieldLabel>
-          <Input
-            ref={input}
-            id="my-code"
-            className="h-12 text-base"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
-            value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-            aria-invalid={!!error || undefined}
-          />
-          {error && <FieldError>{error}</FieldError>}
-        </Field>
-        <Button type="submit" className="min-h-11" disabled={busy}>
+        <Field
+          ref={input}
+          id="my-code"
+          label={t("code")}
+          error={error}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={6}
+          value={code}
+          onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+        />
+        <Button type="submit" disabled={busy}>
           {t("verify")}
         </Button>
-        <Button type="button" variant="link" className="min-h-11" onClick={() => go("identify")}>
+        <Button variant="link" onClick={() => go("identify")}>
           {t("change")}
         </Button>
       </form>
@@ -191,11 +185,13 @@ export function MyData({ initialStep, phoneOpen, country: shopCountry, shopPhone
           </fieldset>
         )}
         {channel === "sms" && (
-          <Field>
-            <FieldLabel htmlFor="my-country">{t("country")}</FieldLabel>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="my-country" className="text-sm font-medium">
+              {t("country")}
+            </label>
             <select
               id="my-country"
-              className="h-12 w-full rounded-lg border border-input bg-card px-3 text-base"
+              className="h-12 w-full rounded-[var(--shop-radius)] bg-background px-3 text-base shadow-[inset_0_0_0_1px_var(--border)]"
               value={country.code}
               onChange={(e) => {
                 setCountry(countryOf(e.target.value))
@@ -208,25 +204,21 @@ export function MyData({ initialStep, phoneOpen, country: shopCountry, shopPhone
                 </option>
               ))}
             </select>
-          </Field>
+          </div>
         )}
-        <Field data-invalid={!!error || undefined}>
-          <FieldLabel htmlFor="my-address">{t(channel === "email" ? "email" : "phone")}</FieldLabel>
-          <Input
-            // La clé change avec le moyen : le navigateur propose la bonne saisie automatique.
-            key={channel}
-            ref={input}
-            id="my-address"
-            className="h-12 text-base"
-            type={channel === "email" ? "email" : "tel"}
-            autoComplete={channel === "email" ? "email" : "tel-national"}
-            value={channel === "email" ? email : phone}
-            onChange={(e) => (channel === "email" ? setEmail : setPhone)(e.target.value)}
-            aria-invalid={!!error || undefined}
-          />
-          {error && <FieldError>{error}</FieldError>}
-        </Field>
-        <Button type="submit" className="min-h-11" disabled={busy}>
+        <Field
+          // La clé change avec le moyen : le navigateur propose la bonne saisie automatique.
+          key={channel}
+          ref={input}
+          id="my-address"
+          label={t(channel === "email" ? "email" : "phone")}
+          error={error}
+          type={channel === "email" ? "email" : "tel"}
+          autoComplete={channel === "email" ? "email" : "tel-national"}
+          value={channel === "email" ? email : phone}
+          onChange={(e) => (channel === "email" ? setEmail : setPhone)(e.target.value)}
+        />
+        <Button type="submit" disabled={busy}>
           {t("send")}
         </Button>
         {!phoneOpen && (
