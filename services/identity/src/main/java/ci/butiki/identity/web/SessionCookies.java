@@ -16,7 +16,9 @@ import org.springframework.stereotype.Component;
  *
  * <ul>
  *   <li>{@code butiki_access} : jeton d'accès, envoyé à toute l'API ;
- *   <li>{@code butiki_refresh} : jeton de rafraîchissement, envoyé seulement sous {@code /auth}, où il sert.
+ *   <li>{@code butiki_refresh} : jeton de rafraîchissement, envoyé seulement sous {@code /auth}, où il sert ;
+ *   <li>{@code butiki_google_state} : empreinte du {@code state}, le temps d'une connexion Google, envoyée seulement au
+ *       retour de Google.
  * </ul>
  *
  * <p>{@code SameSite=Lax} : le navigateur ne les joint pas aux requêtes POST venues d'un autre site.
@@ -27,6 +29,7 @@ class SessionCookies {
 
     static final String ACCESS = "butiki_access";
     static final String REFRESH = "butiki_refresh";
+    static final String GOOGLE_STATE = "butiki_google_state";
 
     /**
      * Réglages des cookies ({@code butiki.cookies}).
@@ -69,16 +72,27 @@ class SessionCookies {
         headers.add(HttpHeaders.SET_COOKIE, cookie(REFRESH, "", settings.refreshPath(), Duration.ZERO));
     }
 
+    /** Valeur vide et durée nulle pour l'effacer. Sans domaine : seul l'hôte qui reçoit le retour le reçoit. */
+    void writeGoogleState(HttpHeaders headers, String fingerprint, String callbackPath, Duration maxAge) {
+        headers.add(
+                HttpHeaders.SET_COOKIE,
+                builder(GOOGLE_STATE, fingerprint, callbackPath, maxAge).build().toString());
+    }
+
     private String cookie(String name, String value, String path, Duration maxAge) {
-        var cookie = ResponseCookie.from(name, value)
+        var cookie = builder(name, value, path, maxAge);
+        if (settings.domain() != null && !settings.domain().isBlank()) {
+            cookie.domain(settings.domain());
+        }
+        return cookie.build().toString();
+    }
+
+    private ResponseCookie.ResponseCookieBuilder builder(String name, String value, String path, Duration maxAge) {
+        return ResponseCookie.from(name, value)
                 .httpOnly(true)
                 .secure(settings.secure())
                 .sameSite("Lax")
                 .path(path)
                 .maxAge(maxAge);
-        if (settings.domain() != null && !settings.domain().isBlank()) {
-            cookie.domain(settings.domain());
-        }
-        return cookie.build().toString();
     }
 }
