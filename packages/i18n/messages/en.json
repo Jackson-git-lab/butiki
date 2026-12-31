@@ -496,6 +496,31 @@
         "moneyPending": "The payment account is not closed yet. Check that no payout or refund is blocked: you can retry them from payments. Nothing is erased before that.",
         "payments": "See payments",
         "unavailable": "We could not read the closure status. Try again in a moment."
+      },
+      "export": {
+        "title": "Accounting export",
+        "description": "Sales with their refunds, or subscription invoices, as a CSV file for a spreadsheet. 366 days at most.",
+        "from": "From",
+        "to": "To",
+        "download": {
+          "sales": "Download sales",
+          "invoices": "Download invoices"
+        },
+        "downloading": "Preparing…",
+        "file": {
+          "sales": "sales",
+          "invoices": "invoices"
+        },
+        "seePlans": "See plans",
+        "errors": {
+          "generic": "The file could not be prepared. Try again.",
+          "offline": "You are offline. Try again once you are back online.",
+          "period": "Choose two dates: the first before the second, not in the future, 366 days at most.",
+          "tooLarge": "Too many lines in this period. Choose a shorter one.",
+          "plan": "Your plan does not include the accounting export.",
+          "ownerOnly": "Only the shop owner can export the accounts.",
+          "reauthentication": "Confirm your identity to continue."
+        }
       }
     },
     "appearance": {
