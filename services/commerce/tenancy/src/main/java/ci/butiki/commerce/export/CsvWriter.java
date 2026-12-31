@@ -1,24 +1,24 @@
-package ci.butiki.commerce.catalog;
+package ci.butiki.commerce.export;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
  * Écriture d'un CSV à ouvrir dans un tableur : une cellule qui commencerait par {@code = + - @} (ou une tabulation,
- * un retour chariot) serait lue comme une formule ; elle est précédée d'une apostrophe.
+ * un retour à la ligne) serait lue comme une formule ; elle est précédée d'une apostrophe.
  */
-final class CsvWriter {
+public final class CsvWriter {
 
     private static final String BOM = "\uFEFF";
 
     private final char delimiter;
     private final StringBuilder out = new StringBuilder(BOM);
 
-    CsvWriter(char delimiter) {
+    public CsvWriter(char delimiter) {
         this.delimiter = delimiter;
     }
 
-    CsvWriter row(List<String> cells) {
+    public CsvWriter row(List<String> cells) {
         for (int i = 0; i < cells.size(); i++) {
             if (i > 0) {
                 out.append(delimiter);
@@ -29,13 +29,13 @@ final class CsvWriter {
         return this;
     }
 
-    byte[] bytes() {
+    public byte[] bytes() {
         return out.toString().getBytes(StandardCharsets.UTF_8);
     }
 
     String cell(String value) {
         String text = value == null ? "" : value;
-        if (!text.isEmpty() && "=+-@\t\r".indexOf(text.charAt(0)) >= 0) {
+        if (!text.isEmpty() && "=+-@\t\r\n".indexOf(text.charAt(0)) >= 0) {
             text = "'" + text;
         }
         boolean quote = text.indexOf(delimiter) >= 0
