@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og"
+import { fetchLogo } from "../../../../../lib/logo"
 import { readableOn, safeColor } from "../../../../../lib/pwa"
 import { loadShop } from "../../../../../lib/storefront"
 
@@ -8,26 +9,6 @@ const SIZES: Record<string, { size: number; inset: number }> = {
   "512": { size: 512, inset: 0.14 },
   // Icône « maskable » : tout le motif reste dans le disque central de 80 % que les systèmes peuvent découper.
   maskable: { size: 512, inset: 0.26 },
-}
-
-/** Logo de la boutique en data URI (png, jpeg, gif), ou null : HTTPS seulement, petit, sans adresse interne. */
-async function fetchLogo(url: string | null | undefined): Promise<string | null> {
-  if (!url) return null
-  try {
-    const target = new URL(url)
-    const dev = process.env.NODE_ENV !== "production"
-    const internal =
-      /^(localhost|\[.*\]|\d+\.\d+\.\d+\.\d+)$/.test(target.hostname) || /\.(local|internal)$/.test(target.hostname)
-    if ((target.protocol !== "https:" && !(dev && target.protocol === "http:")) || (internal && !dev)) return null
-    const response = await fetch(target, { signal: AbortSignal.timeout(3000), next: { revalidate: 3600 } })
-    const type = response.headers.get("Content-Type")?.split(";")[0] ?? ""
-    if (!response.ok || !/^image\/(png|jpeg|gif)$/.test(type)) return null
-    const bytes = await response.arrayBuffer()
-    if (bytes.byteLength > 2_000_000) return null
-    return `data:${type};base64,${Buffer.from(bytes).toString("base64")}`
-  } catch {
-    return null
-  }
 }
 
 /** Icône de l'application installée : le logo de la boutique sur sa couleur, ou son initiale. */

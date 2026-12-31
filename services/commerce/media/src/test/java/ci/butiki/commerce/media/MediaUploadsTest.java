@@ -101,6 +101,9 @@ class MediaUploadsTest {
         String key320 = "shops/" + shopId + "/media/" + upload.mediaId() + "/v1/320.webp";
         assertThat(media.srcset()).startsWith("https://img.butiki.ci/" + key320 + " 320w, ");
         assertThat(storage.cacheControl.get(key320)).isEqualTo(MediaProcessor.IMMUTABLE);
+        assertThat(storage.files)
+                .as("original effacé après traitement")
+                .doesNotContainKey("shops/" + shopId + "/media/" + upload.mediaId() + "/original");
 
         assertThat(inShop(() -> uploads.complete(upload.mediaId())).getStatus())
                 .as("confirmer deux fois ne relance rien")

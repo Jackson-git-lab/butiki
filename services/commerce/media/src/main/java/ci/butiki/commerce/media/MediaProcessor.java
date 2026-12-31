@@ -9,9 +9,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Traitement en arrière-plan : lit l'original, écrit une version WebP par largeur, puis marque le média prêt. Le
- * calcul se fait hors transaction (il peut durer plusieurs secondes) ; seules les mises à jour de l'état en ouvrent
- * une, dans la boutique du média.
+ * Traitement en arrière-plan : lit l'original, écrit une version WebP par largeur, marque le média prêt, puis efface
+ * l'original. Le calcul se fait hors transaction (il peut durer plusieurs secondes) ; seules les mises à jour de
+ * l'état en ouvrent une, dans la boutique du média.
  */
 class MediaProcessor {
 
@@ -61,6 +61,7 @@ class MediaProcessor {
                     widths.add(size.width());
                 }
                 update(item, m -> m.ready(result.width(), result.height(), widths));
+                deleteOriginal(item);
             } catch (ImageResizer.UnreadableImageException e) {
                 log.info("Image {} refusée : {}", mediaId, e.getMessage());
                 update(item, m -> m.failed("unreadable"));
@@ -71,6 +72,16 @@ class MediaProcessor {
             }
             return null;
         });
+    }
+
+    /** L'original garde les métadonnées de l'appareil (position GPS) : il ne reste pas une fois les tailles écrites. */
+    private void deleteOriginal(Media item) {
+        try {
+            storage.delete(item.originalKey());
+        } catch (RuntimeException e) {
+            // Le média reste prêt ; la purge périodique reprendra l'effacement.
+            log.warn("Original de l'image {} non effacé", item.getId(), e);
+        }
     }
 
     private void update(Media item, java.util.function.Consumer<Media> change) {

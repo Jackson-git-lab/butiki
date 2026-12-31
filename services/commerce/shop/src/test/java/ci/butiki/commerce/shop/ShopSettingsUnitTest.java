@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import ci.butiki.commerce.shop.ShopRejectedException.Reason;
 import ci.butiki.commerce.tenancy.Country;
+import ci.butiki.commerce.tenancy.MediaAddresses;
 import ci.butiki.commerce.tenancy.PublicationGate;
 import ci.butiki.commerce.tenancy.ShopContext;
 import java.util.ArrayList;
@@ -25,7 +26,8 @@ class ShopSettingsUnitTest {
     private final ShopRepository shops = mock(ShopRepository.class);
     private final List<Object> events = new ArrayList<>();
     private final PublicationGate gate = mock(PublicationGate.class);
-    private final ShopSettings settings = new ShopSettings(shops, events::add, gate);
+    private final ShopSettings settings =
+            new ShopSettings(shops, events::add, gate, new MediaAddresses("https://img.butiki.ci/"));
     private final ShopController controller = new ShopController(shops, null, settings, new ShopReads(shops));
     private final Shop shop = new Shop(
             shopId, "chez-awa", "Chez Awa", ShopCategory.FOOD, ShopTemplate.GROCERY, Country.CI, UUID.randomUUID());
@@ -99,7 +101,7 @@ class ShopSettingsUnitTest {
             var theme = new ShopTheme(
                     null,
                     "#0F766E",
-                    "https://img.butiki.ci/shops/x/media/y/v1/320.webp",
+                    "https://img.butiki.ci/shops/" + shopId + "/media/y/v1/320.webp",
                     " ",
                     "Pagnes et bijoux faits main",
                     "Atelier à Cocody.",
@@ -146,6 +148,24 @@ class ShopSettingsUnitTest {
                                 .containsEntry("code", "theme.invalid");
                     });
             assertThat(shop.getTheme().revision()).as("rien n'a changé").isEqualTo(3);
+            return null;
+        });
+    }
+
+    @Test
+    void onlyTheShopMediaCanBeAddedButStoredAddressesStay() {
+        String external = "https://ailleurs.test/logo.png";
+        shop.changeTheme(new ShopTheme("#0f766e", external));
+        ShopContext.run(shopId, () -> {
+            var kept = controller.changeTheme(shopId, new AppearanceRequest(null, new ShopTheme("#112233", external)));
+            assertThat(kept.theme().logoUrl()).isEqualTo(external);
+
+            var otherShop = "https://img.butiki.ci/shops/" + UUID.randomUUID() + "/media/y/v1/320.webp";
+            var foreign = new ShopTheme(1, "#112233", "https://ailleurs.test/autre.png", otherShop, null, null, null);
+            assertThatThrownBy(() -> controller.changeTheme(shopId, new AppearanceRequest(null, foreign)))
+                    .isInstanceOfSatisfying(
+                            ShopRejectedException.class,
+                            e -> assertThat(e.fields()).containsExactly("logoUrl", "bannerUrl"));
             return null;
         });
     }

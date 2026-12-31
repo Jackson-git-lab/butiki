@@ -2,6 +2,8 @@ package ci.butiki.commerce.media;
 
 import java.net.URI;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -11,6 +13,8 @@ class InMemoryMediaStorage implements MediaStorage {
 
     final Map<String, byte[]> files = new ConcurrentHashMap<>();
     final Map<String, String> cacheControl = new ConcurrentHashMap<>();
+    /** Date d'écriture des fichiers ; sans entrée, le fichier est récent. */
+    final Map<String, Instant> writtenAt = new ConcurrentHashMap<>();
 
     @Override
     public URI presignUpload(String key, String contentType, long contentLength, Duration ttl) {
@@ -38,5 +42,13 @@ class InMemoryMediaStorage implements MediaStorage {
     @Override
     public void delete(String key) {
         files.remove(key);
+    }
+
+    @Override
+    public List<String> keysOlderThan(String prefix, Instant before) {
+        return files.keySet().stream()
+                .filter(key -> key.startsWith(prefix))
+                .filter(key -> writtenAt.getOrDefault(key, Instant.MAX).isBefore(before))
+                .toList();
     }
 }

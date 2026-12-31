@@ -98,6 +98,7 @@ class MediaTest {
             assertThat(media.get("status").asString()).isEqualTo("READY");
             assertThat(media.get("sizes")).hasSize(2);
             assertThat(media.get("srcset").asString()).contains("/v1/320.webp 320w");
+            assertThat(Storage.FILES).doesNotContainKey("shops/" + shopId + "/media/" + mediaId + "/original");
         });
 
         var otherShop = UUID.randomUUID();

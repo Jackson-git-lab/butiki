@@ -95,7 +95,10 @@ public record ShopTheme(
         return revision == null ? 1 : revision;
     }
 
-    /** Les images viennent du stockage des médias : une adresse web, jamais un « javascript: » ou un « data: ». */
+    /**
+     * Forme d'une adresse : web, jamais un « javascript: » ou un « data: ». L'origine est vérifiée à
+     * l'enregistrement ({@link Shop#changeAppearance}).
+     */
     private static boolean isImageUrl(String url) {
         return url == null || (url.length() <= 500 && url.matches("^https?://[^\\s\"'<>]+$"));
     }

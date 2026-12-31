@@ -383,6 +383,7 @@ services:
     environment:
       API_URL: http://gateway-bleu:8080
       JEKO_SIMULATOR: "false"
+      MEDIA_PUBLIC_URL: ${MEDIA_PUBLIC_URL:?MEDIA_PUBLIC_URL manquant}
       # Même valeur que celle de Commerce, qui demande la régénération des pages.
       VITRINE_REVALIDATE_TOKEN:
     mem_limit: 320m
@@ -573,6 +574,7 @@ services:
     environment:
       API_URL: http://gateway-vert:8080
       JEKO_SIMULATOR: "false"
+      MEDIA_PUBLIC_URL: ${MEDIA_PUBLIC_URL:?MEDIA_PUBLIC_URL manquant}
       # Même valeur que celle de Commerce, qui demande la régénération des pages.
       VITRINE_REVALIDATE_TOKEN:
     mem_limit: 320m
