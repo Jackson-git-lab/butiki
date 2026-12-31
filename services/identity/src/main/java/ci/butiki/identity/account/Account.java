@@ -114,6 +114,21 @@ public class Account {
         status = AccountStatus.ACTIVE;
     }
 
+    public void startErasure() {
+        status = AccountStatus.ERASING;
+    }
+
+    /** La suppression est refusée : le compte redevient utilisable. */
+    public void abandonErasure() {
+        if (status == AccountStatus.ERASING) {
+            status = AccountStatus.ACTIVE;
+        }
+    }
+
+    public boolean isBeingErased() {
+        return status == AccountStatus.ERASING;
+    }
+
     /** Donne un rôle de l'équipe Butiki ({@code SUPPORT} ou {@code ADMIN}) ; {@code null} le retire. */
     public void assignPlatformRole(Role role) {
         if (role != null && !role.isPlatformRole()) {

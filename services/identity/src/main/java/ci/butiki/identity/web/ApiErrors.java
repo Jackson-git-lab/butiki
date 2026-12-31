@@ -3,6 +3,7 @@ package ci.butiki.identity.web;
 import ci.butiki.identity.admin.AdminRejectedException;
 import ci.butiki.identity.mfa.MfaRejectedException;
 import ci.butiki.identity.otp.OtpRejectedException;
+import ci.butiki.identity.privacy.DeletionRejectedException;
 import ci.butiki.identity.privacy.ExportLimitException;
 import ci.butiki.identity.session.SessionRejectedException;
 import org.springframework.http.HttpHeaders;
@@ -33,6 +34,7 @@ class ApiErrors {
             case SUPERSEDED -> new Spec(HttpStatus.UNAUTHORIZED, "session.superseded", "Jeton déjà renouvelé");
             case REUSED -> new Spec(HttpStatus.UNAUTHORIZED, "session.reused", "Session fermée par sécurité");
             case ACCOUNT_SUSPENDED -> new Spec(HttpStatus.FORBIDDEN, "account.suspended", "Compte suspendu");
+            case ACCOUNT_ERASING -> new Spec(HttpStatus.FORBIDDEN, "account.erasing", "Suppression du compte en cours");
             case NOT_MEMBER ->
                 new Spec(HttpStatus.FORBIDDEN, "shop.not-member", "Vous ne faites pas partie de cette boutique");
         };
@@ -59,6 +61,7 @@ class ApiErrors {
             case RESEND_TOO_SOON -> new Spec(HttpStatus.TOO_MANY_REQUESTS, "otp.resend-too-soon", "Code déjà envoyé");
             case TOO_MANY_REQUESTS -> new Spec(HttpStatus.TOO_MANY_REQUESTS, "otp.too-many", "Trop de demandes");
             case ACCOUNT_SUSPENDED -> new Spec(HttpStatus.FORBIDDEN, "account.suspended", "Compte suspendu");
+            case ACCOUNT_ERASING -> new Spec(HttpStatus.FORBIDDEN, "account.erasing", "Suppression du compte en cours");
             case PHONE_TAKEN -> new Spec(HttpStatus.CONFLICT, "phone.taken", "Numéro déjà lié à un autre compte");
             case SMS_UNAVAILABLE ->
                 new Spec(HttpStatus.SERVICE_UNAVAILABLE, "sms.unavailable", "Envoi de SMS indisponible");
@@ -132,6 +135,27 @@ class ApiErrors {
                 new Spec(HttpStatus.FORBIDDEN, "admin.self-change", "Vous ne pouvez pas changer votre propre rôle");
             case LAST_ADMIN ->
                 new Spec(HttpStatus.CONFLICT, "admin.last-admin", "Le dernier administrateur ne peut pas être retiré");
+        };
+        ProblemDetail problem = ProblemDetail.forStatus(spec.status());
+        problem.setTitle(spec.title());
+        problem.setProperty("code", spec.code());
+        return ResponseEntity.status(spec.status()).body(problem);
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> deletionRejected(DeletionRejectedException e) {
+        var spec = switch (e.reason()) {
+            case UNAVAILABLE ->
+                new Spec(
+                        HttpStatus.SERVICE_UNAVAILABLE,
+                        "privacy.deletion-unavailable",
+                        "Suppression des comptes indisponible");
+            case PLATFORM_ROLE ->
+                new Spec(HttpStatus.CONFLICT, "privacy.platform-role", "Retirez d'abord le rôle de l'équipe Butiki");
+            case ALREADY_REQUESTED ->
+                new Spec(HttpStatus.CONFLICT, "privacy.already-requested", "Une suppression est déjà demandée");
+            case STARTED -> new Spec(HttpStatus.CONFLICT, "privacy.deletion-started", "La suppression a déjà commencé");
+            case UNKNOWN_LINK -> new Spec(HttpStatus.NOT_FOUND, "privacy.unknown-link", "Lien inconnu");
         };
         ProblemDetail problem = ProblemDetail.forStatus(spec.status());
         problem.setTitle(spec.title());

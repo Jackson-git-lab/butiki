@@ -98,6 +98,7 @@
         "lockedMinutes": "Too many attempts. For your security, try again in {minutes, plural, one {# minute} other {# minutes}}.",
         "lockedHours": "Too many attempts. For your security, try again in {hours, plural, one {# hour} other {# hours}}.",
         "tooManyMinutes": "Too many requests. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+        "erasing": "This account is being deleted. You can no longer sign in.",
         "suspended": "This account is suspended. Write to support to find out more.",
         "offline": "No internet connection. Check your network, then try again.",
         "unavailable": "The service is not responding right now. Try again in a moment.",

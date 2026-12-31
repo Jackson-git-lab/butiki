@@ -15,6 +15,23 @@ spring:
       host: ${VALKEY_HOST:localhost}
       port: ${VALKEY_PORT:6379}
       password: ${VALKEY_PASSWORD:valkey-dev}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:butiki}
+    password: ${RABBITMQ_PASSWORD:rabbitmq-dev}
+    # Le relais outbox attend l'accusé de réception de RabbitMQ avant de marquer un événement publié.
+    publisher-confirm-type: simple
+    listener:
+      simple:
+        # Rejet = file morte (butiki.dlx), jamais une remise en file.
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-retries: 2
+          initial-interval: 1s
+          multiplier: 2
+          max-interval: 10s
   mail:
     # Mailpit en développement (infra/dev) : boîte de réception sur http://localhost:8025
     host: ${SMTP_HOST:localhost}
@@ -57,12 +74,15 @@ butiki:
     passwords:
       "[DB_PASSWORD]": ${spring.datasource.password}
       "[VALKEY_PASSWORD]": ${spring.data.redis.password}
+      "[RABBITMQ_PASSWORD]": ${spring.rabbitmq.password}
     development-only:
       "[SMS_PROVIDER]": ${butiki.sms.provider}
       "[MAIL_PROVIDER]": ${butiki.mail.provider}
   security:
     # Connexion, renouvellement et clés publiques : sans jeton.
-    public-paths: /auth/**, /.well-known/**
+    # /internal/privacy : Commerce, sans jeton d'utilisateur mais avec le secret entre services ; la passerelle ne route
+    # pas /internal/**.
+    public-paths: /auth/**, /.well-known/**, /internal/privacy/**
     # La validation en deux étapes est sous /auth mais réservée à une personne connectée : le jeton y est lu.
     optional-auth-paths: /auth/2fa/**
   internal:
@@ -130,6 +150,15 @@ butiki:
     security-event-retention: 1y
     invitation-name-retention: 30d
     purge-cron: "0 47 3 * * *"
+    # Suppression des comptes : irréversible, désactivée tant qu'un juriste n'a pas validé les durées. Demande,
+    # 7 jours pour annuler, puis Commerce efface et le compte est supprimé en dernier.
+    deletion-enabled: ${ACCOUNT_DELETION_ENABLED:false}
+    deletion-delay: 7d
+    # Page d'annulation, vue par le navigateur ; le jeton est ajouté après « # ».
+    deletion-cancel-url: ${ACCOUNT_DELETION_CANCEL_URL:http://localhost:5174/annuler-suppression}
+  outbox:
+    exchange: butiki.identity
+    tables: identity.outbox_events
   session:
     # Recompté à chaque renouvellement : 30 jours sans ouvrir l'application = reconnexion
     refresh-token-ttl: 30d
@@ -171,6 +200,9 @@ server:
 
 management:
   health:
+    rabbit:
+      # RabbitMQ arrêté ne doit jamais retirer Identité du trafic : la connexion ne dépend pas de lui.
+      enabled: false
     mail:
       # Un serveur SMTP indisponible ne doit pas retirer le service du trafic : seule la connexion par e-mail échoue.
       enabled: false

@@ -92,7 +92,7 @@ butiki:
         /auth/email, /auth/email/verify,
         /auth/otp, /auth/otp/verify,
         /auth/google, /auth/google/callback,
-        /auth/refresh, /auth/shop, /auth/logout, /auth/2fa/verify,
+        /auth/refresh, /auth/shop, /auth/logout, /auth/2fa/verify, /auth/deletion/cancel,
         /.well-known/**, /webhooks/**, /public/**, /payments/public/**
 
 server:

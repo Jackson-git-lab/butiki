@@ -230,6 +230,32 @@ public class MerchantCustomers {
         return orderIds.size();
     }
 
+    /**
+     * Retire l'identité d'au plus {@code max} commandes d'une personne qui supprime son compte et que la fiche client
+     * n'a pas couvertes : celles de son compte, et celles sans compte passées avec son numéro vérifié. Son lien avec les
+     * fiches de la boutique est supprimé.
+     *
+     * @param phone son téléphone vérifié, ou {@code null}
+     * @return le nombre de commandes traitées ; moins que {@code max} : il n'en reste pas
+     * @throws CustomerRejectedException une de ces commandes n'est pas terminée : rien n'est effacé
+     */
+    @Transactional
+    public int eraseOrdersOf(UUID accountId, String phone, int max) {
+        UUID shopId = ShopContext.require();
+        List<UUID> orderIds = customers.lockOrdersOfSubject(shopId, accountId, phone, max);
+        if (!orderIds.isEmpty()) {
+            if (orders.existsByIdInAndStatusIn(orderIds, OrderStatus.IN_PROGRESS)) {
+                throw new CustomerRejectedException(Reason.ORDERS_IN_PROGRESS);
+            }
+            customers.deleteTrackingTokensOf(shopId, orderIds);
+            customers.anonymizeRedemptionsOf(shopId, orderIds, ErasedCustomer.PHONE);
+            customers.anonymizeOrdersOf(shopId, orderIds, ErasedCustomer.PHONE);
+            announceErasure(shopId, null, orderIds, clock.instant());
+        }
+        customers.deleteAccountLinksOf(shopId, accountId);
+        return orderIds.size();
+    }
+
     private void announceErasure(UUID shopId, UUID customerId, List<UUID> orderIds, Instant now) {
         for (int from = 0; from < orderIds.size(); from += ERASED_ORDERS_PER_EVENT) {
             List<String> batch =

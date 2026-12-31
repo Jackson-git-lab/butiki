@@ -29,6 +29,11 @@
             <groupId>ci.butiki</groupId>
             <artifactId>observability</artifactId>
         </dependency>
+        <!-- Outbox et dédoublonnage des événements de la suppression des comptes. -->
+        <dependency>
+            <groupId>ci.butiki</groupId>
+            <artifactId>messaging</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.googlecode.libphonenumber</groupId>
             <artifactId>libphonenumber</artifactId>
@@ -90,6 +95,11 @@
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>testcontainers-postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-rabbitmq</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

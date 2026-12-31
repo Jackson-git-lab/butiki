@@ -143,7 +143,8 @@ class AccessTokenFilterTest {
             "/auth/refresh",
             "/auth/shop",
             "/auth/logout",
-            "/auth/2fa/verify"
+            "/auth/2fa/verify",
+            "/auth/deletion/cancel"
         }) {
             assertThat(get(path, "butiki_access=perime").statusCode()).as(path).isEqualTo(200);
         }

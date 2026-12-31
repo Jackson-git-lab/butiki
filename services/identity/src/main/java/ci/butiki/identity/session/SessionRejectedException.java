@@ -13,6 +13,7 @@ public class SessionRejectedException extends RuntimeException {
         /** Jeton déjà échangé qui revient : la session est fermée. */
         REUSED,
         ACCOUNT_SUSPENDED,
+        ACCOUNT_ERASING,
         /** La boutique demandée n'est pas l'une de celles du compte. */
         NOT_MEMBER
     }

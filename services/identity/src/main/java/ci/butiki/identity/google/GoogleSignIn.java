@@ -188,6 +188,9 @@ public class GoogleSignIn {
     }
 
     private static void rejectIfSuspended(Account account, String returnPath) {
+        if (account.isBeingErased()) {
+            throw new GoogleRejectedException(Reason.ACCOUNT_ERASING, returnPath);
+        }
         if (!account.isActive()) {
             throw new GoogleRejectedException(Reason.ACCOUNT_SUSPENDED, returnPath);
         }

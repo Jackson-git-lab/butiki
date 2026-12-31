@@ -941,6 +941,123 @@
           }
         }
       }
+    },
+    "/me/deletion": {
+      "get": {
+        "tags": [
+          "Données personnelles"
+        ],
+        "summary": "État de ma demande de suppression",
+        "description": "La dernière demande et ses motifs d'attente ou de refus : shop-open, shop-not-purged, orders-in-progress, platform-role. available est faux tant que la suppression n'est pas activée.",
+        "operationId": "deletionState",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeletion"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Données personnelles"
+        ],
+        "summary": "Demander la suppression de mon compte",
+        "description": "Exécutée après 7 jours, annulable jusque-là ; le titulaire est prévenu à tous ses contacts. Authentification de moins de 10 minutes, avec le second facteur s'il est activé.",
+        "operationId": "requestDeletion",
+        "responses": {
+          "202": {
+            "description": "Demande enregistrée",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeletionScheduled"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.reauthentication-required ou mfa.required",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeletionScheduled"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "privacy.platform-role ou privacy.already-requested",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeletionScheduled"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "privacy.deletion-unavailable",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeletionScheduled"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Données personnelles"
+        ],
+        "summary": "Annuler ma demande de suppression",
+        "operationId": "cancelDeletion",
+        "responses": {
+          "204": {
+            "description": "Annulée, ou aucune demande en attente"
+          },
+          "409": {
+            "description": "privacy.deletion-started"
+          }
+        }
+      }
+    },
+    "/auth/deletion/cancel": {
+      "post": {
+        "tags": [
+          "Données personnelles"
+        ],
+        "summary": "Annuler une suppression avec le lien reçu",
+        "operationId": "cancelDeletionByLink",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeletionCancellation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Annulée, ou déjà sans effet"
+          },
+          "404": {
+            "description": "privacy.unknown-link"
+          },
+          "409": {
+            "description": "privacy.deletion-started"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1612,6 +1729,78 @@
           "expiresAt",
           "lastUsedAt",
           "signInMethods"
+        ]
+      },
+      "AccountDeletion": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "request": {
+            "$ref": "#/components/schemas/AccountDeletionRequest"
+          }
+        },
+        "required": [
+          "available"
+        ]
+      },
+      "AccountDeletionRequest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "REQUESTED",
+              "RUNNING",
+              "BLOCKED",
+              "COMPLETED",
+              "CANCELLED"
+            ]
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "executeAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "executeAt",
+          "reasons",
+          "requestedAt",
+          "status"
+        ]
+      },
+      "AccountDeletionScheduled": {
+        "type": "object",
+        "properties": {
+          "executeAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "executeAt"
+        ]
+      },
+      "DeletionCancellation": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
         ]
       }
     }

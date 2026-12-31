@@ -212,6 +212,10 @@ public class SessionService {
         if (account.isEmpty()) {
             return new Checked(null, rejected(Reason.INVALID));
         }
+        if (account.get().isBeingErased()) {
+            revoke(session, RevokedReason.ACCOUNT_ERASED, now);
+            return new Checked(null, rejected(Reason.ACCOUNT_ERASING));
+        }
         if (!account.get().isActive()) {
             revoke(session, RevokedReason.ACCOUNT_SUSPENDED, now);
             return new Checked(null, rejected(Reason.ACCOUNT_SUSPENDED));
@@ -256,6 +260,15 @@ public class SessionService {
         sessions.findByAccountIdAndRevokedAtIsNull(accountId).stream()
                 .filter(session -> !session.id().equals(keptSessionId))
                 .forEach(session -> revoke(session, RevokedReason.PHONE_CHANGED, now));
+    }
+
+    /** Ferme toutes les sessions du compte, dont la suppression a commencé. */
+    @Transactional
+    public void closeAll(UUID accountId) {
+        Instant now = clock.instant();
+        sessions.findByAccountIdAndRevokedAtIsNull(accountId)
+                .forEach(session -> revoke(session, RevokedReason.ACCOUNT_ERASED, now));
+        sessions.flush();
     }
 
     private SessionRejectedException alreadyUsed(Session session, Instant usedAt, Instant now) {

@@ -502,6 +502,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * État de ma demande de suppression
+         * @description La dernière demande et ses motifs d'attente ou de refus : shop-open, shop-not-purged, orders-in-progress, platform-role. available est faux tant que la suppression n'est pas activée.
+         */
+        get: operations["deletionState"];
+        put?: never;
+        /**
+         * Demander la suppression de mon compte
+         * @description Exécutée après 7 jours, annulable jusque-là ; le titulaire est prévenu à tous ses contacts. Authentification de moins de 10 minutes, avec le second facteur s'il est activé.
+         */
+        post: operations["requestDeletion"];
+        /** Annuler ma demande de suppression */
+        delete: operations["cancelDeletion"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/deletion/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Annuler une suppression avec le lien reçu */
+        post: operations["cancelDeletionByLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -716,6 +758,26 @@ export interface components {
             expiresAt: string;
             /** Format: date-time */
             revokedAt?: string;
+        };
+        AccountDeletion: {
+            available: boolean;
+            request?: components["schemas"]["AccountDeletionRequest"];
+        };
+        AccountDeletionRequest: {
+            /** @enum {string} */
+            status: "REQUESTED" | "RUNNING" | "BLOCKED" | "COMPLETED" | "CANCELLED";
+            /** Format: date-time */
+            requestedAt: string;
+            /** Format: date-time */
+            executeAt: string;
+            reasons: string[];
+        };
+        AccountDeletionScheduled: {
+            /** Format: date-time */
+            executeAt: string;
+        };
+        DeletionCancellation: {
+            token: string;
         };
     };
     responses: never;
@@ -1524,6 +1586,134 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["AccountExport"];
                 };
+            };
+        };
+    };
+    deletionState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountDeletion"];
+                };
+            };
+        };
+    };
+    requestDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Demande enregistrée */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountDeletionScheduled"];
+                };
+            };
+            /** @description auth.reauthentication-required ou mfa.required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountDeletionScheduled"];
+                };
+            };
+            /** @description privacy.platform-role ou privacy.already-requested */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountDeletionScheduled"];
+                };
+            };
+            /** @description privacy.deletion-unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountDeletionScheduled"];
+                };
+            };
+        };
+    };
+    cancelDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Annulée, ou aucune demande en attente */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description privacy.deletion-started */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancelDeletionByLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeletionCancellation"];
+            };
+        };
+        responses: {
+            /** @description Annulée, ou déjà sans effet */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description privacy.unknown-link */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description privacy.deletion-started */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
