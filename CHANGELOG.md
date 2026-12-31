@@ -8,6 +8,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- **Provisionnement des serveurs** (Ansible, `infra/ansible`) : comptes, SSH par clé, mises à jour de sécurité, pare-feu ouvert à Cloudflare seulement sur 80 et 443, WireGuard et Docker ([serveurs](docs/exploitation/serveurs.md)).
 - **Écrans des données personnelles** : page « Compte et données » du back-office, annulation d'une suppression par le lien reçu, page « Mes données » des boutiques pour les acheteurs, politique de confidentialité à jour.
 - **Suppression d'un compte** (désactivée par défaut) : demande avec authentification récente, avis à tous les contacts, 7 jours pour annuler, effacement de l'identité dans les commandes et les fiches clients puis suppression du compte. Refusée tant qu'une boutique n'est pas fermée et effacée. Identité se connecte désormais à RabbitMQ, dont la panne ne bloque pas la connexion.
 - **Exploitation des effacements** : alerte quand une demande de suppression a plus de 20 jours ; liste quotidienne des identifiants effacés, sans donnée personnelle, copiée chiffrée hors du serveur ; rejeu de cette liste après une restauration, avant de rouvrir le trafic ; procédure des demandes reçues par e-mail. Installation existante : reconstruire l'image de la copie de Garage et mettre à jour le cron ([effacements](docs/exploitation/effacements.md)).

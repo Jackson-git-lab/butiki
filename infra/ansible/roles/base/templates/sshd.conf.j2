@@ -1,0 +1,10 @@
+# Géré par Ansible (infra/ansible).
+PermitRootLogin no
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitEmptyPasswords no
+X11Forwarding no
+MaxAuthTries 5
+AllowUsers {{ ([base_admin_utilisateur, base_deploiement_utilisateur] + base_ssh_utilisateurs_supplementaires) | join(' ') }}

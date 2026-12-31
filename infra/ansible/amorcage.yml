@@ -1,0 +1,8 @@
+---
+# Première passe sur un serveur neuf, connecté en root : comptes, clés et SSH seulement.
+# Ensuite, site.yml se connecte avec le compte d'administration (docs/exploitation/serveurs.md).
+- name: Préparer les comptes et SSH
+  hosts: butiki
+  become: true
+  roles:
+    - base
