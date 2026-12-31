@@ -41,6 +41,11 @@ import tools.jackson.databind.json.JsonMapper;
 @Import({TestcontainersConfiguration.class, TestTokens.class})
 class AccountDeletionFlowTest {
 
+    private static final String LEGAL = """
+            {"sellerName":"Awa Koné","address":"Cocody Riviera 2, Abidjan","email":"awa@example.com",
+             "phone":"+2250712345678","taxesIncluded":true}
+            """;
+
     @LocalServerPort
     int port;
 
@@ -159,6 +164,8 @@ class AccountDeletionFlowTest {
                         .body())
                 .get("id")
                 .asString();
+        // Sans les informations légales, la boutique ne se publie pas.
+        send("PUT", "/shops/" + shopId + "/legal", LEGAL, owner);
         send("PUT", "/shops/" + shopId + "/delivery/options", """
                 {"pickup":true,"cashOnDelivery":true,"freeShippingFromAmount":null}
                 """, owner);
@@ -166,7 +173,8 @@ class AccountDeletionFlowTest {
                 {"name":"Abidjan nord","areas":["Cocody"],"feeAmount":1500,"delay":"2 h"}
                 """, owner);
         TestSubscriptions.activate(jdbc, shopId);
-        send("POST", "/shops/" + shopId + "/publish", null, owner);
+        var published = send("POST", "/shops/" + shopId + "/publish", null, owner);
+        assertThat(published.statusCode()).as(published.body()).isEqualTo(200);
         return new Shop(slug, shopId, productId, owner);
     }
 
