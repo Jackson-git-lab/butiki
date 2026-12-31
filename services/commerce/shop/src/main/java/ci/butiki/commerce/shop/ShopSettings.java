@@ -1,6 +1,7 @@
 package ci.butiki.commerce.shop;
 
 import ci.butiki.commerce.shop.ShopRejectedException.Reason;
+import ci.butiki.commerce.tenancy.MediaAddresses;
 import ci.butiki.commerce.tenancy.PublicationGate;
 import ci.butiki.commerce.tenancy.ShopContext;
 import java.time.Instant;
@@ -19,8 +20,10 @@ class ShopSettings {
     private final ShopRepository shops;
     private final ApplicationEventPublisher events;
     private final PublicationGate gate;
+    private final MediaAddresses media;
 
-    ShopSettings(ShopRepository shops, ApplicationEventPublisher events, PublicationGate gate) {
+    ShopSettings(ShopRepository shops, ApplicationEventPublisher events, PublicationGate gate, MediaAddresses media) {
+        this.media = media;
         this.shops = shops;
         this.events = events;
         this.gate = gate;
@@ -29,7 +32,8 @@ class ShopSettings {
     /** L'événement suit la transaction : un écouteur {@code @TransactionalEventListener} ne le voit qu'au commit. */
     @Transactional
     Shop changeAppearance(AppearanceRequest request) {
-        Shop shop = update(s -> s.changeAppearance(request.template(), request.theme()));
+        Shop shop = update(
+                s -> s.changeAppearance(request.template(), request.theme(), url -> media.isShopMedia(url, s.getId())));
         events.publishEvent(new ShopAppearanceChanged(
                 shop.getId(), shop.getSlug(), shop.getTheme().currentRevision()));
         return shop;

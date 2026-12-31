@@ -2,6 +2,7 @@ package ci.butiki.commerce.catalog;
 
 import ci.butiki.commerce.catalog.CatalogRejectedException.Reason;
 import ci.butiki.commerce.tenancy.CatalogUsage;
+import ci.butiki.commerce.tenancy.MediaAddresses;
 import ci.butiki.commerce.tenancy.PlanLimits;
 import ci.butiki.commerce.tenancy.ShopContext;
 import java.time.Clock;
@@ -42,6 +43,7 @@ class ProductCatalog implements CatalogUsage {
     private final PlanLimits limits;
     private final Clock clock;
     private final ApplicationEventPublisher events;
+    private final MediaAddresses media;
 
     ProductCatalog(
             ProductRepository products,
@@ -50,7 +52,9 @@ class ProductCatalog implements CatalogUsage {
             CatalogProperties properties,
             PlanLimits limits,
             Clock clock,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            MediaAddresses media) {
+        this.media = media;
         this.events = events;
         this.products = products;
         this.categories = categories;
@@ -153,6 +157,7 @@ class ProductCatalog implements CatalogUsage {
                 && products.countByStatusIn(COUNTED) >= maxProducts(ShopContext.require())) {
             throw new CatalogRejectedException(Reason.QUOTA_REACHED);
         }
+        requireOwnImages(content, List.of());
         requireCategory(content.categoryId());
         Product product = products.saveAndFlush(Product.create(ShopContext.require(), content, currency, sku));
         publish(product, "CREATED");
@@ -172,11 +177,36 @@ class ProductCatalog implements CatalogUsage {
                 && products.countByStatusIn(COUNTED) >= maxProducts(ShopContext.require())) {
             throw new CatalogRejectedException(Reason.QUOTA_REACHED);
         }
+        requireOwnImages(content, product.getImages());
         requireCategory(content.categoryId());
         product.apply(content, currency);
         product = products.saveAndFlush(product);
         publish(product, "UPDATED");
         return product;
+    }
+
+    /**
+     * Les photos viennent des médias de la boutique. Celles déjà enregistrées sur le produit restent acceptées : une
+     * ancienne adresse ne doit pas empêcher de le modifier.
+     */
+    private void requireOwnImages(ProductRequest content, List<ProductImage> current) {
+        if (content.images() == null) {
+            return;
+        }
+        UUID shopId = ShopContext.require();
+        boolean foreign =
+                content.images().stream().anyMatch(image -> !current.contains(image) && !isShopImage(image, shopId));
+        if (foreign) {
+            throw new CatalogRejectedException(Reason.INVALID_PRODUCT, List.of("images"));
+        }
+    }
+
+    private boolean isShopImage(ProductImage image, UUID shopId) {
+        return media.isShopMedia(image.url(), shopId, image.mediaId())
+                && (image.srcset() == null
+                        || Arrays.stream(image.srcset().split(","))
+                                .map(candidate -> candidate.strip().split("\\s+")[0])
+                                .allMatch(url -> media.isShopMedia(url, shopId, image.mediaId())));
     }
 
     /** Retire le produit de la vente ; il reste lisible pour les commandes passées. */

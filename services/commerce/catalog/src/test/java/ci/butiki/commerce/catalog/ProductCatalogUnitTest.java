@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import ci.butiki.commerce.catalog.CatalogRejectedException.Reason;
 import ci.butiki.commerce.tenancy.CatalogUsage;
 import ci.butiki.commerce.tenancy.Country;
+import ci.butiki.commerce.tenancy.MediaAddresses;
 import ci.butiki.commerce.tenancy.PlanLimits;
 import ci.butiki.commerce.tenancy.ShopContext;
 import ci.butiki.commerce.tenancy.ShopCountries;
@@ -51,7 +52,8 @@ class ProductCatalogUnitTest {
             new CatalogProperties(2, 5),
             limits,
             Clock.fixed(Instant.parse("2026-12-09T10:00:00Z"), ZoneOffset.UTC),
-            events::add);
+            events::add,
+            new MediaAddresses("https://img.butiki.ci"));
     private final ShopCountries countries = mock(ShopCountries.class);
     private final ProductController controller = new ProductController(catalog, new ProductReads(catalog), countries);
     private final CatalogErrors errors = new CatalogErrors();
@@ -137,6 +139,33 @@ class ProductCatalogUnitTest {
         assertThat(updated.name()).isEqualTo("Robe longue");
         assertThat(inShop(() -> controller.getProduct(shopId, product.getId())).priceAmount())
                 .isEqualTo(3L);
+    }
+
+    @Test
+    void onlyTheShopMediaCanBeAddedButStoredImagesStay() {
+        var stored = new ProductImage(UUID.randomUUID(), "https://ailleurs.test/robe.webp", null);
+        UUID mediaId = UUID.randomUUID();
+        String url = "https://img.butiki.ci/shops/" + shopId + "/media/" + mediaId + "/v1/320.webp";
+        var own = new ProductImage(mediaId, url, url + " 320w");
+        var hiddenInSrcset = new ProductImage(mediaId, url, url + " 320w, https://ailleurs.test/x.webp 640w");
+        Product product = Product.create(shopId, withImages(stored), ProductTest.XOF);
+        when(products.findById(any())).thenReturn(Optional.of(product));
+
+        inShop(() -> catalog.update(product.getId(), withImages(stored, own), ProductTest.XOF));
+        assertThat(product.getImages()).containsExactly(stored, own);
+
+        assertThatThrownBy(() -> inShop(() -> catalog.create(withImages(stored), ProductTest.XOF)))
+                .isInstanceOfSatisfying(
+                        CatalogRejectedException.class,
+                        e -> assertThat(e.fields()).containsExactly("images"));
+        assertThatThrownBy(() ->
+                        inShop(() -> catalog.update(product.getId(), withImages(hiddenInSrcset), ProductTest.XOF)))
+                .isInstanceOf(CatalogRejectedException.class);
+    }
+
+    private static ProductRequest withImages(ProductImage... images) {
+        return new ProductRequest(
+                "Robe", null, 1L, null, null, null, null, null, null, null, null, List.of(images), null);
     }
 
     @Test

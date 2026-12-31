@@ -2,6 +2,8 @@ package ci.butiki.commerce.media;
 
 import java.net.URI;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import software.amazon.awssdk.auth.credentials.AnonymousCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
@@ -12,6 +14,7 @@ import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
+import software.amazon.awssdk.services.s3.model.S3Object;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 /** Garage, compatible S3. Adresses « path-style » ({@code endpoint/bucket/clé}) : Garage n'a pas de DNS par bucket. */
@@ -83,5 +86,13 @@ class S3MediaStorage implements MediaStorage {
     @Override
     public void delete(String key) {
         client.deleteObject(d -> d.bucket(bucket).key(key));
+    }
+
+    @Override
+    public List<String> keysOlderThan(String prefix, Instant before) {
+        return client.listObjectsV2Paginator(l -> l.bucket(bucket).prefix(prefix)).contents().stream()
+                .filter(object -> object.lastModified().isBefore(before))
+                .map(S3Object::key)
+                .toList();
     }
 }

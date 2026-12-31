@@ -42,3 +42,5 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Les actions sensibles de l'administration exigent une authentification récente.
 - Le retour de la connexion Google n'est accepté que dans le navigateur qui l'a commencée.
 - Une session fermée est aussi refusée sur les réglages de la validation en deux étapes.
+- Les photos d'origine, qui gardent leur position GPS, sont effacées après traitement ; celles déjà stockées sont purgées définitivement.
+- Le logo, la bannière et les photos de produit doivent venir des médias de la boutique. La vitrine n'appelle plus d'autre adresse pour un logo, ne suit pas les redirections et borne la lecture.
