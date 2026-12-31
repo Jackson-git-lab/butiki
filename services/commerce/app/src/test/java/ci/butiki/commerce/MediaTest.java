@@ -110,6 +110,15 @@ class MediaTest {
         });
 
         var otherShop = UUID.randomUUID();
+        var completeRequest = HttpRequest.newBuilder(URI.create(
+                        "http://localhost:" + port + "/shops/" + otherShop + "/media/" + mediaId + "/complete"))
+                .header("Authorization", "Bearer " + tokens.owner(UUID.randomUUID(), otherShop))
+                .POST(HttpRequest.BodyPublishers.noBody())
+                .build();
+        assertThat(http.send(completeRequest, HttpResponse.BodyHandlers.ofString())
+                        .statusCode())
+                .as("impossible à confirmer depuis une autre boutique")
+                .isEqualTo(404);
         var request = HttpRequest.newBuilder(
                         URI.create("http://localhost:" + port + "/shops/" + otherShop + "/media/" + mediaId))
                 .header("Authorization", "Bearer " + tokens.owner(UUID.randomUUID(), otherShop))

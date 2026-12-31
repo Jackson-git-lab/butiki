@@ -317,6 +317,17 @@ class CustomersTest {
                     .isEqualTo(404);
             assertThat(json.readTree(response.body()).get("code").asString()).isEqualTo("customer.not-found");
         }
+        var rename = send("PUT", shopB.customers() + "/" + idA, "{\"name\":\"Intrus\"}", shopB.owner(), null);
+        assertThat(rename.statusCode()).as(rename.body()).isEqualTo(404);
+        var revoke = send(
+                "POST",
+                shopB.customers() + "/" + idA + "/marketing-consent/revoke",
+                "{\"sms\":false}",
+                shopB.owner(),
+                null);
+        assertThat(revoke.statusCode()).as(revoke.body()).isEqualTo(404);
+        assertThat(fiche(shopA, idA).get("customer").get("smsMarketingConsent").asBoolean())
+                .isTrue();
         // Le jeton d'une boutique n'ouvre pas la liste de l'autre.
         assertThat(send("GET", shopA.customers(), null, shopB.owner(), null).statusCode())
                 .isEqualTo(403);
