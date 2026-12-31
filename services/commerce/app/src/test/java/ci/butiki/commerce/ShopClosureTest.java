@@ -3,6 +3,7 @@ package ci.butiki.commerce;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import ci.butiki.commerce.media.MediaStorage;
 import ci.butiki.commerce.shop.ShopOwners;
 import ci.butiki.commerce.tenancy.Ids;
 import ci.butiki.commerce.tenancy.ShopContext;
@@ -59,6 +60,10 @@ class ShopClosureTest {
 
     @MockitoBean
     ShopOwners owners;
+
+    // Pas de stockage objet dans ce test : la purge y trouve un dossier vide.
+    @MockitoBean
+    MediaStorage mediaStorage;
 
     private final HttpClient http = HttpClient.newHttpClient();
     private final JsonMapper json = JsonMapper.builder().build();
