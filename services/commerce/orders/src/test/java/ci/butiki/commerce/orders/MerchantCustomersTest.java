@@ -32,8 +32,9 @@ class MerchantCustomersTest {
     private final CustomerAddressRepository addresses = mock(CustomerAddressRepository.class);
     private final OrderRepository orders = mock(OrderRepository.class);
     private final OrderEventRepository outbox = mock(OrderEventRepository.class);
-    private final MerchantCustomers merchant =
-            new MerchantCustomers(customers, addresses, orders, outbox, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final BlockedPhones blockedPhones = mock(BlockedPhones.class);
+    private final MerchantCustomers merchant = new MerchantCustomers(
+            customers, addresses, orders, outbox, blockedPhones, Clock.fixed(NOW, ZoneOffset.UTC));
     private final UUID shopId = UUID.randomUUID();
     private final UUID id = UUID.randomUUID();
 
@@ -213,6 +214,7 @@ class MerchantCustomersTest {
         assertThat(customer.getPhone()).isNull();
         verify(customers).anonymizeRedemptions(shopId, id, ErasedCustomer.PHONE);
         verify(customers).deleteAccountLinks(shopId, id);
+        verify(blockedPhones).forget("+2250700000001");
         verify(customers)
                 .logErasure(
                         any(),

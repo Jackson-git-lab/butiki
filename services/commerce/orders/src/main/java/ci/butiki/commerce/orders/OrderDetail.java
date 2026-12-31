@@ -12,6 +12,7 @@ import java.util.UUID;
  * @param discountAmount remise du code promo ; 0 sans code
  * @param promoCode code promo utilisé ; null sans code
  * @param nextStatuses statuts que le commerçant peut donner maintenant à la commande
+ * @param blockedPhoneId blocage du numéro du client, pour le lever ; absent s'il n'est pas bloqué
  */
 public record OrderDetail(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
@@ -29,7 +30,8 @@ public record OrderDetail(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long totalAmount,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String currency,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<Change> history,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Set<OrderStatus> nextStatuses) {
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Set<OrderStatus> nextStatuses,
+        UUID blockedPhoneId) {
 
     /** Une ligne de l'historique ; {@code from} est absent pour la création. */
     public record Change(
@@ -47,7 +49,7 @@ public record OrderDetail(
             Instant changedAt) {}
 
     /** À appeler dans la transaction de lecture : l'historique est chargé à la demande. */
-    static OrderDetail of(Order order, Set<OrderStatus> nextStatuses) {
+    static OrderDetail of(Order order, Set<OrderStatus> nextStatuses, UUID blockedPhoneId) {
         PlacedOrderResponse base = PlacedOrderResponse.of(order, null, null);
         return new OrderDetail(
                 base.id(),
@@ -68,6 +70,7 @@ public record OrderDetail(
                         .map(c -> new Change(
                                 c.getFromStatus(), c.getToStatus(), c.getReason(), c.getActor(), c.getChangedAt()))
                         .toList(),
-                nextStatuses);
+                nextStatuses,
+                blockedPhoneId);
     }
 }

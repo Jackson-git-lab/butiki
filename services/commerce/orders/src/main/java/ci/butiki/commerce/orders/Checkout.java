@@ -58,6 +58,7 @@ public class Checkout {
     private final OrderTracking tracking;
     private final PromoPricing promoPricing;
     private final PromoRedemptions redemptions;
+    private final BlockedPhones blockedPhones;
     private final TransactionTemplate transaction;
     private final TransactionTemplate readOnly;
 
@@ -75,6 +76,7 @@ public class Checkout {
             OrderTracking tracking,
             PromoPricing promoPricing,
             PromoRedemptions redemptions,
+            BlockedPhones blockedPhones,
             PlatformTransactionManager transactionManager) {
         this.directory = directory;
         this.carts = carts;
@@ -89,6 +91,7 @@ public class Checkout {
         this.tracking = tracking;
         this.promoPricing = promoPricing;
         this.redemptions = redemptions;
+        this.blockedPhones = blockedPhones;
         this.transaction = new TransactionTemplate(transactionManager);
         this.readOnly = new TransactionTemplate(transactionManager);
         this.readOnly.setReadOnly(true);
@@ -184,6 +187,12 @@ public class Checkout {
         Optional<Duration> retryAfter = limiter.acquire(shopId, input.phone());
         if (retryAfter.isPresent()) {
             throw OrderRejectedException.tooMany(retryAfter.get());
+        }
+        // Après tous les autres contrôles et le compteur d'essais : un numéro bloqué se comporte comme un autre
+        // jusqu'au
+        // dernier moment, et ne peut pas être sondé à volonté.
+        if (blockedPhones.isBlocked(input.phone())) {
+            throw OrderRejectedException.of(Reason.UNAVAILABLE);
         }
 
         var lines = cart.lines().stream()

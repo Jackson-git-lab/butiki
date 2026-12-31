@@ -12,21 +12,21 @@ Pour vous reconnecter, ouvrez **Connexion**.
 
 ## Menu
 
-| Écran | À quoi il sert |
-| --- | --- |
-| Tableau de bord | Vue d'ensemble de l'activité |
-| Commandes | Liste des commandes, détail, changement de statut, bon de commande imprimable, remboursement |
-| Clients | Fiches clients, consentements, export et effacement des données d'un client |
-| Produits | Catalogue, photos, catégories ; import d'un fichier CSV (le modèle est téléchargeable sur la page) |
-| Apparence | Couleurs, logo et présentation de la vitrine |
-| Partager | Lien, QR code et affiche imprimable pour faire connaître la boutique |
-| Livraison | Options de livraison et zones de livraison |
-| Codes promo | Création, activation, désactivation et suppression de codes |
-| Statistiques | Ventes dans le temps |
-| Paiements | Moyens de paiement et numéro Wave qui reçoit les versements |
-| Offres | Abonnement de votre boutique à Butiki |
-| Paramètres | Mentions légales, publication ou mise hors ligne de la boutique, export comptable |
-| Compte et données | Télécharger vos données personnelles (ouvert aussi aux employés) |
+| Écran             | À quoi il sert                                                                                     |
+| ----------------- | -------------------------------------------------------------------------------------------------- |
+| Tableau de bord   | Vue d'ensemble de l'activité                                                                       |
+| Commandes         | Liste des commandes, détail, changement de statut, bon de commande imprimable, remboursement       |
+| Clients           | Fiches clients, consentements, export et effacement des données d'un client                        |
+| Produits          | Catalogue, photos, catégories ; import d'un fichier CSV (le modèle est téléchargeable sur la page) |
+| Apparence         | Couleurs, logo et présentation de la vitrine                                                       |
+| Partager          | Lien, QR code et affiche imprimable pour faire connaître la boutique                               |
+| Livraison         | Options de livraison et zones de livraison                                                         |
+| Codes promo       | Création, activation, désactivation et suppression de codes                                        |
+| Statistiques      | Ventes dans le temps                                                                               |
+| Paiements         | Moyens de paiement et numéro Wave qui reçoit les versements                                        |
+| Offres            | Abonnement de votre boutique à Butiki                                                              |
+| Paramètres        | Mentions légales, publication ou mise hors ligne de la boutique, export comptable                  |
+| Compte et données | Télécharger vos données personnelles (ouvert aussi aux employés)                                   |
 
 ## Vos données personnelles
 
@@ -44,6 +44,10 @@ Les moyens de paiement proposés aux clients sont :
 Le paiement par carte n'est pas encore disponible.
 
 Le remboursement d'une commande payée en ligne est réservé au propriétaire de la boutique.
+
+### Refuser les commandes d'un numéro
+
+Depuis le détail d'une commande (**Bloquer ce numéro**) ou la page **Numéros bloqués** des clients. Les commandes suivantes de ce numéro sont refusées ; l'acheteur voit un simple échec, sans savoir pourquoi. Les commandes déjà passées ne changent pas, et le déblocage est immédiat. Réservé au propriétaire et aux employés au profil Gérant.
 
 ## Export comptable
 

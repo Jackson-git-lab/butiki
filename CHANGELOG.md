@@ -8,6 +8,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- **Numéros bloqués** : le commerçant, ou un employé qui gère les clients, bloque un numéro depuis le détail d'une commande ou la page « Numéros bloqués » des clients, et le débloque. Les nouvelles commandes de ce numéro sont refusées sans que l'acheteur sache pourquoi. Le blocage est effacé avec le client, avec le compte de la personne et à la fermeture de la boutique, et figure dans les exports.
 - **Provisionnement des serveurs** (Ansible, `infra/ansible`) : comptes, SSH par clé, mises à jour de sécurité, pare-feu ouvert à Cloudflare seulement sur 80 et 443, WireGuard et Docker ([serveurs](docs/exploitation/serveurs.md)).
 - **Vérifications de sécurité** : analyse OWASP ZAP hebdomadaire de la pile locale (vitrine et API publique), bloquante sur les alertes de risque élevé, et tests d'isolation entre boutiques étendus à toutes les routes commerçant ([sécurité](docs/securite.md)).
 - **Export comptable** (offre Business) : le propriétaire télécharge depuis les paramètres un CSV des ventes et des remboursements, ou des factures d’abonnement, sur 366 jours au plus, après une authentification récente. Le montant d’un remboursement déclaré par le commerçant, qui n’est pas conservé sur la commande, reste vide.

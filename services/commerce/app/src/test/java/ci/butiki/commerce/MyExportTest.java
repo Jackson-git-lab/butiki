@@ -152,6 +152,25 @@ class MyExportTest {
     }
 
     @Test
+    void theShopsThatBlockedTheVerifiedNumberAreListed() throws Exception {
+        Shop shop = publishedShop();
+        String phone = newPhone();
+        var blocked = send(
+                "POST",
+                "/shops/" + shop.id() + "/blocked-phones",
+                "{\"phone\":\"" + phone + "\"}",
+                tokens.owner(shop.ownerAccount(), shop.id()));
+        assertThat(blocked.statusCode()).as(blocked.body()).isEqualTo(201);
+
+        JsonNode body = export(UUID.randomUUID(), phone, null, List.of());
+
+        assertThat(body.get("blockedPhones")).hasSize(1);
+        assertThat(body.get("blockedPhones").get(0).get("phone").asString()).isEqualTo(phone);
+        assertThat(export(UUID.randomUUID(), null, null, List.of()).get("blockedPhones"))
+                .isEmpty();
+    }
+
+    @Test
     void anotherAccountGetsNothingAndAnUnverifiedNumberIsIgnored() throws Exception {
         Shop shop = publishedShop();
         String phone = newPhone();

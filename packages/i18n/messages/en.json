@@ -1028,7 +1028,7 @@
         "title": "Erase {name}?",
         "intro": "This protects the customer’s privacy, but it cannot be undone.",
         "erasedTitle": "What is erased",
-        "erasedList": "Name, phone, email, consents, addresses and the link to their account, including in their orders. The tracking links of their orders stop working.",
+        "erasedList": "Name, phone, email, consents, addresses, the block on their number and the link to their account, including in their orders. The tracking links of their orders stop working.",
         "keptTitle": "What is kept",
         "keptList": "The orders and their amounts, for your accounting, without any identity.",
         "cancel": "Cancel",
@@ -1039,6 +1039,30 @@
         "confirm": "Erase permanently",
         "erasing": "Erasing…",
         "done": "Customer erased. {orders, plural, one {# order kept} other {# orders kept}}, {addresses, plural, one {# address deleted} other {# addresses deleted}}."
+      },
+      "blocked": {
+        "link": "Blocked numbers",
+        "title": "Blocked numbers",
+        "intro": "Orders placed with these numbers are refused. The buyer only sees that the order failed, without knowing why.",
+        "phone": "Phone number",
+        "phoneHint": "In international format, for example +225 07 00 00 00 01.",
+        "add": "Block",
+        "adding": "Blocking…",
+        "empty": "No blocked number.",
+        "since": "Blocked on {date}",
+        "unblock": "Unblock",
+        "unblockLabel": "Unblock {phone}",
+        "blocked": "Number blocked",
+        "unblocked": "Number unblocked",
+        "status": "New orders from this number are refused.",
+        "block": "Block this number",
+        "confirmTitle": "Block {phone}?",
+        "confirmIntro": "Their next orders will be refused, without them knowing why. Orders already placed do not change. You can unblock the number at any time.",
+        "cancel": "Cancel",
+        "errors": {
+          "invalid": "Enter a valid number, with the country code.",
+          "forbidden": "Your role does not allow blocking or unblocking a number."
+        }
       }
     },
     "media": {
