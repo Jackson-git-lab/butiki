@@ -7,7 +7,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * Réglages des codes à usage unique ({@code butiki.otp}), communs au SMS et à l'e-mail.
  *
  * @param codeTtl durée de vie d'un code
- * @param maxAttempts codes faux tolérés avant le blocage
+ * @param maxAttempts codes faux tolérés depuis une même adresse IP avant de bloquer ce couple
+ * @param maxAttemptsPerAddress codes faux tolérés toutes adresses IP confondues avant de bloquer le numéro ou
+ *     l'adresse e-mail pour tous
  * @param lockDuration durée du premier blocage après trop de codes faux ; elle double à chaque nouveau blocage
  * @param maxLockDuration plafond du blocage ; c'est aussi le temps au bout duquel les blocages passés sont oubliés
  * @param resendDelay délai minimal entre deux envois au même numéro ou à la même adresse
@@ -21,6 +23,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record OtpProperties(
         Duration codeTtl,
         int maxAttempts,
+        int maxAttemptsPerAddress,
         Duration lockDuration,
         Duration maxLockDuration,
         Duration resendDelay,

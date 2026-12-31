@@ -30,5 +30,9 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Jetons d'accès JWT signés en RS256, jeton de rafraîchissement à rotation, révocation des sessions.
 - Limitation du débit par adresse IP et par boutique.
 - Changer le numéro de connexion demande une authentification récente, ferme les autres sessions et prévient le titulaire.
+- Remplacer le numéro Wave avant l'activation du paiement demande une authentification récente et un code envoyé à ce numéro.
+- Cinq codes de connexion faux bloquent l'adresse IP qui les a saisis, vingt au total bloquent le numéro ou l'e-mail ; les essais sont comptés avant d'être comparés.
+- L'enregistrement d'une période payée hors ligne demande la validation en deux étapes et une authentification récente.
+- L'adresse de boutique `pro`, celle du back-office, est réservée.
 - Isolation des données entre boutiques, vérifiée par des tests de sécurité au niveau des lignes.
 - Les actions sensibles de l'administration exigent une authentification récente.

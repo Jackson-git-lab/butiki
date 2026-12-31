@@ -72,7 +72,7 @@ export interface paths {
         put?: never;
         /**
          * Enregistrer une période payée hors ligne
-         * @description Réservé à l'équipe Butiki : pays sans paiement en ligne, ou incident. La période est payée tout de suite, sans frais de paiement ; la boutique redevient publiable et sa pause est levée.
+         * @description ADMIN seulement, avec une authentification de moins de 10 minutes : pays sans paiement en ligne, ou incident. La période est payée tout de suite, sans frais de paiement ; la boutique redevient publiable et sa pause est levée.
          */
         post: operations["activate"];
         delete?: never;
@@ -2717,6 +2717,15 @@ export interface operations {
             };
             /** @description subscription.manual-period-invalid */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ManualPeriodResponse"];
+                };
+            };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -240,7 +240,11 @@ class PaymentAccountTest {
         job.checkPending();
         assertThat(body(call("GET", "", null, owner)).get("status").asString()).isEqualTo("KYC_FAILED");
 
-        var again = call("POST", "", form("+2250705060708"), owner);
+        identity();
+        assertThat(call("POST", "/number-code", "{\"payoutNumber\":\"+2250705060708\"}", owner)
+                        .statusCode())
+                .isEqualTo(204);
+        var again = call("POST", "", withCode(form("+2250705060708"), "123456"), owner);
 
         assertThat(body(again).get("status").asString()).isEqualTo("KYC_PENDING");
         assertThat(body(again).get("payoutNumberMasked").asString()).isEqualTo("+225********08");
@@ -332,6 +336,45 @@ class PaymentAccountTest {
         assertThat(options.at("/cities/0/municipalities/0/id").asString()).isEqualTo("cocody");
         assertThat(options.at("/categories/0/activities/0/id").asString()).isEqualTo("clothing");
         REMOTE.verify(1, getRequestedFor(urlEqualTo(SP + "/locations")));
+    }
+
+    @Test
+    void replacingTheNumberBeforeActivationNeedsARecentSignInAndTheCodeSentToIt() throws Exception {
+        call("POST", "", form("+2250701020304"), owner);
+        identity();
+        String other = "+2250705060708";
+        String codeRequest = "{\"payoutNumber\":\"" + other + "\"}";
+        String old =
+                tokens.ownerSignedInAt(UUID.randomUUID(), shopId, Instant.now().minusSeconds(660));
+
+        for (var refused : List.of(
+                call("POST", "", withCode(form(other), "123456"), old),
+                call("POST", "/number-code", codeRequest, old))) {
+            assertThat(refused.statusCode()).isEqualTo(403);
+            assertThat(body(refused).get("code").asString()).isEqualTo("auth.reauthentication-required");
+        }
+        var withoutCode = call("POST", "", form(other), owner);
+        assertThat(withoutCode.statusCode()).isEqualTo(409);
+        assertThat(body(withoutCode).get("code").asString()).isEqualTo("payment-account.number-code-required");
+
+        REMOTE.stubFor(post(internal("/code/verify"))
+                .willReturn(aResponse()
+                        .withStatus(400)
+                        .withHeader("Content-Type", "application/problem+json")
+                        .withBody("{\"code\":\"otp.invalid\"}")));
+        var wrongCode = call("POST", "", withCode(form(other), "000000"), owner);
+        assertThat(body(wrongCode).get("code").asString()).isEqualTo("otp.invalid");
+        assertThat(body(call("GET", "", null, owner)).get("payoutNumberMasked").asString())
+                .isEqualTo("+225********04");
+
+        identity();
+        assertThat(call("POST", "/number-code", codeRequest, owner).statusCode())
+                .isEqualTo(204);
+        REMOTE.verify(postRequestedFor(urlEqualTo(internal("/code")))
+                .withRequestBody(equalToJson("{\"phone\":\"" + other + "\"}")));
+        var accepted = call("POST", "", withCode(form(other), "123456"), owner);
+        assertThat(accepted.statusCode()).isEqualTo(200);
+        assertThat(body(accepted).get("payoutNumberMasked").asString()).isEqualTo("+225********08");
     }
 
     @Test
@@ -465,6 +508,10 @@ class PaymentAccountTest {
         return jdbc.queryForList("""
                 select payload ->> 'status' from payments.outbox_events
                 where shop_id = ? and type = 'payments.account.changed' order by occurred_at""", String.class, shopId);
+    }
+
+    private static String withCode(String form, String code) {
+        return form.replaceFirst("\\{", "{\"payoutNumberCode\":\"" + code + "\",");
     }
 
     private static String form(String payoutNumber) {
