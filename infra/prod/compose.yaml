@@ -241,7 +241,7 @@ services:
     image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-identity:${VERSION_BLEU:-main}
     profiles: [bleu]
     environment:
-      <<: [*commun-java, *cookies, *postgresql, *valkey]
+      <<: [*commun-java, *cookies, *postgresql, *valkey, *rabbitmq]
       PORT: "8081"
       DB_USER: identity_app
       DB_PASSWORD: ${DB_PASSWORD_IDENTITY:?DB_PASSWORD_IDENTITY manquant}
@@ -268,6 +268,9 @@ services:
       GOOGLE_CLIENT_ID:
       GOOGLE_CLIENT_SECRET:
       GOOGLE_REDIRECT_URI:
+      # Suppression des comptes, irréversible : « false » tant qu'un juriste n'a pas validé les durées.
+      ACCOUNT_DELETION_ENABLED: ${ACCOUNT_DELETION_ENABLED:-false}
+      ACCOUNT_DELETION_CANCEL_URL: https://pro.${ROOT_DOMAIN:-butiki.ci}/annuler-suppression
     mem_limit: 384m
     cpus: 1
 
@@ -433,7 +436,7 @@ services:
     image: ${BUTIKI_REGISTRY:-ghcr.io/jackson-git-lab}/butiki-identity:${VERSION_VERT:-main}
     profiles: [vert]
     environment:
-      <<: [*commun-java, *cookies, *postgresql, *valkey]
+      <<: [*commun-java, *cookies, *postgresql, *valkey, *rabbitmq]
       PORT: "8081"
       DB_USER: identity_app
       DB_PASSWORD: ${DB_PASSWORD_IDENTITY:?DB_PASSWORD_IDENTITY manquant}
@@ -460,6 +463,9 @@ services:
       GOOGLE_CLIENT_ID:
       GOOGLE_CLIENT_SECRET:
       GOOGLE_REDIRECT_URI:
+      # Suppression des comptes, irréversible : « false » tant qu'un juriste n'a pas validé les durées.
+      ACCOUNT_DELETION_ENABLED: ${ACCOUNT_DELETION_ENABLED:-false}
+      ACCOUNT_DELETION_CANCEL_URL: https://pro.${ROOT_DOMAIN:-butiki.ci}/annuler-suppression
     mem_limit: 384m
     cpus: 1
 

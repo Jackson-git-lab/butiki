@@ -98,6 +98,7 @@
         "lockedMinutes": "Trop d’essais. Par sécurité, réessayez dans {minutes, plural, one {# minute} other {# minutes}}.",
         "lockedHours": "Trop d’essais. Par sécurité, réessayez dans {hours, plural, one {# heure} other {# heures}}.",
         "tooManyMinutes": "Trop de demandes. Réessayez dans {minutes, plural, one {# minute} other {# minutes}}.",
+        "erasing": "La suppression de ce compte est en cours. La connexion est fermée.",
         "suspended": "Ce compte est suspendu. Écrivez au support pour en savoir plus.",
         "offline": "Pas de connexion internet. Vérifiez votre réseau, puis réessayez.",
         "unavailable": "Le service ne répond pas pour le moment. Réessayez dans un instant.",

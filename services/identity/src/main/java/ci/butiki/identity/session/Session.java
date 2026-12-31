@@ -34,7 +34,8 @@ public class Session {
         /** Un jeton déjà échangé est revenu : il a été copié. */
         REUSE_DETECTED,
         ACCOUNT_SUSPENDED,
-        PHONE_CHANGED
+        PHONE_CHANGED,
+        ACCOUNT_ERASED
     }
 
     /** Valeur d'{@code amr} qui dit qu'un second facteur a été saisi. */

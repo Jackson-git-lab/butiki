@@ -26,7 +26,9 @@ L'éditeur de Butiki est responsable des comptes et de la sécurité de la plate
 
 | Donnée                                         | Durée actuelle                                                                                                                                                                                                                        |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Compte (`accounts`)                            | tant qu'il existe ; la suppression n'est pas encore proposée                                                                                                                                                                          |
+| Compte (`accounts`)                            | tant qu'il existe ; suppression à la demande, désactivée tant que les durées ne sont pas validées                                                                                                                                     |
+| Demandes de suppression (`privacy_requests`)   | sans purge : identifiants et états seulement, pour rejouer les effacements après une restauration                                                                                                                                     |
+| Empreinte des contacts d'un commerçant banni   | 3 ans après la suppression de son compte                                                                                                                                                                                              |
 | Sessions et jetons                             | jusqu'à leur expiration, puis purge                                                                                                                                                                                                   |
 | Journal de sécurité (`security_events`)        | **sans limite** : purge à 1 an à créer                                                                                                                                                                                                |
 | Invitations                                    | contact effacé quand l'invitation n'est plus en attente ; **nom de l'invité sans limite** (effacement à 30 jours à créer)                                                                                                             |
@@ -52,10 +54,18 @@ Les files mortes RabbitMQ peuvent garder un message contenant un nom et un numé
 
 ## Droits des personnes
 
-| Demande               | Aujourd'hui                                                                                                                                      |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Client d'une boutique | le propriétaire de la boutique exporte ou efface la fiche depuis le back-office                                                                  |
-| Titulaire d'un compte | télécharge ses données depuis le back-office ; les autres demandes par e-mail à l'adresse de la politique de confidentialité, traitées à la main |
+| Demande               | Aujourd'hui                                                                                                                                                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Client d'une boutique | le propriétaire de la boutique exporte ou efface la fiche depuis le back-office                                                                                                                                              |
+| Titulaire d'un compte | télécharge ses données depuis le back-office ; suppression par l'API (les écrans restent à faire) quand elle est activée ; les autres demandes par e-mail à l'adresse de la politique de confidentialité, traitées à la main |
+
+## Suppression d'un compte
+
+Désactivée par défaut (`ACCOUNT_DELETION_ENABLED=false`) : elle est irréversible. La personne la demande (authentification récente, second facteur s'il est activé), tous ses contacts sont prévenus avec un lien d'annulation, et elle a 7 jours pour changer d'avis. Elle est refusée pour un compte de l'équipe, et tant qu'une boutique possédée n'est pas fermée puis effacée.
+
+Effacé : le compte, ses sessions, connexions externes, consentements, appartenances, et l'identité portée par ses commandes et ses fiches clients (mêmes règles de rapprochement que l'export : contact vérifié seulement). Conservé : montants et dates des commandes, factures, journal de sécurité (1 an), journaux d'audit, dossiers de fraude.
+
+Avant de l'activer en production : validation par un juriste, ancienne version arrêtée (elle ne connaît pas le statut `ERASING`), files RabbitMQ créées. Le remboursement en cours n'est pas visible de Commerce et ne retient pas la suppression : Paiements garde de son côté le numéro du payeur, chiffré, 90 jours.
 
 ## À confirmer par un juriste ou par l'autorité
 

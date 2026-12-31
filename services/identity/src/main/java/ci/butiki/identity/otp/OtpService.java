@@ -295,6 +295,9 @@ public class OtpService {
         var existing = channel == Channel.SMS ? accounts.findByPhone(address) : accounts.findByEmail(address);
         Account account = existing.orElseGet(
                 () -> channel == Channel.SMS ? Account.withPhone(address) : Account.withEmail(address));
+        if (account.isBeingErased()) {
+            throw OtpRejectedException.of(Reason.ACCOUNT_ERASING);
+        }
         if (!account.isActive()) {
             throw OtpRejectedException.of(Reason.ACCOUNT_SUSPENDED);
         }

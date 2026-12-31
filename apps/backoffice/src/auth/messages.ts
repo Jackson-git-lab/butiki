@@ -26,6 +26,8 @@ export function failureMessage(failure: AuthFailure, t: TFunction): string {
       return t("backoffice.auth.errors.emailInvalid")
     case "email.disposable":
       return t("backoffice.auth.errors.emailDisposable")
+    case "account.erasing":
+      return t("backoffice.auth.errors.erasing")
     case "account.suspended":
       return t("backoffice.auth.errors.suspended")
     case "phone.taken":
@@ -51,6 +53,8 @@ export function googleErrorMessage(code: string, t: TFunction): string {
       return t("backoffice.auth.errors.googleEmailUnverified")
     case "google.invalid-state":
       return t("backoffice.auth.errors.googleExpired")
+    case "account.erasing":
+      return t("backoffice.auth.errors.erasing")
     case "account.suspended":
       return t("backoffice.auth.errors.suspended")
     default:

@@ -31,6 +31,8 @@ export function failureMessage(error: unknown, t: TFunction): string {
       return t("backoffice.auth.errors.emailInvalid")
     case "email.disposable":
       return t("backoffice.auth.errors.emailDisposable")
+    case "account.erasing":
+      return t("backoffice.auth.errors.erasing")
     case "account.suspended":
       return t("backoffice.auth.errors.suspended")
     case "mfa.setup-expired":

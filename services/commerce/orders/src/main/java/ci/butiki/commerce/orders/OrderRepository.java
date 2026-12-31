@@ -22,6 +22,8 @@ interface OrderRepository extends JpaRepository<Order, OrderKey> {
     /** Des commandes de la boutique courante sont-elles dans l'un de ces statuts ? */
     boolean existsByStatusIn(Collection<OrderStatus> statuses);
 
+    boolean existsByIdInAndStatusIn(Collection<UUID> ids, Collection<OrderStatus> statuses);
+
     /** Commandes désignées, dans la boutique courante. */
     List<Order> findByIdIn(Collection<UUID> ids);
 

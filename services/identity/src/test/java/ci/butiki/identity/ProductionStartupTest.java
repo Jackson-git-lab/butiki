@@ -22,7 +22,8 @@ class ProductionStartupTest {
             Map.entry("IDENTITY_RECOVERY_HMAC_KEY", "identity-recovery-hmac-key-0123456789abcdefghijklmnop"),
             Map.entry("JWT_SIGNING_KEY", "jwt-signing-key-0123456789abcdefghijklmnop"), // gitleaks:allow
             Map.entry("DB_PASSWORD", "mot-de-passe-db_password"),
-            Map.entry("VALKEY_PASSWORD", "mot-de-passe-valkey_password"));
+            Map.entry("VALKEY_PASSWORD", "mot-de-passe-valkey_password"),
+            Map.entry("RABBITMQ_PASSWORD", "mot-de-passe-rabbitmq_password"));
 
     /** Message du refus de démarrer ; vide si le service démarre. */
     private static String failure(Map<String, String> changes) {

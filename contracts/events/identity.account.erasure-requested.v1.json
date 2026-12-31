@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/identity.account.erasure-requested.v1.json",
+  "title": "SuppressionDeCompteDemandée (identity.account.erasure-requested, v1)",
+  "description": "Le délai d'annulation est passé : effacer l'identité du titulaire du compte. Aucun contact : ils se lisent par GET /internal/privacy/requests/{requestId}/subject. Republié chaque jour, avec un autre id, tant que la suppression n'est pas faite. L'enveloppe porte l'UUID nul comme shopId.",
+  "x-producer": "Identité",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["requestId", "accountId"],
+  "properties": {
+    "requestId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "accountId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

@@ -42,7 +42,8 @@ function refresh(): Promise<boolean> {
       generation++
       return true
     }
-    if (response.status === 401 || code === "account.suspended") listeners.forEach((listener) => listener())
+    if (response.status === 401 || code === "account.suspended" || code === "account.erasing")
+      listeners.forEach((listener) => listener())
     return false
   })
     .catch(() => false)

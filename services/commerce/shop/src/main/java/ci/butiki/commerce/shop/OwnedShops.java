@@ -44,6 +44,15 @@ public class OwnedShops {
 
             SellerLegalInfo legal) {}
 
+    /**
+     * Où en est une boutique pour la suppression du compte de son propriétaire.
+     *
+     * @param closed fermée par son propriétaire
+     * @param purged identités effacées après le délai de fermeture
+     * @param banned bannie par l'équipe
+     */
+    public record ClosureState(boolean closed, boolean purged, boolean banned) {}
+
     private final ShopRepository shops;
     private final TransactionTemplate readOnly;
 
@@ -70,5 +79,17 @@ public class OwnedShops {
                                 shop.getPublishedAt().orElse(null),
                                 shop.getCreatedAt(),
                                 shop.getLegal().orElse(null)))));
+    }
+
+    /** Vide si la boutique n'existe pas ou appartient à un autre compte. */
+    public Optional<ClosureState> closureOf(UUID shopId, UUID ownerAccountId) {
+        return ShopContext.run(
+                shopId,
+                () -> readOnly.execute(tx -> shops.findById(shopId)
+                        .filter(shop -> shop.getOwnerAccountId().equals(ownerAccountId))
+                        .map(shop -> new ClosureState(
+                                shop.getStatus() == ShopStatus.CLOSED,
+                                shop.getPurgedAt().isPresent(),
+                                shop.getModerationStatus() == ModerationStatus.BANNED))));
     }
 }

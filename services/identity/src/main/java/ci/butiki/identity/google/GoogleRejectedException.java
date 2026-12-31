@@ -15,7 +15,9 @@ public class GoogleRejectedException extends RuntimeException {
         /** Adresse e-mail absente ou non vérifiée par Google. */
         EMAIL_UNVERIFIED("google.email-unverified"),
         /** Compte suspendu. */
-        ACCOUNT_SUSPENDED("account.suspended");
+        ACCOUNT_SUSPENDED("account.suspended"),
+        /** Suppression du compte en cours. */
+        ACCOUNT_ERASING("account.erasing");
 
         private final String code;
 

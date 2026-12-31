@@ -63,9 +63,10 @@ public class SubjectData {
 
     private record Ref(UUID shopId, UUID id) {}
 
-    private static final class Matches {
-        private final Set<UUID> orders = new LinkedHashSet<>();
-        private final Set<UUID> customers = new LinkedHashSet<>();
+    /** Commandes et fiches trouvées dans une boutique : des identifiants seulement. */
+    static final class Matches {
+        final Set<UUID> orders = new LinkedHashSet<>();
+        final Set<UUID> customers = new LinkedHashSet<>();
     }
 
     private final JdbcTemplate jdbc;
@@ -109,7 +110,8 @@ public class SubjectData {
         return new Found(files, found);
     }
 
-    private Map<UUID, Matches> discover(UUID accountId, String phone, String email) {
+    /** Par boutique ; utilisé aussi par l'effacement du compte ({@link SubjectErasure}). */
+    Map<UUID, Matches> discover(UUID accountId, String phone, String email) {
         var byShop = new LinkedHashMap<UUID, Matches>();
         readOnly.executeWithoutResult(tx -> {
             jdbc.queryForList(

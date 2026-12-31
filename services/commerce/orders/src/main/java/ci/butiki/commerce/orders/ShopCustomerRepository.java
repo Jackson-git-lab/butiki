@@ -192,6 +192,25 @@ interface ShopCustomerRepository extends JpaRepository<ShopCustomer, ShopCustome
             nativeQuery = true)
     int deleteAccountLinks(@Param("shopId") UUID shopId, @Param("id") UUID id);
 
+    @Modifying(flushAutomatically = true)
+    @Query(
+            value = "delete from orders.customer_account_links where shop_id = :shopId and account_id = :accountId",
+            nativeQuery = true)
+    int deleteAccountLinksOf(@Param("shopId") UUID shopId, @Param("accountId") UUID accountId);
+
+    /** Commandes d'une personne encore à son nom, verrouillées : celles de son compte, ou de son numéro sans compte. */
+    @Query(value = """
+            select id from orders.orders
+            where shop_id = :shopId and (customer_account_id = :accountId
+                or (customer_account_id is null and customer_phone = cast(:phone as text)))
+            order by id limit :max for update
+            """, nativeQuery = true)
+    List<UUID> lockOrdersOfSubject(
+            @Param("shopId") UUID shopId,
+            @Param("accountId") UUID accountId,
+            @Param("phone") String phone,
+            @Param("max") int max);
+
     /**
      * Verrouille la fiche jusqu'à la fin de la transaction : une commande passée au même instant attend, et ne
      * s'intercale pas entre la vérification des commandes en cours et l'effacement.
