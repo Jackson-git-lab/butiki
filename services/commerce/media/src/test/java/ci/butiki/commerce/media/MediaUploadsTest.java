@@ -34,6 +34,7 @@ class MediaUploadsTest {
     private final InMemoryMediaStorage storage = new InMemoryMediaStorage();
     private final MediaProperties properties = new MediaProperties(
             URI.create("http://localhost:3900"),
+            URI.create("http://localhost:3900"),
             "garage",
             "butiki-media",
             null,
@@ -149,7 +150,8 @@ class MediaUploadsTest {
     @Test
     void s3UploadUrlIsSignedForTheTypeAndSize() {
         var withKeys = new MediaProperties(
-                URI.create("http://localhost:3900"),
+                URI.create("http://garage:3900"),
+                URI.create("https://media.butiki.test"),
                 "garage",
                 "butiki-media",
                 "GK0123456789abcdef01234567",
@@ -165,7 +167,7 @@ class MediaUploadsTest {
                 .presignUpload("shops/a/media/b/original", "image/png", 1234, Duration.ofMinutes(10));
 
         assertThat(url.toString())
-                .startsWith("http://localhost:3900/butiki-media/shops/a/media/b/original?")
+                .startsWith("https://media.butiki.test/butiki-media/shops/a/media/b/original?")
                 .contains("X-Amz-Signature=")
                 .contains("X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost");
     }

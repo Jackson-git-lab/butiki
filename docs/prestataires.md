@@ -86,4 +86,6 @@ Client OAuth « Application Web » dans la console Google Cloud (écran de conse
 - `http://localhost:5174/api/auth/google/callback` (back-office, valeur par défaut de `GOOGLE_REDIRECT_URI`)
 - `http://localhost:8080/auth/google/callback` (passerelle en direct)
 
+La connexion se commence sur le même hôte que celui de l'URI de redirection : un cookie posé au départ est exigé au retour.
+
 `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` vont dans `infra/dev/.env`. Sans `GOOGLE_CLIENT_ID`, la connexion Google est désactivée (`auth_error=google.unavailable`).
