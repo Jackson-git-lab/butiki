@@ -2,6 +2,7 @@
 
 - **Statut :** acceptée
 - **Date :** 2026-12-04
+- **Remplacement :** le point 1 (e-mail avec mot de passe) est remplacé par l'[ADR 0024](0024-validation-en-deux-etapes-totp-et-session-restreinte.md) : Identité n'a plus de mot de passe, la connexion se fait par code SMS, code e-mail ou Google.
 
 ## Contexte
 
