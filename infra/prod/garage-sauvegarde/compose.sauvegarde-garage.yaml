@@ -14,6 +14,8 @@ services:
     volumes:
       - ${SAUVEGARDE_METRIQUES_HOTE:-/var/lib/butiki/metriques}:/metriques
       - verrou:/verrou
+      # Listes d'identifiants effacés (effacements/exporter.sh) ; en écriture pour les récupérer.
+      - ${SAUVEGARDE_EFFACEMENTS_HOTE:-/var/lib/butiki/effacements}:/effacements
     networks: [garage]
     mem_limit: 256m
     memswap_limit: 256m

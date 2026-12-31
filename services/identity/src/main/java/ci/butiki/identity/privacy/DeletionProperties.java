@@ -14,6 +14,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param deletionCancelUrl page d'annulation ; le jeton est ajouté dans le fragment, qui ne part pas vers le serveur
  * @param announcementInterval délai avant de redemander à Commerce tant que la suppression n'est pas faite
  * @param fingerprintRetention conservation des empreintes des contacts d'un commerçant banni
+ * @param overdueAfter ancienneté à partir de laquelle une demande non aboutie déclenche une alerte
  */
 @ConfigurationProperties("butiki.privacy")
 record DeletionProperties(
@@ -24,14 +25,17 @@ record DeletionProperties(
         URI deletionCancelUrl,
 
         @DefaultValue("1d") Duration announcementInterval,
-        @DefaultValue("3y") Period fingerprintRetention) {
+        @DefaultValue("3y") Period fingerprintRetention,
+        @DefaultValue("20d") Duration overdueAfter) {
 
     DeletionProperties {
         if (deletionDelay.isNegative()
                 || announcementInterval.isNegative()
                 || announcementInterval.isZero()
                 || fingerprintRetention.isNegative()
-                || fingerprintRetention.isZero()) {
+                || fingerprintRetention.isZero()
+                || overdueAfter.isNegative()
+                || overdueAfter.isZero()) {
             throw new IllegalStateException("butiki.privacy : durées de suppression de compte incohérentes");
         }
     }

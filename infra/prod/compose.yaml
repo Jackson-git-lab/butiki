@@ -271,6 +271,7 @@ services:
       # Suppression des comptes, irréversible : « false » tant qu'un juriste n'a pas validé les durées.
       ACCOUNT_DELETION_ENABLED: ${ACCOUNT_DELETION_ENABLED:-false}
       ACCOUNT_DELETION_CANCEL_URL: https://pro.${ROOT_DOMAIN:-butiki.ci}/annuler-suppression
+      ERASURE_REPLAY_ENABLED:
     mem_limit: 384m
     cpus: 1
 
@@ -310,6 +311,8 @@ services:
       INVOICE_SELLER_NCC:
       INVOICE_SELLER_VAT_NOTE:
       INVOICE_SELLER_PLACEHOLDER_ALLOWED:
+      # Transmise par effacements/rejouer.sh seulement ; absente le reste du temps.
+      ERASURE_REPLAY_ENABLED:
     mem_limit: 640m
     cpus: 1.5
 
@@ -466,6 +469,7 @@ services:
       # Suppression des comptes, irréversible : « false » tant qu'un juriste n'a pas validé les durées.
       ACCOUNT_DELETION_ENABLED: ${ACCOUNT_DELETION_ENABLED:-false}
       ACCOUNT_DELETION_CANCEL_URL: https://pro.${ROOT_DOMAIN:-butiki.ci}/annuler-suppression
+      ERASURE_REPLAY_ENABLED:
     mem_limit: 384m
     cpus: 1
 
@@ -505,6 +509,8 @@ services:
       INVOICE_SELLER_NCC:
       INVOICE_SELLER_VAT_NOTE:
       INVOICE_SELLER_PLACEHOLDER_ALLOWED:
+      # Transmise par effacements/rejouer.sh seulement ; absente le reste du temps.
+      ERASURE_REPLAY_ENABLED:
     mem_limit: 640m
     cpus: 1.5
 

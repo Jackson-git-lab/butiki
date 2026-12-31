@@ -30,7 +30,19 @@ tests:
         values: '0x80'
       - series: 'butiki_backup_postgres_last_success_timestamp_seconds'
         values: '0x100'
+      - series: 'butiki_identity_privacy_deletions_overdue{instance="identity-bleu:8081"}'
+        values: '0x10 1x70'
     alert_rule_test:
+      - eval_time: 30m
+        alertname: SuppressionEnRetard
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: SuppressionEnRetard
+        exp_alerts:
+          - exp_labels: {severity: critique}
+            exp_annotations:
+              resume: "1 demande(s) de suppression de plus de 20 jours"
+              action: "Lire identity.privacy_requests (statut et motifs d'attente) et les journaux d'Identité et de Commerce : la réponse est due sous 30 jours."
       - eval_time: 15m
         alertname: MemoireValkeyElevee
         exp_alerts:

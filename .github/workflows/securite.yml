@@ -55,6 +55,9 @@ jobs:
       - name: Vérifier les comptes de base des services
         run: tests/deploiement/comptes-base.sh
 
+      - name: Vérifier la liste des effacements et son rejeu
+        run: tests/deploiement/effacements.sh
+
   dependances:
     name: Dépendances (Trivy)
     runs-on: ubuntu-latest
