@@ -6,3 +6,5 @@ COMPOSE_DIR=/opt/butiki
 0 2 * * 1-6 cd $COMPOSE_DIR && infra/prod/postgres/sauvegarder.sh diff
 # Contrôle hebdomadaire : restauration dans une base jetable (lundi 05:00).
 0 5 * * 1   cd $COMPOSE_DIR && infra/prod/postgres/verifier-sauvegarde.sh
+# Liste des identifiants effacés, puis sa copie hors serveur (docs/exploitation/effacements.md).
+30 1 * * *  cd $COMPOSE_DIR && infra/prod/effacements/exporter.sh && cd infra/prod/garage-sauvegarde && docker compose -f compose.sauvegarde-garage.yaml run --rm sauvegarde ./sauvegarder.sh effacements

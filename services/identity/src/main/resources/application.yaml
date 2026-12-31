@@ -85,6 +85,9 @@ butiki:
     public-paths: /auth/**, /.well-known/**, /internal/privacy/**
     # La validation en deux étapes est sous /auth mais réservée à une personne connectée : le jeton y est lu.
     optional-auth-paths: /auth/2fa/**
+    csrf:
+      # Appels entre services et rejeu après restauration : aucun cookie, le secret est exigé.
+      ignored-paths: /internal/privacy/**
   internal:
     # Secret partagé des appels entre services (/internal/**, que la passerelle ne route pas).
     # Valeur de développement : à remplacer partout ailleurs, la même dans chaque service.
@@ -156,6 +159,10 @@ butiki:
     deletion-delay: 7d
     # Page d'annulation, vue par le navigateur ; le jeton est ajouté après « # ».
     deletion-cancel-url: ${ACCOUNT_DELETION_CANCEL_URL:http://localhost:5174/annuler-suppression}
+    # Une demande pas encore aboutie après ce délai déclenche une alerte.
+    overdue-after: 20d
+    # Vrai seulement le temps de rejouer les effacements après une restauration (infra/prod/effacements/rejouer.sh).
+    replay-enabled: ${ERASURE_REPLAY_ENABLED:false}
   outbox:
     exchange: butiki.identity
     tables: identity.outbox_events
