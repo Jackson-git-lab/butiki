@@ -11,6 +11,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -63,6 +64,13 @@ class MediaTest {
                 @Override
                 public void delete(String key) {
                     FILES.remove(key);
+                }
+
+                @Override
+                public List<String> keys(String prefix) {
+                    return FILES.keySet().stream()
+                            .filter(key -> key.startsWith(prefix))
+                            .toList();
                 }
             };
         }
