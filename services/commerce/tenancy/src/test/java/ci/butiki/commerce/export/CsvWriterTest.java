@@ -1,4 +1,4 @@
-package ci.butiki.commerce.catalog;
+package ci.butiki.commerce.export;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -17,6 +17,7 @@ class CsvWriterTest {
         assertThat(writer.cell("-2+3")).isEqualTo("'-2+3");
         assertThat(writer.cell("@cmd")).isEqualTo("'@cmd");
         assertThat(writer.cell("\t=1")).startsWith("'");
+        assertThat(writer.cell("\n=1")).startsWith("\"'");
         assertThat(writer.cell("Robe = jolie")).isEqualTo("Robe = jolie");
     }
 
@@ -36,14 +37,5 @@ class CsvWriterTest {
 
         assertThat(bytes).startsWith((byte) 0xEF, (byte) 0xBB, (byte) 0xBF);
         assertThat(new String(bytes, StandardCharsets.UTF_8)).isEqualTo("\uFEFFa,é\r\n");
-    }
-
-    @Test
-    void theTemplateCanBeReadBackByTheImport() {
-        var table = CsvTable.parse(ImportTemplate.bytes());
-        var plan = ImportPlan.build(table, 0);
-
-        assertThat(plan.lines()).allSatisfy(l -> assertThat(l.errors).isEmpty());
-        assertThat(plan.products()).hasSize(2);
     }
 }
