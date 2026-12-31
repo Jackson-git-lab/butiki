@@ -184,6 +184,29 @@ class StaffRoutesTest {
         assertThat(refused.body()).contains("\"code\":\"auth.forbidden\"");
     }
 
+    @Test
+    void noOneFromAnotherShopReachesAnyShopRoute() throws Exception {
+        UUID target = shop("PRO");
+        UUID elsewhere = shop("PRO");
+        var intruders = Map.of(
+                "propriétaire d'une autre boutique", tokens.owner(UUID.randomUUID(), elsewhere),
+                "employé d'une autre boutique",
+                        tokens.staff(
+                                UUID.randomUUID(), elsewhere, PROFILES.getLast().toArray(String[]::new)));
+        List<String> wrong = new ArrayList<>();
+
+        for (var intruder : intruders.entrySet()) {
+            for (var route : routes().entrySet()) {
+                var response = call(route.getKey(), route.getValue(), target, intruder.getValue());
+                if (response.statusCode() != 403 || !response.body().contains("\"code\":\"auth.forbidden\"")) {
+                    wrong.add(intruder.getKey() + " " + route.getKey() + " -> " + response.statusCode());
+                }
+            }
+        }
+
+        assertThat(wrong).isEmpty();
+    }
+
     /** Boutique avec l'offre active donnée ; aucune offre payée si {@code planCode} est vide. */
     private UUID shop(String planCode) {
         UUID shopId = UUID.randomUUID();
