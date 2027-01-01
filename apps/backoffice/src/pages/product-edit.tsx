@@ -1,5 +1,6 @@
 import { Cancel01Icon, Delete02Icon, PlusSignIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { Alert, AlertDescription, AlertTitle } from "@butiki/ui/components/ui/alert"
 import { Badge } from "@butiki/ui/components/ui/badge"
 import { Button } from "@butiki/ui/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@butiki/ui/components/ui/card"
@@ -104,6 +105,7 @@ function Editor({ shopId, product, categories }: { shopId: string; product?: Pro
   const { t } = useTranslation(undefined, { keyPrefix: "backoffice.products" })
   const navigate = useNavigate()
   const isNew = !product
+  const removed = product?.moderationStatus === "REMOVED"
   const [form, setForm] = useState<ProductForm>(() =>
     product ? fromProduct(product) : (loadDraft(shopId) ?? emptyForm()),
   )
@@ -151,13 +153,15 @@ function Editor({ shopId, product, categories }: { shopId: string; product?: Pro
       const failure = err instanceof AuthError && err.failure.kind === "problem" ? err.failure : null
       if (failure?.code === "product.invalid") setServerInvalid(failure.fields ?? [])
       toast.error(
-        failure?.code === "product.conflict"
-          ? t("errors.conflict")
-          : failure?.code === "catalog.quota-reached"
-            ? t("errors.quota")
-            : failure?.code === "product.invalid"
-              ? t("form.notSaved")
-              : t("errors.generic"),
+        failure?.code === "product.removed"
+          ? t("errors.removed")
+          : failure?.code === "product.conflict"
+            ? t("errors.conflict")
+            : failure?.code === "catalog.quota-reached"
+              ? t("errors.quota")
+              : failure?.code === "product.invalid"
+                ? t("form.notSaved")
+                : t("errors.generic"),
       )
     } finally {
       setSaving(false)
@@ -193,6 +197,15 @@ function Editor({ shopId, product, categories }: { shopId: string; product?: Pro
             <Badge variant={form.status === "ACTIVE" ? "success" : "neutral"}>{t(`status.${form.status}`)}</Badge>
           )}
         </div>
+        {removed && (
+          <Alert variant="destructive" role="alert">
+            <AlertTitle>{t("moderation.title")}</AlertTitle>
+            <AlertDescription className="flex flex-col gap-1">
+              <span>{t("moderation.reason", { reason: product.moderationReason ?? "" })}</span>
+              <span>{t("moderation.help")}</span>
+            </AlertDescription>
+          </Alert>
+        )}
         {restored && <p className="text-sm text-muted-foreground">{t("form.draftRestored")}</p>}
       </div>
 
@@ -496,7 +509,9 @@ function Editor({ shopId, product, categories }: { shopId: string; product?: Pro
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ACTIVE">{t("status.ACTIVE")}</SelectItem>
+                  <SelectItem value="ACTIVE" disabled={removed}>
+                    {t("status.ACTIVE")}
+                  </SelectItem>
                   <SelectItem value="DRAFT">{t("status.DRAFT")}</SelectItem>
                 </SelectContent>
               </Select>

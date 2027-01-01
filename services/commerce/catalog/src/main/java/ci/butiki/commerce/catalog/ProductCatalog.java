@@ -219,6 +219,28 @@ class ProductCatalog implements CatalogUsage {
                                 .allMatch(url -> media.isShopMedia(url, shopId, image.mediaId())));
     }
 
+    /** Retrait par l'équipe ; sans effet si le produit est déjà retiré. */
+    @Transactional
+    void remove(UUID productId, String reason) {
+        Product product = find(productId);
+        if (product.getModerationStatus() != ProductModerationStatus.REMOVED) {
+            product.remove(reason, clock.instant());
+            publish(products.saveAndFlush(product), "UPDATED");
+        }
+    }
+
+    /** Lève le retrait ; faux si le produit n'était pas retiré. */
+    @Transactional
+    boolean restore(UUID productId) {
+        Product product = find(productId);
+        if (product.getModerationStatus() != ProductModerationStatus.REMOVED) {
+            return false;
+        }
+        product.restore(clock.instant());
+        publish(products.saveAndFlush(product), "UPDATED");
+        return true;
+    }
+
     /** Retire le produit de la vente ; il reste lisible pour les commandes passées. */
     @Transactional
     void archive(UUID productId) {

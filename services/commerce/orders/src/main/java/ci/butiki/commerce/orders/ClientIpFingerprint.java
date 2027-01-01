@@ -1,5 +1,6 @@
 package ci.butiki.commerce.orders;
 
+import ci.butiki.commerce.tenancy.IpFingerprints;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.HexFormat;
@@ -10,7 +11,7 @@ import javax.crypto.spec.SecretKeySpec;
  * Empreinte HMAC-SHA256 (hexadécimale) de l'adresse IP d'une commande : permet de repérer une même adresse sans que
  * l'adresse elle-même sorte de Commerce ni soit gardée.
  */
-public class ClientIpFingerprint {
+public class ClientIpFingerprint implements IpFingerprints {
 
     private static final String ALGORITHM = "HmacSHA256";
 
@@ -21,6 +22,7 @@ public class ClientIpFingerprint {
     }
 
     /** @return l'empreinte, ou null sans adresse */
+    @Override
     public String of(String ip) {
         if (ip == null || ip.isBlank()) {
             return null;

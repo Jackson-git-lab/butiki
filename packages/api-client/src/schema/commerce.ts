@@ -41,6 +41,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les signalements
+         * @description SUPPORT ou ADMIN. Les plus récents d'abord, par statut (ouverts par défaut), 100 au plus par page.
+         */
+        get: operations["listProductReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/reports/products/{shopId}/{productId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rétablir un produit retiré
+         * @description ADMIN seulement, avec une authentification récente et un motif. Le produit reste en brouillon : le commerçant le remet en vente.
+         */
+        post: operations["restoreProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/reports/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Traiter un signalement
+         * @description ADMIN seulement, avec une authentification de moins de 10 minutes et un motif. UPHOLD retire le produit signalé et clôt ses autres signalements ouverts ; DISMISS classe sans suite. La décision est journalisée.
+         */
+        post: operations["decideProductReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/reports/{id}/erasure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Effacer le contenu personnel d'un signalement
+         * @description ADMIN seulement, avec une authentification récente et un motif. Efface le commentaire et l'empreinte d'adresse, pour une demande d'effacement reçue par e-mail.
+         */
+        post: operations["eraseProductReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/shops": {
         parameters: {
             query?: never;
@@ -479,6 +559,26 @@ export interface paths {
         get: operations["publicProduct"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/shops/{slug}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Signaler un produit ou la boutique
+         * @description Sans connexion. La réponse est la même que le signalement soit gardé ou non (boutique ou produit inconnu, déjà signalé, plus de 5 par heure depuis la même adresse).
+         */
+        post: operations["reportToShop"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1774,6 +1874,42 @@ export interface components {
             /** @description Domaine acheté par le commerçant */
             host: string;
         };
+        AdminReport: {
+            comment?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            /** @description Motif de la dernière décision */
+            decisionReason?: string;
+            /** Format: uuid */
+            id: string;
+            matchedWord?: string;
+            /** Format: uuid */
+            productId?: string;
+            /** @enum {string} */
+            productModeration?: "ACTIVE" | "REMOVED";
+            productName?: string;
+            /** @enum {string} */
+            reason: "PROHIBITED" | "COUNTERFEIT" | "FRAUD" | "DANGEROUS" | "OFFENSIVE" | "OTHER";
+            /** Format: uuid */
+            shopId: string;
+            shopName?: string;
+            shopSlug?: string;
+            /** @enum {string} */
+            source: "CUSTOMER" | "AUTO";
+            /** @enum {string} */
+            status: "OPEN" | "DISMISSED" | "UPHELD";
+        };
+        AdminReportPage: {
+            items: components["schemas"]["AdminReport"][];
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            offset: number;
+            /** Format: int64 */
+            total: number;
+        };
         AdsResponse: {
             ads?: components["schemas"]["AdResponse"][];
             /** Format: date-time */
@@ -2540,6 +2676,17 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        ProductReportRequest: {
+            /** @description 300 caractères au plus, sans donnée personnelle */
+            comment?: string;
+            /**
+             * Format: uuid
+             * @description Produit visé ; absent : la boutique
+             */
+            productId?: string;
+            /** @enum {string} */
+            reason: "PROHIBITED" | "COUNTERFEIT" | "FRAUD" | "DANGEROUS" | "OFFENSIVE" | "OTHER";
+        };
         ProductRequest: {
             attributes?: {
                 [key: string]: string;
@@ -2593,6 +2740,11 @@ export interface components {
             lowStock?: boolean;
             /** Format: int32 */
             lowStockThreshold?: number;
+            /** Format: date-time */
+            moderatedAt?: string;
+            moderationReason?: string;
+            /** @enum {string} */
+            moderationStatus?: "ACTIVE" | "REMOVED";
             name?: string;
             /** Format: int64 */
             priceAmount?: number;
@@ -2837,6 +2989,16 @@ export interface components {
         ReopeningResponse: {
             /** @description Le compte de paiement avait déjà été fermé : le paiement en ligne n'est pas rétabli */
             paymentAccountClosed: boolean;
+        };
+        ReportDecisionRequest: {
+            /** @enum {string} */
+            decision: "DISMISS" | "UPHOLD";
+            /** @description 3 à 500 caractères, sans donnée personnelle ; montré au commerçant au retrait */
+            reason: string;
+        };
+        ReportReasonRequest: {
+            /** @description 3 à 500 caractères */
+            reason: string;
         };
         Sales: {
             /** Format: int64 */
@@ -3376,6 +3538,207 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SupportOrderDetail"];
+                };
+            };
+        };
+    };
+    listProductReports: {
+        parameters: {
+            query?: {
+                status?: "OPEN" | "DISMISSED" | "UPHELD";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Une page de signalements */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminReportPage"];
+                };
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminReportPage"];
+                };
+            };
+        };
+    };
+    restoreProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description Produit rétabli */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description report.decision-invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description report.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description product.not-removed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    decideProductReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Le signalement traité */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminReport"];
+                };
+            };
+            /** @description report.decision-invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminReport"];
+                };
+            };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminReport"];
+                };
+            };
+            /** @description report.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminReport"];
+                };
+            };
+            /** @description report.already-decided */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminReport"];
+                };
+            };
+        };
+    };
+    eraseProductReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description Le signalement sans commentaire */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminReport"];
+                };
+            };
+            /** @description report.decision-invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminReport"];
+                };
+            };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminReport"];
+                };
+            };
+            /** @description report.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminReport"];
                 };
             };
         };
@@ -4497,6 +4860,37 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["PublicProductDetail"];
                 };
+            };
+        };
+    };
+    reportToShop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductReportRequest"];
+            };
+        };
+        responses: {
+            /** @description Reçu */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description report.invalid : motif absent ou commentaire trop long */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -6712,7 +7106,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description product.conflict ou catalog.quota-reached */
+            /** @description product.conflict, product.removed ou catalog.quota-reached */
             409: {
                 headers: {
                     [name: string]: unknown;

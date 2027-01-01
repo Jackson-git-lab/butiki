@@ -1,6 +1,7 @@
 package ci.butiki.commerce;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import ci.butiki.commerce.tenancy.ShopContext;
 import java.util.List;
@@ -121,6 +122,36 @@ class RowLevelSecurityTest {
                 .isEmpty();
         assertThat(jdbc.queryForList("select id from orders.support_access_log", UUID.class))
                 .isEmpty();
+    }
+
+    /** La file de modération lit toutes les boutiques sans pouvoir écrire ; le journal ne se modifie pas. */
+    @Test
+    void theModerationReadOpensReportsForReadingOnly() {
+        UUID shopId = UUID.randomUUID();
+        UUID report = UUID.randomUUID();
+        inShop(shopId, () -> {
+            jdbc.update(
+                    "insert into catalog.product_reports (shop_id, id, reason, source) values (?, ?, 'OTHER', 'CUSTOMER')",
+                    shopId,
+                    report);
+            jdbc.update(
+                    "insert into catalog.product_moderation_log (shop_id, id, action, reason, actor_account_id)"
+                            + " values (?, ?, 'DISMISS', 'Motif', ?)",
+                    shopId,
+                    UUID.randomUUID(),
+                    UUID.randomUUID());
+        });
+
+        assertThat(asPlatform("select id from catalog.product_reports")).contains(report);
+        assertThat(asPlatform("update catalog.product_reports set comment = 'x' returning id"))
+                .isEmpty();
+        assertThat(asPlatform("delete from catalog.product_reports returning id"))
+                .isEmpty();
+        assertThat(jdbc.queryForList("select id from catalog.product_reports", UUID.class))
+                .isEmpty();
+        assertThatThrownBy(() ->
+                        inShop(shopId, () -> jdbc.update("update catalog.product_moderation_log set reason = 'Autre'")))
+                .hasMessageContaining("ajout seul");
     }
 
     private List<UUID> asPlatform(String sql) {

@@ -291,6 +291,7 @@ function Thumb({ product }: { product: Product }) {
 
 function Status({ product }: { product: Product }) {
   const { t } = useTranslation(undefined, { keyPrefix: "backoffice.products" })
+  if (product.moderationStatus === "REMOVED") return <Badge variant="danger">{t("moderation.badge")}</Badge>
   return product.status === "ACTIVE" ? (
     <Badge variant="success">{t("status.ACTIVE")}</Badge>
   ) : (

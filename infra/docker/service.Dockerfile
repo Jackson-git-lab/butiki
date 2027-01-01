@@ -9,6 +9,8 @@ FROM maven:3.10.2-eclipse-temurin-21 AS build
 ARG MODULE
 WORKDIR /build
 COPY services/ ./
+# Liste des produits interdits, reprise dans le catalogue (ressource Maven « ../../../contracts »).
+COPY contracts/prohibited-products.json /contracts/
 # Les tests tournent dans la CI, pas pendant la construction de l'image.
 # Maven Central limite parfois le débit (429) : deux nouvelles tentatives, plus espacées.
 RUN --mount=type=cache,target=/root/.m2 \

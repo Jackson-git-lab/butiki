@@ -38,6 +38,12 @@ Avec les offres Pro et Business, la boutique peut être servie à votre propre a
 - Ne supprimez pas les enregistrements : sans eux, vous êtes prévenu et le domaine est désactivé après 7 jours.
 - Si votre offre ne comprend plus de domaine, vos visiteurs sont renvoyés vers votre adresse Butiki.
 
+## Produits interdits
+
+Certains produits ne peuvent pas être vendus : armes, drogues, médicaments sur ordonnance, espèces protégées, contrefaçons, faux documents, et tout ce qu'interdit la loi de votre pays. Les clients peuvent signaler un produit ou une boutique ; l'équipe Butiki vérifie avant d'agir.
+
+Un produit retiré par Butiki disparaît de la boutique et ne peut pas être remis en vente. Sa fiche affiche le motif. Les commandes déjà passées restent à honorer. Écrivez-nous si vous pensez qu'il s'agit d'une erreur.
+
 ## Vos données personnelles
 
 L'écran **Compte et données** télécharge un fichier JSON : votre compte et vos connexions, vos commandes, et pour vos boutiques leurs informations, factures et compte de paiement (numéro masqué). Il demande de confirmer votre identité, est limité à 5 fois par jour, et vous êtes prévenu à chaque fois. Gardez ce fichier en lieu sûr.

@@ -150,4 +150,29 @@ class ProductTest {
         return new ProductRequest(
                 "Robe en wax", null, 15_000L, null, null, null, null, null, null, null, null, images, null);
     }
+
+    @Test
+    void aRemovedProductLeavesTheShopAndCannotBeSoldAgain() {
+        var onSale = new ProductRequest(
+                "Sac", null, 100L, null, null, ProductStatus.ACTIVE, null, null, null, null, null, null, null);
+        Product product = Product.create(shopId, onSale, XOF);
+
+        product.remove("Contrefaçon", java.time.Instant.EPOCH);
+
+        assertThat(product.getStatus()).isEqualTo(ProductStatus.DRAFT);
+        assertThat(product.getModerationStatus()).isEqualTo(ProductModerationStatus.REMOVED);
+        assertThat(product.getModerationReason()).isEqualTo("Contrefaçon");
+        assertThatThrownBy(() -> product.apply(onSale, XOF))
+                .isInstanceOfSatisfying(
+                        CatalogRejectedException.class,
+                        e -> assertThat(e.reason()).isEqualTo(CatalogRejectedException.Reason.PRODUCT_REMOVED));
+        product.apply(request("Sac", 200L), XOF);
+
+        product.restore(java.time.Instant.EPOCH);
+
+        assertThat(product.getStatus()).isEqualTo(ProductStatus.DRAFT);
+        assertThat(product.getModerationReason()).isNull();
+        product.apply(onSale, XOF);
+        assertThat(product.getStatus()).isEqualTo(ProductStatus.ACTIVE);
+    }
 }

@@ -368,4 +368,24 @@ class ProductCatalogUnitTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(response.getBody().getProperties()).containsEntry("code", "shop.not-found");
     }
+
+    @Test
+    void removalAndRestorationEachChangeTheProductOnce() {
+        Product product = Product.create(shopId, ProductTest.request("Sac", 100L), ProductTest.XOF);
+        when(products.findById(new ShopScopedId(shopId, product.getId()))).thenReturn(java.util.Optional.of(product));
+
+        assertThat(inShop(() -> catalog.restore(product.getId()))).isFalse();
+        inShop(() -> {
+            catalog.remove(product.getId(), "Contrefaçon");
+            catalog.remove(product.getId(), "Autre motif");
+            return null;
+        });
+        assertThat(product.getModerationReason()).isEqualTo("Contrefaçon");
+        assertThat(inShop(() -> catalog.restore(product.getId()))).isTrue();
+
+        assertThat(events).hasSize(2);
+        assertThat(errors.rejected(new CatalogRejectedException(Reason.PRODUCT_REMOVED))
+                        .getStatusCode())
+                .isEqualTo(HttpStatus.CONFLICT);
+    }
 }

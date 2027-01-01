@@ -1303,6 +1303,12 @@
         "count": "{count, plural, one {# in stock} other {# in stock}}",
         "low": ", running low"
       },
+      "moderation": {
+        "title": "Product removed by Butiki",
+        "reason": "Reason: {reason}",
+        "help": "It is no longer visible and cannot be put back on sale. Orders already placed must still be fulfilled. Write to us if you think this is a mistake.",
+        "badge": "Removed"
+      },
       "photos": {
         "title": "Photos",
         "description": "Show the product from several angles, close up and worn if possible.",
@@ -1389,7 +1395,8 @@
       "errors": {
         "generic": "Something went wrong. Please try again in a moment.",
         "conflict": "This product was changed elsewhere in the meantime. Reload the page to see the latest version.",
-        "quota": "You have reached your plan’s product limit. Archive one or change plan."
+        "quota": "You have reached your plan’s product limit. Archive one or change plan.",
+        "removed": "This product was removed by Butiki: it cannot be put back on sale."
       },
       "importLink": "Import a CSV file"
     },
@@ -2154,6 +2161,83 @@
         "generic": "Something went wrong. Try again."
       }
     },
+    "moderation": {
+      "title": "Moderation",
+      "intro": "Reports from customers and from automatic detection. A report removes nothing until it is reviewed.",
+      "filterStatus": "Status",
+      "status": {
+        "OPEN": "To review",
+        "DISMISSED": "Dismissed",
+        "UPHELD": "Upheld"
+      },
+      "columns": {
+        "date": "Date",
+        "shop": "Shop",
+        "target": "Subject",
+        "reason": "Reason",
+        "source": "Source",
+        "actions": "Actions"
+      },
+      "open": "Open",
+      "empty": "No reports.",
+      "loading": "Loading…",
+      "total": "Reports: {count}",
+      "wholeShop": "The whole shop",
+      "previous": "Previous",
+      "next": "Next",
+      "reason": {
+        "PROHIBITED": "Prohibited product",
+        "COUNTERFEIT": "Counterfeit",
+        "FRAUD": "Scam or deception",
+        "DANGEROUS": "Dangerous product",
+        "OFFENSIVE": "Offensive content",
+        "OTHER": "Other"
+      },
+      "source": {
+        "CUSTOMER": "Customer",
+        "AUTO": "Automatic detection"
+      },
+      "detail": {
+        "title": "Report: {target}",
+        "comment": "Comment",
+        "noComment": "No comment.",
+        "matched": "Word found: {word}",
+        "removed": "Product taken off sale.",
+        "decisionReason": "Decision reason: {reason}",
+        "shopHint": "To act on the shop, open its page under Shops."
+      },
+      "decision": {
+        "legend": "Decision",
+        "DISMISS": "Dismiss",
+        "UPHOLD_PRODUCT": "Remove the product",
+        "UPHOLD_SHOP": "Uphold the report",
+        "reason": "Reason",
+        "hint": "3 to 500 characters, no personal data. The merchant sees it when a product is removed.",
+        "submit": "Decide",
+        "confirm": "Confirm: {action}?",
+        "confirmYes": "Confirm",
+        "confirmNo": "Cancel"
+      },
+      "restore": {
+        "title": "Restore the product",
+        "reason": "Reason for restoring",
+        "submit": "Restore"
+      },
+      "erase": {
+        "title": "Erase the comment",
+        "reason": "Reason for erasing",
+        "hint": "For an erasure request received by email.",
+        "submit": "Erase"
+      },
+      "errors": {
+        "generic": "The action failed. Try again.",
+        "forbidden": "Your role does not allow this action.",
+        "reauthenticate": "Confirm your identity with a code, then try again.",
+        "alreadyDecided": "This report has already been reviewed.",
+        "invalid": "The reason must be 3 to 500 characters long.",
+        "notRemoved": "This product is no longer removed."
+      }
+    },
     "risk": {
       "title": "Signals",
       "observation": "Observation mode: cases marked as such are computed and opened without triggering any alert or hold.",
@@ -2260,6 +2344,7 @@
     "nav": {
       "shops": "Shops",
       "search": "Search",
+      "moderation": "Moderation",
       "risk": "Signals",
       "payments": "Payments"
     },
@@ -2543,6 +2628,30 @@
       "addToCart": "Add to cart",
       "added": "Added to cart.",
       "seeCart": "See cart"
+    },
+    "report": {
+      "link": "Report",
+      "productLink": "Report this product",
+      "title": "Report",
+      "product": "Reported product: {name}",
+      "shop": "Reported shop: {name}",
+      "intro": "Your report goes to the Butiki team, not to the seller. No account or contact is asked.",
+      "reasonLabel": "Reason",
+      "reason": {
+        "PROHIBITED": "Product banned from sale",
+        "COUNTERFEIT": "Counterfeit",
+        "FRAUD": "Scam or deception",
+        "DANGEROUS": "Dangerous product",
+        "OFFENSIVE": "Offensive content",
+        "OTHER": "Other"
+      },
+      "comment": "Details (optional)",
+      "commentHint": "300 characters at most. Do not include names or phone numbers.",
+      "privacy": "A fingerprint of your IP address is kept to limit abuse; it is erased with your details one year after the review, or one year after sending if it is never reviewed.",
+      "submit": "Send the report",
+      "sent": "Thank you, your report was sent.",
+      "failed": "The report was not sent. Try again in a moment.",
+      "back": "Back to the shop"
     },
     "contact": {
       "title": "Contact",

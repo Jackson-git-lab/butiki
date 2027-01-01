@@ -29,6 +29,7 @@ export function ShopFrame({
 }) {
   const t = useTranslations("vitrine.shop")
   const myData = useTranslations("vitrine.myData")
+  const report = useTranslations("vitrine.report")
   const searchLabels = { ...(useMessages() as Messages).vitrine.search, search: t("search") }
   const locale = useLocale()
   const theme = shop.theme ?? {}
@@ -114,6 +115,9 @@ export function ShopFrame({
           <p>{t("legal", { year, seller: shop.sellerName ?? shop.name ?? "" })}</p>
           <a href="/mes-donnees" className="inline-flex min-h-11 items-center underline hover:text-foreground">
             {myData("nav")}
+          </a>
+          <a href="/signaler" className="inline-flex min-h-11 items-center underline hover:text-foreground">
+            {report("link")}
           </a>
         </div>
       </footer>

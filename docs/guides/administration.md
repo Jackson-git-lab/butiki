@@ -19,7 +19,7 @@ Les actions sensibles redemandent un code si la dernière authentification date 
 | Rôle | Peut |
 | --- | --- |
 | `SUPPORT` | consulter les boutiques, les commandes, les signaux de risque et les paiements, sans rien modifier |
-| `ADMIN` | en plus, modérer une boutique, annoter et décider les dossiers de risque, vérifier les transferts, accorder une période d'abonnement manuelle, changer le rôle d'un compte |
+| `ADMIN` | en plus, modérer une boutique, traiter les signalements et retirer un produit, annoter et décider les dossiers de risque, vérifier les transferts, accorder une période d'abonnement manuelle, changer le rôle d'un compte |
 
 Un administrateur ne change pas son propre rôle, et le dernier `ADMIN` ne peut pas être retiré. Chaque changement de rôle est écrit dans un journal que personne ne peut modifier ni supprimer.
 
@@ -28,6 +28,7 @@ Un administrateur ne change pas son propre rôle, et le dernier `ADMIN` ne peut 
 L'application d'administration a ces pages :
 
 - **Boutiques** (accueil) : recherche par nom, filtres par modération, statut de publication et pays. Ouvrir une boutique affiche sa fiche, les contacts qu'elle publie si elle est en ligne et, à la demande, ses dernières commandes. La modération est proposée aux administrateurs.
+- **Modération** : signalements à traiter, classés ou fondés ; voir plus bas.
 - **Rechercher** : une commande, par le téléphone complet du client ou par l'adresse de la boutique et le numéro de commande.
 - **Paiements** : ce qui attend l'équipe, les paiements, les reversements et les remboursements, en lecture.
 - **Signaux** : dossiers de risque, filtrés par statut (ouvert, faux positif, confirmé, clos) et par niveau. Un dossier se traite avec une note et une raison ; une retenue temporaire peut être prolongée dans une limite de 168 heures.
@@ -50,6 +51,18 @@ La vue support sert à répondre à un client ou à un commerçant. Elle ne perm
 
 Chaque action enregistre un motif et l'auteur dans l'historique de modération. La modération est réservée au rôle `ADMIN`.
 
+## Signalements et produits retirés
+
+Un signalement vient d'un client (lien « Signaler » de la vitrine) ou de la détection de mots à la mise en vente d'un produit. Il ne retire rien à lui seul, et la détection ne bloque pas la vente : vérifier la fiche avant de décider.
+
+- **Classer sans suite** : rien ne change. Un même mot n'est plus signalé pour ce produit.
+- **Retirer le produit** : il repasse en brouillon et le commerçant ne peut plus le remettre en vente. Il voit le motif : l'écrire sans donnée personnelle. Les commandes déjà passées restent à honorer. Les autres signalements ouverts du produit sont clos avec lui.
+- **Signalement d'une boutique** : le retenir ne change rien à la boutique ; la modération se fait depuis sa fiche.
+- **Rétablir** : depuis un signalement fondé. Le produit reste en brouillon.
+- **Effacer le commentaire** : pour une demande d'effacement reçue par e-mail.
+
+Les mots surveillés sont dans `contracts/prohibited-products.json` (mots, catégorie, pays), à valider par un juriste avant l'ouverture. Les modifier demande un déploiement de Commerce.
+
 ## Points d'API
 
 Les écrans passent par la passerelle (préfixe `/api` en développement). Ces points sont aussi utiles au support :
@@ -60,6 +73,10 @@ Les écrans passent par la passerelle (préfixe `/api` en développement). Ces p
 | `GET /admin/shops/{id}` | SUPPORT, ADMIN | fiche d'une boutique |
 | `POST /admin/orders/search` | SUPPORT, ADMIN | recherche de commandes (le numéro reste hors de l'adresse) |
 | `GET /admin/orders/{shopId}/{orderId}` | SUPPORT, ADMIN | détail d'une commande, téléphone masqué |
+| `GET /admin/reports` | SUPPORT, ADMIN | signalements par statut |
+| `POST /admin/reports/{id}/decision` | ADMIN | classer ou retenir un signalement |
+| `POST /admin/reports/{id}/erasure` | ADMIN | effacer le commentaire et l'empreinte |
+| `POST /admin/reports/products/{shopId}/{productId}/restore` | ADMIN | rétablir un produit retiré |
 | `POST /admin/shops/{id}/moderation` | ADMIN | suspendre, bannir, réactiver |
 | `POST /admin/shops/{shopId}/subscription/manual-period` | ADMIN | période d'abonnement payée hors ligne |
 | `GET /admin/payments/summary` | SUPPORT, ADMIN | totaux des paiements |
