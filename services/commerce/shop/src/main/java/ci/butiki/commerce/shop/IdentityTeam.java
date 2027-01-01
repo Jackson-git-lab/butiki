@@ -33,9 +33,18 @@ class IdentityTeam {
     private final ObjectMapper json;
 
     IdentityTeam(RestClient.Builder builder, ShopProperties properties, ObjectMapper json) {
+        this(builder, properties, json, Duration.ofSeconds(2), Duration.ofSeconds(5));
+    }
+
+    IdentityTeam(
+            RestClient.Builder builder,
+            ShopProperties properties,
+            ObjectMapper json,
+            Duration connectTimeout,
+            Duration readTimeout) {
         var requestFactory = new JdkClientHttpRequestFactory(
-                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build());
-        requestFactory.setReadTimeout(Duration.ofSeconds(5));
+                HttpClient.newBuilder().connectTimeout(connectTimeout).build());
+        requestFactory.setReadTimeout(readTimeout);
         this.client = builder.clone()
                 .baseUrl(properties.identityUrl())
                 .defaultHeader("X-Internal-Token", properties.internalToken())

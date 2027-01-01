@@ -128,8 +128,11 @@ pro.{$ROOT_DOMAIN} {
 	}
 }
 
-# Administration : réservée aux adresses du VPN (ADMIN_ALLOWED_IPS), hors du CDN.
+# Administration : réservée aux adresses du VPN (ADMIN_ALLOWED_IPS), hors du CDN. Let's Encrypt ne peut pas joindre ce
+# nom à travers le pare-feu : son certificat vient de l'autorité locale de Caddy, dont la racine est à installer sur
+# les postes d'administration (docs/exploitation/serveurs.md).
 admin.{$ROOT_DOMAIN} {
+	tls internal
 	import entetes
 	import journaux
 	import pages_web "'self'" "'self'"

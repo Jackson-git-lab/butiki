@@ -62,7 +62,7 @@ flowchart TB
   end
 
   cdn["CDN Cloudflare<br/>cache, anti-DDoS"]
-  caddy["Caddy<br/>TLS Let's Encrypt, domaines des commerçants"]
+  caddy["Caddy<br/>TLS (Let's Encrypt, autorité locale pour l'administration), domaines des commerçants"]
 
   subgraph front["Applications front"]
     vitrine["Vitrine<br/>Next.js (SSR), PWA"]
