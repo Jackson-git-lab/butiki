@@ -5,6 +5,7 @@ import ci.butiki.identity.mfa.MfaRejectedException;
 import ci.butiki.identity.otp.OtpRejectedException;
 import ci.butiki.identity.privacy.DeletionRejectedException;
 import ci.butiki.identity.privacy.ExportLimitException;
+import ci.butiki.identity.session.DeviceRejectedException;
 import ci.butiki.identity.session.SessionRejectedException;
 import ci.butiki.identity.team.TeamRejectedException;
 import org.springframework.http.HttpHeaders;
@@ -47,6 +48,19 @@ class ApiErrors {
             cookies.clear(headers);
         }
         return ResponseEntity.status(spec.status()).headers(headers).body(problem);
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> deviceRejected(DeviceRejectedException e) {
+        var spec = switch (e.reason()) {
+            case UNKNOWN -> new Spec(HttpStatus.NOT_FOUND, "session.unknown", "Session inconnue");
+            case CURRENT ->
+                new Spec(HttpStatus.CONFLICT, "session.current", "Déconnectez-vous pour fermer cet appareil");
+        };
+        ProblemDetail problem = ProblemDetail.forStatus(spec.status());
+        problem.setTitle(spec.title());
+        problem.setProperty("code", spec.code());
+        return ResponseEntity.status(spec.status()).body(problem);
     }
 
     @ExceptionHandler

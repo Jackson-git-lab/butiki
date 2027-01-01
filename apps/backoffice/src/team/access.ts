@@ -46,6 +46,7 @@ const STAFF_PAGES: [path: string, permission: Permission | null][] = [
   ["/codes-promo", "PROMOTIONS"],
   ["/statistiques", "STATS"],
   ["/partager", null],
+  ["/securite", null],
   ["/compte", null],
 ]
 
