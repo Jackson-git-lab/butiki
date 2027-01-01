@@ -340,7 +340,8 @@ function Form({
             labels={labels}
             lines={priced?.lines ?? []}
             subtotal={priced?.totalAmount ?? 0}
-            shipping={{ kind: "pending" }}
+            // Le retrait est gratuit ; les frais d'une livraison, eux, sont calculés par Commerce à l'étape suivante.
+            shipping={{ kind: draft.method === "PICKUP" && delivery.pickup ? "pickup" : "pending" }}
             total={priced?.totalAmount ?? 0}
             currency={currency}
           >

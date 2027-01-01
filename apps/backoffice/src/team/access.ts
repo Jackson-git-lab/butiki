@@ -11,16 +11,17 @@ export type Access = {
 }
 
 /**
- * Ce que le compte peut ouvrir, pour le menu seulement : l'API décide. `undefined` sans session ou tant que la
- * réponse n'est pas là ; le menu reste alors complet.
+ * Ce que le compte peut ouvrir, pour l'affichage seulement : l'API décide. `undefined` tant que la réponse n'est pas
+ * là, `null` sans session ou si elle ne vient pas ; le menu reste alors complet.
  */
 export function useAccess() {
-  const [access, setAccess] = useState<Access>()
+  const [access, setAccess] = useState<Access | null>()
   useEffect(() => {
     let active = true
     currentAccount()
       .then((me) => {
-        if (!active || !me) return
+        if (!active) return
+        if (!me) return setAccess(null)
         const roles: string[] = me.roles ?? []
         setAccess({
           staff: roles.includes("SHOP_STAFF") && !roles.includes("SHOP_OWNER"),
@@ -28,7 +29,7 @@ export function useAccess() {
           shopId: me.shopId,
         })
       })
-      .catch(() => {})
+      .catch(() => active && setAccess(null))
     return () => {
       active = false
     }
@@ -51,7 +52,7 @@ const STAFF_PAGES: [path: string, permission: Permission | null][] = [
 ]
 
 /** La page est-elle proposée à ce compte ? Le propriétaire voit tout. */
-export function mayOpen(access: Access | undefined, pathname: string) {
+export function mayOpen(access: Access | null | undefined, pathname: string) {
   if (!access?.staff) return true
   if (pathname === "/") return access.permissions.includes("STATS")
   // L'import de produits reste au propriétaire.

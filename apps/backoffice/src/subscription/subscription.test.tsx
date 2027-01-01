@@ -106,6 +106,16 @@ describe("offre et facturation", () => {
     expect(calls.find((c) => c.method === "POST")?.body).toEqual({ planCode: "ESSENTIEL", expectedGrossAmount: 5153 })
   })
 
+  it("écrit « sans limite » plutôt que le plafond d'une offre illimitée", async () => {
+    fakeApi({
+      [SUBSCRIPTION]: () =>
+        Response.json(subscription({ quotas: { products: { used: 4, max: 1_000_000 }, maxStaff: 10 } })),
+    })
+    open("/offres")
+
+    expect(await screen.findByText("Produits : 4, sans limite")).toBeInTheDocument()
+  })
+
   it("garde le prix de l'échéance ouverte et annonce le prix à venir", async () => {
     fakeApi({
       [SUBSCRIPTION]: () =>

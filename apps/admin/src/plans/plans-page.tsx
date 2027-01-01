@@ -1,3 +1,4 @@
+import { unlimitedProducts } from "@butiki/ui/lib/plans"
 import { Alert, AlertDescription } from "@butiki/ui/components/ui/alert"
 import { Badge } from "@butiki/ui/components/ui/badge"
 import { Button } from "@butiki/ui/components/ui/button"
@@ -85,7 +86,9 @@ function PlanSection({ plan, list }: { plan: Plan; list: PlanList }) {
         <Badge variant={plan.active ? "success" : "neutral"}>{t(plan.active ? "active" : "inactive")}</Badge>
       </div>
       <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-        <li>{t("products", { count: plan.maxProducts })}</li>
+        <li>
+          {unlimitedProducts(plan.maxProducts) ? t("productsUnlimited") : t("products", { count: plan.maxProducts })}
+        </li>
         <li>{plan.maxStaff == null ? t("noStaffLimit") : t("staff", { count: plan.maxStaff })}</li>
         <li>{t("period", { count: plan.periodMonths })}</li>
       </ul>
