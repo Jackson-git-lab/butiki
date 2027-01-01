@@ -2436,14 +2436,170 @@
         "invalidReason": "Enter a reason of 3 to 500 characters."
       }
     },
+    "overview": {
+      "title": "Dashboard",
+      "loading": "Loading figures…",
+      "commerceDown": "Commerce is not responding: shops, orders and subscriptions are missing.",
+      "paymentsDown": "Payments is not responding: transfers and risk signals are missing.",
+      "generatedAt": "Figures computed at {{time}}, refreshed every 5 minutes.",
+      "todo": {
+        "title": "To handle",
+        "verifications": "Seller names to confirm",
+        "reports": "Reports",
+        "riskCases": "Open risk cases",
+        "transfers": "Transfers blocked or without a result",
+        "mismatches": "Amount mismatches",
+        "orphans": "Payments neither paid out nor refunded",
+        "gaps": "Statement gaps"
+      },
+      "orders": {
+        "title": "Orders over the last 30 days",
+        "none": "No order over the period.",
+        "currency": "Currency",
+        "placed": "Orders",
+        "paid": "Paid",
+        "volume": "Paid volume"
+      },
+      "shops": {
+        "title": "Shops by country",
+        "none": "No shop.",
+        "country": "Country",
+        "status": "Status",
+        "count": "Count"
+      },
+      "publication": {
+        "DRAFT": "Draft",
+        "PUBLISHED": "Live",
+        "SUSPENDED": "Suspended",
+        "CLOSED": "Closed"
+      },
+      "subscriptions": {
+        "title": "Subscriptions",
+        "none": "No subscription.",
+        "TRIALING": "On trial",
+        "TRIAL_ENDED": "Trial ended",
+        "ACTIVE": "Active",
+        "PAST_DUE": "Past due",
+        "PAUSED": "Paused",
+        "CLOSED": "Closed"
+      }
+    },
+    "journal": {
+      "title": "Audit log",
+      "intro": "What the team did, gathered from each service’s log.",
+      "adminOnly": "The audit log is for administrators only.",
+      "loading": "Loading the log…",
+      "empty": "The log is empty.",
+      "more": "Show older entries",
+      "retry": "Try again",
+      "down": {
+        "commerce": "Commerce is not responding: the log is incomplete.",
+        "payments": "Payments is not responding: the log is incomplete.",
+        "identity": "Identity is not responding: the log is incomplete."
+      },
+      "by": "by account {{id}}",
+      "system": "by the system",
+      "shop": "Shop {{id}}",
+      "target": "Item {{id}}",
+      "source": {
+        "SHOP_MODERATION": "Shop moderation",
+        "SHOP_CLOSURE": "Shop closure",
+        "VERIFICATION": "Seller verification",
+        "PRODUCT_MODERATION": "Reports and products",
+        "SUPPORT_ACCESS": "Orders viewed",
+        "PLAN": "Plans and prices",
+        "SUBSCRIPTION": "Subscription",
+        "RISK": "Risk case",
+        "TRANSFER": "Transfer",
+        "PLATFORM_ROLE": "Team role",
+        "ACCOUNT_SEARCH": "Account search"
+      },
+      "action": {
+        "SUSPEND": "Suspended",
+        "BAN": "Banned",
+        "REACTIVATE": "Reactivated",
+        "CLOSED": "Closed",
+        "REOPENED": "Reopened",
+        "PURGED": "Erased",
+        "NAME_CONFIRMED": "Name confirmed",
+        "BADGE_WITHDRAWN": "Badge withdrawn",
+        "DISMISS": "Dismissed",
+        "UPHOLD": "Report upheld",
+        "RESTORE": "Product restored",
+        "ERASE": "Comment erased",
+        "SEARCH": "Search",
+        "VIEW": "Viewed",
+        "PRICE_ADDED": "Price added",
+        "ACTIVATED": "Plan offered",
+        "DEACTIVATED": "Plan withdrawn",
+        "MANUAL_PERIOD": "Period paid offline",
+        "NOTE": "Note",
+        "FALSE_POSITIVE": "False positive",
+        "CONFIRMED": "Fraud confirmed",
+        "HOLD_PLACED": "Hold placed",
+        "HOLD_RELEASED": "Hold released",
+        "HOLD_EXTENDED": "Hold extended",
+        "PAYOUT_CHECK": "Payout checked",
+        "PAYOUT_NOT_SENT": "Payout never sent",
+        "REFUND_CHECK": "Refund checked",
+        "REFUND_NOT_SENT": "Refund never sent",
+        "PLATFORM_PAYOUT_CHECK": "Transfer to Butiki checked",
+        "PLATFORM_PAYOUT_NOT_SENT": "Transfer to Butiki never sent",
+        "PLATFORM_PAYOUT_RETRY": "Transfer to Butiki retried",
+        "SUPPORT": "Support role granted",
+        "ADMIN": "Administrator role granted",
+        "REMOVED": "Role removed"
+      }
+    },
+    "team": {
+      "title": "Butiki team",
+      "intro": "Look up an account by its full email address to grant or remove a role. Every search and every change is logged.",
+      "adminOnly": "Team management is for administrators only.",
+      "email": "Exact email address",
+      "search": "Search",
+      "none": "No account with this address.",
+      "name": "Name",
+      "status": "Account",
+      "currentRole": "Current role",
+      "newRole": "New role",
+      "reason": "Reason",
+      "hint": "The role only works with two-step verification. The change takes effect within 5 minutes.",
+      "submit": "Change role",
+      "confirm": "New role for {{email}}: {{role}}.",
+      "confirmSubmit": "Confirm the change",
+      "role": {
+        "NONE": "None",
+        "SUPPORT": "Support",
+        "ADMIN": "Administrator"
+      },
+      "accountStatus": {
+        "ACTIVE": "Active",
+        "SUSPENDED": "Suspended",
+        "ERASING": "Being deleted"
+      },
+      "errors": {
+        "reauthenticate": "Enter your code again to continue.",
+        "email": "Invalid email address.",
+        "limit": "Too many searches. Try again in an hour.",
+        "self": "You cannot change your own role.",
+        "lastAdmin": "The last administrator cannot be removed.",
+        "notFound": "This account no longer exists.",
+        "notActive": "This account is suspended or being deleted.",
+        "reason": "Give a reason of 3 to 500 characters.",
+        "forbidden": "Only administrators can do this.",
+        "generic": "The action failed. Try again."
+      }
+    },
     "nav": {
-      "shops": "Shops",
       "search": "Search",
       "moderation": "Moderation",
       "risk": "Signals",
       "verifications": "Verifications",
       "payments": "Payments",
-      "plans": "Plans"
+      "plans": "Plans",
+      "home": "Home",
+      "journal": "Audit log",
+      "team": "Team"
     },
     "plans": {
       "title": "Plans and prices",

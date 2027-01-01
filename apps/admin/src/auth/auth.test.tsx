@@ -41,7 +41,25 @@ const shop = {
   createdAt: "2026-12-01T10:00:00Z",
 }
 const record = { summary: shop, category: "FOOD", template: "GROCERY", ownerAccountId: "o1", history: [] }
+const transfers = { blocked: {}, stuck: 0 }
 const console_: Record<string, Handler> = {
+  "GET /admin/overview": json({
+    generatedAt: "2026-12-01T10:00:00Z",
+    shops: [],
+    orders: [],
+    subscriptions: [],
+    verificationsToReview: 0,
+    openReports: 0,
+  }),
+  "GET /admin/payments/summary": json({
+    payouts: transfers,
+    refunds: transfers,
+    platformPayouts: transfers,
+    amountMismatches: 0,
+    orphanPayments: 0,
+    statementGaps: 0,
+    openRiskCases: 0,
+  }),
   "GET /admin/shops": json({ items: [shop], total: 1, limit: 20, offset: 0 }),
   "GET /admin/shops/s1": json(record),
 }

@@ -17,8 +17,12 @@ vi.mock("./api", () => ({
       }),
     },
     commerce: {
-      GET: async () => ({ data: { items: [], total: 0, limit: 20, offset: 0 }, response: { ok: true, status: 200 } }),
+      GET: async (path: string) =>
+        path === "/admin/shops"
+          ? { data: { items: [], total: 0, limit: 20, offset: 0 }, response: { ok: true, status: 200 } }
+          : { response: { ok: false, status: 503 } },
     },
+    payments: { GET: async () => ({ response: { ok: false, status: 503 } }) },
   },
 }))
 

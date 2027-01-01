@@ -49,6 +49,9 @@ final class AdminViews {
             @Schema(requiredMode = REQUIRED, description = "Écarts ouverts avec les relevés de Jèko")
             long statementGaps,
 
+            @Schema(requiredMode = REQUIRED, description = "Dossiers de risque ouverts")
+            long openRiskCases,
+
             @Schema(nullable = true, description = "Dernier rapprochement de l'instance qui répond")
             Instant lastReconciliationAt) {}
 

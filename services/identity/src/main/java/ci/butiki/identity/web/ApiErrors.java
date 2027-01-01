@@ -150,11 +150,24 @@ class ApiErrors {
                 new Spec(HttpStatus.FORBIDDEN, "admin.self-change", "Vous ne pouvez pas changer votre propre rôle");
             case LAST_ADMIN ->
                 new Spec(HttpStatus.CONFLICT, "admin.last-admin", "Le dernier administrateur ne peut pas être retiré");
+            case INVALID_REASON ->
+                new Spec(HttpStatus.BAD_REQUEST, "role.reason-invalid", "Motif de 3 à 500 caractères obligatoire");
+            case ACCOUNT_NOT_ACTIVE ->
+                new Spec(HttpStatus.CONFLICT, "account.not-active", "Ce compte ne peut pas recevoir de rôle");
+            case INVALID_EMAIL -> new Spec(HttpStatus.BAD_REQUEST, "email.invalid", "Adresse e-mail invalide");
+            case SEARCH_LIMIT ->
+                new Spec(HttpStatus.TOO_MANY_REQUESTS, "admin.search-limit", "Trop de recherches, réessayez plus tard");
         };
         ProblemDetail problem = ProblemDetail.forStatus(spec.status());
         problem.setTitle(spec.title());
         problem.setProperty("code", spec.code());
-        return ResponseEntity.status(spec.status()).body(problem);
+        var response = ResponseEntity.status(spec.status());
+        e.retryAfter().ifPresent(delay -> {
+            long seconds = Math.max(1, delay.toSeconds());
+            response.header(HttpHeaders.RETRY_AFTER, Long.toString(seconds));
+            problem.setProperty("retryAfterSeconds", seconds);
+        });
+        return response.body(problem);
     }
 
     @ExceptionHandler

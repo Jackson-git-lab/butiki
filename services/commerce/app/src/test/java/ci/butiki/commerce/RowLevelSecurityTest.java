@@ -154,6 +154,24 @@ class RowLevelSecurityTest {
                 .hasMessageContaining("ajout seul");
     }
 
+    /** Le journal de l'équipe relit ceux des boutiques sans pouvoir y écrire. */
+    @Test
+    void theAuditReadOpensShopJournalsForReadingOnly() {
+        UUID shopId = UUID.randomUUID();
+        UUID entry = UUID.randomUUID();
+        inShop(
+                shopId,
+                () -> jdbc.update(
+                        "insert into shop.closure_log (id, shop_id, action) values (?, ?, 'PURGED')", entry, shopId));
+
+        assertThat(asPlatform("select id from shop.closure_log")).contains(entry);
+        assertThat(asPlatform("update shop.closure_log set reason = 'Autre' returning id"))
+                .isEmpty();
+        assertThat(asPlatform("delete from shop.closure_log returning id")).isEmpty();
+        assertThat(jdbc.queryForList("select id from shop.closure_log", UUID.class))
+                .isEmpty();
+    }
+
     private List<UUID> asPlatform(String sql) {
         return transactions.execute(tx -> {
             jdbc.queryForObject("select set_config('app.platform_read', 'on', true)", String.class);

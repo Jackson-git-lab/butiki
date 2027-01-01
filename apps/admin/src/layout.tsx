@@ -2,9 +2,11 @@ import { Logo } from "@butiki/ui/components/logo"
 import { useTranslation } from "react-i18next"
 import { NavLink, Outlet } from "react-router"
 import { SignOutButton } from "./auth/auth-screen"
+import { useIsAdmin } from "./auth/role"
 
 export function Layout() {
   const { t } = useTranslation()
+  const isAdmin = useIsAdmin()
   return (
     <div className="min-h-svh bg-background text-foreground">
       <header className="border-b border-border/60 bg-card">
@@ -17,7 +19,7 @@ export function Layout() {
               end
               className="inline-flex min-h-11 items-center px-3 text-sm font-medium underline-offset-4 aria-[current=page]:underline"
             >
-              {t("admin.nav.shops")}
+              {t("admin.nav.home")}
             </NavLink>
             <NavLink
               to="/recherche"
@@ -55,6 +57,22 @@ export function Layout() {
             >
               {t("admin.nav.plans")}
             </NavLink>
+            {isAdmin && (
+              <>
+                <NavLink
+                  to="/journal"
+                  className="inline-flex min-h-11 items-center px-3 text-sm font-medium underline-offset-4 aria-[current=page]:underline"
+                >
+                  {t("admin.nav.journal")}
+                </NavLink>
+                <NavLink
+                  to="/equipe"
+                  className="inline-flex min-h-11 items-center px-3 text-sm font-medium underline-offset-4 aria-[current=page]:underline"
+                >
+                  {t("admin.nav.team")}
+                </NavLink>
+              </>
+            )}
           </nav>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <SignOutButton />

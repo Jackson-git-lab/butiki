@@ -135,6 +135,10 @@ class AdminPayments {
             select count(*) from payments.payments where status = 'AMOUNT_MISMATCH'
             """;
 
+    static final String OPEN_RISK_CASES = """
+            select count(*) from payments.risk_cases where status = 'OPEN'
+            """;
+
     /** Filtres d'une liste : seules les valeurs viennent de la requête, jamais le texte SQL. */
     private static final class Where {
 
@@ -175,6 +179,7 @@ class AdminPayments {
                 jdbc.queryForObject(
                         Reconciliation.ORPHANS, Long.class, Timestamp.from(now.minus(reconciliation.grace()))),
                 jdbc.queryForObject(StatementStore.OPEN_COUNT, Long.class),
+                jdbc.queryForObject(OPEN_RISK_CASES, Long.class),
                 reconciliation.lastRunAt().orElse(null));
     }
 

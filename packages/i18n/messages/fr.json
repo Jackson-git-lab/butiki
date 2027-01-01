@@ -2436,14 +2436,170 @@
         "invalidReason": "Indiquez un motif de 3 à 500 caractères."
       }
     },
+    "overview": {
+      "title": "Tableau de bord",
+      "loading": "Chargement des chiffres…",
+      "commerceDown": "Commerce ne répond pas : les boutiques, les commandes et les abonnements manquent.",
+      "paymentsDown": "Paiements ne répond pas : les transferts et les signaux manquent.",
+      "generatedAt": "Chiffres calculés à {{time}}, actualisés toutes les 5 minutes.",
+      "todo": {
+        "title": "À traiter",
+        "verifications": "Noms de vendeur à confirmer",
+        "reports": "Signalements",
+        "riskCases": "Dossiers de risque ouverts",
+        "transfers": "Transferts bloqués ou sans résultat",
+        "mismatches": "Montants divergents",
+        "orphans": "Paiements ni reversés ni remboursés",
+        "gaps": "Écarts de relevés"
+      },
+      "orders": {
+        "title": "Commandes des 30 derniers jours",
+        "none": "Aucune commande sur la période.",
+        "currency": "Devise",
+        "placed": "Commandes",
+        "paid": "Payées",
+        "volume": "Volume payé"
+      },
+      "shops": {
+        "title": "Boutiques par pays",
+        "none": "Aucune boutique.",
+        "country": "Pays",
+        "status": "Statut",
+        "count": "Nombre"
+      },
+      "publication": {
+        "DRAFT": "Brouillon",
+        "PUBLISHED": "En ligne",
+        "SUSPENDED": "Suspendue",
+        "CLOSED": "Fermée"
+      },
+      "subscriptions": {
+        "title": "Abonnements",
+        "none": "Aucun abonnement.",
+        "TRIALING": "À l’essai",
+        "TRIAL_ENDED": "Essai terminé",
+        "ACTIVE": "Actifs",
+        "PAST_DUE": "En retard",
+        "PAUSED": "En pause",
+        "CLOSED": "Fermés"
+      }
+    },
+    "journal": {
+      "title": "Journal",
+      "intro": "Les actions de l’équipe, relevées dans le journal de chaque service.",
+      "adminOnly": "Le journal est réservé aux administrateurs.",
+      "loading": "Chargement du journal…",
+      "empty": "Le journal est vide.",
+      "more": "Voir plus ancien",
+      "retry": "Réessayer",
+      "down": {
+        "commerce": "Commerce ne répond pas : le journal est incomplet.",
+        "payments": "Paiements ne répond pas : le journal est incomplet.",
+        "identity": "Identité ne répond pas : le journal est incomplet."
+      },
+      "by": "par le compte {{id}}",
+      "system": "par le système",
+      "shop": "Boutique {{id}}",
+      "target": "Élément {{id}}",
+      "source": {
+        "SHOP_MODERATION": "Modération de boutique",
+        "SHOP_CLOSURE": "Fermeture de boutique",
+        "VERIFICATION": "Vérification du vendeur",
+        "PRODUCT_MODERATION": "Signalements et produits",
+        "SUPPORT_ACCESS": "Commandes consultées",
+        "PLAN": "Offres et tarifs",
+        "SUBSCRIPTION": "Abonnement",
+        "RISK": "Dossier de risque",
+        "TRANSFER": "Transfert",
+        "PLATFORM_ROLE": "Rôle de l’équipe",
+        "ACCOUNT_SEARCH": "Recherche de compte"
+      },
+      "action": {
+        "SUSPEND": "Suspension",
+        "BAN": "Bannissement",
+        "REACTIVATE": "Réactivation",
+        "CLOSED": "Fermeture",
+        "REOPENED": "Réouverture",
+        "PURGED": "Effacement",
+        "NAME_CONFIRMED": "Nom confirmé",
+        "BADGE_WITHDRAWN": "Badge retiré",
+        "DISMISS": "Classé sans suite",
+        "UPHOLD": "Signalement retenu",
+        "RESTORE": "Produit rétabli",
+        "ERASE": "Commentaire effacé",
+        "SEARCH": "Recherche",
+        "VIEW": "Lecture",
+        "PRICE_ADDED": "Prix ajouté",
+        "ACTIVATED": "Offre proposée",
+        "DEACTIVATED": "Offre retirée",
+        "MANUAL_PERIOD": "Période payée hors ligne",
+        "NOTE": "Note",
+        "FALSE_POSITIVE": "Faux positif",
+        "CONFIRMED": "Fraude confirmée",
+        "HOLD_PLACED": "Retenue posée",
+        "HOLD_RELEASED": "Retenue levée",
+        "HOLD_EXTENDED": "Retenue prolongée",
+        "PAYOUT_CHECK": "Reversement vérifié",
+        "PAYOUT_NOT_SENT": "Reversement jamais parti",
+        "REFUND_CHECK": "Remboursement vérifié",
+        "REFUND_NOT_SENT": "Remboursement jamais parti",
+        "PLATFORM_PAYOUT_CHECK": "Virement vers Butiki vérifié",
+        "PLATFORM_PAYOUT_NOT_SENT": "Virement vers Butiki jamais parti",
+        "PLATFORM_PAYOUT_RETRY": "Virement vers Butiki relancé",
+        "SUPPORT": "Rôle support donné",
+        "ADMIN": "Rôle administrateur donné",
+        "REMOVED": "Rôle retiré"
+      }
+    },
+    "team": {
+      "title": "Équipe Butiki",
+      "intro": "Cherchez un compte par son adresse e-mail complète pour lui donner ou lui retirer un rôle. Chaque recherche et chaque changement sont journalisés.",
+      "adminOnly": "La gestion de l’équipe est réservée aux administrateurs.",
+      "email": "Adresse e-mail exacte",
+      "search": "Chercher",
+      "none": "Aucun compte à cette adresse.",
+      "name": "Nom",
+      "status": "Compte",
+      "currentRole": "Rôle actuel",
+      "newRole": "Nouveau rôle",
+      "reason": "Motif",
+      "hint": "Le rôle n’agit qu’avec la validation en deux étapes. Le changement prend effet en 5 minutes au plus.",
+      "submit": "Changer le rôle",
+      "confirm": "Nouveau rôle de {{email}} : {{role}}.",
+      "confirmSubmit": "Confirmer le changement",
+      "role": {
+        "NONE": "Aucun",
+        "SUPPORT": "Support",
+        "ADMIN": "Administrateur"
+      },
+      "accountStatus": {
+        "ACTIVE": "Actif",
+        "SUSPENDED": "Suspendu",
+        "ERASING": "Suppression en cours"
+      },
+      "errors": {
+        "reauthenticate": "Saisissez de nouveau votre code pour continuer.",
+        "email": "Adresse e-mail invalide.",
+        "limit": "Trop de recherches. Réessayez dans une heure.",
+        "self": "Vous ne pouvez pas changer votre propre rôle.",
+        "lastAdmin": "Le dernier administrateur ne peut pas être retiré.",
+        "notFound": "Ce compte n’existe plus.",
+        "notActive": "Ce compte est suspendu ou en cours de suppression.",
+        "reason": "Donnez un motif de 3 à 500 caractères.",
+        "forbidden": "Action réservée aux administrateurs.",
+        "generic": "L’action a échoué. Réessayez."
+      }
+    },
     "nav": {
-      "shops": "Boutiques",
       "search": "Rechercher",
       "moderation": "Modération",
       "risk": "Signaux",
       "verifications": "Vérifications",
       "payments": "Paiements",
-      "plans": "Offres"
+      "plans": "Offres",
+      "home": "Accueil",
+      "journal": "Journal",
+      "team": "Équipe"
     },
     "plans": {
       "title": "Offres et tarifs",
