@@ -20,6 +20,12 @@ export function Layout() {
               {t("admin.nav.shops")}
             </NavLink>
             <NavLink
+              to="/recherche"
+              className="inline-flex min-h-11 items-center px-3 text-sm font-medium underline-offset-4 aria-[current=page]:underline"
+            >
+              {t("admin.nav.search")}
+            </NavLink>
+            <NavLink
               to="/signaux"
               className="inline-flex min-h-11 items-center px-3 text-sm font-medium underline-offset-4 aria-[current=page]:underline"
             >

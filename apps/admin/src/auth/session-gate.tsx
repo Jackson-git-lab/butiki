@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Outlet } from "react-router"
 import { AuthScreen, Failure, SignOutButton } from "./auth-screen"
 import { MfaSetup } from "./mfa-setup"
+import { AdminRole } from "./role"
 import { SecondFactorForm } from "./second-factor-form"
 import { useReloadSession, useSession } from "./session"
 import { SignIn } from "./sign-in"
@@ -56,9 +57,11 @@ export function SessionGate() {
       )
     case "ready":
       return (
-        <StepUpProvider>
-          <Outlet />
-        </StepUpProvider>
+        <AdminRole value={session.data.admin ?? false}>
+          <StepUpProvider>
+            <Outlet />
+          </StepUpProvider>
+        </AdminRole>
       )
   }
 }

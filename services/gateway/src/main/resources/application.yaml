@@ -44,6 +44,11 @@ spring:
               uri: ${PAYMENTS_URL:http://localhost:8083}
               predicates:
                 - Path=/admin/payments/**
+            # Vue support et administration servies par Commerce.
+            - id: admin-commerce
+              uri: ${COMMERCE_URL:http://localhost:8082}
+              predicates:
+                - Path=/admin/orders/**,/admin/plans/**,/admin/reports/**,/admin/overview/**,/admin/audit/**
             # Équipe d'une boutique, avant Commerce (qui garde l'invitation, /shops/*/team-invitations).
             - id: team
               uri: ${IDENTITY_URL:http://localhost:8081}

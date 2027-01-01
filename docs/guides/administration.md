@@ -18,17 +18,27 @@ Les actions sensibles redemandent un code si la dernière authentification date 
 
 | Rôle | Peut |
 | --- | --- |
-| `SUPPORT` | consulter les boutiques, les signaux de risque et les paiements |
-| `ADMIN` | en plus, modérer une boutique, accorder une période d'abonnement manuelle, changer le rôle d'un compte |
+| `SUPPORT` | consulter les boutiques, les commandes, les signaux de risque et les paiements, sans rien modifier |
+| `ADMIN` | en plus, modérer une boutique, annoter et décider les dossiers de risque, vérifier les transferts, accorder une période d'abonnement manuelle, changer le rôle d'un compte |
 
 Un administrateur ne change pas son propre rôle, et le dernier `ADMIN` ne peut pas être retiré. Chaque changement de rôle est écrit dans un journal que personne ne peut modifier ni supprimer.
 
 ## Écrans
 
-L'application d'administration a deux pages :
+L'application d'administration a ces pages :
 
-- **Boutiques** (accueil) : recherche par nom, filtres par modération, statut de publication et pays. Ouvrir une boutique affiche sa fiche et permet la modération.
+- **Boutiques** (accueil) : recherche par nom, filtres par modération, statut de publication et pays. Ouvrir une boutique affiche sa fiche, les contacts qu'elle publie si elle est en ligne et, à la demande, ses dernières commandes. La modération est proposée aux administrateurs.
+- **Rechercher** : une commande, par le téléphone complet du client ou par l'adresse de la boutique et le numéro de commande.
+- **Paiements** : ce qui attend l'équipe, les paiements, les reversements et les remboursements, en lecture.
 - **Signaux** : dossiers de risque, filtrés par statut (ouvert, faux positif, confirmé, clos) et par niveau. Un dossier se traite avec une note et une raison ; une retenue temporaire peut être prolongée dans une limite de 168 heures.
+
+## Vue support
+
+La vue support sert à répondre à un client ou à un commerçant. Elle ne permet aucune écriture ni action sur l'argent.
+
+- La recherche par téléphone demande le numéro complet ; elle couvre toutes les boutiques. Elle rend au plus 50 commandes des 90 derniers jours.
+- Le détail montre les statuts, les articles, les montants, la commune et le nom. Le téléphone est masqué ; le quartier et le repère ne sont pas montrés.
+- Chaque recherche et chaque lecture est écrite dans `orders.support_access_log`, que personne ne peut modifier ni supprimer depuis l'application. La recherche y figure sous forme d'empreinte, jamais le numéro.
 
 ## Modération des boutiques
 
@@ -48,6 +58,8 @@ Les écrans passent par la passerelle (préfixe `/api` en développement). Ces p
 | --- | --- | --- |
 | `GET /admin/shops` | SUPPORT, ADMIN | liste et recherche des boutiques |
 | `GET /admin/shops/{id}` | SUPPORT, ADMIN | fiche d'une boutique |
+| `POST /admin/orders/search` | SUPPORT, ADMIN | recherche de commandes (le numéro reste hors de l'adresse) |
+| `GET /admin/orders/{shopId}/{orderId}` | SUPPORT, ADMIN | détail d'une commande, téléphone masqué |
 | `POST /admin/shops/{id}/moderation` | ADMIN | suspendre, bannir, réactiver |
 | `POST /admin/shops/{shopId}/subscription/manual-period` | ADMIN | période d'abonnement payée hors ligne |
 | `GET /admin/payments/summary` | SUPPORT, ADMIN | totaux des paiements |

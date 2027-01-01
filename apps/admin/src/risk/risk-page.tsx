@@ -6,6 +6,7 @@ import { Textarea } from "@butiki/ui/components/ui/textarea"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { useIsAdmin } from "../auth/role"
 import { useStepUp } from "../auth/use-step-up"
 import {
   addNote,
@@ -152,6 +153,7 @@ function CaseDetail({ id }: { id: string }) {
   const failure = useFailure()
   const client = useQueryClient()
   const stepUp = useStepUp()
+  const isAdmin = useIsAdmin()
   const detail = useQuery({ queryKey: ["risk", "case", id], queryFn: () => getCase(id) })
   const [note, setNote] = useState("")
   const [reason, setReason] = useState("")
@@ -233,34 +235,36 @@ function CaseDetail({ id }: { id: string }) {
         </ul>
       )}
 
-      <form
-        className="flex flex-col gap-2"
-        onSubmit={(e) => {
-          e.preventDefault()
-          noting.mutate()
-        }}
-      >
-        <label htmlFor="risk-note" className="text-sm font-medium">
-          {t("note.label")}
-        </label>
-        <Textarea id="risk-note" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
-        <p className="text-xs text-muted-foreground">{t("note.hint")}</p>
-        <Button
-          type="submit"
-          variant="outline"
-          className="min-h-11 self-start"
-          disabled={note.trim().length < 3 || noting.isPending}
+      {isAdmin && (
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            noting.mutate()
+          }}
         >
-          {t("note.submit")}
-        </Button>
-        {noting.isError && (
-          <Alert variant="destructive" role="alert">
-            <AlertDescription>{failure(noting.error)}</AlertDescription>
-          </Alert>
-        )}
-      </form>
+          <label htmlFor="risk-note" className="text-sm font-medium">
+            {t("note.label")}
+          </label>
+          <Textarea id="risk-note" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
+          <p className="text-xs text-muted-foreground">{t("note.hint")}</p>
+          <Button
+            type="submit"
+            variant="outline"
+            className="min-h-11 self-start"
+            disabled={note.trim().length < 3 || noting.isPending}
+          >
+            {t("note.submit")}
+          </Button>
+          {noting.isError && (
+            <Alert variant="destructive" role="alert">
+              <AlertDescription>{failure(noting.error)}</AlertDescription>
+            </Alert>
+          )}
+        </form>
+      )}
 
-      {open && (
+      {isAdmin && open && (
         <form
           className="flex flex-col gap-2"
           onSubmit={(e) => {
@@ -344,6 +348,7 @@ function HoldSection({
   const failure = useFailure()
   const client = useQueryClient()
   const stepUp = useStepUp()
+  const isAdmin = useIsAdmin()
   const [reason, setReason] = useState("")
   const [hours, setHours] = useState("24")
   const [confirming, setConfirming] = useState<"RELEASE_HOLD" | "EXTEND_HOLD" | null>(null)
@@ -378,7 +383,7 @@ function HoldSection({
       )}
       {detail.summary.wouldHold && <p className="text-sm text-muted-foreground">{t("wouldHold")}</p>}
 
-      {detail.shopHoldUntil && (
+      {isAdmin && detail.shopHoldUntil && (
         <form
           className="flex flex-col gap-2"
           onSubmit={(e) => {

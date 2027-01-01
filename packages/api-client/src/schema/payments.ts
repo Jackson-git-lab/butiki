@@ -276,7 +276,7 @@ export interface paths {
         put?: never;
         /**
          * Ajouter une note
-         * @description SUPPORT ou ADMIN. Une note ne se modifie ni ne se supprime. Pas de donnée personnelle dans le texte (3 à 500 caractères).
+         * @description ADMIN seulement. Une note ne se modifie ni ne se supprime. Pas de donnée personnelle dans le texte (3 à 500 caractères).
          */
         post: operations["note_risk_case"];
         delete?: never;

@@ -1,6 +1,46 @@
 // Généré depuis contracts/openapi/commerce.json par `pnpm api:generate`. Ne pas modifier à la main.
 
 export interface paths {
+    "/admin/orders/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rechercher des commandes
+         * @description SUPPORT ou ADMIN, en lecture seule. Par téléphone complet, par boutique et numéro de commande, ou les dernières commandes d'une boutique ; 50 résultats et 90 jours au plus. Le téléphone du client est masqué. Chaque recherche est journalisée.
+         */
+        post: operations["searchSupportOrders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/orders/{shopId}/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Voir une commande
+         * @description SUPPORT ou ADMIN, en lecture seule. Statuts, articles, montants, commune, nom et téléphone masqué. Chaque lecture est journalisée.
+         */
+        get: operations["readSupportOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/shops": {
         parameters: {
             query?: never;
@@ -30,7 +70,7 @@ export interface paths {
         };
         /**
          * Voir une boutique
-         * @description SUPPORT ou ADMIN. La fiche et l'historique des décisions de modération, du plus récent au plus ancien.
+         * @description SUPPORT ou ADMIN. La fiche, les contacts publiés par la boutique en ligne et l'historique des décisions de modération, du plus récent au plus ancien.
          */
         get: operations["get_2"];
         put?: never;
@@ -2783,9 +2823,17 @@ export interface components {
             taxesIncluded?: boolean;
             taxpayerNumber?: string;
         };
+        ShopContacts: {
+            address: string;
+            email: string;
+            phone: string;
+            sellerName: string;
+        };
         ShopDetail: {
             /** @enum {string} */
             category: "FASHION_BEAUTY" | "FOOD" | "CRAFTS" | "ELECTRONICS" | "HOME" | "OTHER";
+            /** @description Contacts publiés par la boutique en ligne ; absents si elle ne l'est pas */
+            contacts?: components["schemas"]["ShopContacts"];
             /** @description Du plus récent au plus ancien */
             history: components["schemas"]["ModerationEntry"][];
             /** @description Motif de la dernière décision */
@@ -2949,6 +2997,74 @@ export interface components {
         SuggestionList: {
             suggestions?: components["schemas"]["Suggestion"][];
         };
+        SupportOrderChange: {
+            /** @enum {string} */
+            actor: "CUSTOMER" | "MERCHANT" | "SYSTEM";
+            /** Format: date-time */
+            changedAt: string;
+            /** @enum {string} */
+            from?: "PENDING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED";
+            /** @enum {string} */
+            to: "PENDING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED";
+        };
+        SupportOrderDetail: {
+            /** Format: int64 */
+            deliveryAmount: number;
+            /** @description Commune de livraison à domicile */
+            deliveryArea?: string;
+            /** @enum {string} */
+            deliveryMethod?: "HOME" | "PICKUP";
+            /** Format: int64 */
+            discountAmount: number;
+            history: components["schemas"]["SupportOrderChange"][];
+            lines: components["schemas"]["SupportOrderLine"][];
+            /** Format: int64 */
+            subtotalAmount: number;
+            summary: components["schemas"]["SupportOrderSummary"];
+        };
+        SupportOrderLine: {
+            productName: string;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: int64 */
+            unitPriceAmount: number;
+            variantLabel?: string;
+        };
+        SupportOrderList: {
+            /** @description Les plus récentes d'abord, 50 au plus */
+            items: components["schemas"]["SupportOrderSummary"][];
+        };
+        SupportOrderSearch: {
+            /** @description Numéro de commande, avec shopId */
+            number?: string;
+            /** @description Numéro de téléphone complet du client, sans number */
+            phone?: string;
+            /**
+             * Format: uuid
+             * @description Limite la recherche à une boutique ; obligatoire avec number
+             */
+            shopId?: string;
+        };
+        SupportOrderSummary: {
+            /** Format: date-time */
+            createdAt: string;
+            currency: string;
+            customerName?: string;
+            /** Format: uuid */
+            id: string;
+            /** @description Masqué ; absent si le client a été effacé */
+            maskedPhone?: string;
+            number: string;
+            /** @enum {string} */
+            paymentMethod: "WAVE" | "CARD" | "CASH_ON_DELIVERY";
+            /** Format: uuid */
+            shopId: string;
+            shopName?: string;
+            /** @enum {string} */
+            status: "PENDING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED";
+            /** Format: int64 */
+            totalAmount: number;
+        };
         TeamInvitationRequest: {
             displayName: string;
             email?: string;
@@ -3104,6 +3220,89 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    searchSupportOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportOrderSearch"];
+            };
+        };
+        responses: {
+            /** @description Les commandes trouvées */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportOrderList"];
+                };
+            };
+            /** @description admin.invalid-search */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportOrderList"];
+                };
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportOrderList"];
+                };
+            };
+        };
+    };
+    readSupportOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La commande */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportOrderDetail"];
+                };
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportOrderDetail"];
+                };
+            };
+            /** @description order.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupportOrderDetail"];
+                };
+            };
+        };
+    };
     list: {
         parameters: {
             query?: {

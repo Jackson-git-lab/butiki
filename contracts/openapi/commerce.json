@@ -3465,6 +3465,29 @@
         ],
         "type": "object"
       },
+      "ShopContacts": {
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "address",
+          "email",
+          "phone",
+          "sellerName"
+        ],
+        "type": "object"
+      },
       "ShopDetail": {
         "properties": {
           "category": {
@@ -3477,6 +3500,10 @@
               "OTHER"
             ],
             "type": "string"
+          },
+          "contacts": {
+            "$ref": "#/components/schemas/ShopContacts",
+            "description": "Contacts publiés par la boutique en ligne ; absents si elle ne l'est pas"
           },
           "history": {
             "description": "Du plus récent au plus ancien",
@@ -3971,6 +3998,227 @@
         },
         "type": "object"
       },
+      "SupportOrderChange": {
+        "properties": {
+          "actor": {
+            "enum": [
+              "CUSTOMER",
+              "MERCHANT",
+              "SYSTEM"
+            ],
+            "type": "string"
+          },
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "from": {
+            "enum": [
+              "PENDING_PAYMENT",
+              "PAID",
+              "PREPARING",
+              "SHIPPED",
+              "DELIVERED",
+              "CANCELLED",
+              "REFUNDED"
+            ],
+            "type": "string"
+          },
+          "to": {
+            "enum": [
+              "PENDING_PAYMENT",
+              "PAID",
+              "PREPARING",
+              "SHIPPED",
+              "DELIVERED",
+              "CANCELLED",
+              "REFUNDED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "actor",
+          "changedAt",
+          "to"
+        ],
+        "type": "object"
+      },
+      "SupportOrderDetail": {
+        "properties": {
+          "deliveryAmount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "deliveryArea": {
+            "description": "Commune de livraison à domicile",
+            "type": "string"
+          },
+          "deliveryMethod": {
+            "enum": [
+              "HOME",
+              "PICKUP"
+            ],
+            "type": "string"
+          },
+          "discountAmount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/SupportOrderChange"
+            },
+            "type": "array"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/SupportOrderLine"
+            },
+            "type": "array"
+          },
+          "subtotalAmount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/SupportOrderSummary"
+          }
+        },
+        "required": [
+          "deliveryAmount",
+          "discountAmount",
+          "history",
+          "lines",
+          "subtotalAmount",
+          "summary"
+        ],
+        "type": "object"
+      },
+      "SupportOrderLine": {
+        "properties": {
+          "productName": {
+            "type": "string"
+          },
+          "quantity": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "unitPriceAmount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "variantLabel": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "productName",
+          "quantity",
+          "unitPriceAmount"
+        ],
+        "type": "object"
+      },
+      "SupportOrderList": {
+        "properties": {
+          "items": {
+            "description": "Les plus récentes d'abord, 50 au plus",
+            "items": {
+              "$ref": "#/components/schemas/SupportOrderSummary"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "SupportOrderSearch": {
+        "properties": {
+          "number": {
+            "description": "Numéro de commande, avec shopId",
+            "type": "string"
+          },
+          "phone": {
+            "description": "Numéro de téléphone complet du client, sans number",
+            "type": "string"
+          },
+          "shopId": {
+            "description": "Limite la recherche à une boutique ; obligatoire avec number",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "SupportOrderSummary": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maskedPhone": {
+            "description": "Masqué ; absent si le client a été effacé",
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "paymentMethod": {
+            "enum": [
+              "WAVE",
+              "CARD",
+              "CASH_ON_DELIVERY"
+            ],
+            "type": "string"
+          },
+          "shopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "PENDING_PAYMENT",
+              "PAID",
+              "PREPARING",
+              "SHIPPED",
+              "DELIVERED",
+              "CANCELLED",
+              "REFUNDED"
+            ],
+            "type": "string"
+          },
+          "totalAmount": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "createdAt",
+          "currency",
+          "id",
+          "number",
+          "paymentMethod",
+          "shopId",
+          "status",
+          "totalAmount"
+        ],
+        "type": "object"
+      },
       "TeamInvitationRequest": {
         "properties": {
           "displayName": {
@@ -4381,6 +4629,120 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/admin/orders/search": {
+      "post": {
+        "description": "SUPPORT ou ADMIN, en lecture seule. Par téléphone complet, par boutique et numéro de commande, ou les dernières commandes d'une boutique ; 50 résultats et 90 jours au plus. Le téléphone du client est masqué. Chaque recherche est journalisée.",
+        "operationId": "searchSupportOrders",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupportOrderSearch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportOrderList"
+                }
+              }
+            },
+            "description": "Les commandes trouvées"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportOrderList"
+                }
+              }
+            },
+            "description": "admin.invalid-search"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportOrderList"
+                }
+              }
+            },
+            "description": "auth.forbidden"
+          }
+        },
+        "summary": "Rechercher des commandes",
+        "tags": [
+          "Support"
+        ]
+      }
+    },
+    "/admin/orders/{shopId}/{orderId}": {
+      "get": {
+        "description": "SUPPORT ou ADMIN, en lecture seule. Statuts, articles, montants, commune, nom et téléphone masqué. Chaque lecture est journalisée.",
+        "operationId": "readSupportOrder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportOrderDetail"
+                }
+              }
+            },
+            "description": "La commande"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportOrderDetail"
+                }
+              }
+            },
+            "description": "auth.forbidden"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportOrderDetail"
+                }
+              }
+            },
+            "description": "order.not-found"
+          }
+        },
+        "summary": "Voir une commande",
+        "tags": [
+          "Support"
+        ]
+      }
+    },
     "/admin/shops": {
       "get": {
         "description": "SUPPORT ou ADMIN. De la plus récente à la plus ancienne ; filtres facultatifs par modération (ACTIVE, SUSPENDED, BANNED), statut de publication et pays ; recherche q sur le nom ou l'adresse (60 caractères au plus). Aucune information légale ni contact dans la liste.",
@@ -4490,7 +4852,7 @@
     },
     "/admin/shops/{id}": {
       "get": {
-        "description": "SUPPORT ou ADMIN. La fiche et l'historique des décisions de modération, du plus récent au plus ancien.",
+        "description": "SUPPORT ou ADMIN. La fiche, les contacts publiés par la boutique en ligne et l'historique des décisions de modération, du plus récent au plus ancien.",
         "operationId": "get_2",
         "parameters": [
           {

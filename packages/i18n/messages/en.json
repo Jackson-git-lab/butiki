@@ -2024,6 +2024,9 @@
         "published": "Went online",
         "none": "Never",
         "reason": "Current reason",
+        "contacts": "Published contacts",
+        "orders": "Latest orders",
+        "showOrders": "Show latest orders",
         "history": "Moderation history",
         "noHistory": "No moderation decision yet.",
         "entry": "{action}, from {from} to {to}",
@@ -2051,6 +2054,71 @@
         "notAllowed": "This action is not possible from the shop's current state. Reload the record.",
         "invalidReason": "The reason must be 3 to 500 characters long.",
         "notFound": "This shop no longer exists."
+      }
+    },
+    "search": {
+      "title": "Find an order",
+      "notice": "Read only. Every search and every view is recorded.",
+      "phone": "Customer phone (full number)",
+      "byPhone": "Search by phone",
+      "shopAddress": "Shop address",
+      "number": "Order number",
+      "byNumber": "Find the order",
+      "loading": "Loading…",
+      "empty": "No order found in the last 90 days.",
+      "open": "Open",
+      "openOrder": "Open order {number}",
+      "erased": "Erased customer",
+      "columns": {
+        "order": "Order",
+        "shop": "Shop",
+        "status": "Status",
+        "total": "Total",
+        "customer": "Customer",
+        "actions": "Actions"
+      },
+      "status": {
+        "PENDING_PAYMENT": "Awaiting payment",
+        "PAID": "Paid",
+        "PREPARING": "Being prepared",
+        "SHIPPED": "Shipped",
+        "DELIVERED": "Delivered",
+        "CANCELLED": "Cancelled",
+        "REFUNDED": "Refunded"
+      },
+      "payment": {
+        "WAVE": "Wave",
+        "CARD": "Card",
+        "CASH_ON_DELIVERY": "Cash on delivery"
+      },
+      "delivery": {
+        "HOME": "Home delivery",
+        "PICKUP": "Shop pickup"
+      },
+      "actor": {
+        "CUSTOMER": "Customer",
+        "MERCHANT": "Merchant",
+        "SYSTEM": "Automatic"
+      },
+      "detail": {
+        "title": "Order {number}",
+        "close": "Close order",
+        "payment": "Payment",
+        "delivery": "Fulfilment",
+        "area": "Area",
+        "customer": "Customer",
+        "phone": "Phone",
+        "subtotal": "Subtotal",
+        "deliveryFee": "Delivery",
+        "discount": "Promo discount",
+        "lines": "Items",
+        "history": "History"
+      },
+      "errors": {
+        "invalid": "Enter a full phone number, or an order number in digits.",
+        "forbidden": "Your role does not allow this.",
+        "notFound": "No shop or order at this address.",
+        "generic": "Something went wrong. Try again."
       }
     },
     "risk": {
@@ -2158,6 +2226,7 @@
     },
     "nav": {
       "shops": "Shops",
+      "search": "Search",
       "risk": "Signals",
       "payments": "Payments"
     },

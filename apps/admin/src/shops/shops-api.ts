@@ -34,6 +34,7 @@ export type ShopDetail = {
   publishedAt?: string
   moderationReason?: string
   history: ModerationEntry[]
+  contacts?: { sellerName: string; address: string; email: string; phone: string }
 }
 export type ShopFilters = {
   q?: string
