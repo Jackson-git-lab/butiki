@@ -3,6 +3,8 @@ package ci.butiki.commerce;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ci.butiki.commerce.shop.ShopRepository;
+import ci.butiki.commerce.shop.ShopSlug;
+import ci.butiki.commerce.shop.ShopSlugRepository;
 import ci.butiki.commerce.tenancy.Country;
 import ci.butiki.commerce.tenancy.ShopContext;
 import java.net.URI;
@@ -49,6 +51,9 @@ class ShopVerificationTest {
     ShopRepository shops;
 
     @Autowired
+    ShopSlugRepository slugs;
+
+    @Autowired
     PlatformTransactionManager transactionManager;
 
     private final HttpClient http = HttpClient.newHttpClient();
@@ -63,6 +68,8 @@ class ShopVerificationTest {
         legal(shopId, owner, "Awa Koné");
         String slug = ShopContext.run(
                 shopId, () -> shops.findById(shopId).orElseThrow().getSlug());
+        // La vitrine cherche la boutique dans l'annuaire des adresses, que TestShops ne remplit pas.
+        slugs.save(new ShopSlug(slug, shopId));
         assertThat(badge(slug)).isFalse();
 
         publish(shopId, "READY", Instant.now());
@@ -124,6 +131,7 @@ class ShopVerificationTest {
 
     private boolean badge(String slug) throws Exception {
         var response = send("GET", "/public/shops/" + slug, null, null);
+        assertThat(response.statusCode()).isEqualTo(200);
         return json.readTree(response.body()).get("identityVerified").asBoolean();
     }
 
