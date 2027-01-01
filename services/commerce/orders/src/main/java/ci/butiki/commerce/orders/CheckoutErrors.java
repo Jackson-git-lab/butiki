@@ -43,6 +43,8 @@ class CheckoutErrors {
                 new Spec(HttpStatus.TOO_MANY_REQUESTS, "order.too-many", "Trop de commandes avec ce numéro");
             case PROMO_REJECTED ->
                 new Spec(HttpStatus.CONFLICT, "promo.rejected", "Le code promo n'est pas applicable");
+            case UNAVAILABLE ->
+                new Spec(HttpStatus.UNPROCESSABLE_CONTENT, "order.unavailable", "Commande impossible à enregistrer");
         };
         ProblemDetail problem = ProblemDetail.forStatus(spec.status());
         problem.setTitle(spec.title());

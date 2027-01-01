@@ -143,7 +143,11 @@ class CatalogTest {
         String productId = body(send("POST", "/products", "{\"name\":\"Robe\",\"priceAmount\":1000}", token, shopId))
                 .get("id")
                 .asString();
+        String categoryId = body(send("POST", "/categories", "{\"name\":\"Robes\"}", token, shopId))
+                .get("id")
+                .asString();
         UUID otherShop = UUID.randomUUID();
+        TestShops.create(shops, otherShop, Country.CI);
         String otherToken = tokens.owner(UUID.randomUUID(), otherShop);
 
         assertThat(send("GET", "/products/" + productId, null, otherToken, otherShop)
@@ -153,6 +157,34 @@ class CatalogTest {
                         .statusCode())
                 .as("jeton d'une autre boutique")
                 .isEqualTo(403);
+
+        // Sur sa propre boutique avec les identifiants d'une autre : introuvables, jamais modifiés ni rattachés.
+        assertThat(send(
+                                "PUT",
+                                "/products/" + productId,
+                                "{\"name\":\"Intrus\",\"priceAmount\":1000}",
+                                otherToken,
+                                otherShop)
+                        .statusCode())
+                .isEqualTo(404);
+        assertThat(send("DELETE", "/products/" + productId, null, otherToken, otherShop)
+                        .statusCode())
+                .isEqualTo(404);
+        assertThat(send("DELETE", "/categories/" + categoryId, null, otherToken, otherShop)
+                        .statusCode())
+                .isEqualTo(404);
+        var borrowed = send(
+                "POST",
+                "/products",
+                "{\"name\":\"Intrus\",\"priceAmount\":1000,\"categoryId\":\"%s\"}".formatted(categoryId),
+                otherToken,
+                otherShop);
+        assertThat(borrowed.statusCode()).isEqualTo(400);
+        assertThat(borrowed.body()).contains("\"code\":\"category.unknown\"");
+        JsonNode untouched = body(send("GET", "/products/" + productId, null, token, shopId));
+        assertThat(untouched.get("name").asString()).isEqualTo("Robe");
+        assertThat(untouched.get("status").asString()).isEqualTo("DRAFT");
+        assertThat(body(send("GET", "/categories", null, token, shopId))).hasSize(1);
     }
 
     private JsonNode body(HttpResponse<String> response) {

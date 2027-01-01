@@ -20,7 +20,8 @@ class OrdersShopLifecycleTest {
     private final UUID shopId = UUID.randomUUID();
     private final OrderRepository orders = mock(OrderRepository.class);
     private final MerchantCustomers customers = mock(MerchantCustomers.class);
-    private final OrdersShopLifecycle lifecycle = new OrdersShopLifecycle(orders, customers);
+    private final BlockedPhones blockedPhones = mock(BlockedPhones.class);
+    private final OrdersShopLifecycle lifecycle = new OrdersShopLifecycle(orders, customers, blockedPhones);
 
     @Test
     void anOrderInProgressBlocksTheClosure() {
@@ -39,6 +40,7 @@ class OrdersShopLifecycleTest {
 
         verify(customers, never()).erase(any());
         verify(customers, never()).eraseUnattachedOrders(anyInt());
+        verify(blockedPhones, never()).forgetAll();
     }
 
     @Test
@@ -53,5 +55,6 @@ class OrdersShopLifecycleTest {
         verify(customers, times(101)).erase(any());
         verify(customers).erase(last);
         verify(customers, times(2)).eraseUnattachedOrders(100);
+        verify(blockedPhones).forgetAll();
     }
 }

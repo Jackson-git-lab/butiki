@@ -1,0 +1,9 @@
+---
+wireguard_interface: wg0
+wireguard_port: 51820
+wireguard_prefixe: 24
+# Propre à chaque serveur (inventaire).
+wireguard_adresse: ""
+# Les autres serveurs le joignent par ansible_host ; sinon, définir wireguard_endpoint dans l'inventaire.
+# Postes d'administration : nom, cle_publique, adresse.
+wireguard_admins: []

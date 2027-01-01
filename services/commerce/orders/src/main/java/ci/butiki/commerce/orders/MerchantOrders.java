@@ -29,9 +29,12 @@ public class MerchantOrders {
     private final Orders orders;
     private final OrderRepository repository;
 
-    MerchantOrders(Orders orders, OrderRepository repository) {
+    private final BlockedPhones blockedPhones;
+
+    MerchantOrders(Orders orders, OrderRepository repository, BlockedPhones blockedPhones) {
         this.orders = orders;
         this.repository = repository;
+        this.blockedPhones = blockedPhones;
     }
 
     /** Les plus récentes d'abord ; sans statut, toutes. */
@@ -83,10 +86,11 @@ public class MerchantOrders {
         return detail(orders.refund(orderId, request, Actor.MERCHANT));
     }
 
-    private static OrderDetail detail(Order order) {
+    private OrderDetail detail(Order order) {
         Set<OrderStatus> next = order.getStatus().next(order.getPaymentMethod()).stream()
                 .filter(MERCHANT_TARGETS::contains)
                 .collect(Collectors.toCollection(() -> EnumSet.noneOf(OrderStatus.class)));
-        return OrderDetail.of(order, next);
+        return OrderDetail.of(
+                order, next, blockedPhones.idOf(order.getCustomer().phone()));
     }
 }

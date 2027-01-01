@@ -3,6 +3,7 @@ import { SecondFactorGate } from "./auth/second-factor-gate"
 import { Layout } from "./layout"
 import { ShopWizardPage } from "./onboarding/shop-wizard"
 import { AccountPage } from "./pages/account"
+import { BlockedPhonesPage } from "./pages/blocked-phones"
 import { CustomerDetailPage } from "./pages/customer-detail"
 import { CustomersPage } from "./pages/customers"
 import { DeletionCancelPage } from "./pages/deletion-cancel"
@@ -55,6 +56,7 @@ export const routes: RouteObject[] = [
           { path: "/commandes", element: <OrdersPage /> },
           { path: "/commandes/:orderId", element: <OrderDetailPage /> },
           { path: "/clients", element: <CustomersPage /> },
+          { path: "/clients/numeros-bloques", element: <BlockedPhonesPage /> },
           { path: "/clients/:customerId", element: <CustomerDetailPage /> },
           { path: "/messages", element: <MessagesPage /> },
           { path: "/produits", element: <ProductsPage /> },

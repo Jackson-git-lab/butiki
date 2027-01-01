@@ -16,6 +16,7 @@ L'éditeur de Butiki est responsable des comptes et de la sécurité de la plate
 | Équipe d'une boutique       | employés, invités                        | nom, contact invité, profil                                                             | Identité         | fournisseurs de SMS et d'e-mail         |
 | Sécurité des comptes        | titulaires de compte                     | type d'événement, session, navigateur, empreinte d'adresse IP                           | Identité         | aucun                                   |
 | Commandes et fichier client | clients des boutiques                    | nom, téléphone, e-mail, adresse de livraison, commandes, consentements                  | Commerce         | le commerçant                           |
+| Refus de commandes          | numéros bloqués par une boutique         | téléphone, date du blocage                                                              | Commerce         | le commerçant                           |
 | Boutique et vendeur         | commerçants                              | identité et contacts légaux, photos                                                     | Commerce, médias | visiteurs de la boutique                |
 | Abonnement et factures      | commerçants                              | nom, téléphone, e-mail de l'acheteur                                                    | Commerce         | aucun                                   |
 | Paiement et reversement     | clients payeurs, commerçants             | numéro du payeur et du commerçant (chiffrés), références, montants, clés                | Paiements        | Jèko, le commerçant                     |
@@ -30,9 +31,10 @@ L'éditeur de Butiki est responsable des comptes et de la sécurité de la plate
 | Demandes de suppression (`privacy_requests`)   | sans purge : identifiants et états seulement, pour rejouer les effacements après une restauration                                                                                                                                     |
 | Empreinte des contacts d'un commerçant banni   | 3 ans après la suppression de son compte                                                                                                                                                                                              |
 | Sessions et jetons                             | jusqu'à leur expiration, puis purge                                                                                                                                                                                                   |
-| Journal de sécurité (`security_events`)        | **sans limite** : purge à 1 an à créer                                                                                                                                                                                                |
-| Invitations                                    | contact effacé quand l'invitation n'est plus en attente ; **nom de l'invité sans limite** (effacement à 30 jours à créer)                                                                                                             |
+| Journal de sécurité (`security_events`)        | purge quotidienne des événements de plus d'un an                                                                                                                                                                                      |
+| Invitations                                    | contact effacé quand l'invitation n'est plus en attente ; nom de l'invité effacé 30 jours après la fin de l'invitation                                                                                                                |
 | Fiche client et commandes                      | jusqu'à l'effacement demandé au commerçant, ou 30 jours après la fermeture de la boutique : l'identité est alors retirée, les montants, produits et dates restent. Les commandes antérieures aux fiches suivent le numéro de la fiche |
+| Numéro bloqué                                  | jusqu'au déblocage, à l'effacement du client ou du compte de la personne, ou 30 jours après la fermeture de la boutique                                                                                                               |
 | Identité du vendeur et médias                  | effacés 30 jours après la fermeture de la boutique, après un avis au propriétaire                                                                                                                                                     |
 | Numéro et clés de paiement du commerçant       | effacés à la fermeture de la boutique, une fois l'argent soldé                                                                                                                                                                        |
 | Empreinte et numéro masqué d'un compte fermé   | 3 ans                                                                                                                                                                                                                                 |
@@ -40,7 +42,7 @@ L'éditeur de Butiki est responsable des comptes et de la sécurité de la plate
 | Panier                                         | 1 jour après le dernier usage                                                                                                                                                                                                         |
 | Événements publiés (outbox)                    | 7 jours                                                                                                                                                                                                                               |
 | Numéro du payeur                               | 90 jours                                                                                                                                                                                                                              |
-| Empreinte et numéro masqué d'un paiement       | **sans limite** : anonymisation à 3 ans à créer                                                                                                                                                                                       |
+| Empreinte et numéro masqué d'un paiement       | anonymisés après 3 ans, chaque jour                                                                                                                                                                                                   |
 | Journal des webhooks                           | 30 jours                                                                                                                                                                                                                              |
 | Signaux de risque                              | observations 90 jours, signaux 1 an, dossiers 3 ans                                                                                                                                                                                   |
 | Décisions de l'équipe et journaux d'audit      | sans purge                                                                                                                                                                                                                            |
@@ -55,16 +57,16 @@ Les files mortes RabbitMQ peuvent garder un message contenant un nom et un numé
 
 ## Droits des personnes
 
-| Demande               | Aujourd'hui                                                                                                                                                                                                                  |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Client d'une boutique | le propriétaire de la boutique exporte ou efface la fiche depuis le back-office                                                                                                                                              |
+| Demande               | Aujourd'hui                                                                                                                                                                                                                                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Client d'une boutique | le propriétaire de la boutique exporte ou efface la fiche depuis le back-office ; l'export dit si le numéro est bloqué et l'effacement lève le blocage                                                                                                                         |
 | Titulaire d'un compte | télécharge ses données et, quand la suppression est activée, la demande ou l'annule depuis le back-office (« Compte et données ») ou la page `/mes-donnees` d'une boutique ; les autres demandes par e-mail à l'adresse de la politique de confidentialité, traitées à la main |
 
 ## Suppression d'un compte
 
 Désactivée par défaut (`ACCOUNT_DELETION_ENABLED=false`) : elle est irréversible. La personne la demande (authentification récente, second facteur s'il est activé), tous ses contacts sont prévenus avec un lien d'annulation, et elle a 7 jours pour changer d'avis. Elle est refusée pour un compte de l'équipe, et tant qu'une boutique possédée n'est pas fermée puis effacée.
 
-Effacé : le compte, ses sessions, connexions externes, consentements, appartenances, et l'identité portée par ses commandes et ses fiches clients (mêmes règles de rapprochement que l'export : contact vérifié seulement). Conservé : montants et dates des commandes, factures, journal de sécurité (1 an), journaux d'audit, dossiers de fraude.
+Effacé : le compte, ses sessions, connexions externes, consentements, appartenances, blocages de son numéro vérifié, et l'identité portée par ses commandes et ses fiches clients (mêmes règles de rapprochement que l'export : contact vérifié seulement). Conservé : montants et dates des commandes, factures, journal de sécurité (1 an), journaux d'audit, dossiers de fraude.
 
 Une demande non aboutie au bout de 20 jours déclenche une alerte. Les demandes reçues par e-mail suivent [leur procédure](exploitation/demandes-personnes.md).
 
@@ -72,6 +74,7 @@ Avant de l'activer en production : validation par un juriste, ancienne version a
 
 ## À confirmer par un juriste ou par l'autorité
 
+- refus de commandes par numéro : base légale, information de l'acheteur, et maintien ou non du blocage après une demande d'effacement ;
 - droit à l'effacement : conditions, exceptions et délai de réponse ;
 - formalité préalable auprès de l'autorité (déclaration ou autorisation) ;
 - conservation comptable et archivage électronique : durée, et possibilité d'anonymiser les commandes ;

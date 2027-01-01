@@ -1,0 +1,75 @@
+---
+- name: Installer nftables et retirer les autres gestionnaires de pare-feu
+  ansible.builtin.apt:
+    name: "{{ item.paquets }}"
+    state: "{{ item.etat }}"
+    update_cache: "{{ item.etat == 'present' }}"
+    cache_valid_time: 3600
+  loop:
+    - { paquets: [nftables], etat: present }
+    - { paquets: [ufw, firewalld], etat: absent }
+  loop_control:
+    label: "{{ item.paquets | join(' ') }}"
+
+# Les ports ouverts sont ceux que sshd écoute réellement, pour ne pas se couper l'accès.
+- name: Lire les ports de SSH
+  ansible.builtin.command: /usr/sbin/sshd -T
+  register: firewall_sshd
+  changed_when: false
+
+- name: Retenir les ports de SSH
+  ansible.builtin.set_fact:
+    firewall_ssh_ports: "{{ firewall_sshd.stdout_lines | select('match', '^port ') | map('split') | map('last') | list }}"
+
+- name: Vérifier qu'un accès SSH reste possible
+  ansible.builtin.assert:
+    that:
+      - firewall_ssh_ports | length > 0
+      - >-
+        (firewall_ssh_sources_ipv4 + firewall_ssh_sources_ipv6) | length > 0
+        or (wireguard_admins | default([])) | length > 0
+    fail_msg: Aucune source SSH et aucun poste WireGuard, le serveur deviendrait inaccessible.
+
+# L'arrêt d'origine du service vide toutes les règles, celles de Docker et de CrowdSec comprises.
+- name: Créer le dossier de surcharge de nftables
+  ansible.builtin.file:
+    path: /etc/systemd/system/nftables.service.d
+    state: directory
+    mode: "0755"
+
+- name: Limiter l'arrêt de nftables à la table de Butiki
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/nftables.service.d/butiki.conf
+    content: |
+      [Service]
+      ExecStop=
+      ExecStop=-/usr/sbin/nft delete table inet butiki
+    mode: "0644"
+  notify: Relire les unités systemd
+
+# Avant tout démarrage ou arrêt du service.
+- name: Appliquer la surcharge
+  ansible.builtin.meta: flush_handlers
+
+- name: Préparer les règles
+  ansible.builtin.template:
+    src: nftables.conf.j2
+    dest: /etc/nftables.conf.essai
+    mode: "0644"
+    validate: /usr/sbin/nft -c -f %s
+
+- name: Comparer avec les règles en place
+  ansible.builtin.shell: cmp -s /etc/nftables.conf.essai /etc/nftables.conf && nft list table inet butiki
+  register: firewall_comparaison
+  changed_when: false
+  failed_when: false
+
+- name: Appliquer les règles avec retour automatique
+  ansible.builtin.include_tasks: appliquer.yml
+  when: firewall_comparaison.rc != 0
+
+- name: Charger les règles au démarrage
+  ansible.builtin.service:
+    name: nftables
+    state: started
+    enabled: true

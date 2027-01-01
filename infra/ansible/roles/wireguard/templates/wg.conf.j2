@@ -1,0 +1,21 @@
+# Géré par Ansible (infra/ansible). La clé privée est lue à part, au démarrage.
+[Interface]
+Address = {{ wireguard_adresse }}/{{ wireguard_prefixe }}
+ListenPort = {{ wireguard_port }}
+PostUp = wg set %i private-key /etc/wireguard/privatekey
+{% for serveur in groups['butiki'] if serveur != inventory_hostname %}
+
+# {{ serveur }}
+[Peer]
+PublicKey = {{ hostvars[serveur]['wireguard_cle_publique'] }}
+AllowedIPs = {{ hostvars[serveur]['wireguard_adresse'] }}/32
+Endpoint = {{ hostvars[serveur]['wireguard_endpoint'] | default(hostvars[serveur]['ansible_host'] | default(serveur)) }}:{{ hostvars[serveur]['wireguard_port'] | default(wireguard_port) }}
+PersistentKeepalive = 25
+{% endfor %}
+{% for poste in wireguard_admins %}
+
+# {{ poste.nom }}
+[Peer]
+PublicKey = {{ poste.cle_publique }}
+AllowedIPs = {{ poste.adresse }}/32
+{% endfor %}

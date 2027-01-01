@@ -1,0 +1,50 @@
+---
+- name: Vérifier l'adresse et la présence de tous les serveurs
+  ansible.builtin.assert:
+    that:
+      - wireguard_adresse | length > 0
+      - groups['butiki'] | difference(ansible_play_hosts_all) | length == 0
+    fail_msg: >-
+      Définir wireguard_adresse pour chaque serveur, et les provisionner tous ensemble (sans --limit) :
+      chacun a besoin de la clé publique des autres.
+
+- name: Installer WireGuard
+  ansible.builtin.apt:
+    name: wireguard-tools
+    update_cache: true
+    cache_valid_time: 3600
+
+# La clé privée est créée sur le serveur et n'en sort pas.
+- name: Créer la clé privée
+  ansible.builtin.shell: umask 077 && wg genkey > /etc/wireguard/privatekey
+  args:
+    creates: /etc/wireguard/privatekey
+
+- name: Lire la clé publique
+  ansible.builtin.shell: wg pubkey < /etc/wireguard/privatekey
+  register: wireguard_lecture
+  changed_when: false
+
+- name: Partager la clé publique avec les autres serveurs
+  ansible.builtin.set_fact:
+    wireguard_cle_publique: "{{ wireguard_lecture.stdout }}"
+
+- name: Configurer l'interface
+  ansible.builtin.template:
+    src: wg.conf.j2
+    dest: "/etc/wireguard/{{ wireguard_interface }}.conf"
+    mode: "0600"
+  notify: Redémarrer WireGuard
+
+- name: Activer le tunnel
+  ansible.builtin.service:
+    name: "wg-quick@{{ wireguard_interface }}"
+    state: started
+    enabled: true
+
+- name: Appliquer la configuration du tunnel
+  ansible.builtin.meta: flush_handlers
+
+- name: Afficher la clé publique à reporter sur les postes d'administration
+  ansible.builtin.debug:
+    msg: "{{ inventory_hostname }} : {{ wireguard_cle_publique }}"

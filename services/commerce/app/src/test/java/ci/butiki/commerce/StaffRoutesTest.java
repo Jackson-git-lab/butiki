@@ -50,6 +50,8 @@ class StaffRoutesTest {
             Map.entry("POST /shops/{shopId}/subscription/checkout", OWNER),
             Map.entry("GET /shops/{shopId}/invoices", OWNER),
             Map.entry("GET /shops/{shopId}/invoices/{invoiceId}/pdf", OWNER),
+            Map.entry("GET /shops/{shopId}/exports/sales.csv", OWNER),
+            Map.entry("GET /shops/{shopId}/exports/invoices.csv", OWNER),
             Map.entry("GET /shops/{shopId}/orders", "ORDERS"),
             Map.entry("GET /shops/{shopId}/orders/{orderId}", "ORDERS"),
             Map.entry("POST /shops/{shopId}/orders/{orderId}/status", "ORDERS"),
@@ -74,6 +76,9 @@ class StaffRoutesTest {
             Map.entry("GET /shops/{shopId}/customers/{customerId}/export", OWNER),
             Map.entry("POST /shops/{shopId}/customers/{customerId}/erasure", OWNER),
             Map.entry("GET /shops/{shopId}/sms-subscribers", "CUSTOMERS"),
+            Map.entry("GET /shops/{shopId}/blocked-phones", "CUSTOMERS"),
+            Map.entry("POST /shops/{shopId}/blocked-phones", "CUSTOMERS"),
+            Map.entry("DELETE /shops/{shopId}/blocked-phones/{blockedPhoneId}", "CUSTOMERS"),
             Map.entry("GET /shops/{shopId}/delivery", "DELIVERY"),
             Map.entry("PUT /shops/{shopId}/delivery/options", "DELIVERY"),
             Map.entry("POST /shops/{shopId}/delivery/zones", "DELIVERY"),
@@ -183,6 +188,29 @@ class StaffRoutesTest {
 
         assertThat(refused.statusCode()).isEqualTo(403);
         assertThat(refused.body()).contains("\"code\":\"auth.forbidden\"");
+    }
+
+    @Test
+    void noOneFromAnotherShopReachesAnyShopRoute() throws Exception {
+        UUID target = shop("PRO");
+        UUID elsewhere = shop("PRO");
+        var intruders = Map.of(
+                "propriétaire d'une autre boutique", tokens.owner(UUID.randomUUID(), elsewhere),
+                "employé d'une autre boutique",
+                        tokens.staff(
+                                UUID.randomUUID(), elsewhere, PROFILES.getLast().toArray(String[]::new)));
+        List<String> wrong = new ArrayList<>();
+
+        for (var intruder : intruders.entrySet()) {
+            for (var route : routes().entrySet()) {
+                var response = call(route.getKey(), route.getValue(), target, intruder.getValue());
+                if (response.statusCode() != 403 || !response.body().contains("\"code\":\"auth.forbidden\"")) {
+                    wrong.add(intruder.getKey() + " " + route.getKey() + " -> " + response.statusCode());
+                }
+            }
+        }
+
+        assertThat(wrong).isEmpty();
     }
 
     /** Boutique avec l'offre active donnée ; aucune offre payée si {@code planCode} est vide. */
