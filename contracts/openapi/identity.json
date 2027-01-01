@@ -1507,6 +1507,93 @@
           }
         ]
       }
+    },
+    "/me/sessions": {
+      "get": {
+        "tags": [
+          "Session"
+        ],
+        "operationId": "listSessions",
+        "summary": "Appareils connectés",
+        "description": "Sessions ni fermées ni expirées, la dernière utilisée d'abord. Ni ville ni adresse : elles ne sont pas conservées.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConnectedDevice"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "mfa.required",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConnectedDevice"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Session"
+        ],
+        "operationId": "closeOtherSessions",
+        "summary": "Déconnecter tous les autres appareils",
+        "responses": {
+          "204": {
+            "description": "Déconnectés"
+          },
+          "403": {
+            "description": "mfa.required"
+          }
+        }
+      }
+    },
+    "/me/sessions/{sessionId}": {
+      "delete": {
+        "tags": [
+          "Session"
+        ],
+        "operationId": "closeSession",
+        "summary": "Déconnecter un appareil",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Déconnecté"
+          },
+          "403": {
+            "description": "mfa.required"
+          },
+          "404": {
+            "description": "session.unknown"
+          },
+          "409": {
+            "description": "session.current"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2444,6 +2531,44 @@
         },
         "required": [
           "shopId"
+        ]
+      },
+      "ConnectedDevice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "current": {
+            "type": "boolean",
+            "description": "La session de cette demande"
+          },
+          "userAgent": {
+            "type": "string",
+            "description": "En-tête User-Agent à la connexion ; absent s'il n'était pas donné"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "createdAt",
+          "current",
+          "id",
+          "lastUsedAt",
+          "methods"
         ]
       }
     }

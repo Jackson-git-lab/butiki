@@ -26,6 +26,7 @@ import { ProductImportPage } from "./pages/product-import"
 import { ProductsPage } from "./pages/products"
 import { SharePage } from "./pages/share"
 import { StatsPage } from "./pages/stats"
+import { SecurityPage } from "./pages/security"
 import { SettingsPage } from "./pages/settings"
 import { SignInPage } from "./pages/sign-in"
 import { SignUpPage } from "./pages/sign-up"
@@ -71,6 +72,7 @@ export const routes: RouteObject[] = [
           { path: "/paiements", element: <PaymentsPage /> },
           { path: "/offres", element: <PlansPage /> },
           { path: "/parametres", element: <SettingsPage /> },
+          { path: "/securite", element: <SecurityPage /> },
           { path: "/compte", element: <AccountPage /> },
           { path: "*", element: <NotFoundPage /> },
         ],

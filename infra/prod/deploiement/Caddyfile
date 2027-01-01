@@ -20,10 +20,16 @@
 # Bloc « journaux » : journal d'accès JSON dans /var/log/caddy (volume lu par CrowdSec).
 import /etc/caddy/caddy-journaux.caddyfile
 
+# « entetes » : HSTS d'un an sur les noms de la plateforme.
 (entetes) {
+	import entetes_hsts 31536000
+}
+
+# Argument : durée HSTS en secondes.
+(entetes_hsts) {
 	header {
 		-Server
-		Strict-Transport-Security "max-age=31536000"
+		Strict-Transport-Security "max-age={args[0]}"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 	}
@@ -75,7 +81,8 @@ import /etc/caddy/caddy-journaux.caddyfile
 
 # Question de Caddy avant d'émettre un certificat. Les noms de la plateforme, que le joker *. couvre aussi, sont
 # acceptés ici : leurs certificats ne dépendent pas de Commerce. Tout autre nom est soumis au Commerce du jeu actif,
-# qui n'accepte que les boutiques publiées. Tout accepter laisserait épuiser le quota Let's Encrypt.
+# qui n'accepte que les boutiques publiées et leurs domaines personnalisés prouvés. Tout accepter laisserait épuiser le
+# quota Let's Encrypt.
 http://127.0.0.1:9123 {
 	bind 127.0.0.1
 	@plateforme query domain=api.{$ROOT_DOMAIN} domain=pro.{$ROOT_DOMAIN} domain=admin.{$ROOT_DOMAIN} domain=media.{$ROOT_DOMAIN}
@@ -203,6 +210,24 @@ media.{$ROOT_DOMAIN} {
 		on_demand
 	}
 	# Régénération des pages : appelée par Commerce sur le réseau interne seulement.
+	handle /api/revalidate* {
+		respond 404
+	}
+	import /etc/caddy/actif/vitrine.caddy
+}
+
+# Domaines personnalisés des boutiques : le commerçant pointe le sien ici, le certificat est créé à la demande après
+# l'accord de Commerce (même question que ci-dessus). Ces noms ne passent pas par le CDN.
+https:// {
+	# Le commerçant peut quitter Butiki : son domaine ne reste que 7 jours en HTTPS obligatoire.
+	import entetes_hsts 604800
+	import journaux
+	import pages_web "'self' 'unsafe-inline'" "'self'"
+	tls {
+		on_demand
+	}
+	import sans_plateforme
+	import sans_actuator
 	handle /api/revalidate* {
 		respond 404
 	}

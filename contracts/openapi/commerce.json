@@ -1,6 +1,197 @@
 {
   "components": {
     "schemas": {
+      "AdOrderRequest": {
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "SLIDE",
+              "TILE"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AdRequest": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "body": {
+            "type": "string"
+          },
+          "cta": {
+            "type": "string"
+          },
+          "endsOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "SLIDE",
+              "TILE"
+            ],
+            "type": "string"
+          },
+          "mediaId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetType": {
+            "enum": [
+              "COLLECTION",
+              "SALES",
+              "CATEGORY",
+              "PRODUCT"
+            ],
+            "type": "string"
+          },
+          "terms": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "tone": {
+            "enum": [
+              "DARK",
+              "LIGHT"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AdResponse": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "body": {
+            "type": "string"
+          },
+          "cta": {
+            "type": "string"
+          },
+          "endsOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "expired": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "SLIDE",
+              "TILE"
+            ],
+            "type": "string"
+          },
+          "mediaId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetType": {
+            "enum": [
+              "COLLECTION",
+              "SALES",
+              "CATEGORY",
+              "PRODUCT"
+            ],
+            "type": "string"
+          },
+          "terms": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "tone": {
+            "enum": [
+              "DARK",
+              "LIGHT"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "AdSettingsRequest": {
+        "properties": {
+          "flashSaleEndsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "ticker": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "AddDomainRequest": {
+        "properties": {
+          "host": {
+            "description": "Domaine acheté par le commerçant",
+            "type": "string"
+          }
+        },
+        "required": [
+          "host"
+        ],
+        "type": "object"
+      },
+      "AdsResponse": {
+        "properties": {
+          "ads": {
+            "items": {
+              "$ref": "#/components/schemas/AdResponse"
+            },
+            "type": "array"
+          },
+          "flashSaleEndsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "ticker": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "AppearanceRequest": {
         "properties": {
           "template": {
@@ -403,6 +594,77 @@
         ],
         "type": "object"
       },
+      "CustomDomainResponse": {
+        "properties": {
+          "disabledFrom": {
+            "description": "Domaine en échec : date de désactivation",
+            "format": "date-time",
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastCheckedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "ownershipVerified": {
+            "description": "Propriété prouvée au dernier contrôle ; absent s'il n'y en a pas eu",
+            "type": "boolean"
+          },
+          "primary": {
+            "description": "Adresse canonique de la boutique",
+            "type": "boolean"
+          },
+          "problems": {
+            "items": {
+              "enum": [
+                "TXT_MISSING",
+                "TXT_MISMATCH",
+                "TARGET_MISSING",
+                "TARGET_WRONG",
+                "TAKEN",
+                "RESOLVER_UNAVAILABLE"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "routingVerified": {
+            "description": "Adresse correcte au dernier contrôle ; absent s'il n'y en a pas eu",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "ACTIVE",
+              "FAILING",
+              "DISABLED"
+            ],
+            "type": "string"
+          },
+          "txtName": {
+            "type": "string"
+          },
+          "txtValue": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "host",
+          "id",
+          "primary",
+          "problems",
+          "status",
+          "txtName",
+          "txtValue"
+        ],
+        "type": "object"
+      },
       "CustomerAddressResponse": {
         "properties": {
           "area": {
@@ -774,6 +1036,38 @@
           "paymentMethods",
           "pickup",
           "zones"
+        ],
+        "type": "object"
+      },
+      "DomainsResponse": {
+        "properties": {
+          "addresses": {
+            "description": "Adresses A et AAAA d'un domaine sans CNAME",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "available": {
+            "description": "L'offre comprend un domaine personnalisé",
+            "type": "boolean"
+          },
+          "cnameTarget": {
+            "description": "Cible du CNAME",
+            "type": "string"
+          },
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/CustomDomainResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "addresses",
+          "available",
+          "cnameTarget",
+          "domains"
         ],
         "type": "object"
       },
@@ -2539,6 +2833,102 @@
         },
         "type": "object"
       },
+      "PublicAd": {
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "cta": {
+            "type": "string"
+          },
+          "endsOn": {
+            "format": "date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": "string"
+          },
+          "srcset": {
+            "type": "string"
+          },
+          "targetId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "targetType": {
+            "enum": [
+              "COLLECTION",
+              "SALES",
+              "CATEGORY",
+              "PRODUCT"
+            ],
+            "type": "string"
+          },
+          "terms": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "tone": {
+            "enum": [
+              "DARK",
+              "LIGHT"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PublicAdsResponse": {
+        "properties": {
+          "flashSaleEndsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "slides": {
+            "items": {
+              "$ref": "#/components/schemas/PublicAd"
+            },
+            "type": "array"
+          },
+          "ticker": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "tiles": {
+            "items": {
+              "$ref": "#/components/schemas/PublicAd"
+            },
+            "type": "array"
+          },
+          "timeZone": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PublicDomainResponse": {
+        "properties": {
+          "primaryHost": {
+            "description": "Domaine principal ; absent : la vitrine renvoie vers le sous-domaine",
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug"
+        ],
+        "type": "object"
+      },
       "PublicPlan": {
         "properties": {
           "amount": {
@@ -2706,6 +3096,9 @@
           },
           "paused": {
             "type": "boolean"
+          },
+          "primaryHost": {
+            "type": "string"
           },
           "published": {
             "type": "boolean"
@@ -4934,6 +5327,48 @@
         ]
       }
     },
+    "/public/domains/{host}": {
+      "get": {
+        "description": "Sans connexion. Domaines prouvés seulement.",
+        "operationId": "publicDomain",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "host",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDomainResponse"
+                }
+              }
+            },
+            "description": "La boutique du domaine"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDomainResponse"
+                }
+              }
+            },
+            "description": "Aucune boutique ne sert ce domaine"
+          }
+        },
+        "summary": "Boutique d'un domaine",
+        "tags": [
+          "Vitrine"
+        ]
+      }
+    },
     "/public/plans": {
       "get": {
         "description": "Prix dans la devise du pays, sans conversion. available vaut false pour une offre sans prix dans cette devise ; les frais ne sont donnés que si le pays peut payer en ligne.",
@@ -5142,6 +5577,48 @@
           }
         },
         "summary": "Boutique par son adresse",
+        "tags": [
+          "Vitrine"
+        ]
+      }
+    },
+    "/public/shops/{slug}/ads": {
+      "get": {
+        "description": "Sans connexion. Seulement ce qui est affiché et pas terminé, dans le fuseau du pays.",
+        "operationId": "publicAds",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicAdsResponse"
+                }
+              }
+            },
+            "description": "Bannières, emplacements, bandeau et vente flash"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicAdsResponse"
+                }
+              }
+            },
+            "description": "Boutique inconnue ou pas en ligne"
+          }
+        },
+        "summary": "Publicités de la boutique",
         "tags": [
           "Vitrine"
         ]
@@ -5525,7 +6002,7 @@
     },
     "/public/shops/{slug}/products": {
       "get": {
-        "description": "Sans connexion. Seulement les produits en vente d'une boutique en ligne, les plus récents d'abord ; avec q, les plus pertinents (sans accents, début de mot, fautes de frappe).",
+        "description": "Sans connexion. Seulement les produits en vente d'une boutique en ligne, les plus récents d'abord ; avec q, les plus pertinents (sans accents, début de mot, fautes de frappe). Avec promo, seulement les produits au prix barré ; q et categoryId sont alors ignorés.",
         "operationId": "publicProducts",
         "parameters": [
           {
@@ -5571,6 +6048,15 @@
               "default": 24,
               "format": "int32",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "promo",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
             }
           }
         ],
@@ -6241,6 +6727,302 @@
         "summary": "Lire sa boutique",
         "tags": [
           "Boutique"
+        ]
+      }
+    },
+    "/shops/{shopId}/ads": {
+      "get": {
+        "description": "Bannières, emplacements, bandeau et vente flash.",
+        "operationId": "listShopAds",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Lister les publicités",
+        "tags": [
+          "Publicités"
+        ]
+      },
+      "post": {
+        "description": "En dernière place. 5 bannières et 4 emplacements au plus. L'image est un média prêt de la boutique ; la cible est une page de la boutique, jamais une adresse libre.",
+        "operationId": "createShopAd",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdResponse"
+                }
+              }
+            },
+            "description": "Publicité ajoutée"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdResponse"
+                }
+              }
+            },
+            "description": "ad.invalid (champs dans fields)"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdResponse"
+                }
+              }
+            },
+            "description": "ad.limit-reached ou shop.closed"
+          }
+        },
+        "summary": "Ajouter une publicité",
+        "tags": [
+          "Publicités"
+        ]
+      }
+    },
+    "/shops/{shopId}/ads/order": {
+      "put": {
+        "description": "Tous les identifiants des bannières, ou des emplacements, dans le nouvel ordre.",
+        "operationId": "reorderShopAds",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdOrderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdsResponse"
+                }
+              }
+            },
+            "description": "ad.conflict : la liste a changé entre-temps"
+          }
+        },
+        "summary": "Changer l'ordre",
+        "tags": [
+          "Publicités"
+        ]
+      }
+    },
+    "/shops/{shopId}/ads/settings": {
+      "put": {
+        "description": "Remplace les deux. 5 messages de 70 caractères au plus ; la fin de la vente flash est à venir, un an au plus.",
+        "operationId": "changeShopAdSettings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdsResponse"
+                }
+              }
+            },
+            "description": "ad.invalid (champs dans fields)"
+          }
+        },
+        "summary": "Bandeau et vente flash",
+        "tags": [
+          "Publicités"
+        ]
+      }
+    },
+    "/shops/{shopId}/ads/{adId}": {
+      "delete": {
+        "description": "L'image reste parmi les médias de la boutique.",
+        "operationId": "deleteShopAd",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "adId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Publicité supprimée"
+          },
+          "404": {
+            "description": "ad.not-found"
+          }
+        },
+        "summary": "Supprimer une publicité",
+        "tags": [
+          "Publicités"
+        ]
+      },
+      "put": {
+        "description": "Remplace ses réglages. If-Match porte la version lue.",
+        "operationId": "updateShopAd",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "adId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdResponse"
+                }
+              }
+            },
+            "description": "ad.invalid (champs dans fields, dont If-Match absent)"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdResponse"
+                }
+              }
+            },
+            "description": "ad.not-found"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdResponse"
+                }
+              }
+            },
+            "description": "ad.conflict ou shop.closed"
+          }
+        },
+        "summary": "Modifier une publicité",
+        "tags": [
+          "Publicités"
         ]
       }
     },
@@ -7312,6 +8094,315 @@
         "summary": "Modifier une zone",
         "tags": [
           "Livraison"
+        ]
+      }
+    },
+    "/shops/{shopId}/domains": {
+      "get": {
+        "description": "Saisis, à pointer et servis.",
+        "operationId": "listDomains",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "Les domaines de la boutique"
+          }
+        },
+        "summary": "Domaines personnalisés",
+        "tags": [
+          "Domaines"
+        ]
+      },
+      "post": {
+        "description": "Deux au plus (www et domaine nu). Offres Pro et Business. Le domaine n'est servi qu'après contrôle de ses enregistrements DNS.",
+        "operationId": "addDomain",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddDomainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "Domaine saisi, à pointer"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "domain.invalid"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "plan.feature-unavailable, auth.reauthentication-required"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "domain.already-added, domain.limit-reached ou shop.closed"
+          }
+        },
+        "summary": "Ajouter un domaine",
+        "tags": [
+          "Domaines"
+        ]
+      }
+    },
+    "/shops/{shopId}/domains/{domainId}": {
+      "delete": {
+        "operationId": "removeDomain",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "Les domaines restants"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "auth.reauthentication-required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "domain.unknown"
+          }
+        },
+        "summary": "Retirer un domaine",
+        "tags": [
+          "Domaines"
+        ]
+      }
+    },
+    "/shops/{shopId}/domains/{domainId}/check": {
+      "post": {
+        "description": "Interroge le DNS maintenant ; le contrôle a aussi lieu chaque jour. 10 demandes par heure.",
+        "operationId": "checkDomain",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "Les domaines, avec le résultat"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "plan.feature-unavailable, auth.reauthentication-required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "domain.unknown"
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "domain.check-too-often"
+          }
+        },
+        "summary": "Contrôler un domaine",
+        "tags": [
+          "Domaines"
+        ]
+      }
+    },
+    "/shops/{shopId}/domains/{domainId}/primary": {
+      "put": {
+        "description": "L'autre domaine renvoie vers lui. Le sous-domaine reste ouvert.",
+        "operationId": "setPrimaryDomain",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "Les domaines"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "plan.feature-unavailable, auth.reauthentication-required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "domain.unknown"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "domain.not-active ou shop.closed"
+          }
+        },
+        "summary": "Choisir le domaine principal",
+        "tags": [
+          "Domaines"
         ]
       }
     },

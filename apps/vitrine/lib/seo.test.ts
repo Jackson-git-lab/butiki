@@ -43,6 +43,12 @@ describe("adresse de la boutique", () => {
     expect(shopOrigin("chez-awa", "localhost")).toBe("http://chez-awa.localhost")
   })
 
+  it("est le domaine principal de la boutique quand il est servi", () => {
+    const own = { ...shop, primaryHost: "www.chez-awa.com" }
+    expect(pageMetadata(own, "/produits").alternates?.canonical).toBe("https://www.chez-awa.com/produits")
+    expect(robotsTxt(own)).toContain("Sitemap: https://www.chez-awa.com/sitemap.xml")
+  })
+
   it("ne référence que les boutiques en ligne", () => {
     expect(isIndexable(shop)).toBe(true)
     expect(isIndexable({ ...shop, status: "DRAFT", published: false })).toBe(false)

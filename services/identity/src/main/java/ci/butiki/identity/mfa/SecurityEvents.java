@@ -14,7 +14,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * échoue, la ligne disparaît avec lui). Le compteur Micrometer n'avance qu'une fois la transaction validée.
  */
 @Component
-class SecurityEvents {
+public class SecurityEvents {
 
     enum Type {
         MFA_ENABLED,
@@ -25,7 +25,8 @@ class SecurityEvents {
         MFA_LOCKED,
         RECOVERY_CODE_USED,
         RECOVERY_CODES_REGENERATED,
-        STEP_UP
+        STEP_UP,
+        SESSION_REVOKED
     }
 
     private static final int MAX_USER_AGENT = 256;
@@ -40,6 +41,11 @@ class SecurityEvents {
         this.jdbc = jdbc;
         this.codes = codes;
         this.meters = meters;
+    }
+
+    /** Appareil déconnecté par son titulaire ; {@code caller.sessionId()} désigne la session fermée. */
+    public void sessionRevoked(Caller caller) {
+        record(Type.SESSION_REVOKED, caller);
     }
 
     void record(Type type, Caller caller) {

@@ -38,7 +38,14 @@ public class ShopRejectedException extends RuntimeException {
         /** Fermeture refusée : une commande n'est pas terminée. */
         ORDERS_IN_PROGRESS,
         /** Réouverture refusée : boutique pas fermée, délai passé ou données déjà effacées. */
-        NOT_REOPENABLE
+        NOT_REOPENABLE,
+        /** Publicité ou réglage invalide ; {@link #fields()} dit quels champs. */
+        INVALID_AD,
+        /** Nombre maximal de bannières ou d'emplacements atteint. */
+        AD_LIMIT,
+        /** La publicité ou la liste a changé depuis sa lecture. */
+        AD_CONFLICT,
+        AD_NOT_FOUND
     }
 
     private final Reason reason;
@@ -62,7 +69,11 @@ public class ShopRejectedException extends RuntimeException {
         return new ShopRejectedException(Reason.INVALID_THEME, fields);
     }
 
-    /** Champs en cause, pour {@link Reason#INVALID_LEGAL} et {@link Reason#INVALID_THEME}. */
+    static ShopRejectedException invalidAd(List<String> fields) {
+        return new ShopRejectedException(Reason.INVALID_AD, fields);
+    }
+
+    /** Champs en cause, pour {@link Reason#INVALID_LEGAL}, {@link Reason#INVALID_THEME} et {@link Reason#INVALID_AD}. */
     public List<String> fields() {
         return fields;
     }

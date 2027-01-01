@@ -20,6 +20,7 @@ const NAV = [
   ["/paiements", "backoffice.payments.nav"],
   ["/offres", "backoffice.plans.nav"],
   ["/parametres", "backoffice.settings.nav"],
+  ["/securite", "backoffice.security.nav"],
   ["/compte", "backoffice.account.nav"],
 ] as const
 

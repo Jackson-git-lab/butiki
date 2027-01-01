@@ -48,6 +48,7 @@ class ShopClosuresUnitTest {
     private final ShopRepository shops = mock(ShopRepository.class);
     private final ShopOutbox outbox = mock(ShopOutbox.class);
     private final ShopLifecycle module = mock(ShopLifecycle.class);
+    private final CustomDomainStore domains = mock(CustomDomainStore.class);
     private final List<Object> events = new ArrayList<>();
     private Instant now = T0;
 
@@ -76,7 +77,8 @@ class ShopClosuresUnitTest {
             List.of(module),
             events::add,
             new ClosureProperties(Duration.ofDays(30), Duration.ofDays(7), Duration.ofDays(1)),
-            clock);
+            clock,
+            domains);
 
     @BeforeEach
     @SuppressWarnings("unchecked")

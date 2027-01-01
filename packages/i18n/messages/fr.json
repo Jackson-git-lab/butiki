@@ -562,6 +562,158 @@
         "field": "Valeur refusée, vérifiez ce champ."
       }
     },
+    "ads": {
+      "tabAppearance": "Apparence",
+      "tab": "Publicités",
+      "loading": "Chargement des publicités…",
+      "slides": {
+        "title": "Bannières",
+        "description": "En haut de l’accueil. Le client les fait glisser lui-même. Elles remplacent l’image de bannière.",
+        "empty": "Aucune bannière. L’accueil garde son image habituelle.",
+        "limit": "5 bannières au plus. La première est celle que vos clients voient en arrivant.",
+        "add": "Ajouter une bannière"
+      },
+      "tiles": {
+        "title": "Emplacements promo",
+        "description": "Des encarts au milieu de l’accueil, pour mettre une catégorie ou une offre en avant.",
+        "empty": "Aucun emplacement.",
+        "limit": "4 emplacements au plus.",
+        "add": "Ajouter un emplacement"
+      },
+      "status": {
+        "shown": "Affichée",
+        "hidden": "Masquée",
+        "ended": "Terminée"
+      },
+      "until": "Jusqu’au {date}",
+      "hideShort": "Masquer",
+      "showShort": "Afficher",
+      "editShort": "Modifier",
+      "deleteShort": "Supprimer",
+      "removeShort": "Retirer",
+      "up": "Monter « {title} »",
+      "down": "Descendre « {title} »",
+      "edit": "Modifier « {title} »",
+      "hide": "Masquer « {title} »",
+      "show": "Afficher « {title} »",
+      "delete": "Supprimer « {title} »",
+      "form": {
+        "newSlide": "Nouvelle bannière",
+        "newTile": "Nouvel emplacement",
+        "editSlide": "Modifier la bannière",
+        "editTile": "Modifier l’emplacement",
+        "slideHint": "Format paysage, 2000 × 1000 pixels de préférence.",
+        "tileHint": "Format paysage ou carré.",
+        "image": "Image",
+        "title": "Titre",
+        "body": "Texte",
+        "cta": "Texte du bouton",
+        "target": "Lien vers",
+        "allProducts": "Tous les produits",
+        "sales": "Promotions",
+        "category": "Catégorie : {name}",
+        "product": "Produit : {name}",
+        "currentTarget": "Page choisie précédemment",
+        "tone": "Couleur du texte",
+        "toneDark": "Blanc, sur image sombre",
+        "toneLight": "Noir, sur image claire",
+        "terms": "Conditions de l’offre",
+        "termsHint": "Si c’est une promotion, dites clairement ses conditions.",
+        "endsOn": "Fin de la diffusion (facultatif)",
+        "endsOnHint": "Après cette date, la bannière disparaît d’elle-même.",
+        "active": "Afficher sur la boutique",
+        "cancel": "Annuler",
+        "save": "Enregistrer",
+        "missingImage": "Ajoutez une image.",
+        "missingTitle": "Donnez un titre.",
+        "refused": "Certains champs sont refusés. Vérifiez l’image et le lien."
+      },
+      "ticker": {
+        "title": "Bandeau",
+        "description": "Des messages courts tout en haut de chaque page.",
+        "label": "Nouveau message",
+        "placeholder": "Par exemple : Nouveautés chaque vendredi",
+        "add": "Ajouter",
+        "remove": "Retirer « {message} »"
+      },
+      "flash": {
+        "title": "Vente flash",
+        "description": "Affiche vos produits au prix barré sur l’accueil, avec la date de fin.",
+        "end": "Se termine le",
+        "save": "Enregistrer la date",
+        "stop": "Arrêter la vente flash",
+        "invalid": "Choisissez une date à venir, dans moins d’un an."
+      },
+      "confirm": {
+        "title": "Supprimer cette publicité ?",
+        "description": "Elle disparaît de la boutique. Pour la garder sans l’afficher, masquez-la plutôt.",
+        "cancel": "Annuler",
+        "delete": "Supprimer"
+      },
+      "saved": "Publicité enregistrée",
+      "deleted": "Publicité supprimée",
+      "settingsSaved": "Enregistré",
+      "errors": {
+        "generic": "Une erreur est survenue. Réessayez dans un instant.",
+        "conflict": "La liste a changé entre-temps. Elle vient d’être rechargée.",
+        "limit": "Nombre maximal atteint."
+      }
+    },
+    "domain": {
+      "title": "Votre domaine",
+      "description": "Servez votre boutique à votre propre adresse, par exemple www.maboutique.com. Vous achetez le domaine chez le bureau d’enregistrement de votre choix ; Butiki ne le vend pas.",
+      "loading": "Chargement de vos domaines…",
+      "upsell": "Le domaine personnalisé est inclus dans les offres Pro et Business.",
+      "seePlans": "Voir les offres",
+      "lost": "Votre offre ne comprend plus de domaine : les visiteurs sont renvoyés vers votre adresse Butiki.",
+      "host": "Domaine",
+      "hostHint": "Sans https://. Deux domaines au plus, par exemple avec et sans www.",
+      "add": "Ajouter le domaine",
+      "status": {
+        "PENDING": "À configurer",
+        "ACTIVE": "Actif",
+        "FAILING": "À corriger",
+        "DISABLED": "Désactivé"
+      },
+      "primary": "Principal",
+      "instructions": "Chez votre bureau d’enregistrement, créez ces enregistrements DNS, puis contrôlez. La propagation peut prendre plusieurs heures.",
+      "records": {
+        "ownership": "Preuve de propriété",
+        "routing": "Adresse",
+        "type": "Type",
+        "name": "Nom",
+        "value": "Valeur",
+        "ok": "Correct",
+        "ko": "À corriger",
+        "unknown": "Pas encore contrôlé",
+        "apex": "Si le CNAME n’est pas accepté (domaine sans www), créez des enregistrements A ou AAAA vers : {addresses}"
+      },
+      "problems": {
+        "TXT_MISSING": "L’enregistrement TXT est introuvable.",
+        "TXT_MISMATCH": "L’enregistrement TXT n’a pas la bonne valeur.",
+        "TARGET_MISSING": "Le domaine ne mène nulle part.",
+        "TARGET_WRONG": "Le domaine mène ailleurs que vers Butiki.",
+        "TAKEN": "Une autre boutique utilise déjà ce domaine.",
+        "RESOLVER_UNAVAILABLE": "Le contrôle n’a pas pu avoir lieu. Réessayez plus tard."
+      },
+      "disabledFrom": "Sans correction, il sera désactivé le {date}.",
+      "checkedAt": "Dernier contrôle : {date}",
+      "check": "Contrôler",
+      "makePrimary": "Rendre principal",
+      "remove": "Retirer",
+      "notice": "Sur votre domaine, le panier et l’application installée sont séparés de ceux de votre adresse Butiki, qui reste ouverte.",
+      "errors": {
+        "generic": "Une erreur est survenue. Réessayez.",
+        "invalid": "Ce domaine n’est pas accepté. Saisissez un nom comme www.maboutique.com.",
+        "alreadyAdded": "Vous avez déjà ajouté ce domaine.",
+        "limit": "Vous avez atteint le maximum de deux domaines.",
+        "notActive": "Ce domaine n’est pas encore actif.",
+        "tooOften": "Trop de contrôles. Réessayez dans une heure.",
+        "plan": "Votre offre ne comprend pas de domaine personnalisé.",
+        "closed": "La boutique est fermée.",
+        "reauthentication": "Confirmez votre identité pour continuer."
+      }
+    },
     "delivery": {
       "nav": "Livraison",
       "title": "Livraison",
@@ -1754,6 +1906,66 @@
       "accept": "Accepter l’invitation",
       "accepting": "Acceptation…",
       "otherAccount": "Utiliser un autre compte"
+    },
+    "security": {
+      "nav": "Sécurité",
+      "title": "Sécurité",
+      "signIn": "Se connecter",
+      "devices": {
+        "title": "Appareils connectés",
+        "description": "Les navigateurs où votre compte est ouvert. Déconnectez ceux que vous ne reconnaissez pas.",
+        "loading": "Chargement des appareils…",
+        "loadFailed": "Impossible d’afficher les appareils pour le moment.",
+        "retry": "Réessayer",
+        "current": "Cet appareil",
+        "unknown": "Appareil inconnu",
+        "on": "{browser} sur {system}",
+        "lastUsed": "Dernière activité : {date}",
+        "since": "Connecté le {date} · {method}",
+        "method": {
+          "sms": "code par SMS",
+          "email": "code par e-mail",
+          "google": "compte Google",
+          "other": "connexion"
+        },
+        "twoStep": "validation en deux étapes",
+        "close": "Déconnecter",
+        "closeLabel": "Déconnecter {device}",
+        "closeOthers": "Déconnecter les autres appareils",
+        "closed": "Appareil déconnecté. L’accès est coupé en 15 minutes au plus.",
+        "closedOthers": "Autres appareils déconnectés. L’accès est coupé en 15 minutes au plus."
+      },
+      "twoStep": {
+        "title": "Validation en deux étapes",
+        "description": "En plus du code de connexion, un code d’une application d’authentification protège votre compte.",
+        "loading": "Chargement…",
+        "loadFailed": "Impossible d’afficher la validation en deux étapes pour le moment.",
+        "retry": "Réessayer",
+        "disabled": "Elle n’est pas activée.",
+        "enabledSince": "Activée depuis le {date}.",
+        "enabled": "Activée.",
+        "remaining": "{count, plural, =0 {Il ne vous reste aucun code de secours.} one {Il vous reste # code de secours.} other {Il vous reste # codes de secours.}}",
+        "start": "Activer",
+        "scan": "Scannez ce QR code avec l’application, puis saisissez le code qu’elle affiche.",
+        "qrLabel": "QR code à scanner avec l’application d’authentification",
+        "manual": "Sans appareil photo, saisissez cette clé :",
+        "codeLabel": "Code à 6 chiffres affiché par l’application",
+        "confirm": "Confirmer l’activation",
+        "cancel": "Annuler",
+        "codesTitle": "Vos codes de secours",
+        "codesHint": "Gardez ces codes en lieu sûr : ils ne seront plus affichés. Chacun ne sert qu’une fois.",
+        "codesSaved": "J’ai enregistré mes codes",
+        "activated": "Validation en deux étapes activée.",
+        "regenerate": "Nouveaux codes de secours",
+        "regenerateHint": "Les anciens codes ne fonctionneront plus.",
+        "regenerateSubmit": "Générer les codes",
+        "disable": "Désactiver",
+        "disableHint": "Saisissez un code pour désactiver la validation en deux étapes.",
+        "disableSubmit": "Désactiver la validation",
+        "deactivated": "Validation en deux étapes désactivée.",
+        "newCode": "Identité confirmée. Saisissez un nouveau code : attendez que l’application en affiche un autre.",
+        "setupExpired": "L’activation a expiré. Recommencez."
+      }
     }
   },
   "admin": {
@@ -2270,6 +2482,17 @@
     "unavailable": {
       "title": "Cette boutique est indisponible",
       "description": "Elle n’accepte pas de commande pour le moment. Revenez plus tard."
+    },
+    "ads": {
+      "ticker": "Annonces de la boutique",
+      "banners": "Offres de la boutique",
+      "tiles": "À ne pas manquer",
+      "pick": "Choisir une bannière",
+      "slide": "Bannière {number} sur {total}",
+      "discover": "Découvrir",
+      "until": "Jusqu’au {date}",
+      "flashTitle": "Vente flash",
+      "allSales": "Voir toutes les promotions"
     },
     "product": {
       "from": "À partir de {price}",

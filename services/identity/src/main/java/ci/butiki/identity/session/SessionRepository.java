@@ -12,6 +12,9 @@ interface SessionRepository extends JpaRepository<Session, UUID> {
 
     List<Session> findByAccountIdAndRevokedAtIsNull(UUID accountId);
 
+    /** Sessions ni fermées ni expirées, la dernière utilisée d'abord. */
+    List<Session> findByAccountIdAndRevokedAtIsNullAndExpiresAtAfterOrderByLastUsedAtDesc(UUID accountId, Instant now);
+
     /** Les jetons des sessions supprimées partent avec elles (ON DELETE CASCADE). */
     @Modifying
     @Query("delete from Session s where s.expiresAt < :now")

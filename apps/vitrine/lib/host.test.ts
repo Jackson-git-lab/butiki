@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { shopSlugFromHost } from "./host"
+import { isPlatformHost, shopSlugFromHost } from "./host"
 
 describe("boutique d'après le nom d'hôte", () => {
   it("lit le sous-domaine d'une boutique", () => {
@@ -16,5 +16,16 @@ describe("boutique d'après le nom d'hôte", () => {
     expect(shopSlugFromHost("chez-awa.exemple.com", "butiki.ci")).toBeNull()
     expect(shopSlugFromHost("-awa.butiki.ci", "butiki.ci")).toBeNull()
     expect(shopSlugFromHost(null, "butiki.ci")).toBeNull()
+  })
+
+  it("distingue les hôtes de la plateforme des domaines des boutiques", () => {
+    for (const host of [null, "butiki.ci", "www.butiki.ci", "a.b.butiki.ci", "127.0.0.1:3000", "[::1]:3000"]) {
+      expect(isPlatformHost(host, "butiki.ci")).toBe(true)
+    }
+    for (const host of ["localhost:3000", "vitrine-bleu:3000", "chez-awa.localhost"]) {
+      expect(isPlatformHost(host, "butiki.ci")).toBe(true)
+    }
+    expect(isPlatformHost("www.chez-awa.com", "butiki.ci")).toBe(false)
+    expect(isPlatformHost("butiki.ci.exemple.com", "butiki.ci")).toBe(false)
   })
 })

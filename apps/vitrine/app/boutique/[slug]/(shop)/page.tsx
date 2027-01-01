@@ -2,7 +2,7 @@ import { notFound } from "next/navigation"
 import { ShopHome } from "../../../../components/shop-home"
 import { JsonLd } from "../../../../components/json-ld"
 import { pageMetadata, shopJsonLd } from "../../../../lib/seo"
-import { loadProducts, loadShop } from "../../../../lib/storefront"
+import { loadAds, loadProducts, loadShop } from "../../../../lib/storefront"
 
 /**
  * Accueil de la boutique, rendu côté serveur puis gardé en cache (ISR) : régénéré au plus tard toutes les
@@ -22,13 +22,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ShopHomePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const [shop, products] = await Promise.all([loadShop(slug), loadProducts(slug)])
+  const [shop, products, ads] = await Promise.all([loadShop(slug), loadProducts(slug), loadAds(slug)])
   if (!shop) notFound()
   if (!shop.published) return null
+  const flash = ads.flashSaleEndsAt ? await loadProducts(slug, { promo: true }) : null
   return (
     <>
       <JsonLd data={shopJsonLd(shop)} />
-      <ShopHome shop={shop} products={products.items ?? []} />
+      <ShopHome shop={shop} products={products.items ?? []} ads={ads} flashProducts={flash?.items ?? []} />
     </>
   )
 }
