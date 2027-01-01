@@ -11,6 +11,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -79,6 +80,9 @@ class TeamFlowTest {
 
     @Autowired
     JdbcTemplate jdbc;
+
+    @Autowired
+    Invitations invitations;
 
     private Account owner;
 
@@ -184,6 +188,30 @@ class TeamFlowTest {
         assertThat(post("/me/invitations/accept", staff, tokenBody(token)).statusCode())
                 .isEqualTo(404);
         assertThat(invite(STAFF_PHONE, 1).statusCode()).isEqualTo(201);
+    }
+
+    @Test
+    void closingTheShopCancelsTheInvitationsSentBeforeOnly() throws Exception {
+        String token = tokenOf(invite(STAFF_PHONE, 3));
+        invitations.cancelSentBefore(shopId, Instant.now().minusSeconds(60));
+        assertThat(post("/auth/invitations/preview", null, tokenBody(token)).statusCode())
+                .isEqualTo(200);
+
+        Instant closedAt = Instant.now().plusSeconds(60);
+        invitations.cancelSentBefore(UUID.randomUUID(), closedAt);
+        invitations.cancelSentBefore(shopId, closedAt);
+        invitations.cancelSentBefore(shopId, closedAt);
+
+        Account staff = signIn(STAFF_PHONE);
+        assertThat(post("/me/invitations/accept", staff, tokenBody(token)).statusCode())
+                .isEqualTo(404);
+        assertThat(jdbc.queryForObject("select status from identity.shop_invitations", String.class))
+                .isEqualTo("CANCELLED");
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from identity.shop_team_events where shop_id = ? and type = 'CANCELLED'",
+                        Integer.class,
+                        shopId))
+                .isEqualTo(1);
     }
 
     @Test

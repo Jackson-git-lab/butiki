@@ -5,7 +5,9 @@ import ci.butiki.identity.account.AccountRepository;
 import ci.butiki.identity.account.Role;
 import ci.butiki.identity.account.ShopMembership;
 import ci.butiki.identity.account.ShopMembershipRepository;
+import ci.butiki.identity.mfa.Caller;
 import ci.butiki.identity.mfa.MfaService;
+import ci.butiki.identity.mfa.SecurityEvents;
 import ci.butiki.identity.session.Session.RevokedReason;
 import ci.butiki.identity.session.SessionRejectedException.Reason;
 import ci.butiki.identity.token.AccessTokens;
@@ -23,6 +25,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -53,6 +56,7 @@ public class SessionService {
     private final AccessTokens accessTokens;
     private final RevokedSessions revokedSessions;
     private final MfaService mfa;
+    private final SecurityEvents securityEvents;
     private final TransactionTemplate transaction;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
@@ -66,6 +70,7 @@ public class SessionService {
             AccessTokens accessTokens,
             RevokedSessions revokedSessions,
             MfaService mfa,
+            SecurityEvents securityEvents,
             TransactionTemplate transaction,
             Clock clock) {
         this.properties = properties;
@@ -76,6 +81,7 @@ public class SessionService {
         this.accessTokens = accessTokens;
         this.revokedSessions = revokedSessions;
         this.mfa = mfa;
+        this.securityEvents = securityEvents;
         this.transaction = transaction;
         this.clock = clock;
     }
@@ -269,6 +275,62 @@ public class SessionService {
         sessions.findByAccountIdAndRevokedAtIsNull(accountId)
                 .forEach(session -> revoke(session, RevokedReason.ACCOUNT_ERASED, now));
         sessions.flush();
+    }
+
+    /** Appareils connectés : les sessions encore utilisables du compte. */
+    public List<Session> devices(UUID accountId) {
+        return sessions.findByAccountIdAndRevokedAtIsNullAndExpiresAtAfterOrderByLastUsedAtDesc(
+                accountId, clock.instant());
+    }
+
+    /**
+     * Ferme un autre appareil du compte. La session courante se ferme par la déconnexion, qui efface aussi les
+     * cookies.
+     */
+    public void closeDevice(Caller caller, UUID sessionId) {
+        if (sessionId.equals(caller.sessionId())) {
+            throw new DeviceRejectedException(DeviceRejectedException.Reason.CURRENT);
+        }
+        Instant now = clock.instant();
+        transaction.executeWithoutResult(status -> {
+            Session session = sessions.findById(sessionId)
+                    .filter(s -> s.accountId().equals(caller.accountId()))
+                    .filter(s -> !s.isRevoked() && s.expiresAt().isAfter(now))
+                    .orElseThrow(() -> new DeviceRejectedException(DeviceRejectedException.Reason.UNKNOWN));
+            closeByUser(caller, session, now);
+        });
+        refuseAccessTokens(List.of(sessionId));
+    }
+
+    /** Ferme tous les appareils du compte sauf celui qui le demande. */
+    public void closeOtherDevices(Caller caller) {
+        Instant now = clock.instant();
+        List<UUID> closed = transaction.execute(status -> devices(caller.accountId()).stream()
+                .filter(session -> !session.id().equals(caller.sessionId()))
+                .map(session -> {
+                    closeByUser(caller, session, now);
+                    return session.id();
+                })
+                .toList());
+        refuseAccessTokens(closed);
+    }
+
+    private void closeByUser(Caller caller, Session session, Instant now) {
+        session.revoke(RevokedReason.REVOKED_BY_USER, now);
+        // Le journal désigne la session fermée ; l'adresse et le navigateur sont ceux de qui la ferme.
+        securityEvents.sessionRevoked(
+                new Caller(caller.accountId(), session.id(), caller.authTime(), caller.ip(), caller.userAgent()));
+    }
+
+    /** Après la validation en base : une panne de Valkey laisse seulement vivre les jetons d'accès jusqu'à leur fin. */
+    private void refuseAccessTokens(List<UUID> sessionIds) {
+        for (UUID sessionId : sessionIds) {
+            try {
+                revokedSessions.add(sessionId);
+            } catch (DataAccessException e) {
+                log.warn("Session {} fermée mais pas signalée à la passerelle", sessionId, e);
+            }
+        }
     }
 
     private SessionRejectedException alreadyUsed(Session session, Instant usedAt, Instant now) {

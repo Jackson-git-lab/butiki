@@ -475,6 +475,96 @@ class SessionFlowTest {
         assertThat(redis.hasKey("auth:revoked-session:" + sid)).isTrue();
     }
 
+    @Test
+    void connectedDevicesAreListedAndClosedOneByOne() throws Exception {
+        SignIn here = signIn(PHONE);
+        redis.delete(redis.keys("*"));
+        SignIn phone = signIn(PHONE);
+        SignIn stranger = signIn("+2250505050505");
+        String currentId = sid(here);
+        String otherId = sid(phone);
+
+        var list = get("/me/sessions", "butiki_access=" + here.access());
+
+        assertThat(list.statusCode()).isEqualTo(200);
+        assertThat(body(list).size()).isEqualTo(2);
+        assertThat(list.body())
+                .contains(currentId, otherId, "SessionFlowTest/1.0")
+                .doesNotContain(sid(stranger));
+        assertThat(body(list)
+                        .valueStream()
+                        .filter(d -> d.get("current").asBoolean())
+                        .map(d -> d.get("id").asString()))
+                .containsExactly(currentId);
+
+        for (String unknown : List.of(sid(stranger), UUID.randomUUID().toString())) {
+            var refused = delete("/me/sessions/" + unknown, here);
+            assertThat(refused.statusCode()).isEqualTo(404);
+            assertThat(body(refused).get("code").asString()).isEqualTo("session.unknown");
+        }
+        var itself = delete("/me/sessions/" + currentId, here);
+        assertThat(itself.statusCode()).isEqualTo(409);
+        assertThat(body(itself).get("code").asString()).isEqualTo("session.current");
+
+        assertThat(delete("/me/sessions/" + otherId, here).statusCode()).isEqualTo(204);
+
+        assertThat(redis.hasKey("auth:revoked-session:" + otherId))
+                .as("la passerelle refuse ses jetons d'accès")
+                .isTrue();
+        assertThat(code(refresh(phone.refresh()))).isEqualTo("session.invalid");
+        assertThat(jdbc.queryForObject(
+                        "select revoked_reason from identity.sessions where id = ?::uuid", String.class, otherId))
+                .isEqualTo("REVOKED_BY_USER");
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from identity.security_events where type = 'SESSION_REVOKED'"
+                                + " and session_id = ?::uuid",
+                        Integer.class,
+                        otherId))
+                .isEqualTo(1);
+        assertThat(refresh(stranger.refresh()).response().statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void closingTheOtherDevicesKeepsThisOne() throws Exception {
+        SignIn here = signIn(PHONE);
+        redis.delete(redis.keys("*"));
+        SignIn phone = signIn(PHONE);
+
+        assertThat(delete("/me/sessions", here).statusCode()).isEqualTo(204);
+
+        assertThat(redis.hasKey("auth:revoked-session:" + sid(phone))).isTrue();
+        assertThat(redis.hasKey("auth:revoked-session:" + sid(here))).isFalse();
+        assertThat(code(refresh(phone.refresh()))).isEqualTo("session.invalid");
+        assertThat(refresh(here.refresh()).response().statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void aRestrictedSessionCannotTouchTheDevices() throws Exception {
+        SignIn signIn = signIn(PHONE);
+        jdbc.update("insert into identity.totp_credentials (account_id, secret_ciphertext, key_version, confirmed_at)"
+                + " select id, decode(repeat('00', 48), 'hex'), 1, now() from identity.accounts");
+
+        var list = get("/me/sessions", "butiki_access=" + signIn.access());
+
+        assertThat(list.statusCode()).isEqualTo(403);
+        assertThat(body(list).get("code").asString()).isEqualTo("mfa.required");
+        assertThat(delete("/me/sessions", signIn).statusCode()).isEqualTo(403);
+    }
+
+    private String sid(SignIn signIn) {
+        return decoder().decode(signIn.access()).getClaimAsString("sid");
+    }
+
+    private HttpResponse<String> delete(String path, SignIn signIn) throws Exception {
+        return http.send(
+                HttpRequest.newBuilder(uri(path))
+                        .header("Cookie", Csrf.cookies("butiki_access=" + signIn.access()))
+                        .header(Csrf.HEADER, Csrf.TOKEN)
+                        .DELETE()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
+
     private HttpResponse<String> get(String path, String cookie) throws Exception {
         var request = HttpRequest.newBuilder(uri(path));
         if (cookie != null) {
