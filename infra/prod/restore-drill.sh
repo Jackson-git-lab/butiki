@@ -97,6 +97,8 @@ trap nettoyer EXIT
 debut=$(date +%s)
 
 # --- 1. PostgreSQL -----------------------------------------------------------------------------
+# shellcheck source=postgres/reglages.sh
+. "$dossier/postgres/reglages.sh"
 log "restauration pgBackRest"
 args=(--volume "$volume")
 [ -z "$cible" ] || args+=(--cible "$cible")
