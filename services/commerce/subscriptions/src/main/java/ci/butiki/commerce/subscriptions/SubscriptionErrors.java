@@ -14,7 +14,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
             ManualPeriodController.class,
             SubscriptionCheckoutController.class,
             PublicRenewalController.class,
-            InvoiceController.class
+            InvoiceController.class,
+            AdminPlanController.class
         })
 class SubscriptionErrors {
 
@@ -37,6 +38,14 @@ class SubscriptionErrors {
             case INVOICE_NOT_FOUND -> new Spec(HttpStatus.NOT_FOUND, "invoice.not-found", "Facture introuvable");
             case INVOICE_PENDING ->
                 new Spec(HttpStatus.CONFLICT, "invoice.pdf-pending", "Le PDF de la facture n'est pas encore prêt");
+            case INVALID_PLAN_CHANGE ->
+                new Spec(HttpStatus.BAD_REQUEST, "plans.change-invalid", "Changement d'offre invalide");
+            case PLAN_NOT_FOUND -> new Spec(HttpStatus.NOT_FOUND, "plans.not-found", "Offre introuvable");
+            case PRICE_NOTICE -> new Spec(HttpStatus.BAD_REQUEST, "plans.notice-too-short", "Préavis trop court");
+            case PRICE_EXISTS ->
+                new Spec(HttpStatus.CONFLICT, "plans.price-exists", "Un prix existe déjà à cette date");
+            case PLAN_WITHOUT_PRICE -> new Spec(HttpStatus.CONFLICT, "plans.no-price", "Offre sans prix");
+            case DEFAULT_PLAN -> new Spec(HttpStatus.CONFLICT, "plans.default-plan", "Offre par défaut");
         };
         ProblemDetail problem = ProblemDetail.forStatus(spec.status());
         problem.setTitle(spec.title());

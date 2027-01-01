@@ -256,42 +256,18 @@ class SubscriptionPaymentsTest {
     }
 
     @Test
-    void aPriceChangedSinceTheOpenChargeCancelsItAndRefusesTheOldAmount() {
+    void aPriceChangedSinceTheOpenChargeKeepsTheAnnouncedAmount() {
         Instant end = NOW.plus(Duration.ofDays(3));
-        UUID oldId = UUID.randomUUID();
         when(store.lock(shop)).thenReturn(Optional.of(active(end)));
         when(plans.price(eq("ESSENTIEL"), eq("XOF"), any())).thenReturn(Optional.of(6000L));
-        when(charges.open(shop))
-                .thenReturn(
-                        Optional.of(open(oldId, end)),
-                        Optional.of(new Open(
-                                UUID.randomUUID(),
-                                end,
-                                Lifecycle.addMonths(end, 1, Country.CI),
-                                6000,
-                                183,
-                                6183,
-                                "XOF",
-                                "ESSENTIEL",
-                                150,
-                                150)));
+        when(charges.open(shop)).thenReturn(Optional.of(open(UUID.randomUUID(), end)));
 
-        assertReason(() -> payments.renewalCheckout(new RenewalLinks.Link(shop, end), 5153L), Reason.AMOUNT_CHANGED);
+        assertReason(() -> payments.renewalCheckout(new RenewalLinks.Link(shop, end), 6183L), Reason.AMOUNT_CHANGED);
+        assertThat(payments.renewalCheckout(new RenewalLinks.Link(shop, end), 5153L))
+                .hasValueSatisfying(
+                        response -> assertThat(response.grossAmount()).isEqualTo(5153));
 
-        verify(charges).cancel(shop, oldId);
-        verify(charges)
-                .insertOpen(
-                        eq(shop),
-                        eq("ESSENTIEL"),
-                        eq(end),
-                        any(),
-                        anyBoolean(),
-                        eq("XOF"),
-                        eq(6000L),
-                        anyLong(),
-                        anyInt(),
-                        anyInt());
-        verify(outbox, never()).publish(any(), anyString(), anyMap(), any());
+        verify(charges, never()).cancel(any(), any());
     }
 
     @Test

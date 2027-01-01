@@ -171,6 +171,167 @@
         ],
         "type": "object"
       },
+      "AdminAvailabilityRequest": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "3 à 500 caractères",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AdminPlan": {
+        "properties": {
+          "active": {
+            "description": "Proposée à la vente",
+            "type": "boolean"
+          },
+          "code": {
+            "type": "string"
+          },
+          "features": {
+            "description": "Fonctions incluses, triées",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "maxProducts": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxStaff": {
+            "description": "Absent : pas de plafond",
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "periodMonths": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "prices": {
+            "description": "Prix en vigueur et à venir",
+            "items": {
+              "$ref": "#/components/schemas/AdminPlanPrice"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "active",
+          "code",
+          "features",
+          "maxProducts",
+          "name",
+          "periodMonths",
+          "prices"
+        ],
+        "type": "object"
+      },
+      "AdminPlanCurrency": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "exponent": {
+            "description": "Nombre de décimales",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "exponent"
+        ],
+        "type": "object"
+      },
+      "AdminPlanList": {
+        "properties": {
+          "currencies": {
+            "description": "Devises où un prix peut être fixé",
+            "items": {
+              "$ref": "#/components/schemas/AdminPlanCurrency"
+            },
+            "type": "array"
+          },
+          "noticeDays": {
+            "description": "Préavis d'un changement de prix, en jours",
+            "format": "int32",
+            "type": "integer"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/AdminPlan"
+            },
+            "type": "array"
+          },
+          "trialDays": {
+            "description": "Durée de l'essai gratuit, en jours",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currencies",
+          "noticeDays",
+          "plans",
+          "trialDays"
+        ],
+        "type": "object"
+      },
+      "AdminPlanPrice": {
+        "properties": {
+          "amount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "upcoming": {
+            "description": "Pas encore en vigueur",
+            "type": "boolean"
+          },
+          "validFrom": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "currency",
+          "upcoming",
+          "validFrom"
+        ],
+        "type": "object"
+      },
+      "AdminPriceRequest": {
+        "properties": {
+          "amount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "reason": {
+            "description": "3 à 500 caractères",
+            "type": "string"
+          },
+          "validFrom": {
+            "description": "Absent seulement pour le premier prix d'une devise : il s'applique tout de suite",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AdsResponse": {
         "properties": {
           "ads": {
@@ -3962,6 +4123,9 @@
           "trialEndsAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "upcomingPrice": {
+            "$ref": "#/components/schemas/UpcomingPrice"
           }
         },
         "required": [
@@ -4446,6 +4610,27 @@
         ],
         "type": "object"
       },
+      "UpcomingPrice": {
+        "properties": {
+          "amount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "validFrom": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "currency",
+          "validFrom"
+        ],
+        "type": "object"
+      },
       "UploadRequest": {
         "properties": {
           "contentType": {
@@ -4740,6 +4925,202 @@
         "summary": "Voir une commande",
         "tags": [
           "Support"
+        ]
+      }
+    },
+    "/admin/plans": {
+      "get": {
+        "description": "SUPPORT ou ADMIN. Toutes les offres, proposées ou non, avec leurs plafonds, leurs fonctions, les prix en vigueur et à venir, et la durée de l'essai.",
+        "operationId": "listAdminPlans",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlanList"
+                }
+              }
+            },
+            "description": "Les offres"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlanList"
+                }
+              }
+            },
+            "description": "auth.forbidden"
+          }
+        },
+        "summary": "Offres et tarifs",
+        "tags": [
+          "Offres"
+        ]
+      }
+    },
+    "/admin/plans/{code}/availability": {
+      "put": {
+        "description": "ADMIN seulement, avec une authentification récente. Une offre sans prix en vigueur ne peut pas être proposée ; l'offre appliquée à l'ouverture des boutiques reste proposée. Les abonnements existants ne changent pas. Le changement est journalisé.",
+        "operationId": "setAdminPlanAvailability",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminAvailabilityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "L'offre à jour"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "plans.change-invalid"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "auth.forbidden, auth.reauthentication-required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "plans.not-found"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "plans.no-price, plans.default-plan"
+          }
+        },
+        "summary": "Proposer ou retirer une offre",
+        "tags": [
+          "Offres"
+        ]
+      }
+    },
+    "/admin/plans/{code}/prices": {
+      "post": {
+        "description": "ADMIN seulement, avec une authentification récente. Le prix s'applique à partir de sa date, 30 jours au moins plus tard sauf pour le premier prix d'une devise. Une échéance déjà ouverte garde le sien. Le changement est journalisé.",
+        "operationId": "addAdminPlanPrice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminPriceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "L'offre à jour"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "plans.change-invalid, plans.notice-too-short"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "auth.forbidden, auth.reauthentication-required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "plans.not-found"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "plans.price-exists"
+          }
+        },
+        "summary": "Ajouter un prix à une offre",
+        "tags": [
+          "Offres"
         ]
       }
     },

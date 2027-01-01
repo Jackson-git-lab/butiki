@@ -41,6 +41,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Offres et tarifs
+         * @description SUPPORT ou ADMIN. Toutes les offres, proposées ou non, avec leurs plafonds, leurs fonctions, les prix en vigueur et à venir, et la durée de l'essai.
+         */
+        get: operations["listAdminPlans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/plans/{code}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Proposer ou retirer une offre
+         * @description ADMIN seulement, avec une authentification récente. Une offre sans prix en vigueur ne peut pas être proposée ; l'offre appliquée à l'ouverture des boutiques reste proposée. Les abonnements existants ne changent pas. Le changement est journalisé.
+         */
+        put: operations["setAdminPlanAvailability"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/plans/{code}/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ajouter un prix à une offre
+         * @description ADMIN seulement, avec une authentification récente. Le prix s'applique à partir de sa date, 30 jours au moins plus tard sauf pour le premier prix d'une devise. Une échéance déjà ouverte garde le sien. Le changement est journalisé.
+         */
+        post: operations["addAdminPlanPrice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/shops": {
         parameters: {
             query?: never;
@@ -1726,6 +1786,74 @@ export interface components {
             /** @description Domaine acheté par le commerçant */
             host: string;
         };
+        AdminAvailabilityRequest: {
+            active?: boolean;
+            /** @description 3 à 500 caractères */
+            reason?: string;
+        };
+        AdminPlan: {
+            /** @description Proposée à la vente */
+            active: boolean;
+            code: string;
+            /** @description Fonctions incluses, triées */
+            features: string[];
+            /** Format: int32 */
+            maxProducts: number;
+            /**
+             * Format: int32
+             * @description Absent : pas de plafond
+             */
+            maxStaff?: number;
+            name: string;
+            /** Format: int32 */
+            periodMonths: number;
+            /** @description Prix en vigueur et à venir */
+            prices: components["schemas"]["AdminPlanPrice"][];
+        };
+        AdminPlanCurrency: {
+            code: string;
+            /**
+             * Format: int32
+             * @description Nombre de décimales
+             */
+            exponent: number;
+        };
+        AdminPlanList: {
+            /** @description Devises où un prix peut être fixé */
+            currencies: components["schemas"]["AdminPlanCurrency"][];
+            /**
+             * Format: int32
+             * @description Préavis d'un changement de prix, en jours
+             */
+            noticeDays: number;
+            plans: components["schemas"]["AdminPlan"][];
+            /**
+             * Format: int32
+             * @description Durée de l'essai gratuit, en jours
+             */
+            trialDays: number;
+        };
+        AdminPlanPrice: {
+            /** Format: int64 */
+            amount: number;
+            currency: string;
+            /** @description Pas encore en vigueur */
+            upcoming: boolean;
+            /** Format: date-time */
+            validFrom: string;
+        };
+        AdminPriceRequest: {
+            /** Format: int64 */
+            amount?: number;
+            currency?: string;
+            /** @description 3 à 500 caractères */
+            reason?: string;
+            /**
+             * Format: date-time
+             * @description Absent seulement pour le premier prix d'une devise : il s'applique tout de suite
+             */
+            validFrom?: string;
+        };
         AdsResponse: {
             ads?: components["schemas"]["AdResponse"][];
             /** Format: date-time */
@@ -2988,6 +3116,7 @@ export interface components {
             teamIncluded: boolean;
             /** Format: date-time */
             trialEndsAt?: string;
+            upcomingPrice?: components["schemas"]["UpcomingPrice"];
         };
         Suggestion: {
             name?: string;
@@ -3131,6 +3260,13 @@ export interface components {
             status: "PENDING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED";
             /** Format: int64 */
             totalAmount: number;
+        };
+        UpcomingPrice: {
+            /** Format: int64 */
+            amount: number;
+            currency: string;
+            /** Format: date-time */
+            validFrom: string;
         };
         UploadRequest: {
             contentType?: string;
@@ -3299,6 +3435,159 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SupportOrderDetail"];
+                };
+            };
+        };
+    };
+    listAdminPlans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Les offres */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlanList"];
+                };
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlanList"];
+                };
+            };
+        };
+    };
+    setAdminPlanAvailability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminAvailabilityRequest"];
+            };
+        };
+        responses: {
+            /** @description L'offre à jour */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+            /** @description plans.change-invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+            /** @description plans.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+            /** @description plans.no-price, plans.default-plan */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+        };
+    };
+    addAdminPlanPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPriceRequest"];
+            };
+        };
+        responses: {
+            /** @description L'offre à jour */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+            /** @description plans.change-invalid, plans.notice-too-short */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+            /** @description plans.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+            /** @description plans.price-exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
                 };
             };
         };

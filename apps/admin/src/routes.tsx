@@ -5,6 +5,7 @@ import { ShopsPage } from "./shops/shops-page"
 import { RiskPage } from "./risk/risk-page"
 import { PaymentsPage } from "./payments/payments-page"
 import { SearchPage } from "./orders/search-page"
+import { PlansPage } from "./plans/plans-page"
 
 export const routes: RouteObject[] = [
   {
@@ -17,6 +18,7 @@ export const routes: RouteObject[] = [
           { path: "recherche", element: <SearchPage /> },
           { path: "signaux", element: <RiskPage /> },
           { path: "paiements", element: <PaymentsPage /> },
+          { path: "offres", element: <PlansPage /> },
         ],
       },
     ],

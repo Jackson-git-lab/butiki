@@ -1393,7 +1393,9 @@
         "trialEnds": "Trial ends",
         "periodEnd": "Next payment due",
         "graceEnds": "Grace period ends",
-        "openCharge": "Period to pay"
+        "openCharge": "Period to pay",
+        "upcoming": "From {date}: {amount}",
+        "upcomingHint": "This price excludes payment fees. A charge already open keeps its amount."
       },
       "invoices": {
         "title": "Invoices",
@@ -2228,7 +2230,72 @@
       "shops": "Shops",
       "search": "Search",
       "risk": "Signals",
-      "payments": "Payments"
+      "payments": "Payments",
+      "plans": "Plans"
+    },
+    "plans": {
+      "title": "Plans and prices",
+      "loading": "Loading…",
+      "intro": "{trial}-day free trial. A price change is announced {notice} days ahead, and a charge already open keeps its price. Included features and the trial length cannot be changed here.",
+      "active": "On sale",
+      "inactive": "Not on sale",
+      "products": "Products: up to {count}",
+      "staff": "Staff: up to {count}",
+      "noStaffLimit": "Staff: no limit",
+      "period": "Billing period: {count} month(s)",
+      "features": "Included features: {list}",
+      "noFeature": "No extra feature.",
+      "feature": {
+        "CSV_IMPORT": "CSV import",
+        "ADVANCED_SEARCH": "advanced search",
+        "PROMO_CODES": "promo codes",
+        "WHATSAPP": "WhatsApp",
+        "CUSTOM_DOMAIN": "custom domain",
+        "PICKUP": "pickup points",
+        "ACCOUNTING": "accounting export",
+        "TEAM": "team"
+      },
+      "noPrice": "No price.",
+      "columns": {
+        "currency": "Currency",
+        "amount": "Price",
+        "from": "From",
+        "state": "Status"
+      },
+      "inForce": "In force",
+      "upcoming": "Upcoming",
+      "price": {
+        "title": "New price for the {plan} plan",
+        "heading": "New price",
+        "currency": "Currency",
+        "amount": "Amount",
+        "from": "From",
+        "reason": "Reason",
+        "firstHint": "First price in this currency: without a date, it applies immediately.",
+        "noticeHint": "At least {count} days’ notice. The date takes effect at midnight (UTC).",
+        "submit": "Announce price",
+        "confirm": "Confirm: this price cannot be deleted",
+        "confirmFrom": "{amount} from {date}. Check before confirming.",
+        "confirmNow": "{amount} starting now. Check before confirming."
+      },
+      "availability": {
+        "title": "Sale of the {plan} plan",
+        "reason": "Reason",
+        "offer": "Put on sale",
+        "withdraw": "Withdraw from sale",
+        "confirmOffer": "Confirm sale",
+        "confirmWithdraw": "Confirm withdrawal"
+      },
+      "errors": {
+        "reauthenticate": "Confirm your identity to continue.",
+        "forbidden": "Your role does not allow this action.",
+        "invalid": "Check the amount, the date (one year at most) and the reason.",
+        "notice": "The date is too close for the notice period.",
+        "priceExists": "A price already exists on this date in this currency.",
+        "noPrice": "A plan without a price in force cannot be put on sale.",
+        "defaultPlan": "The plan applied when a shop opens cannot be withdrawn.",
+        "generic": "Something went wrong. Try again."
+      }
     },
     "payments": {
       "title": "Payments",

@@ -106,6 +106,26 @@ describe("offre et facturation", () => {
     expect(calls.find((c) => c.method === "POST")?.body).toEqual({ planCode: "ESSENTIEL", expectedGrossAmount: 5153 })
   })
 
+  it("garde le prix de l'échéance ouverte et annonce le prix à venir", async () => {
+    fakeApi({
+      [SUBSCRIPTION]: () =>
+        Response.json(
+          subscription({
+            status: "PAST_DUE",
+            graceEndsAt: "2027-01-10T00:00:00Z",
+            pricing: { currency: "XOF", amount: 6000, feeAmount: 184, grossAmount: 6184 },
+            openCharge: checkoutResponse,
+            upcomingPrice: { currency: "XOF", amount: 7000, validFrom: "2027-03-01T12:00:00Z" },
+          }),
+        ),
+    })
+    open("/offres")
+
+    expect(await screen.findByText(/À partir du 1.* mars 2027.*7.000.FCFA/)).toBeInTheDocument()
+    expect(text(screen.getByText("Prix de la période").nextElementSibling!)).toBe("5 000 FCFA")
+    expect(text(screen.getByText("Total à payer").nextElementSibling!)).toBe("5 153 FCFA")
+  })
+
   it("liste les factures avec un lien de téléchargement quand le PDF est prêt", async () => {
     const base = {
       issuedAt: "2027-01-02T00:00:00Z",
