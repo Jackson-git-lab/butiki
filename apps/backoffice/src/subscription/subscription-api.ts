@@ -10,7 +10,7 @@ export type PaymentState = PaymentsComponents["schemas"]["PaymentStatusResponse"
 
 const forShop = (shopId: string) => ({ params: { path: { shopId } } })
 
-/** Abonnement de la boutique : lisible par le propriétaire et par les employés. */
+/** Abonnement de la boutique, réservé au propriétaire. */
 export function getSubscription(shopId: string) {
   return call(() => withRefresh(() => api.commerce.GET("/shops/{shopId}/subscription", forShop(shopId))))
 }

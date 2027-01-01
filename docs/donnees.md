@@ -80,6 +80,7 @@ Le code (entités, API) est en anglais ; les commentaires SQL (`COMMENT ON`) et 
 
 - `identity.shop_memberships.staff_profile` (`SELLER`, `ORDER_PREPARER`, `MANAGER`) : vide pour le propriétaire ; un employé sans profil n'a aucune permission. `shop_name` est une copie, pour le choix de boutique.
 - `identity.shop_invitations` : seule l'empreinte SHA-256 du jeton est gardée ; l'e-mail ou le numéro invité n'est présent que tant que l'invitation est en attente, et il n'y en a qu'une par contact et par boutique. Le nom de l'invité est remplacé par `-` 30 jours après la fin de l'invitation (`butiki.privacy.invitation-name-retention`) ; une invitation expirée restée en attente passe alors `EXPIRED`.
+- Le lien d'invitation porte le jeton après `#` ; il n'est rendu au propriétaire qu'à la création et au renvoi. Un renvoi remplace l'empreinte.
 - `identity.shop_team_events` : journal de l'équipe en ajout seul, sans nom ni contact.
 - Identité n'a pas de RLS : chaque requête sur ces tables filtre sur `shop_id`.
 

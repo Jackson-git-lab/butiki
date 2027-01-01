@@ -12,21 +12,21 @@ Pour vous reconnecter, ouvrez **Connexion**.
 
 ## Menu
 
-| Écran | À quoi il sert |
-| --- | --- |
-| Tableau de bord | Vue d'ensemble de l'activité |
-| Commandes | Liste des commandes, détail, changement de statut, bon de commande imprimable, remboursement |
-| Clients | Fiches clients, consentements, export et effacement des données d'un client |
-| Produits | Catalogue, photos, catégories ; import d'un fichier CSV (le modèle est téléchargeable sur la page) |
-| Apparence | Couleurs, logo et présentation de la vitrine |
-| Partager | Lien, QR code et affiche imprimable pour faire connaître la boutique |
-| Livraison | Options de livraison et zones de livraison |
-| Codes promo | Création, activation, désactivation et suppression de codes |
-| Statistiques | Ventes dans le temps |
-| Paiements | Moyens de paiement et numéro Wave qui reçoit les versements |
-| Offres | Abonnement de votre boutique à Butiki |
-| Paramètres | Mentions légales, publication ou mise hors ligne de la boutique |
-| Compte et données | Télécharger vos données personnelles (ouvert aussi aux employés) |
+| Écran             | À quoi il sert                                                                                     |
+| ----------------- | -------------------------------------------------------------------------------------------------- |
+| Tableau de bord   | Vue d'ensemble de l'activité                                                                       |
+| Commandes         | Liste des commandes, détail, changement de statut, bon de commande imprimable, remboursement       |
+| Clients           | Fiches clients, consentements, export et effacement des données d'un client                        |
+| Produits          | Catalogue, photos, catégories ; import d'un fichier CSV (le modèle est téléchargeable sur la page) |
+| Apparence         | Couleurs, logo et présentation de la vitrine                                                       |
+| Partager          | Lien, QR code et affiche imprimable pour faire connaître la boutique                               |
+| Livraison         | Options de livraison et zones de livraison                                                         |
+| Codes promo       | Création, activation, désactivation et suppression de codes                                        |
+| Statistiques      | Ventes dans le temps                                                                               |
+| Paiements         | Moyens de paiement et numéro Wave qui reçoit les versements                                        |
+| Offres            | Abonnement de votre boutique à Butiki                                                              |
+| Paramètres        | Mentions légales, publication ou mise hors ligne de la boutique                                    |
+| Compte et données | Télécharger vos données personnelles (ouvert aussi aux employés)                                   |
 
 ## Vos données personnelles
 
@@ -57,3 +57,9 @@ La boutique se prépare gratuitement. Pour la publier, choisissez une offre mens
 À l'échéance, la boutique reste active pendant 7 jours de grâce. Chaque renouvellement se paie par un nouveau lien : il n'y a pas de prélèvement automatique.
 
 Les abonnements sont encaissés sur le compte de Butiki. Un paiement en panne ne met jamais la boutique en pause.
+
+## Équipe
+
+Les offres Pro et Business, qui ne sont pas encore en vente, permettront d'ajouter des employés. Dans Paramètres, la carte « Équipe » sert à inviter une personne par e-mail ou par téléphone, avec un profil : Vendeur (commandes et catalogue), Préparateur (commandes) ou Gérant (commandes, catalogue, clients, livraison, codes promo, statistiques). L'argent, l'apparence et la publication restent à vous.
+
+Le lien d'invitation est affiché une seule fois et vaut 7 jours. La personne doit se connecter avec l'adresse ou le numéro que vous avez indiqué. Un numéro de téléphone ne reçoit pas de SMS : partagez le lien vous-même. Retirer une personne coupe son accès aussitôt, sans toucher à son compte.
