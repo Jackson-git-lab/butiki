@@ -1,21 +1,15 @@
 "use server"
 
 import { callApi, forgetSession, type Deletion, type Result } from "../../../../../lib/my-data"
+import { confirmCode, confirmFactor, requestCode, type Channel, type Proof } from "../../../../../lib/sign-in"
 
-export type Channel = "email" | "sms"
-export type Proof = { code: string } | { recoveryCode: string }
+export type { Channel, Proof }
 export type Account = { mfaEnabled: boolean; deletion: Deletion | null }
 
-// Une action serveur se laisse appeler avec n'importe quoi : seuls des textes courts partent vers l'API.
-const text = (value: unknown) => (typeof value === "string" ? value.slice(0, 254) : "")
-const signIn = (channel: Channel, address: string) =>
-  channel === "sms"
-    ? { path: "/auth/otp", body: { phone: text(address) } }
-    : { path: "/auth/email", body: { email: text(address) } }
+const session = { call: callApi, forget: forgetSession }
 
 export async function sendCode(channel: Channel, address: string, locale: string): Promise<Result<unknown>> {
-  const { path, body } = signIn(channel, address)
-  return callApi(path, { method: "POST", body, locale: text(locale) })
+  return requestCode(session, channel, address, locale)
 }
 
 /** Ouvre la session ; `factor` : la validation en deux étapes reste à saisir. */
@@ -24,17 +18,11 @@ export async function verifyCode(
   address: string,
   code: string,
 ): Promise<Result<{ factor: boolean }>> {
-  const { path, body } = signIn(channel, address)
-  await forgetSession()
-  const verified = await callApi(`${path}/verify`, { method: "POST", body: { ...body, code: text(code) } })
-  if (!verified.ok) return verified
-  const me = await callApi<{ mfaRequired?: boolean }>("/me")
-  return me.ok ? { ok: true, data: { factor: !!me.data.mfaRequired } } : me
+  return confirmCode(session, channel, address, code)
 }
 
 export async function verifyFactor(proof: Proof): Promise<Result<unknown>> {
-  const body = "code" in proof ? { code: text(proof.code) } : { recoveryCode: text(proof.recoveryCode) }
-  return callApi("/auth/2fa/verify", { method: "POST", body })
+  return confirmFactor(session, proof)
 }
 
 export async function loadAccount(): Promise<Result<Account>> {

@@ -69,6 +69,9 @@ public class ResourceServerAutoConfiguration {
 
     public static final String ROLES = "roles";
 
+    /** Vrai tant que le second facteur du compte n'a pas été saisi dans la session ; absent sinon. */
+    public static final String MFA_PENDING = "mfa_pending";
+
     @Bean
     @ConditionalOnMissingBean
     SecurityFilterChain resourceServerFilterChain(HttpSecurity http, ResourceServerProperties properties)

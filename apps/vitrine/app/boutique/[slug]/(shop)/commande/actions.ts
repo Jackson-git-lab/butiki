@@ -1,16 +1,13 @@
 "use server"
 
-import { cookies } from "next/headers"
+import { buyerToken, callBuyer } from "../../../../../lib/buyer"
 import type { CartLine, PricedCart } from "../../../../../lib/cart"
-import type { PlacedOrder, Reception } from "../../../../../lib/checkout"
+import type { BuyerAddress, PlacedOrder, Reception } from "../../../../../lib/checkout"
 import type { PaymentMethod } from "../../../../../lib/payment"
 import { visitorFetch } from "../../../../../lib/visitor"
 
 const SLUG = /^[a-z0-9-]{1,63}$/
 const UUID = /^[0-9a-f-]{36}$/i
-const ACCESS_COOKIE = "butiki_access"
-/** Marge avant l'expiration : un jeton qui expire pendant l'envoi serait refusé. */
-const TOKEN_MARGIN_SECONDS = 30
 
 export interface DeliveryChoice {
   method: Reception
@@ -114,8 +111,17 @@ export async function quoteCart(
 }
 
 /**
- * Envoie la commande à Commerce. Le jeton de connexion, s'il y en a un et s'il n'est pas expiré, est transmis
- * pour rattacher la commande au compte ; sinon (ou s'il est refusé) la commande part en invité, avec la même
+ * Adresses des commandes passées par le compte acheteur, pour préremplir la livraison ; vide sans session.
+ */
+export async function savedAddresses(slug: string): Promise<BuyerAddress[]> {
+  if (!SLUG.test(slug)) return []
+  const found = await callBuyer<BuyerAddress[]>(`/orders/mine/addresses?shop=${slug}`)
+  return found.ok ? found.data : []
+}
+
+/**
+ * Envoie la commande à Commerce. La session de l'acheteur, s'il en a ouvert une sur cette boutique, est transmise
+ * (renouvelée au besoin) pour rattacher la commande à son compte ; sinon (ou s'il est refusé) la commande part en invité, avec la même
  * clé d'idempotence. Le jeton n'est jamais journalisé ni renvoyé au navigateur.
  */
 export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResult> {
@@ -150,7 +156,8 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
       },
     )
   try {
-    const token = usableToken((await cookies()).get(ACCESS_COOKIE)?.value)
+    const buyer = await buyerToken()
+    const token = buyer.ok ? buyer.data : undefined
     let response = await send(token)
     // Jeton refusé (session fermée entre-temps) : on commande en invité plutôt que de perdre la commande.
     if (response.status === 401 && token) response = await send()
@@ -206,18 +213,5 @@ async function problem(response: Response): Promise<{ code?: string; [key: strin
     return (await response.json()) as { code?: string }
   } catch {
     return {}
-  }
-}
-
-/** Le jeton, s'il a la forme d'un JWT et n'est pas expiré (lecture de `exp` seulement, sans le vérifier). */
-function usableToken(value: string | undefined) {
-  if (!value) return undefined
-  const parts = value.split(".")
-  if (parts.length !== 3) return undefined
-  try {
-    const payload = JSON.parse(Buffer.from(parts[1]!, "base64url").toString("utf8")) as { exp?: number }
-    return typeof payload.exp === "number" && payload.exp > Date.now() / 1000 + TOKEN_MARGIN_SECONDS ? value : undefined
-  } catch {
-    return undefined
   }
 }

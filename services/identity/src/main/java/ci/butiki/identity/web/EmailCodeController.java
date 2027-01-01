@@ -2,8 +2,10 @@ package ci.butiki.identity.web;
 
 import ci.butiki.identity.otp.Channel;
 import ci.butiki.identity.otp.OtpService;
+import ci.butiki.identity.session.Session.Scope;
 import ci.butiki.identity.web.SignIns.SignedIn;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -32,7 +34,10 @@ class EmailCodeController {
             @NotBlank @Size(max = 254) String email,
 
             @NotBlank @Pattern(regexp = "\\d{6}", message = "doit contenir 6 chiffres")
-            String code) {}
+            String code,
+
+            @Schema(description = "STOREFRONT : session d'acheteur, sans aucun droit de boutique ni d'équipe")
+            Scope scope) {}
 
     private final OtpService otp;
     private final SignIns signIns;
@@ -62,6 +67,9 @@ class EmailCodeController {
                     + " plus en plus longtemps.")
     ResponseEntity<SignedIn> verify(@Valid @RequestBody EmailCodeVerification body, HttpServletRequest request) {
         return signIns.open(
-                otp.verifyCode(Channel.EMAIL, body.email(), body.code(), ClientIp.of(request)), request, "email");
+                otp.verifyCode(Channel.EMAIL, body.email(), body.code(), ClientIp.of(request)),
+                request,
+                "email",
+                body.scope());
     }
 }

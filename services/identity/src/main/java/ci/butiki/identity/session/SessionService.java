@@ -9,6 +9,7 @@ import ci.butiki.identity.mfa.Caller;
 import ci.butiki.identity.mfa.MfaService;
 import ci.butiki.identity.mfa.SecurityEvents;
 import ci.butiki.identity.session.Session.RevokedReason;
+import ci.butiki.identity.session.Session.Scope;
 import ci.butiki.identity.session.SessionRejectedException.Reason;
 import ci.butiki.identity.token.AccessTokens;
 import ci.butiki.identity.token.AccessTokens.AccessToken;
@@ -109,14 +110,21 @@ public class SessionService {
      */
     @Transactional
     public Tokens open(UUID accountId, String userAgent, String amr) {
+        return open(accountId, userAgent, amr, Scope.FULL);
+    }
+
+    /** Comme {@link #open(UUID, String, String)}, avec la portée demandée. */
+    @Transactional
+    public Tokens open(UUID accountId, String userAgent, String amr, Scope scope) {
         Account account = accounts.findById(accountId).orElseThrow();
         Instant now = clock.instant();
-        Optional<ShopMembership> shop = defaultShop(accountId);
+        Optional<ShopMembership> shop = scope == Scope.STOREFRONT ? Optional.empty() : defaultShop(accountId);
         Session session = sessions.save(Session.open(
                 accountId,
                 shop.map(ShopMembership::shopId).orElse(null),
                 truncate(userAgent),
                 amr,
+                scope,
                 now,
                 now.plus(properties.refreshTokenTtl())));
         return issue(account, session, shop, now, now);
@@ -142,8 +150,10 @@ public class SessionService {
     public Tokens switchShop(String rawToken, UUID shopId) {
         Instant now = clock.instant();
         Presented presented = check(rawToken, now).orRejection();
-        boolean member = memberships.lockByAccountId(presented.account().id()).stream()
-                .anyMatch(m -> m.shopId().equals(shopId));
+        // Une session de vitrine n'entre dans aucune boutique, même celle dont le compte est propriétaire.
+        boolean member = presented.session().scope() != Scope.STOREFRONT
+                && memberships.lockByAccountId(presented.account().id()).stream()
+                        .anyMatch(m -> m.shopId().equals(shopId));
         if (!member) {
             throw rejected(Reason.NOT_MEMBER);
         }
@@ -359,15 +369,21 @@ public class SessionService {
         String refreshToken = newToken();
         Instant refreshExpiresAt = now.plus(properties.refreshTokenTtl());
         refreshTokens.save(new RefreshToken(hash(refreshToken), session.id(), refreshExpiresAt));
-        // Second facteur actif sur le compte mais pas saisi dans cette session : droits de simple acheteur seulement.
-        boolean restricted = !session.hasMfa() && mfa.isEnabled(account.id());
+        // Second facteur actif sur le compte mais pas saisi dans cette session, ou session de vitrine : droits de
+        // simple acheteur seulement.
+        boolean secondFactorPending = !session.hasMfa() && mfa.isEnabled(account.id());
+        boolean restricted = secondFactorPending || session.scope() == Scope.STOREFRONT;
         List<String> amr = session.amr();
-        AccessToken accessToken = accessTokens.issue(account, session.id(), shop, authTime, amr, restricted);
+        AccessToken accessToken =
+                accessTokens.issue(account, session.id(), shop, authTime, amr, restricted, secondFactorPending);
         return new Tokens(account.id(), accessToken, refreshToken, refreshExpiresAt);
     }
 
     /** La boutique de la session si le compte en est toujours membre, sinon la boutique par défaut. */
     private Optional<ShopMembership> currentShop(Session session) {
+        if (session.scope() == Scope.STOREFRONT) {
+            return Optional.empty();
+        }
         return session.shopId()
                 .flatMap(shopId -> memberships.lockByAccountId(session.accountId()).stream()
                         .filter(m -> m.shopId().equals(shopId))

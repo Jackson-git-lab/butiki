@@ -820,6 +820,7 @@
                 "Paiement en ligne, à son ouverture : les informations et le numéro Wave nécessaires à votre compte chez Jèko. La vérification d’identité se fait sur la page de Jèko. [[documents conservés par Jèko, à confirmer]]",
                 "Sécurité : sessions, appareils et adresses IP de connexion, tentatives refusées, pour détecter les accès suspects.",
                 "Clients des boutiques : nom, numéro de téléphone, adresse de livraison (commune, quartier, repère), contenu des commandes. Le panier est gardé dans le navigateur et jusqu’à 30 jours sur nos serveurs.",
+                "Compte acheteur, facultatif : votre numéro ou votre e-mail de connexion, vos commandes passées connecté et les adresses que vous y avez saisies. Sur la boutique, des cookies gardent la connexion 30 jours après la dernière utilisation ; ils servent seulement à cela, et « Se déconnecter » les efface.",
                 "Paiements en ligne : statut et référence de la transaction transmis par le prestataire. Butiki ne voit ni ne conserve les numéros de carte ni les codes Wave.",
                 "Ce site public : aucun traceur publicitaire ni de mesure d’audience ; seul votre choix d’apparence est gardé dans votre navigateur."
               ]
@@ -875,7 +876,7 @@
               "p": "Vous pouvez demander l’accès à vos données, leur rectification, leur suppression, et vous opposer à leur traitement pour un motif légitime."
             },
             {
-              "p": "Avec un compte, vous téléchargez vos données dans le back-office, page « Compte et données », ou sur une boutique, page « Mes données » (adresse de la boutique suivie de /mes-donnees). La suppression en ligne s’y demande aussi, quand elle est ouverte :"
+              "p": "Avec un compte, vous retrouvez vos commandes d’une boutique à son adresse suivie de /compte, et vous téléchargez vos données dans le back-office, page « Compte et données », ou sur une boutique, page « Mes données » (adresse de la boutique suivie de /mes-donnees). La suppression en ligne s’y demande aussi, quand elle est ouverte :"
             },
             {
               "list": [

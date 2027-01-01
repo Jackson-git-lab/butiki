@@ -435,6 +435,114 @@
         ],
         "type": "object"
       },
+      "BuyerAddress": {
+        "properties": {
+          "area": {
+            "type": "string"
+          },
+          "district": {
+            "type": "string"
+          },
+          "landmark": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "area",
+          "district"
+        ],
+        "type": "object"
+      },
+      "BuyerOrderPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BuyerOrderSummary"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalItems": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalItems",
+          "totalPages"
+        ],
+        "type": "object"
+      },
+      "BuyerOrderSummary": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "deliveryMethod": {
+            "enum": [
+              "HOME",
+              "PICKUP"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "itemCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "number": {
+            "type": "string"
+          },
+          "payableAmount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "PENDING_PAYMENT",
+              "PAID",
+              "PREPARING",
+              "SHIPPED",
+              "DELIVERED",
+              "CANCELLED",
+              "REFUNDED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "createdAt",
+          "currency",
+          "deliveryMethod",
+          "id",
+          "itemCount",
+          "number",
+          "payableAmount",
+          "status"
+        ],
+        "type": "object"
+      },
       "CartLine": {
         "properties": {
           "productId": {
@@ -6036,6 +6144,129 @@
         ]
       }
     },
+    "/orders/mine": {
+      "get": {
+        "description": "Seulement les commandes passées avec ce compte, 10 par page, les plus récentes d'abord. Les commandes passées en invité n'y sont pas.",
+        "operationId": "listBuyerOrders",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "shop",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerOrderPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerOrderPage"
+                }
+              }
+            },
+            "description": "mfa.required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerOrderPage"
+                }
+              }
+            },
+            "description": "shop.not-found"
+          }
+        },
+        "summary": "Mes commandes dans une boutique",
+        "tags": [
+          "Compte acheteur"
+        ]
+      }
+    },
+    "/orders/mine/addresses": {
+      "get": {
+        "description": "Les 5 dernières adresses distinctes saisies sur les commandes de ce compte dans la boutique. Les adresses de la fiche client ne sont jamais renvoyées.",
+        "operationId": "listBuyerAddresses",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "shop",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BuyerAddress"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BuyerAddress"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "mfa.required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BuyerAddress"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "shop.not-found"
+          }
+        },
+        "summary": "Mes adresses de livraison",
+        "tags": [
+          "Compte acheteur"
+        ]
+      }
+    },
     "/orders/mine/export": {
       "get": {
         "description": "Commandes passées par le compte ou avec ses contacts vérifiés, fiches clients à ces contacts, boutiques possédées avec abonnement et factures, boutiques qui ont bloqué son numéro. Une commande trouvée par son seul numéro sort sans nom ni adresse. Authentification de moins de 10 minutes, avec le second facteur s'il est activé ; 5 exports par jour.",
@@ -6085,6 +6316,66 @@
         "summary": "Exporter mes commandes et mes boutiques",
         "tags": [
           "Données personnelles"
+        ]
+      }
+    },
+    "/orders/mine/{orderId}": {
+      "get": {
+        "operationId": "getBuyerOrder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "orderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "shop",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacedOrderResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacedOrderResponse"
+                }
+              }
+            },
+            "description": "mfa.required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacedOrderResponse"
+                }
+              }
+            },
+            "description": "order.not-found (aussi pour la commande d'un autre compte)"
+          }
+        },
+        "summary": "Détail d'une de mes commandes",
+        "tags": [
+          "Compte acheteur"
         ]
       }
     },

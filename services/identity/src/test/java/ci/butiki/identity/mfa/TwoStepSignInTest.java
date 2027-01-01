@@ -421,6 +421,34 @@ class TwoStepSignInTest {
         assertThat(jwt.getClaimAsStringList("roles")).contains("SHOP_OWNER");
     }
 
+    @Test
+    void aStorefrontSessionHasNoShopNorTeamRightsEvenAfterTheCode() throws Exception {
+        Enabled enabled = enable();
+        jdbc.update("update identity.accounts set platform_role = 'ADMIN' where id = ?", enabled.accountId());
+        Signed storefront = signInSms("STOREFRONT");
+
+        Jwt before = decoder().decode(storefront.access());
+        assertThat(before.getClaimAsStringList("roles")).containsExactly("CUSTOMER");
+        assertThat(before.getClaims()).doesNotContainKey("shop_id").containsEntry("mfa_pending", true);
+
+        var verified = verify(storefront, "{\"code\":\"" + codeFor(enabled.secret(), 1) + "\"}");
+
+        assertThat(verified.response().statusCode()).isEqualTo(200);
+        assertStorefrontOnly(decoder().decode(verified.access()));
+        var switched = post("/auth/shop", "{\"shopId\":\"" + enabled.shopId() + "\"}", verified.refresh());
+        assertThat(switched.statusCode()).isEqualTo(403);
+        assertThat(body(switched).get("code").asString()).isEqualTo("shop.not-member");
+        Signed renewed = refresh(verified.refresh());
+        assertStorefrontOnly(decoder().decode(renewed.access()));
+        assertStorefrontOnly(decoder().decode(refresh(renewed.refresh()).access()));
+    }
+
+    private void assertStorefrontOnly(Jwt jwt) {
+        assertThat(jwt.getClaimAsStringList("amr")).contains("mfa");
+        assertThat(jwt.getClaimAsStringList("roles")).containsExactly("CUSTOMER");
+        assertThat(jwt.getClaims()).doesNotContainKeys("shop_id", "shop_permissions", "mfa_pending");
+    }
+
     // --- aides ---
 
     private String codeFor(String secret, int offset) {
@@ -439,12 +467,18 @@ class TwoStepSignInTest {
     }
 
     private Signed signInSms() throws Exception {
+        return signInSms(null);
+    }
+
+    private Signed signInSms(String scope) throws Exception {
         // Une nouvelle demande de code n'est permise qu'une minute après la précédente.
         redis.delete(redis.keys("otp:*"));
         post("/auth/otp", "{\"phone\":\"" + PHONE + "\"}", null);
         Matcher m = CODE.matcher(Captured.SMS.getLast());
         assertThat(m.find()).isTrue();
-        var response = post("/auth/otp/verify", "{\"phone\":\"" + PHONE + "\",\"code\":\"" + m.group(1) + "\"}", null);
+        String asked = scope == null ? "" : ",\"scope\":\"" + scope + "\"";
+        var response = post(
+                "/auth/otp/verify", "{\"phone\":\"" + PHONE + "\",\"code\":\"" + m.group(1) + "\"" + asked + "}", null);
         assertThat(response.statusCode()).isEqualTo(200);
         return new Signed(response, cookies(response));
     }
