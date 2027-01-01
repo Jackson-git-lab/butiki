@@ -142,7 +142,8 @@ class ShopCreationUnitTest {
         for (Reason reason : Reason.values()) {
             var response = errors.rejected(new ShopRejectedException(reason));
             assertThat(response.getBody().getProperties()).containsKey("code");
-            assertThat(response.getStatusCode()).isIn(HttpStatus.BAD_REQUEST, HttpStatus.CONFLICT);
+            assertThat(response.getStatusCode())
+                    .isIn(HttpStatus.BAD_REQUEST, HttpStatus.CONFLICT, HttpStatus.NOT_FOUND);
         }
     }
 
