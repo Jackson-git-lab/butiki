@@ -2871,6 +2871,33 @@
         "rejectedAtOrder": "Your order was not placed. {reason} The total is recalculated without the discount."
       }
     },
+    "buyer": {
+      "nav": "My account",
+      "title": "My account",
+      "intro": "Optional. With an account, find the orders you placed while signed in to this shop, and your addresses.",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "ordersTitle": "My orders",
+      "guestNote": "Orders placed without signing in are not listed here: keep their tracking link.",
+      "noOrders": "No order with this account in this shop.",
+      "orderNumber": "Order no. {number}",
+      "show": "View details",
+      "hide": "Hide details",
+      "showOrder": "View details of order {number}",
+      "hideOrder": "Hide details of order {number}",
+      "more": "Older orders",
+      "addressesTitle": "My addresses",
+      "myData": "Download or delete my data",
+      "checkout": {
+        "addresses": "Your addresses"
+      },
+      "offer": {
+        "title": "Find your orders again",
+        "text": "An account is optional. If you sign in before ordering, your next orders and addresses are kept in this shop. Orders placed without an account are not listed.",
+        "action": "Sign in or create an account",
+        "orders": "View my orders"
+      }
+    },
     "checkout": {
       "title": "Checkout",
       "steps": {

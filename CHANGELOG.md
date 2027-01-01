@@ -8,6 +8,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- **Compte acheteur** (facultatif) : page `/compte` d’une boutique avec les commandes passées connecté et leurs adresses, reprises à la livraison ; la session n’a aucun droit de boutique ni d’équipe. Déployer Identité avant la vitrine, et ne pas revenir à une version antérieure d’Identité tant que des sessions d’acheteur existent : elle les renouvellerait sans cette limite.
 - **Identité du vendeur vérifiée** : quand Jèko a vérifié le vendeur et ouvert son compte de paiement, la boutique affiche un badge en pied de page et sur la page Contact. Butiki ne reçoit ni ne garde aucune pièce. Un nom du vendeur modifié, ou saisi seulement après la vérification, n'a pas de badge tant que l'équipe ne l'a pas confirmé ; elle dispose d'une page « Vérifications » ; le commerçant suit l'état dans les paramètres. Déployer Commerce avant qu'un compte de paiement devienne actif : la file `commerce.account-identity` doit exister, et un compte déjà actif n'obtient le badge qu'à son prochain changement de statut.
 - **Offres et tarifs** (administration) : l'équipe voit les offres, leurs prix en vigueur et à venir et la durée de l'essai ; un administrateur annonce un prix au moins 30 jours à l'avance (sauf le premier prix d'une devise) et propose ou retire une offre, avec un motif journalisé. Le commerçant voit le prix à venir dans son abonnement, et une échéance déjà ouverte garde son prix.
 - **Produits interdits et signalements** : lien « Signaler » sur la fiche produit et au pied de la vitrine, sans compte ni script ; écran Modération dans l'administration pour traiter les signalements, retirer un produit ou le rétablir ; bandeau et motif chez le commerçant, qui ne peut pas remettre en vente un produit retiré. Une liste courte de mots (`contracts/prohibited-products.json`, à valider par un juriste) ouvre un signalement à vérifier sans bloquer la vente. Le commentaire et l'empreinte d'adresse IP d'un signalement sont effacés un an après la décision, ou un an après l'envoi d'un signalement jamais traité ; la politique de confidentialité le mentionne.
@@ -35,6 +36,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Corrigé
 
+- La page « Mes données » des boutiques s’affiche de nouveau : ses textes n’étaient pas transmis au navigateur.
 - Une invitation d'employé envoyée avant la fermeture d'une boutique ne peut plus être acceptée, même après une réouverture. Déployer Identité avant la prochaine fermeture, pour que sa file existe.
 - Le reversement d'une commande se rouvre quand le commerçant déclare avoir remboursé.
 - Les routes manquantes de la passerelle sont ajoutées.

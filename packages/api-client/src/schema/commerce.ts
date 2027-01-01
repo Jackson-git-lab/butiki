@@ -241,6 +241,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes commandes dans une boutique
+         * @description Seulement les commandes passées avec ce compte, 10 par page, les plus récentes d'abord. Les commandes passées en invité n'y sont pas.
+         */
+        get: operations["listBuyerOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/mine/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes adresses de livraison
+         * @description Les 5 dernières adresses distinctes saisies sur les commandes de ce compte dans la boutique. Les adresses de la fiche client ne sont jamais renvoyées.
+         */
+        get: operations["listBuyerAddresses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orders/mine/export": {
         parameters: {
             query?: never;
@@ -253,6 +293,23 @@ export interface paths {
          * @description Commandes passées par le compte ou avec ses contacts vérifiés, fiches clients à ces contacts, boutiques possédées avec abonnement et factures, boutiques qui ont bloqué son numéro. Une commande trouvée par son seul numéro sort sans nom ni adresse. Authentification de moins de 10 minutes, avec le second facteur s'il est activé ; 5 exports par jour.
          */
         get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/mine/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Détail d'une de mes commandes */
+        get: operations["getBuyerOrder"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2061,6 +2118,38 @@ export interface components {
             /** Format: uuid */
             id: string;
             phone: string;
+        };
+        BuyerAddress: {
+            area: string;
+            district: string;
+            landmark?: string;
+        };
+        BuyerOrderPage: {
+            items: components["schemas"]["BuyerOrderSummary"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        BuyerOrderSummary: {
+            /** Format: date-time */
+            createdAt: string;
+            currency: string;
+            /** @enum {string} */
+            deliveryMethod: "HOME" | "PICKUP";
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            itemCount: number;
+            number: string;
+            /** Format: int64 */
+            payableAmount: number;
+            /** @enum {string} */
+            status: "PENDING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED";
         };
         CartLine: {
             /** Format: uuid */
@@ -4365,6 +4454,87 @@ export interface operations {
             };
         };
     };
+    listBuyerOrders: {
+        parameters: {
+            query: {
+                shop: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BuyerOrderPage"];
+                };
+            };
+            /** @description mfa.required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BuyerOrderPage"];
+                };
+            };
+            /** @description shop.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BuyerOrderPage"];
+                };
+            };
+        };
+    };
+    listBuyerAddresses: {
+        parameters: {
+            query: {
+                shop: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BuyerAddress"][];
+                };
+            };
+            /** @description mfa.required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BuyerAddress"][];
+                };
+            };
+            /** @description shop.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BuyerAddress"][];
+                };
+            };
+        };
+    };
     export: {
         parameters: {
             query?: never;
@@ -4408,6 +4578,48 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CommerceExport"];
+                };
+            };
+        };
+    };
+    getBuyerOrder: {
+        parameters: {
+            query: {
+                shop: string;
+            };
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlacedOrderResponse"];
+                };
+            };
+            /** @description mfa.required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlacedOrderResponse"];
+                };
+            };
+            /** @description order.not-found (aussi pour la commande d'un autre compte) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlacedOrderResponse"];
                 };
             };
         };

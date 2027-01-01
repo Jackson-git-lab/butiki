@@ -2,6 +2,7 @@ import type { CommerceComponents as components } from "@butiki/api-client"
 import { COUNTRIES, examplePhone, formatPhone, intlPhone, type Country } from "@butiki/ui/lib/countries"
 
 export type PlacedOrder = components["schemas"]["PlacedOrderResponse"]
+export type BuyerAddress = components["schemas"]["BuyerAddress"]
 
 /**
  * Version du libellé de la case « offres par SMS » (clés payment.smsConsent et payment.smsConsentHint), envoyée avec

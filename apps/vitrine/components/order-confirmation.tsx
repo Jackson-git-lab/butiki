@@ -2,8 +2,9 @@
 
 import { formatMoney } from "@butiki/ui/lib/utils"
 import { useState } from "react"
+import { buyerSignedIn } from "../lib/buyer-witness"
 import { displayPhone, loadReceipt } from "../lib/checkout"
-import { fill, type CheckoutLabels } from "../lib/labels"
+import { fill, type BuyerLabels, type CheckoutLabels } from "../lib/labels"
 import { CheckoutSteps } from "./checkout-steps"
 import { useMounted } from "./use-mounted"
 import { OrderSummary } from "./order-summary"
@@ -13,10 +14,12 @@ export function OrderConfirmation({
   slug,
   country,
   labels,
+  buyer,
 }: {
   slug: string
   country: string
   labels: CheckoutLabels
+  buyer: BuyerLabels["offer"]
 }) {
   const mounted = useMounted()
   const [copied, setCopied] = useState(false)
@@ -106,6 +109,19 @@ export function OrderConfirmation({
         total={order.totalAmount}
         currency={order.currency}
       />
+      {buyerSignedIn() ? (
+        <a href="/compte" className="self-start font-medium underline underline-offset-4">
+          {buyer.orders}
+        </a>
+      ) : (
+        <section className="flex flex-col items-start gap-2 rounded-[var(--shop-radius)] bg-card p-5 text-sm">
+          <h2 className="text-base font-semibold">{buyer.title}</h2>
+          <p className="text-muted-foreground">{buyer.text}</p>
+          <a href="/compte" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+            {buyer.action}
+          </a>
+        </section>
+      )}
       <a href="/produits" className="self-start underline underline-offset-4">
         {t.backToShop}
       </a>

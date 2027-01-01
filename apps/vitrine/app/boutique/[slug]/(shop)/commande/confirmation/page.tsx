@@ -19,7 +19,12 @@ export default async function OrderConfirmationPage({ params }: Props) {
   const messages = await getMessages()
   return (
     <div className="mx-auto w-full max-w-7xl px-5 pt-8 md:px-10">
-      <OrderConfirmation slug={slug} country={shopMarket(shop).country} labels={messages.vitrine.checkout} />
+      <OrderConfirmation
+        slug={slug}
+        country={shopMarket(shop).country}
+        labels={messages.vitrine.checkout}
+        buyer={messages.vitrine.buyer.offer}
+      />
     </div>
   )
 }

@@ -1741,6 +1741,14 @@
             "type": "string",
             "minLength": 1,
             "pattern": "\\d{6}"
+          },
+          "scope": {
+            "type": "string",
+            "description": "STOREFRONT : session d'acheteur, sans aucun droit de boutique ni d'équipe",
+            "enum": [
+              "FULL",
+              "STOREFRONT"
+            ]
           }
         },
         "required": [
@@ -1802,6 +1810,14 @@
             "type": "string",
             "minLength": 1,
             "pattern": "\\d{6}"
+          },
+          "scope": {
+            "type": "string",
+            "description": "STOREFRONT : session d'acheteur, sans aucun droit de boutique ni d'équipe",
+            "enum": [
+              "FULL",
+              "STOREFRONT"
+            ]
           }
         },
         "required": [

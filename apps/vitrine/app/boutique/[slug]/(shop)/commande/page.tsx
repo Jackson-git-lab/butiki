@@ -17,7 +17,12 @@ export default async function CheckoutPage({ params }: Props) {
   if (!shop?.published || !delivery) notFound()
   return (
     <div className="mx-auto w-full max-w-7xl px-5 pt-8 md:px-10">
-      <CheckoutDeliveryForm slug={slug} labels={messages.vitrine.checkout} delivery={delivery} />
+      <CheckoutDeliveryForm
+        slug={slug}
+        labels={messages.vitrine.checkout}
+        buyer={messages.vitrine.buyer.checkout}
+        delivery={delivery}
+      />
     </div>
   )
 }

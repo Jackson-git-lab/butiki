@@ -7,6 +7,7 @@ import {
   exportData,
   loadAccount,
   requestDeletion,
+  verifyFactor,
   type Account,
 } from "../app/boutique/[slug]/(shop)/mes-donnees/actions"
 import type { Failure } from "../lib/my-data"
@@ -170,6 +171,7 @@ export function MyAccount({
   if (waiting) {
     return (
       <MyFactor
+        verify={verifyFactor}
         onVerified={() => {
           setWaiting(null)
           return run(waiting)

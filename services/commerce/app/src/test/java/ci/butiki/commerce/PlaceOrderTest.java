@@ -235,6 +235,62 @@ class PlaceOrderTest {
     }
 
     @Test
+    void aBuyerReadsOnlyTheirOwnOrdersAndAddressesInThatShop() throws Exception {
+        Shop shop = publishedShop();
+        Shop elsewhere = publishedShop();
+        UUID account = UUID.randomUUID();
+        String buyer = tokens.customer(account);
+        String other = tokens.customer(UUID.randomUUID());
+        String phone = "0712345610";
+        String mine = json.readTree(
+                        send("POST", "/orders", standardBody(shop, UUID.randomUUID(), phone), buyer, UUID.randomUUID())
+                                .body())
+                .get("id")
+                .asString();
+        // Le même numéro saisi par un autre compte et par un invité : la fiche client les réunit, pas le compte.
+        send(
+                "POST",
+                "/orders",
+                standardBody(shop, UUID.randomUUID(), phone).replace("Riviera 2", "Angré"),
+                other,
+                UUID.randomUUID());
+        send(
+                "POST",
+                "/orders",
+                standardBody(shop, UUID.randomUUID(), phone).replace("Riviera 2", "Bonoumin"),
+                null,
+                UUID.randomUUID());
+
+        var list = send("GET", "/orders/mine?shop=" + shop.slug(), null, buyer, null);
+
+        assertThat(list.statusCode()).as(list.body()).isEqualTo(200);
+        assertThat(json.readTree(list.body()).get("totalItems").asLong()).isEqualTo(1);
+        assertThat(json.readTree(list.body()).get("items").get(0).get("id").asString())
+                .isEqualTo(mine);
+        JsonNode addresses = json.readTree(send("GET", "/orders/mine/addresses?shop=" + shop.slug(), null, buyer, null)
+                .body());
+        assertThat(addresses).hasSize(1);
+        assertThat(addresses.get(0).get("district").asString()).isEqualTo("Riviera 2");
+        assertThat(send("GET", "/orders/mine/" + mine + "?shop=" + shop.slug(), null, buyer, null)
+                        .statusCode())
+                .isEqualTo(200);
+        assertThat(send("GET", "/orders/mine/" + mine + "?shop=" + shop.slug(), null, other, null)
+                        .statusCode())
+                .as("la commande d'un autre compte est inconnue")
+                .isEqualTo(404);
+        assertThat(send("GET", "/orders/mine/" + mine + "?shop=" + elsewhere.slug(), null, buyer, null)
+                        .statusCode())
+                .isEqualTo(404);
+        assertThat(json.readTree(send("GET", "/orders/mine?shop=" + elsewhere.slug(), null, buyer, null)
+                                .body())
+                        .get("items"))
+                .isEmpty();
+        assertThat(send("GET", "/orders/mine?shop=" + shop.slug(), null, null, null)
+                        .statusCode())
+                .isEqualTo(401);
+    }
+
+    @Test
     void anInvalidTokenIsRefusedNotTreatedAsAGuest() throws Exception {
         Shop shop = publishedShop();
 

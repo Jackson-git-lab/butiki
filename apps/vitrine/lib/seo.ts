@@ -5,7 +5,7 @@ import { shopMarket } from "./market"
 import type { PublicProduct, PublicProductDetail, PublicShop } from "./storefront"
 
 /** Chemins qui ne doivent jamais être explorés : panier, commande, paiement, suivi (le jeton est un secret). */
-export const PRIVATE_PATHS = ["/panier", "/commande", "/paiement", "/suivi", "/s/"] as const
+export const PRIVATE_PATHS = ["/panier", "/commande", "/paiement", "/suivi", "/s/", "/compte"] as const
 
 /** Au plus 50 000 adresses par plan de site (limite du protocole). */
 export const SITEMAP_LIMIT = 50_000
