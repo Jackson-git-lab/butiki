@@ -17,6 +17,7 @@ L'éditeur de Butiki est responsable des comptes et de la sécurité de la plate
 | Sécurité des comptes        | titulaires de compte                     | type d'événement, session, navigateur, empreinte d'adresse IP                           | Identité         | aucun                                   |
 | Commandes et fichier client | clients des boutiques                    | nom, téléphone, e-mail, adresse de livraison, commandes, consentements                  | Commerce         | le commerçant                           |
 | Refus de commandes          | numéros bloqués par une boutique         | téléphone, date du blocage                                                              | Commerce         | le commerçant                           |
+| Assistance par l'équipe     | clients des boutiques, équipe            | consultation des commandes (téléphone masqué), journal des accès avec empreinte         | Commerce         | aucun                                   |
 | Boutique et vendeur         | commerçants                              | identité et contacts légaux, photos                                                     | Commerce, médias | visiteurs de la boutique                |
 | Abonnement et factures      | commerçants                              | nom, téléphone, e-mail de l'acheteur                                                    | Commerce         | aucun                                   |
 | Paiement et reversement     | clients payeurs, commerçants             | numéro du payeur et du commerçant (chiffrés), références, montants, clés                | Paiements        | Jèko, le commerçant                     |
@@ -45,7 +46,7 @@ L'éditeur de Butiki est responsable des comptes et de la sécurité de la plate
 | Empreinte et numéro masqué d'un paiement       | anonymisés après 3 ans, chaque jour                                                                                                                                                                                                   |
 | Journal des webhooks                           | 30 jours                                                                                                                                                                                                                              |
 | Signaux de risque                              | observations 90 jours, signaux 1 an, dossiers 3 ans                                                                                                                                                                                   |
-| Décisions de l'équipe et journaux d'audit      | sans purge                                                                                                                                                                                                                            |
+| Décisions de l'équipe et journaux d'audit      | sans purge ; le journal des accès du support compris                                                                                                                                                                                  |
 | Contacts et traces de messages (Notifications) | 90 jours ; contenu vidé dès l'envoi terminé                                                                                                                                                                                           |
 | Journaux des conteneurs                        | limités par la taille ; journaux d'accès Caddy 72 h quand ils sont activés                                                                                                                                                            |
 | Sauvegardes PostgreSQL                         | environ 5 semaines, chiffrées                                                                                                                                                                                                         |
@@ -74,6 +75,7 @@ Avant de l'activer en production : validation par un juriste, ancienne version a
 
 ## À confirmer par un juriste ou par l'autorité
 
+- journal des accès du support : durée de conservation ;
 - refus de commandes par numéro : base légale, information de l'acheteur, et maintien ou non du blocage après une demande d'effacement ;
 - droit à l'effacement : conditions, exceptions et délai de réponse ;
 - formalité préalable auprès de l'autorité (déclaration ou autorisation) ;

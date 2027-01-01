@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { configure, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
+import { AdminRole } from "../auth/role"
 import { RiskPage } from "./risk-page"
 
 // Machine chargée : le premier rendu peut dépasser la seconde par défaut.
@@ -38,11 +39,13 @@ const detail = {
 }
 const ok = (data: unknown) => ({ data, response: { ok: true, status: 200 } })
 
-function renderPage() {
+function renderPage({ admin = true } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <RiskPage />
+      <AdminRole value={admin}>
+        <RiskPage />
+      </AdminRole>
     </QueryClientProvider>,
   )
 }
@@ -178,4 +181,13 @@ it("nomme les actions de retenue dans l'historique", async () => {
   expect(screen.getByText("Retenue posée")).toBeInTheDocument()
   expect(screen.getByText("Retenue levée")).toBeInTheDocument()
   expect(screen.getByText("Retenue prolongée")).toBeInTheDocument()
+})
+
+it("ne propose au support ni note, ni décision, ni levée de retenue", async () => {
+  api.GET.mockImplementation(async (path: string) => ok(path === "/admin/risk/cases" ? [summary] : held))
+  renderPage({ admin: false })
+  fireEvent.click(await screen.findByRole("button", { name: "Ouvrir" }))
+  await screen.findByText("Retenue des reversements")
+  expect(screen.queryByRole("textbox")).not.toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: "Lever" })).not.toBeInTheDocument()
 })

@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { configure, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
+import { AdminRole } from "../auth/role"
 import { ShopsPage } from "./shops-page"
 
 // Machine chargée : le premier rendu peut dépasser la seconde par défaut.
@@ -22,11 +23,13 @@ const summary = {
 const detail = { summary, category: "FOOD", template: "GROCERY", ownerAccountId: "o1", history: [] }
 const ok = (data: unknown) => ({ data, response: { ok: true, status: 200 } })
 
-function renderPage() {
+function renderPage({ admin = true } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <ShopsPage />
+      <AdminRole value={admin}>
+        <ShopsPage />
+      </AdminRole>
     </QueryClientProvider>,
   )
 }
@@ -140,4 +143,25 @@ it("refuse sans rôle ADMIN avec un message clair", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Décider" }))
   fireEvent.click(screen.getByRole("button", { name: "Confirmer" }))
   expect(await screen.findByText("Votre rôle ne permet pas cette action.")).toBeInTheDocument()
+})
+
+it("montre au support les contacts et les dernières commandes, sans aucune décision", async () => {
+  api.GET.mockImplementation(async (path: string) =>
+    ok(
+      path === "/admin/shops"
+        ? { items: [summary], total: 1, limit: 20, offset: 0 }
+        : {
+            ...detail,
+            contacts: { sellerName: "Awa Koné", address: "Cocody", email: "awa@example.com", phone: "+2250700000000" },
+          },
+    ),
+  )
+  api.POST.mockResolvedValue(ok({ items: [] }))
+  renderPage({ admin: false })
+  fireEvent.click(await screen.findByRole("button", { name: "Ouvrir Chez Awa" }))
+  expect(await screen.findByText(/awa@example\.com/)).toBeInTheDocument()
+  expect(screen.queryByLabelText("Suspendre")).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole("button", { name: "Voir les dernières commandes" }))
+  expect(await screen.findByText("Aucune commande trouvée sur les 90 derniers jours.")).toBeInTheDocument()
+  expect(api.POST).toHaveBeenCalledWith("/admin/orders/search", { body: { shopId: "s1" } })
 })

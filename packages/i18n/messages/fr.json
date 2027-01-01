@@ -1812,6 +1812,9 @@
         "published": "Mise en ligne",
         "none": "Jamais",
         "reason": "Motif en cours",
+        "contacts": "Contacts publiés",
+        "orders": "Dernières commandes",
+        "showOrders": "Voir les dernières commandes",
         "history": "Historique de modération",
         "noHistory": "Aucune décision de modération.",
         "entry": "{action}, de {from} à {to}",
@@ -1839,6 +1842,71 @@
         "notAllowed": "Cette action n’est pas possible depuis l’état actuel de la boutique. Rechargez la fiche.",
         "invalidReason": "Le motif doit faire de 3 à 500 caractères.",
         "notFound": "Cette boutique n’existe plus."
+      }
+    },
+    "search": {
+      "title": "Rechercher une commande",
+      "notice": "Consultation seule. Chaque recherche et chaque lecture est enregistrée.",
+      "phone": "Téléphone du client (numéro complet)",
+      "byPhone": "Chercher par téléphone",
+      "shopAddress": "Adresse de la boutique",
+      "number": "Numéro de commande",
+      "byNumber": "Chercher la commande",
+      "loading": "Chargement…",
+      "empty": "Aucune commande trouvée sur les 90 derniers jours.",
+      "open": "Ouvrir",
+      "openOrder": "Ouvrir la commande {number}",
+      "erased": "Client effacé",
+      "columns": {
+        "order": "Commande",
+        "shop": "Boutique",
+        "status": "Statut",
+        "total": "Total",
+        "customer": "Client",
+        "actions": "Actions"
+      },
+      "status": {
+        "PENDING_PAYMENT": "En attente de paiement",
+        "PAID": "Payée",
+        "PREPARING": "En préparation",
+        "SHIPPED": "Expédiée",
+        "DELIVERED": "Livrée",
+        "CANCELLED": "Annulée",
+        "REFUNDED": "Remboursée"
+      },
+      "payment": {
+        "WAVE": "Wave",
+        "CARD": "Carte",
+        "CASH_ON_DELIVERY": "À la livraison"
+      },
+      "delivery": {
+        "HOME": "À domicile",
+        "PICKUP": "Retrait en boutique"
+      },
+      "actor": {
+        "CUSTOMER": "Client",
+        "MERCHANT": "Commerçant",
+        "SYSTEM": "Automatique"
+      },
+      "detail": {
+        "title": "Commande {number}",
+        "close": "Fermer la commande",
+        "payment": "Paiement",
+        "delivery": "Remise",
+        "area": "Commune",
+        "customer": "Client",
+        "phone": "Téléphone",
+        "subtotal": "Sous-total",
+        "deliveryFee": "Livraison",
+        "discount": "Remise promotionnelle",
+        "lines": "Articles",
+        "history": "Historique"
+      },
+      "errors": {
+        "invalid": "Saisissez un numéro de téléphone complet, ou un numéro de commande en chiffres.",
+        "forbidden": "Votre rôle ne permet pas cette consultation.",
+        "notFound": "Aucune boutique ou commande à cette adresse.",
+        "generic": "Une erreur est survenue. Réessayez."
       }
     },
     "risk": {
@@ -1946,6 +2014,7 @@
     },
     "nav": {
       "shops": "Boutiques",
+      "search": "Rechercher",
       "risk": "Signaux",
       "payments": "Paiements"
     },

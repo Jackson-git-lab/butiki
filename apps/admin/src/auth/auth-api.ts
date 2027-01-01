@@ -54,7 +54,7 @@ async function call<T>(run: () => Promise<Result<T>>): Promise<T> {
  * - `setup` : compte de l'équipe qui doit activer la validation en deux étapes ;
  * - `denied` : compte sans rôle d'équipe.
  */
-export type Session = { status: "signed-out" | "code" | "setup" | "denied" | "ready" }
+export type Session = { status: "signed-out" | "code" | "setup" | "denied" | "ready"; admin?: boolean }
 
 export async function loadSession(): Promise<Session> {
   const { data, response } = await api.identity.GET("/me")
@@ -64,7 +64,7 @@ export async function loadSession(): Promise<Session> {
   if (!response.ok || !data) throw new AuthError({ kind: "unavailable" })
   if (data.mfaRequired) return { status: "code" }
   if (!data.staff) return { status: "denied" }
-  return { status: data.mfaEnabled ? "ready" : "setup" }
+  return { status: data.mfaEnabled ? "ready" : "setup", admin: data.roles?.includes("ADMIN") ?? false }
 }
 
 /** Envoie un code à 6 chiffres par SMS (numéro au format international) ou par e-mail. */

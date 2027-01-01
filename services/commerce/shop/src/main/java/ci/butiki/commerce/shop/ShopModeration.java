@@ -1,6 +1,7 @@
 package ci.butiki.commerce.shop;
 
 import ci.butiki.commerce.shop.AdminShopViews.ModerationEntry;
+import ci.butiki.commerce.shop.AdminShopViews.ShopContacts;
 import ci.butiki.commerce.shop.AdminShopViews.ShopDetail;
 import ci.butiki.commerce.shop.AdminShopViews.ShopPage;
 import ci.butiki.commerce.shop.AdminShopViews.ShopSummary;
@@ -186,7 +187,17 @@ class ShopModeration {
                 shop.getOwnerAccountId(),
                 shop.getPublishedAt().orElse(null),
                 shop.getModerationReason().orElse(null),
-                history);
+                history,
+                contactsOf(shop));
+    }
+
+    private static ShopContacts contactsOf(Shop shop) {
+        if (shop.getStatus() != ShopStatus.PUBLISHED) {
+            return null;
+        }
+        return shop.getLegal()
+                .map(legal -> new ShopContacts(legal.sellerName(), legal.address(), legal.email(), legal.phone()))
+                .orElse(null);
     }
 
     private static ShopSummary summary(ResultSet rs) throws SQLException {

@@ -156,6 +156,21 @@ class ShopModerationUnitTest {
     }
 
     @Test
+    void theRecordShowsTheContactsOnlyWhileTheShopIsOnline() {
+        runTransactions();
+        when(shops.findById(shopId)).thenReturn(Optional.of(shop));
+        shop.changeLegal(new SellerLegalInfo(
+                "Awa Koné", "Cocody, Abidjan", "awa@example.com", "+2250712345678", null, null, null, true));
+
+        assertThat(moderation.detail(shopId).orElseThrow().contacts()).isNull();
+
+        shop.publish(NOW);
+        assertThat(moderation.detail(shopId).orElseThrow().contacts())
+                .isEqualTo(new AdminShopViews.ShopContacts(
+                        "Awa Koné", "Cocody, Abidjan", "awa@example.com", "+2250712345678"));
+    }
+
+    @Test
     void anUnknownShopIsNotFoundAndAConcurrentChangeIsAConflict() {
         runTransactions();
         when(shops.findById(shopId)).thenReturn(Optional.empty());
