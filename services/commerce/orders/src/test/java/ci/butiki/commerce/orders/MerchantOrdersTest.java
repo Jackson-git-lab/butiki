@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import ci.butiki.commerce.catalog.StockReservations;
 import ci.butiki.commerce.tenancy.ShopContext;
+import ci.butiki.commerce.tenancy.ShopDirectory;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -38,8 +39,10 @@ class MerchantOrdersTest {
             Clock.fixed(Instant.parse("2026-12-10T10:00:00Z"), ZoneOffset.UTC),
             new OnlinePaymentProperties(Map.of(), "cle", "butiki.ci"),
             mock(PromoRedemptions.class),
-            mock(CustomerRegistry.class));
-    private final MerchantOrders merchant = new MerchantOrders(orders, repository);
+            mock(CustomerRegistry.class),
+            mock(ShopDirectory.class));
+    private final BlockedPhones blockedPhones = mock(BlockedPhones.class);
+    private final MerchantOrders merchant = new MerchantOrders(orders, repository, blockedPhones);
     private final UUID shopId = UUID.randomUUID();
 
     @Test

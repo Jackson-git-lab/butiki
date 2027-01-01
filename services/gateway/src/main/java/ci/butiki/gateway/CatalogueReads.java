@@ -14,6 +14,7 @@ import org.springframework.web.util.pattern.PathPatternParser;
 final class CatalogueReads {
 
     private static final List<PathPattern> PATTERNS = List.of(
+            parse("/public/domains/{host}"),
             parse("/public/shops/{slug}"),
             parse("/public/shops/{slug}/products"),
             parse("/public/shops/{slug}/products/{productId}"),

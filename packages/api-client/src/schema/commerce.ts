@@ -130,9 +130,29 @@ export interface paths {
         };
         /**
          * Exporter mes commandes et mes boutiques
-         * @description Commandes passées par le compte ou avec ses contacts vérifiés, fiches clients à ces contacts, boutiques possédées avec abonnement et factures. Une commande trouvée par son seul numéro sort sans nom ni adresse. Authentification de moins de 10 minutes, avec le second facteur s'il est activé ; 5 exports par jour.
+         * @description Commandes passées par le compte ou avec ses contacts vérifiés, fiches clients à ces contacts, boutiques possédées avec abonnement et factures, boutiques qui ont bloqué son numéro. Une commande trouvée par son seul numéro sort sans nom ni adresse. Authentification de moins de 10 minutes, avec le second facteur s'il est activé ; 5 exports par jour.
          */
         get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/domains/{host}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Boutique d'un domaine
+         * @description Sans connexion. Domaines prouvés seulement.
+         */
+        get: operations["publicDomain"];
         put?: never;
         post?: never;
         delete?: never;
@@ -633,6 +653,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shops/{shopId}/blocked-phones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les numéros bloqués
+         * @description Les derniers bloqués d'abord. 100 numéros par page au plus.
+         */
+        get: operations["listBlockedPhones"];
+        put?: never;
+        /**
+         * Bloquer un numéro
+         * @description Les nouvelles commandes passées avec ce numéro sont refusées, sans que l'acheteur sache pourquoi. Les commandes déjà passées ne changent pas. Redemander ne change rien.
+         */
+        post: operations["blockPhone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/blocked-phones/{blockedPhoneId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Débloquer un numéro
+         * @description Sans effet s'il n'est plus bloqué.
+         */
+        delete: operations["unblockPhone"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shops/{shopId}/categories": {
         parameters: {
             query?: never;
@@ -892,6 +956,87 @@ export interface paths {
         post?: never;
         /** Supprimer une zone */
         delete: operations["deleteZone"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/domains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Domaines personnalisés
+         * @description Saisis, à pointer et servis.
+         */
+        get: operations["listDomains"];
+        put?: never;
+        /**
+         * Ajouter un domaine
+         * @description Deux au plus (www et domaine nu). Offres Pro et Business. Le domaine n'est servi qu'après contrôle de ses enregistrements DNS.
+         */
+        post: operations["addDomain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/domains/{domainId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer un domaine */
+        delete: operations["removeDomain"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/domains/{domainId}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Contrôler un domaine
+         * @description Interroge le DNS maintenant ; le contrôle a aussi lieu chaque jour. 10 demandes par heure.
+         */
+        post: operations["checkDomain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/domains/{domainId}/primary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choisir le domaine principal
+         * @description L'autre domaine renvoie vers lui. Le sous-domaine reste ouvert.
+         */
+        put: operations["setPrimaryDomain"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1419,6 +1564,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shops/{shopId}/team-invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Inviter un employé
+         * @description Par e-mail ou par téléphone. Le lien n'est rendu qu'ici et au renvoi. Réservé au propriétaire, avec une authentification de moins de 10 minutes.
+         */
+        post: operations["inviteMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shops/{shopId}/theme": {
         parameters: {
             query?: never;
@@ -1517,6 +1682,10 @@ export interface components {
             flashSaleEndsAt?: string;
             ticker?: string[];
         };
+        AddDomainRequest: {
+            /** @description Domaine acheté par le commerçant */
+            host: string;
+        };
         AdsResponse: {
             ads?: components["schemas"]["AdResponse"][];
             /** Format: date-time */
@@ -1527,6 +1696,27 @@ export interface components {
             /** @enum {string} */
             template?: "FASHION" | "GROCERY" | "GENERAL";
             theme?: components["schemas"]["ShopTheme"];
+        };
+        BlockedPhonePage: {
+            items: components["schemas"]["BlockedPhoneResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        BlockedPhoneRequest: {
+            phone: string;
+        };
+        BlockedPhoneResponse: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            phone: string;
         };
         CartLine: {
             /** Format: uuid */
@@ -1599,6 +1789,7 @@ export interface components {
             purged: boolean;
         };
         CommerceExport: {
+            blockedPhones: components["schemas"]["ExportedBlockedPhone"][];
             customerFiles: components["schemas"]["ExportedCustomerFile"][];
             /** Format: date-time */
             exportedAt: string;
@@ -1636,6 +1827,29 @@ export interface components {
             /** @enum {string} */
             template: "FASHION" | "GROCERY" | "GENERAL";
         };
+        CustomDomainResponse: {
+            /**
+             * Format: date-time
+             * @description Domaine en échec : date de désactivation
+             */
+            disabledFrom?: string;
+            host: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            lastCheckedAt?: string;
+            /** @description Propriété prouvée au dernier contrôle ; absent s'il n'y en a pas eu */
+            ownershipVerified?: boolean;
+            /** @description Adresse canonique de la boutique */
+            primary: boolean;
+            problems: ("TXT_MISSING" | "TXT_MISMATCH" | "TARGET_MISSING" | "TARGET_WRONG" | "TAKEN" | "RESOLVER_UNAVAILABLE")[];
+            /** @description Adresse correcte au dernier contrôle ; absent s'il n'y en a pas eu */
+            routingVerified?: boolean;
+            /** @enum {string} */
+            status: "PENDING" | "ACTIVE" | "FAILING" | "DISABLED";
+            txtName: string;
+            txtValue: string;
+        };
         CustomerAddressResponse: {
             area: string;
             district: string;
@@ -1668,6 +1882,8 @@ export interface components {
             /** Format: date-time */
             exportedAt: string;
             orders: components["schemas"]["PlacedOrderResponse"][];
+            /** Format: date-time */
+            phoneBlockedAt?: string;
         };
         CustomerPage: {
             items: components["schemas"]["CustomerResponse"][];
@@ -1750,6 +1966,23 @@ export interface components {
             paymentMethods: ("WAVE" | "CARD" | "CASH_ON_DELIVERY")[];
             pickup: boolean;
             zones: components["schemas"]["Zone"][];
+        };
+        DomainsResponse: {
+            /** @description Adresses A et AAAA d'un domaine sans CNAME */
+            addresses: string[];
+            /** @description L'offre comprend un domaine personnalisé */
+            available: boolean;
+            /** @description Cible du CNAME */
+            cnameTarget: string;
+            domains: components["schemas"]["CustomDomainResponse"][];
+        };
+        ExportedBlockedPhone: {
+            /** Format: date-time */
+            blockedAt: string;
+            phone: string;
+            /** Format: uuid */
+            shopId: string;
+            shopName?: string;
         };
         ExportedCustomerFile: {
             addresses: components["schemas"]["CustomerAddressResponse"][];
@@ -1958,6 +2191,8 @@ export interface components {
             method: "HOME" | "PICKUP";
         };
         OrderDetail: {
+            /** Format: uuid */
+            blockedPhoneId?: string;
             /** Format: date-time */
             createdAt: string;
             currency: string;
@@ -2354,6 +2589,11 @@ export interface components {
             tiles?: components["schemas"]["PublicAd"][];
             timeZone?: string;
         };
+        PublicDomainResponse: {
+            /** @description Domaine principal ; absent : la vitrine renvoie vers le sous-domaine */
+            primaryHost?: string;
+            slug: string;
+        };
         PublicPlan: {
             /** Format: int64 */
             amount?: number;
@@ -2417,6 +2657,7 @@ export interface components {
             locale?: string;
             name?: string;
             paused?: boolean;
+            primaryHost?: string;
             published?: boolean;
             sellerName?: string;
             slug?: string;
@@ -2696,6 +2937,7 @@ export interface components {
             quotas: components["schemas"]["Quotas"];
             /** @enum {string} */
             status: "TRIALING" | "TRIAL_ENDED" | "ACTIVE" | "PAST_DUE" | "PAUSED" | "CLOSED";
+            teamIncluded: boolean;
             /** Format: date-time */
             trialEndsAt?: string;
         };
@@ -2706,6 +2948,21 @@ export interface components {
         };
         SuggestionList: {
             suggestions?: components["schemas"]["Suggestion"][];
+        };
+        TeamInvitationRequest: {
+            displayName: string;
+            email?: string;
+            phone?: string;
+            /** @enum {string} */
+            profile?: "SELLER" | "ORDER_PREPARER" | "MANAGER";
+        };
+        TeamInvitationSent: {
+            emailed: boolean;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: uuid */
+            invitationId: string;
+            link: string;
         };
         TextPart: {
             match?: boolean;
@@ -3188,7 +3445,7 @@ export interface operations {
                     "*/*": components["schemas"]["PlacedOrderResponse"];
                 };
             };
-            /** @description order.payment-method-unavailable ou order.idempotency-key-reused */
+            /** @description order.payment-method-unavailable, order.idempotency-key-reused ou order.unavailable (commande impossible à enregistrer) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3260,6 +3517,37 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CommerceExport"];
+                };
+            };
+        };
+    };
+    publicDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La boutique du domaine */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicDomainResponse"];
+                };
+            };
+            /** @description Aucune boutique ne sert ce domaine */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicDomainResponse"];
                 };
             };
         };
@@ -4327,6 +4615,96 @@ export interface operations {
             };
         };
     };
+    listBlockedPhones: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BlockedPhonePage"];
+                };
+            };
+        };
+    };
+    blockPhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockedPhoneRequest"];
+            };
+        };
+        responses: {
+            /** @description Numéro déjà bloqué */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BlockedPhoneResponse"];
+                };
+            };
+            /** @description Numéro bloqué */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BlockedPhoneResponse"];
+                };
+            };
+            /** @description blocked-phone.invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BlockedPhoneResponse"];
+                };
+            };
+        };
+    };
+    unblockPhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                blockedPhoneId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Numéro débloqué */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listCategories: {
         parameters: {
             query?: never;
@@ -4931,6 +5309,222 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    listDomains: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Les domaines de la boutique */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+        };
+    };
+    addDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddDomainRequest"];
+            };
+        };
+        responses: {
+            /** @description Domaine saisi, à pointer */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+            /** @description domain.invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+            /** @description plan.feature-unavailable, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+            /** @description domain.already-added, domain.limit-reached ou shop.closed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+        };
+    };
+    removeDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                domainId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Les domaines restants */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+            /** @description auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+            /** @description domain.unknown */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+        };
+    };
+    checkDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                domainId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Les domaines, avec le résultat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+            /** @description plan.feature-unavailable, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+            /** @description domain.unknown */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+            /** @description domain.check-too-often */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+        };
+    };
+    setPrimaryDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                domainId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Les domaines */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+            /** @description plan.feature-unavailable, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+            /** @description domain.unknown */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+            /** @description domain.not-active ou shop.closed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
             };
         };
     };
@@ -6100,6 +6694,77 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CheckoutResponse"];
+                };
+            };
+        };
+    };
+    inviteMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamInvitationRequest"];
+            };
+        };
+        responses: {
+            /** @description Invitation créée */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TeamInvitationSent"];
+                };
+            };
+            /** @description team.contact-invalid ou team.name-invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TeamInvitationSent"];
+                };
+            };
+            /** @description auth.forbidden, auth.reauthentication-required ou team.not-in-plan */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TeamInvitationSent"];
+                };
+            };
+            /** @description team.limit-reached, team.already-invited ou team.already-member */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TeamInvitationSent"];
+                };
+            };
+            /** @description team.too-many */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TeamInvitationSent"];
+                };
+            };
+            /** @description team.unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TeamInvitationSent"];
                 };
             };
         };

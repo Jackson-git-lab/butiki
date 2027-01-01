@@ -15,6 +15,8 @@ Un propriétaire doit pouvoir confier une partie de sa boutique à des employés
 4. **Pas de jeton aux anciens droits** : l'émission lit les appartenances avec `FOR SHARE`, le retrait prend `FOR UPDATE`.
 5. **Jeton d'employé de 5 minutes.** Si Valkey est en panne, la passerelle laisse passer et l'accès s'arrête à l'expiration.
 6. **Changement de boutique** par `POST /auth/shop`, sous `/auth` car le cookie de rafraîchissement n'est envoyé que là.
+7. **Invitation** : jeton de 256 bits gardé en empreinte SHA-256, valable 7 jours, à usage unique, dans le fragment du lien. Le lien ne suffit pas : le compte doit avoir vérifié le contact invité. L'envoi ne passe pas par Notifications (il faudrait une outbox dans Identité et le jeton en clair dans un événement) ; un e-mail perdu se renvoie.
+8. **Offre et plafond** : l'invitation entre par Commerce, qui connaît l'offre ; Identité compte les employés et les invitations en attente sous verrou de la ligne du propriétaire.
 
 ## Conséquences
 

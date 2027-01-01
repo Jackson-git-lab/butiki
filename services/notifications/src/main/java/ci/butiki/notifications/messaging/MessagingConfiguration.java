@@ -113,6 +113,17 @@ class MessagingConfiguration {
     }
 
     @Bean
+    DomainFailingConsumer domainFailingConsumer(
+            JsonMapper json,
+            PlatformTransactionManager transactionManager,
+            ProcessedEvents processedEvents,
+            MerchantPaymentMessages messages,
+            NotificationsMetrics metrics) {
+        return new DomainFailingConsumer(
+                json, new TransactionTemplate(transactionManager), processedEvents, messages, metrics);
+    }
+
+    @Bean
     MerchantPaymentMessages merchantPaymentMessages(OrderMessages messages, NotificationsProperties properties) {
         return new MerchantPaymentMessages(messages, properties.reducedSms());
     }

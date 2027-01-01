@@ -101,11 +101,11 @@ class ShopModerationUnitTest {
     @Test
     void theStorefrontHidesAModeratedShopWithoutSayingWhy() {
         ShopResponse active = ShopResponse.of(shop);
-        assertThat(PublicShopResponse.of(active, null).status()).isEqualTo(ShopStatus.DRAFT);
+        assertThat(PublicShopResponse.of(active, null, null).status()).isEqualTo(ShopStatus.DRAFT);
 
         shop.moderate(ModerationAction.BAN, "Fraude", actor, NOW);
         ShopResponse banned = ShopResponse.of(shop);
-        PublicShopResponse view = PublicShopResponse.of(banned, "Awa");
+        PublicShopResponse view = PublicShopResponse.of(banned, "Awa", null);
         assertThat(view.status()).isEqualTo(ShopStatus.SUSPENDED);
         assertThat(view.published()).isFalse();
         assertThat(banned.moderation()).isEqualTo(ModerationStatus.BANNED);
@@ -131,7 +131,7 @@ class ShopModerationUnitTest {
                 NOW);
 
         assertThat(old.moderationOrActive()).isEqualTo(ModerationStatus.ACTIVE);
-        assertThat(PublicShopResponse.of(old, null).published()).isTrue();
+        assertThat(PublicShopResponse.of(old, null, null).published()).isTrue();
     }
 
     @Test

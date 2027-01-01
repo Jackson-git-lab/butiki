@@ -1,0 +1,80 @@
+name: Analyse ZAP
+
+# Analyse OWASP ZAP de la pile locale du runner, jamais d'un serveur distant (voir docs/securite.md).
+on:
+  # Longue (pile complète et analyse active) : chaque semaine, à la demande, et sur les PR qui la modifient.
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/zap.yml
+      - tests/securite/zap/**
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  ZAP_VERSION: 2.17.1
+
+jobs:
+  zap:
+    name: Vitrine et API publique
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      # ZAP appelle depuis une seule adresse : sans cela, la limite de débit masquerait les réponses à analyser.
+      RATE_LIMIT_PER_SECOND: "2000"
+      RATE_LIMIT_BURST: "4000"
+      CART_CREATIONS_PER_HOUR: "1000000"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: |
+            services/**/pom.xml
+
+      - run: pnpm install --frozen-lockfile
+
+      # Dépendances Docker, faux Jèko, services Java, vitrine.
+      - name: Démarrer la pile
+        run: tests/e2e/scripts/stack.sh up
+
+      # La boutique du test de charge : publiée, avec des produits et le paiement en ligne.
+      - name: Créer la boutique de démonstration
+        run: CHARGE_DATA="$RUNNER_TEMP/boutique.json" pnpm --filter @butiki/e2e exec playwright test -c charge/seed.config.ts
+
+      - name: Analyser
+        run: tests/securite/zap/analyser.sh "$RUNNER_TEMP/boutique.json" "$RUNNER_TEMP/zap"
+
+      - name: Résumé
+        if: always()
+        run: cat "$RUNNER_TEMP/zap/resume.md" >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Journaux de la pile
+        if: failure()
+        run: tail -n 200 tests/e2e/.stack/*.log
+
+      - name: Publier les rapports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: zap
+          path: ${{ runner.temp }}/zap/
+          retention-days: 14

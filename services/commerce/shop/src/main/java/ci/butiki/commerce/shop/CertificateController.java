@@ -9,7 +9,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Question posée par Caddy avant de demander un certificat (option {@code ask}) : 200 pour accepter, 404 pour
- * refuser. Seules les boutiques publiées sont acceptées ; les noms de la plateforme sont réglés dans le Caddyfile.
+ * refuser. Seuls sont acceptés les sous-domaines des boutiques publiées et leurs domaines personnalisés prouvés, tant
+ * que l'offre les comprend ; les noms de la plateforme sont réglés dans le Caddyfile.
  * Chemin interne, que la passerelle ne route pas. Caddy ne peut pas y joindre de secret ; la réponse ne dit rien de
  * plus que la vitrine publique.
  */
@@ -20,8 +21,11 @@ class CertificateController {
     private final PublicShops shops;
     private final String rootDomain;
 
-    CertificateController(PublicShops shops, ShopProperties properties) {
+    private final CustomDomains domains;
+
+    CertificateController(PublicShops shops, CustomDomains domains, ShopProperties properties) {
         this.shops = shops;
+        this.domains = domains;
         this.rootDomain = properties.rootDomain().toLowerCase(Locale.ROOT);
     }
 
@@ -35,7 +39,9 @@ class CertificateController {
     private boolean allowed(String domain) {
         String suffix = "." + rootDomain;
         if (!domain.endsWith(suffix)) {
-            return false;
+            return domains.shopServing(domain)
+                    .filter(shopId -> domains.entitledShop(shopId) && shops.isPublished(shopId))
+                    .isPresent();
         }
         String label = domain.substring(0, domain.length() - suffix.length());
         // Un nom mal formé (dont tout sous-domaine à plusieurs niveaux) est refusé sans lire la base.

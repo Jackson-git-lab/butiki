@@ -317,6 +317,17 @@ class CustomersTest {
                     .isEqualTo(404);
             assertThat(json.readTree(response.body()).get("code").asString()).isEqualTo("customer.not-found");
         }
+        var rename = send("PUT", shopB.customers() + "/" + idA, "{\"name\":\"Intrus\"}", shopB.owner(), null);
+        assertThat(rename.statusCode()).as(rename.body()).isEqualTo(404);
+        var revoke = send(
+                "POST",
+                shopB.customers() + "/" + idA + "/marketing-consent/revoke",
+                "{\"sms\":false}",
+                shopB.owner(),
+                null);
+        assertThat(revoke.statusCode()).as(revoke.body()).isEqualTo(404);
+        assertThat(fiche(shopA, idA).get("customer").get("smsMarketingConsent").asBoolean())
+                .isTrue();
         // Le jeton d'une boutique n'ouvre pas la liste de l'autre.
         assertThat(send("GET", shopA.customers(), null, shopB.owner(), null).statusCode())
                 .isEqualTo(403);
@@ -329,6 +340,67 @@ class CustomersTest {
                 () -> transactions.execute(status -> jdbc.queryForObject(
                         "select count(*) from orders.shop_customers where id = ?::uuid", Integer.class, idA)));
         assertThat(visibleToB).isZero();
+    }
+
+    @Test
+    void aBlockedNumberCannotOrderInThatShopUntilItIsUnblocked() throws Exception {
+        Shop shop = publishedShop();
+        Shop other = publishedShop();
+        JsonNode first = order(shop, "+2250700000001", "Awa", false);
+        String blocks = "/shops/" + shop.id() + "/blocked-phones";
+
+        var blocked = send("POST", blocks, "{\"phone\":\"07 00 00 00 01\"}", shop.owner(), null);
+        assertThat(blocked.statusCode()).as(blocked.body()).isEqualTo(201);
+        assertThat(json.readTree(blocked.body()).get("phone").asString()).isEqualTo("+2250700000001");
+        String blockId = json.readTree(blocked.body()).get("id").asString();
+        assertThat(send("POST", blocks, "{\"phone\":\"+2250700000001\"}", shop.owner(), null)
+                        .statusCode())
+                .isEqualTo(200);
+        assertThat(send("POST", blocks, "{\"phone\":\"abc\"}", shop.owner(), null)
+                        .statusCode())
+                .isEqualTo(400);
+
+        var refused = placeOrder(shop, "+2250700000001", "Awa", false, "");
+        assertThat(refused.statusCode()).as(refused.body()).isEqualTo(422);
+        assertThat(json.readTree(refused.body()).get("code").asString()).isEqualTo("order.unavailable");
+        assertThat(refused.body()).doesNotContainIgnoringCase("bloqu").doesNotContainIgnoringCase("block");
+        order(other, "+2250700000001", "Awa", false);
+
+        String detail = "/shops/" + shop.id() + "/orders/" + first.get("id").asString();
+        assertThat(json.readTree(send("GET", detail, null, shop.owner(), null).body())
+                        .get("blockedPhoneId")
+                        .asString())
+                .isEqualTo(blockId);
+        // La liste d'une boutique ne montre rien à l'autre.
+        assertThat(json.readTree(send("GET", "/shops/" + other.id() + "/blocked-phones", null, other.owner(), null)
+                                .body())
+                        .get("items"))
+                .isEmpty();
+        String export = send("GET", shop.customers() + "/" + onlyCustomerId(shop) + "/export", null, shop.owner(), null)
+                .body();
+        assertThat(json.readTree(export).has("phoneBlockedAt")).isTrue();
+
+        assertThat(send("DELETE", blocks + "/" + blockId, null, shop.owner(), null)
+                        .statusCode())
+                .isEqualTo(204);
+        order(shop, "+2250700000001", "Awa", false);
+    }
+
+    @Test
+    void erasingACustomerRemovesTheBlockOfItsNumber() throws Exception {
+        Shop shop = publishedShop();
+        JsonNode placed = order(shop, "+2250700000001", "Awa", false);
+        String blocks = "/shops/" + shop.id() + "/blocked-phones";
+        send("POST", blocks, "{\"phone\":\"+2250700000001\"}", shop.owner(), null);
+        String id = onlyCustomerId(shop);
+        deliver(shop, placed);
+
+        var erased = send("POST", shop.customers() + "/" + id + "/erasure", null, shop.owner(), null);
+
+        assertThat(erased.statusCode()).as(erased.body()).isEqualTo(200);
+        assertThat(json.readTree(send("GET", blocks, null, shop.owner(), null).body())
+                        .get("items"))
+                .isEmpty();
     }
 
     @Test

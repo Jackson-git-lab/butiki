@@ -9,6 +9,12 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 ### Ajouté
 
 - **Publicités de la boutique** (toutes les offres) : onglet « Publicités » d'Apparence pour 5 bannières, 4 emplacements, un bandeau de messages et une vente flash datée. La vitrine les affiche sans script supplémentaire ni défilement automatique. Les images sont des médias de la boutique et les liens mènent toujours à une page de la boutique ; tout est effacé avec les photos à la fermeture.
+- **Domaine personnalisé** (offres Pro et Business) : le commerçant sert sa boutique à l'adresse qu'il a achetée, après preuve de propriété et contrôle DNS repris chaque jour ; certificat à la demande, adresse canonique, avis en cas d'échec. La vitrine répond désormais 404 à un hôte inconnu. Installation existante : créer l'enregistrement `boutiques.<domaine>` et voir [le déploiement](docs/exploitation/deploiement.md#domaines-personnalisés) ; déployer Notifications avant Commerce.
+- **Sécurité du compte** (back-office, propriétaire et employés) : liste des appareils connectés, déconnexion d'un appareil ou de tous les autres (l'accès est coupé en 15 minutes au plus), et activation de la validation en deux étapes avec QR code et codes de secours, renouvellement des codes et désactivation. Aucune ville ni adresse n'est affichée : elles ne sont pas conservées.
+- **Équipe d'une boutique** (offres Pro et Business, pas encore en vente) : invitation d'un employé par e-mail ou téléphone avec un lien à usage unique valable 7 jours, profils Vendeur, Préparateur et Gérant, renvoi, annulation, changement de profil et retrait immédiat. Le back-office a une carte « Équipe » dans les paramètres, une page d'invitation, un menu qui suit le profil et un choix de boutique.
+- **Numéros bloqués** : le commerçant, ou un employé qui gère les clients, bloque un numéro depuis le détail d'une commande ou la page « Numéros bloqués » des clients, et le débloque. Les nouvelles commandes de ce numéro sont refusées sans que l'acheteur sache pourquoi. Le blocage est effacé avec le client, avec le compte de la personne et à la fermeture de la boutique, et figure dans les exports.
+- **Provisionnement des serveurs** (Ansible, `infra/ansible`) : comptes, SSH par clé, mises à jour de sécurité, pare-feu ouvert à Cloudflare seulement sur 80 et 443, WireGuard et Docker ([serveurs](docs/exploitation/serveurs.md)).
+- **Vérifications de sécurité** : analyse OWASP ZAP hebdomadaire de la pile locale (vitrine et API publique), bloquante sur les alertes de risque élevé, et tests d'isolation entre boutiques étendus à toutes les routes commerçant ([sécurité](docs/securite.md)).
 - **Export comptable** (offre Business) : le propriétaire télécharge depuis les paramètres un CSV des ventes et des remboursements, ou des factures d’abonnement, sur 366 jours au plus, après une authentification récente. Le montant d’un remboursement déclaré par le commerçant, qui n’est pas conservé sur la commande, reste vide.
 - **Écrans des données personnelles** : page « Compte et données » du back-office, annulation d'une suppression par le lien reçu, page « Mes données » des boutiques pour les acheteurs, politique de confidentialité à jour.
 - **Suppression d'un compte** (désactivée par défaut) : demande avec authentification récente, avis à tous les contacts, 7 jours pour annuler, effacement de l'identité dans les commandes et les fiches clients puis suppression du compte. Refusée tant qu'une boutique n'est pas fermée et effacée. Identité se connecte désormais à RabbitMQ, dont la panne ne bloque pas la connexion.
@@ -24,6 +30,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Corrigé
 
+- Une invitation d'employé envoyée avant la fermeture d'une boutique ne peut plus être acceptée, même après une réouverture. Déployer Identité avant la prochaine fermeture, pour que sa file existe.
 - Le reversement d'une commande se rouvre quand le commerçant déclare avoir remboursé.
 - Les routes manquantes de la passerelle sont ajoutées.
 - Le contrat OpenAPI de Commerce se génère de façon reproductible à partir des annotations.

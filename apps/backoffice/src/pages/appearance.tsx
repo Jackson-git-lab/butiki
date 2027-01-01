@@ -15,6 +15,7 @@ import { AdsPanel } from "../ads/ads-panel"
 import { saveAppearance } from "../appearance/appearance-api"
 import { ShopPreview } from "../appearance/shop-preview"
 import { AuthError } from "../auth/auth-api"
+import { DomainCard } from "../domain/domain-card"
 import { ImageField } from "../media/image-field"
 import { COLORS } from "../onboarding/draft"
 import type { ShopTemplate } from "../onboarding/shop-api"
@@ -99,6 +100,7 @@ export function AppearancePage() {
           </TabsContent>
         </Tabs>
       )}
+      {state.kind === "ready" && <DomainCard shopId={state.shop.id!} />}
     </div>
   )
 }

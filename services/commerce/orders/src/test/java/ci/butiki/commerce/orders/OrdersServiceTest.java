@@ -14,6 +14,7 @@ import ci.butiki.commerce.catalog.StockReservations;
 import ci.butiki.commerce.payment.OnlineCharge;
 import ci.butiki.commerce.tenancy.Country;
 import ci.butiki.commerce.tenancy.ShopContext;
+import ci.butiki.commerce.tenancy.ShopDirectory;
 import ci.butiki.commerce.tenancy.ShopProfile;
 import java.time.Clock;
 import java.time.Instant;
@@ -35,6 +36,7 @@ class OrdersServiceTest {
     private final StockReservations stock = mock(StockReservations.class);
     private final PromoRedemptions promos = mock(PromoRedemptions.class);
     private final CustomerRegistry customers = mock(CustomerRegistry.class);
+    private final ShopDirectory directory = mock(ShopDirectory.class);
     private final Orders orders = new Orders(
             repository,
             outbox,
@@ -42,7 +44,8 @@ class OrdersServiceTest {
             Clock.fixed(Instant.parse("2026-12-10T10:00:00Z"), ZoneOffset.UTC),
             new OnlinePaymentProperties(Map.of(), "cle", "butiki.ci"),
             promos,
-            customers);
+            customers,
+            directory);
     private final UUID shopId = UUID.randomUUID();
     private final UUID accountId = UUID.randomUUID();
     private final UUID variantId = UUID.randomUUID();
@@ -429,6 +432,20 @@ class OrdersServiceTest {
                 .containsEntry("payoutRateBps", 150)
                 .containsEntry("expiresAt", "2026-12-10T10:15:00Z")
                 .containsEntry("shopHost", "chez-awa.butiki.ci");
+    }
+
+    @Test
+    void thePaymentReturnsToTheShopsOwnDomain() {
+        Order order = stored(PaymentMethod.WAVE);
+        order.charge(new OnlineCharge(100, order.getTotalAmount() + 100, 250, 150));
+        when(directory.primaryHostOf(shopId)).thenReturn(Optional.of("www.chez-awa.com"));
+
+        orders.awaitPayment(
+                order,
+                Instant.parse("2026-12-10T10:15:00Z"),
+                new ShopProfile("Chez Awa", "chez-awa", Country.CI, "+2250700000001", null));
+
+        assertThat(savedEvent().getPayload()).containsEntry("shopHost", "www.chez-awa.com");
     }
 
     @Test

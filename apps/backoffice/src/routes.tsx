@@ -3,10 +3,12 @@ import { SecondFactorGate } from "./auth/second-factor-gate"
 import { Layout } from "./layout"
 import { ShopWizardPage } from "./onboarding/shop-wizard"
 import { AccountPage } from "./pages/account"
+import { BlockedPhonesPage } from "./pages/blocked-phones"
 import { CustomerDetailPage } from "./pages/customer-detail"
 import { CustomersPage } from "./pages/customers"
 import { DeletionCancelPage } from "./pages/deletion-cancel"
 import { DashboardPage } from "./pages/dashboard"
+import { InvitationPage } from "./pages/invitation"
 import { OrderDetailPage } from "./pages/order-detail"
 import { OrderSlipPage } from "./pages/order-slip"
 import { OrdersPage } from "./pages/orders"
@@ -24,6 +26,7 @@ import { ProductImportPage } from "./pages/product-import"
 import { ProductsPage } from "./pages/products"
 import { SharePage } from "./pages/share"
 import { StatsPage } from "./pages/stats"
+import { SecurityPage } from "./pages/security"
 import { SettingsPage } from "./pages/settings"
 import { SignInPage } from "./pages/sign-in"
 import { SignUpPage } from "./pages/sign-up"
@@ -41,6 +44,8 @@ export const routes: RouteObject[] = [
     element: <SecondFactorGate />,
     children: [
       { path: "/bienvenue/boutique", element: <ShopWizardPage /> },
+      // Lien d'invitation : un compte protégé saisit d'abord son second facteur.
+      { path: "/invitation", element: <InvitationPage /> },
       // Imprimé pleine page : sans l'en-tête du back-office.
       { path: "/commandes/:orderId/bon", element: <OrderSlipPage /> },
       // Affiche imprimée pleine page.
@@ -52,6 +57,7 @@ export const routes: RouteObject[] = [
           { path: "/commandes", element: <OrdersPage /> },
           { path: "/commandes/:orderId", element: <OrderDetailPage /> },
           { path: "/clients", element: <CustomersPage /> },
+          { path: "/clients/numeros-bloques", element: <BlockedPhonesPage /> },
           { path: "/clients/:customerId", element: <CustomerDetailPage /> },
           { path: "/messages", element: <MessagesPage /> },
           { path: "/produits", element: <ProductsPage /> },
@@ -66,6 +72,7 @@ export const routes: RouteObject[] = [
           { path: "/paiements", element: <PaymentsPage /> },
           { path: "/offres", element: <PlansPage /> },
           { path: "/parametres", element: <SettingsPage /> },
+          { path: "/securite", element: <SecurityPage /> },
           { path: "/compte", element: <AccountPage /> },
           { path: "*", element: <NotFoundPage /> },
         ],

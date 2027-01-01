@@ -1,0 +1,4 @@
+// Géré par Ansible (infra/ansible). Les origines suivies sont celles de Debian (50unattended-upgrades).
+Unattended-Upgrade::Automatic-Reboot "{{ base_redemarrage_automatique | string | lower }}";
+Unattended-Upgrade::Automatic-Reboot-Time "{{ base_redemarrage_heure }}";
+Unattended-Upgrade::Remove-Unused-Dependencies "true";

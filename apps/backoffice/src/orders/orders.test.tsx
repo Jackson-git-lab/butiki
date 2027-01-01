@@ -184,6 +184,28 @@ describe("détail d'une commande", () => {
     expect(screen.getByRole("link", { name: "Bon de livraison" })).toHaveAttribute("href", `/commandes/${ORDER_ID}/bon`)
   })
 
+  it("bloque le numéro après confirmation puis le débloque", async () => {
+    const blocksKey = `POST /shops/${SHOP_ID}/blocked-phones`
+    const unblockKey = `DELETE /shops/${SHOP_ID}/blocked-phones/b1`
+    const api = fakeApi({
+      ...base,
+      [orderKey]: () => Response.json(detail()),
+      [blocksKey]: () =>
+        Response.json({ id: "b1", phone: "+2250712345678", createdAt: "2026-12-30T10:00:00Z" }, { status: 201 }),
+      [unblockKey]: () => new Response(null, { status: 204 }),
+    })
+    open(`/commandes/${ORDER_ID}`)
+
+    await user.click(await screen.findByRole("button", { name: "Bloquer ce numéro" }))
+    expect(api.find(blocksKey)).toBeUndefined()
+    await user.click(screen.getByRole("button", { name: "Bloquer" }))
+
+    expect(await screen.findByText("Les nouvelles commandes de ce numéro sont refusées.")).toBeInTheDocument()
+    expect(await api.find(blocksKey)!.json()).toEqual({ phone: "+2250712345678" })
+    await user.click(screen.getByRole("button", { name: "Débloquer" }))
+    expect(await screen.findByRole("button", { name: "Bloquer ce numéro" })).toBeInTheDocument()
+  })
+
   it("ne propose que les actions de nextStatuses et change le statut", async () => {
     const api = fakeApi({
       ...base,
@@ -381,7 +403,13 @@ describe("remboursement d'une commande", () => {
   it("ne montre rien à un employé", async () => {
     const api = fakeApi({
       ...base,
-      "GET /me": () => Response.json({ accountId: "a", roles: ["CUSTOMER", "SHOP_STAFF"], shopId: SHOP_ID }),
+      "GET /me": () =>
+        Response.json({
+          accountId: "a",
+          roles: ["CUSTOMER", "SHOP_STAFF"],
+          shopId: SHOP_ID,
+          shopPermissions: ["ORDERS"],
+        }),
       [orderKey]: () => Response.json(refunded()),
     })
     open(`/commandes/${ORDER_ID}`)

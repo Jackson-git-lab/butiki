@@ -1,0 +1,5 @@
+{{ {
+  'live-restore': true,
+  'log-driver': 'json-file',
+  'log-opts': {'max-size': docker_journaux_taille, 'max-file': docker_journaux_fichiers | string}
+} | to_nice_json }}

@@ -36,6 +36,10 @@ butiki.env
 infra/prod/secrets/*
 !infra/prod/secrets/*.sops
 
+# Inventaire des serveurs (adresses et clés publiques) : seul l'exemple est versionné.
+infra/ansible/inventaire/*
+!infra/ansible/inventaire/exemple.yml
+
 # IDE
 .idea/
 *.iml

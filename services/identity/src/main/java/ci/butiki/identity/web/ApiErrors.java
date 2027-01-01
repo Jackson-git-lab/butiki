@@ -5,7 +5,9 @@ import ci.butiki.identity.mfa.MfaRejectedException;
 import ci.butiki.identity.otp.OtpRejectedException;
 import ci.butiki.identity.privacy.DeletionRejectedException;
 import ci.butiki.identity.privacy.ExportLimitException;
+import ci.butiki.identity.session.DeviceRejectedException;
 import ci.butiki.identity.session.SessionRejectedException;
+import ci.butiki.identity.team.TeamRejectedException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -46,6 +48,19 @@ class ApiErrors {
             cookies.clear(headers);
         }
         return ResponseEntity.status(spec.status()).headers(headers).body(problem);
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> deviceRejected(DeviceRejectedException e) {
+        var spec = switch (e.reason()) {
+            case UNKNOWN -> new Spec(HttpStatus.NOT_FOUND, "session.unknown", "Session inconnue");
+            case CURRENT ->
+                new Spec(HttpStatus.CONFLICT, "session.current", "Déconnectez-vous pour fermer cet appareil");
+        };
+        ProblemDetail problem = ProblemDetail.forStatus(spec.status());
+        problem.setTitle(spec.title());
+        problem.setProperty("code", spec.code());
+        return ResponseEntity.status(spec.status()).body(problem);
     }
 
     @ExceptionHandler
@@ -161,6 +176,43 @@ class ApiErrors {
         problem.setTitle(spec.title());
         problem.setProperty("code", spec.code());
         return ResponseEntity.status(spec.status()).body(problem);
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> teamRejected(TeamRejectedException e) {
+        var spec = switch (e.reason()) {
+            case NOT_OWNER -> new Spec(HttpStatus.FORBIDDEN, "auth.forbidden", "Réservé au propriétaire");
+            case INVALID_CONTACT ->
+                new Spec(HttpStatus.BAD_REQUEST, "team.contact-invalid", "Adresse e-mail ou numéro invalide");
+            case INVALID_NAME -> new Spec(HttpStatus.BAD_REQUEST, "team.name-invalid", "Nom invalide");
+            case LIMIT_REACHED ->
+                new Spec(HttpStatus.CONFLICT, "team.limit-reached", "Nombre d'employés de l'offre atteint");
+            case ALREADY_INVITED ->
+                new Spec(HttpStatus.CONFLICT, "team.already-invited", "Une invitation est déjà en attente");
+            case ALREADY_MEMBER ->
+                new Spec(HttpStatus.CONFLICT, "team.already-member", "Cette personne est déjà dans la boutique");
+            case OWNER -> new Spec(HttpStatus.CONFLICT, "team.owner", "Le propriétaire ne peut pas être retiré");
+            case UNKNOWN_MEMBER -> new Spec(HttpStatus.NOT_FOUND, "team.unknown-member", "Employé inconnu");
+            case UNKNOWN_INVITATION -> new Spec(HttpStatus.NOT_FOUND, "invitation.unknown", "Invitation introuvable");
+            case WRONG_ACCOUNT ->
+                new Spec(HttpStatus.FORBIDDEN, "invitation.wrong-account", "Invitation destinée à un autre contact");
+            case ACCOUNT_SUSPENDED -> new Spec(HttpStatus.FORBIDDEN, "account.suspended", "Compte suspendu");
+            case TOO_MANY -> new Spec(HttpStatus.TOO_MANY_REQUESTS, "team.too-many", "Trop de demandes");
+            case RESEND_TOO_SOON ->
+                new Spec(HttpStatus.TOO_MANY_REQUESTS, "team.resend-too-soon", "Invitation déjà envoyée");
+            case RESEND_LIMIT ->
+                new Spec(HttpStatus.TOO_MANY_REQUESTS, "team.resend-limit", "Trop de renvois de cette invitation");
+        };
+        ProblemDetail problem = ProblemDetail.forStatus(spec.status());
+        problem.setTitle(spec.title());
+        problem.setProperty("code", spec.code());
+        var response = ResponseEntity.status(spec.status());
+        e.retryAfter().ifPresent(delay -> {
+            long seconds = Math.max(1, (delay.toMillis() + 999) / 1000);
+            response.header(HttpHeaders.RETRY_AFTER, Long.toString(seconds));
+            problem.setProperty("retryAfterSeconds", seconds);
+        });
+        return response.body(problem);
     }
 
     private record Spec(HttpStatus status, String code, String title) {}

@@ -24,7 +24,10 @@ function useSubscriptionNotice() {
           if (active) setState({ owner: false, moderated })
           return
         }
-        const [subscription, owner] = await Promise.all([getSubscription(shop.id), isShopOwner()])
+        // L'abonnement est au propriétaire seul : pas d'appel pour un employé.
+        const owner = await isShopOwner()
+        if (!owner) return
+        const subscription = await getSubscription(shop.id)
         if (active) setState({ subscription, owner, moderated })
       } catch {
         // Un bandeau manquant ne doit jamais gêner le reste du back-office.
@@ -38,8 +41,8 @@ function useSubscriptionNotice() {
 }
 
 /**
- * Bandeau de modération, d'essai, de grâce ou de pause sous la barre du haut (un seul à la fois). Les employés le voient ; seul le propriétaire a le
- * bouton qui mène au paiement.
+ * Bandeau de modération, d'essai, de grâce ou de pause sous la barre du haut (un seul à la fois). Les employés ne voient que la modération ;
+ * l'abonnement est l'affaire du propriétaire.
  */
 export function SubscriptionNotice() {
   const { t, i18n } = useTranslation(undefined, { keyPrefix: "backoffice.plans.notice" })

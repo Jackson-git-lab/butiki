@@ -8,6 +8,7 @@ import java.util.UUID;
  * @param published {@code false} : la vitrine affiche « Ouvre bientôt », ou « Boutique en pause » si {@code paused}
  * @param paused boutique en pause pour impayé
  * @param sellerName nom du vendeur, pour les mentions légales en bas de page
+ * @param primaryHost domaine personnalisé principal, adresse canonique de la boutique ; absent sans domaine servi
  */
 record PublicShopResponse(
         UUID id,
@@ -21,13 +22,14 @@ record PublicShopResponse(
         ShopStatus status,
         boolean published,
         boolean paused,
-        String sellerName) {
+        String sellerName,
+        String primaryHost) {
 
     /**
      * Une boutique suspendue ou bannie par la plateforme se présente comme suspendue : la vitrine affiche « boutique
      * indisponible » sans dire pourquoi, et rien n'est indexé ni commandable.
      */
-    static PublicShopResponse of(ShopResponse shop, String sellerName) {
+    static PublicShopResponse of(ShopResponse shop, String sellerName, String primaryHost) {
         boolean moderated = shop.moderationOrActive() != ModerationStatus.ACTIVE;
         return new PublicShopResponse(
                 shop.id(),
@@ -41,6 +43,7 @@ record PublicShopResponse(
                 moderated ? ShopStatus.SUSPENDED : shop.status(),
                 shop.status() == ShopStatus.PUBLISHED && !shop.paused() && !moderated,
                 shop.paused(),
-                sellerName);
+                sellerName,
+                primaryHost);
     }
 }

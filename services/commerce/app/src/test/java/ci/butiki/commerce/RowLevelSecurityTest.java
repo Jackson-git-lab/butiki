@@ -82,6 +82,12 @@ class RowLevelSecurityTest {
         assertThat(asSubject(account, "", "", "select id from orders.orders")).containsExactly(byAccount);
         assertThat(asSubject(account, phone, email, "select id from orders.shop_customers"))
                 .containsExactly(customer);
+        UUID blocked = insertBlockedPhone(UUID.randomUUID(), phone);
+        insertBlockedPhone(UUID.randomUUID(), "+2250100000003");
+        assertThat(asSubject(account, phone, email, "select id from orders.blocked_phones"))
+                .containsExactly(blocked);
+        assertThat(asSubject(account, phone, email, "delete from orders.blocked_phones returning id"))
+                .isEmpty();
         // Les lignes, adresses et liens restent fermés : ils se lisent dans la boutique.
         assertThat(asSubject(account, phone, email, "select order_id from orders.order_lines"))
                 .isEmpty();
@@ -103,6 +109,15 @@ class RowLevelSecurityTest {
                     email);
             return jdbc.queryForList(sql, UUID.class);
         });
+    }
+
+    private UUID insertBlockedPhone(UUID shopId, String phone) {
+        UUID id = UUID.randomUUID();
+        inShop(
+                shopId,
+                () -> jdbc.update(
+                        "insert into orders.blocked_phones (shop_id, id, phone) values (?, ?, ?)", shopId, id, phone));
+        return id;
     }
 
     private UUID insertOrder(UUID shopId, UUID accountId, String phone) {

@@ -159,6 +159,18 @@
         },
         "type": "object"
       },
+      "AddDomainRequest": {
+        "properties": {
+          "host": {
+            "description": "Domaine acheté par le commerçant",
+            "type": "string"
+          }
+        },
+        "required": [
+          "host"
+        ],
+        "type": "object"
+      },
       "AdsResponse": {
         "properties": {
           "ads": {
@@ -194,6 +206,72 @@
             "$ref": "#/components/schemas/ShopTheme"
           }
         },
+        "type": "object"
+      },
+      "BlockedPhonePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BlockedPhoneResponse"
+            },
+            "type": "array"
+          },
+          "page": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "size": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalItems": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalItems",
+          "totalPages"
+        ],
+        "type": "object"
+      },
+      "BlockedPhoneRequest": {
+        "properties": {
+          "phone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone"
+        ],
+        "type": "object"
+      },
+      "BlockedPhoneResponse": {
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "createdAt",
+          "id",
+          "phone"
+        ],
         "type": "object"
       },
       "CartLine": {
@@ -395,6 +473,12 @@
       },
       "CommerceExport": {
         "properties": {
+          "blockedPhones": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedBlockedPhone"
+            },
+            "type": "array"
+          },
           "customerFiles": {
             "items": {
               "$ref": "#/components/schemas/ExportedCustomerFile"
@@ -419,6 +503,7 @@
           }
         },
         "required": [
+          "blockedPhones",
           "customerFiles",
           "exportedAt",
           "orders",
@@ -506,6 +591,77 @@
           "name",
           "slug",
           "template"
+        ],
+        "type": "object"
+      },
+      "CustomDomainResponse": {
+        "properties": {
+          "disabledFrom": {
+            "description": "Domaine en échec : date de désactivation",
+            "format": "date-time",
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastCheckedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "ownershipVerified": {
+            "description": "Propriété prouvée au dernier contrôle ; absent s'il n'y en a pas eu",
+            "type": "boolean"
+          },
+          "primary": {
+            "description": "Adresse canonique de la boutique",
+            "type": "boolean"
+          },
+          "problems": {
+            "items": {
+              "enum": [
+                "TXT_MISSING",
+                "TXT_MISMATCH",
+                "TARGET_MISSING",
+                "TARGET_WRONG",
+                "TAKEN",
+                "RESOLVER_UNAVAILABLE"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "routingVerified": {
+            "description": "Adresse correcte au dernier contrôle ; absent s'il n'y en a pas eu",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "ACTIVE",
+              "FAILING",
+              "DISABLED"
+            ],
+            "type": "string"
+          },
+          "txtName": {
+            "type": "string"
+          },
+          "txtValue": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "host",
+          "id",
+          "primary",
+          "problems",
+          "status",
+          "txtName",
+          "txtValue"
         ],
         "type": "object"
       },
@@ -614,6 +770,10 @@
               "$ref": "#/components/schemas/PlacedOrderResponse"
             },
             "type": "array"
+          },
+          "phoneBlockedAt": {
+            "format": "date-time",
+            "type": "string"
           }
         },
         "required": [
@@ -876,6 +1036,62 @@
           "paymentMethods",
           "pickup",
           "zones"
+        ],
+        "type": "object"
+      },
+      "DomainsResponse": {
+        "properties": {
+          "addresses": {
+            "description": "Adresses A et AAAA d'un domaine sans CNAME",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "available": {
+            "description": "L'offre comprend un domaine personnalisé",
+            "type": "boolean"
+          },
+          "cnameTarget": {
+            "description": "Cible du CNAME",
+            "type": "string"
+          },
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/CustomDomainResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "addresses",
+          "available",
+          "cnameTarget",
+          "domains"
+        ],
+        "type": "object"
+      },
+      "ExportedBlockedPhone": {
+        "properties": {
+          "blockedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "shopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "shopName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "blockedAt",
+          "phone",
+          "shopId"
         ],
         "type": "object"
       },
@@ -1521,6 +1737,10 @@
       },
       "OrderDetail": {
         "properties": {
+          "blockedPhoneId": {
+            "format": "uuid",
+            "type": "string"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -2694,6 +2914,21 @@
         },
         "type": "object"
       },
+      "PublicDomainResponse": {
+        "properties": {
+          "primaryHost": {
+            "description": "Domaine principal ; absent : la vitrine renvoie vers le sous-domaine",
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug"
+        ],
+        "type": "object"
+      },
       "PublicPlan": {
         "properties": {
           "amount": {
@@ -2861,6 +3096,9 @@
           },
           "paused": {
             "type": "boolean"
+          },
+          "primaryHost": {
+            "type": "string"
           },
           "published": {
             "type": "boolean"
@@ -3691,6 +3929,9 @@
             ],
             "type": "string"
           },
+          "teamIncluded": {
+            "type": "boolean"
+          },
           "trialEndsAt": {
             "format": "date-time",
             "type": "string"
@@ -3702,7 +3943,8 @@
           "planName",
           "publishable",
           "quotas",
-          "status"
+          "status",
+          "teamIncluded"
         ],
         "type": "object"
       },
@@ -3727,6 +3969,56 @@
             "type": "array"
           }
         },
+        "type": "object"
+      },
+      "TeamInvitationRequest": {
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "profile": {
+            "enum": [
+              "SELLER",
+              "ORDER_PREPARER",
+              "MANAGER"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "displayName"
+        ],
+        "type": "object"
+      },
+      "TeamInvitationSent": {
+        "properties": {
+          "emailed": {
+            "type": "boolean"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "invitationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "link": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "emailed",
+          "expiresAt",
+          "invitationId",
+          "link"
+        ],
         "type": "object"
       },
       "TextPart": {
@@ -4592,7 +4884,7 @@
                 }
               }
             },
-            "description": "order.payment-method-unavailable ou order.idempotency-key-reused"
+            "description": "order.payment-method-unavailable, order.idempotency-key-reused ou order.unavailable (commande impossible à enregistrer)"
           },
           "429": {
             "content": {
@@ -4623,7 +4915,7 @@
     },
     "/orders/mine/export": {
       "get": {
-        "description": "Commandes passées par le compte ou avec ses contacts vérifiés, fiches clients à ces contacts, boutiques possédées avec abonnement et factures. Une commande trouvée par son seul numéro sort sans nom ni adresse. Authentification de moins de 10 minutes, avec le second facteur s'il est activé ; 5 exports par jour.",
+        "description": "Commandes passées par le compte ou avec ses contacts vérifiés, fiches clients à ces contacts, boutiques possédées avec abonnement et factures, boutiques qui ont bloqué son numéro. Une commande trouvée par son seul numéro sort sans nom ni adresse. Authentification de moins de 10 minutes, avec le second facteur s'il est activé ; 5 exports par jour.",
         "operationId": "export",
         "responses": {
           "200": {
@@ -4670,6 +4962,48 @@
         "summary": "Exporter mes commandes et mes boutiques",
         "tags": [
           "Données personnelles"
+        ]
+      }
+    },
+    "/public/domains/{host}": {
+      "get": {
+        "description": "Sans connexion. Domaines prouvés seulement.",
+        "operationId": "publicDomain",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "host",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDomainResponse"
+                }
+              }
+            },
+            "description": "La boutique du domaine"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDomainResponse"
+                }
+              }
+            },
+            "description": "Aucune boutique ne sert ce domaine"
+          }
+        },
+        "summary": "Boutique d'un domaine",
+        "tags": [
+          "Vitrine"
         ]
       }
     },
@@ -6330,6 +6664,155 @@
         ]
       }
     },
+    "/shops/{shopId}/blocked-phones": {
+      "get": {
+        "description": "Les derniers bloqués d'abord. 100 numéros par page au plus.",
+        "operationId": "listBlockedPhones",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockedPhonePage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Lister les numéros bloqués",
+        "tags": [
+          "Clients"
+        ]
+      },
+      "post": {
+        "description": "Les nouvelles commandes passées avec ce numéro sont refusées, sans que l'acheteur sache pourquoi. Les commandes déjà passées ne changent pas. Redemander ne change rien.",
+        "operationId": "blockPhone",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockedPhoneRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockedPhoneResponse"
+                }
+              }
+            },
+            "description": "Numéro déjà bloqué"
+          },
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockedPhoneResponse"
+                }
+              }
+            },
+            "description": "Numéro bloqué"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockedPhoneResponse"
+                }
+              }
+            },
+            "description": "blocked-phone.invalid"
+          }
+        },
+        "summary": "Bloquer un numéro",
+        "tags": [
+          "Clients"
+        ]
+      }
+    },
+    "/shops/{shopId}/blocked-phones/{blockedPhoneId}": {
+      "delete": {
+        "description": "Sans effet s'il n'est plus bloqué.",
+        "operationId": "unblockPhone",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "blockedPhoneId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Numéro débloqué"
+          }
+        },
+        "summary": "Débloquer un numéro",
+        "tags": [
+          "Clients"
+        ]
+      }
+    },
     "/shops/{shopId}/categories": {
       "get": {
         "operationId": "listCategories",
@@ -7249,6 +7732,315 @@
         "summary": "Modifier une zone",
         "tags": [
           "Livraison"
+        ]
+      }
+    },
+    "/shops/{shopId}/domains": {
+      "get": {
+        "description": "Saisis, à pointer et servis.",
+        "operationId": "listDomains",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "Les domaines de la boutique"
+          }
+        },
+        "summary": "Domaines personnalisés",
+        "tags": [
+          "Domaines"
+        ]
+      },
+      "post": {
+        "description": "Deux au plus (www et domaine nu). Offres Pro et Business. Le domaine n'est servi qu'après contrôle de ses enregistrements DNS.",
+        "operationId": "addDomain",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddDomainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "Domaine saisi, à pointer"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "domain.invalid"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "plan.feature-unavailable, auth.reauthentication-required"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "domain.already-added, domain.limit-reached ou shop.closed"
+          }
+        },
+        "summary": "Ajouter un domaine",
+        "tags": [
+          "Domaines"
+        ]
+      }
+    },
+    "/shops/{shopId}/domains/{domainId}": {
+      "delete": {
+        "operationId": "removeDomain",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "Les domaines restants"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "auth.reauthentication-required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "domain.unknown"
+          }
+        },
+        "summary": "Retirer un domaine",
+        "tags": [
+          "Domaines"
+        ]
+      }
+    },
+    "/shops/{shopId}/domains/{domainId}/check": {
+      "post": {
+        "description": "Interroge le DNS maintenant ; le contrôle a aussi lieu chaque jour. 10 demandes par heure.",
+        "operationId": "checkDomain",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "Les domaines, avec le résultat"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "plan.feature-unavailable, auth.reauthentication-required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "domain.unknown"
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "domain.check-too-often"
+          }
+        },
+        "summary": "Contrôler un domaine",
+        "tags": [
+          "Domaines"
+        ]
+      }
+    },
+    "/shops/{shopId}/domains/{domainId}/primary": {
+      "put": {
+        "description": "L'autre domaine renvoie vers lui. Le sous-domaine reste ouvert.",
+        "operationId": "setPrimaryDomain",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "Les domaines"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "plan.feature-unavailable, auth.reauthentication-required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "domain.unknown"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "domain.not-active ou shop.closed"
+          }
+        },
+        "summary": "Choisir le domaine principal",
+        "tags": [
+          "Domaines"
         ]
       }
     },
@@ -9094,6 +9886,99 @@
         "summary": "Payer l'abonnement",
         "tags": [
           "Abonnement"
+        ]
+      }
+    },
+    "/shops/{shopId}/team-invitations": {
+      "post": {
+        "description": "Par e-mail ou par téléphone. Le lien n'est rendu qu'ici et au renvoi. Réservé au propriétaire, avec une authentification de moins de 10 minutes.",
+        "operationId": "inviteMember",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamInvitationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamInvitationSent"
+                }
+              }
+            },
+            "description": "Invitation créée"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamInvitationSent"
+                }
+              }
+            },
+            "description": "team.contact-invalid ou team.name-invalid"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamInvitationSent"
+                }
+              }
+            },
+            "description": "auth.forbidden, auth.reauthentication-required ou team.not-in-plan"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamInvitationSent"
+                }
+              }
+            },
+            "description": "team.limit-reached, team.already-invited ou team.already-member"
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamInvitationSent"
+                }
+              }
+            },
+            "description": "team.too-many"
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamInvitationSent"
+                }
+              }
+            },
+            "description": "team.unavailable"
+          }
+        },
+        "summary": "Inviter un employé",
+        "tags": [
+          "Équipe"
         ]
       }
     },

@@ -37,6 +37,7 @@ public class MerchantCustomers {
     private final CustomerAddressRepository addresses;
     private final OrderRepository orders;
     private final OrderEventRepository outbox;
+    private final BlockedPhones blockedPhones;
     private final Clock clock;
 
     MerchantCustomers(
@@ -44,11 +45,13 @@ public class MerchantCustomers {
             CustomerAddressRepository addresses,
             OrderRepository orders,
             OrderEventRepository outbox,
+            BlockedPhones blockedPhones,
             Clock clock) {
         this.customers = customers;
         this.addresses = addresses;
         this.orders = orders;
         this.outbox = outbox;
+        this.blockedPhones = blockedPhones;
         this.clock = clock;
     }
 
@@ -157,12 +160,17 @@ public class MerchantCustomers {
                     .forEach(order -> all.add(PlacedOrderResponse.of(order, null, null)));
             all.sort(Comparator.comparing(PlacedOrderResponse::createdAt).reversed());
         }
-        return new CustomerExport(clock.instant(), CustomerResponse.of(customer), addressesOf(id), all);
+        return new CustomerExport(
+                clock.instant(),
+                CustomerResponse.of(customer),
+                addressesOf(id),
+                all,
+                blockedPhones.blockedAt(customer.getPhone()));
     }
 
     /**
      * Efface le client à sa demande : son identité disparaît de la fiche (nom, téléphone, e-mail, consentements,
-     * lien avec son compte, adresses) et des commandes, que la comptabilité garde avec leurs montants. Un journal
+     * lien avec son compte, adresses, blocage de son numéro) et des commandes, que la comptabilité garde avec leurs montants. Un journal
      * sans donnée personnelle en garde la trace. Les liens de suivi sont supprimés, et les autres services sont
      * prévenus par {@code commerce.customer.erased}, qui ne porte que des identifiants. Idempotent : un client déjà
      * effacé rend le même résultat.
@@ -189,6 +197,7 @@ public class MerchantCustomers {
         customers.anonymizeRedemptions(shopId, id, ErasedCustomer.PHONE);
         int addressesDeleted = customers.deleteAddresses(shopId, id);
         customers.deleteAccountLinks(shopId, id);
+        blockedPhones.forget(customer.getPhone());
         customer.erase(now);
         customers.saveAndFlush(customer);
         if (attached > 0) {

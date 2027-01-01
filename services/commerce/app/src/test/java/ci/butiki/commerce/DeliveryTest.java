@@ -92,6 +92,14 @@ class DeliveryTest {
         UUID other = UUID.randomUUID();
         var foreign = send("GET", "/shops/" + other + "/delivery", null, tokens.owner(account, other));
         assertThat(json.readTree(foreign.body()).get("zones")).isEmpty();
+        String foreignZone = "/shops/" + other + "/delivery/zones/" + southId;
+        assertThat(send("PUT", foreignZone, """
+                        {"name":"Intrus","areas":["Cocody"],"feeAmount":1,"delay":"1 h"}
+                        """, tokens.owner(account, other)).statusCode())
+                .isEqualTo(404);
+        assertThat(send("DELETE", foreignZone, null, tokens.owner(account, other))
+                        .statusCode())
+                .isEqualTo(404);
 
         JsonNode product = json.readTree(send(
                         "POST",

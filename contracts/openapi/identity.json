@@ -1058,6 +1058,542 @@
           }
         }
       }
+    },
+    "/shops/{shopId}/team": {
+      "get": {
+        "tags": [
+          "Équipe"
+        ],
+        "operationId": "team",
+        "summary": "Employés et invitations en attente",
+        "responses": {
+          "200": {
+            "description": "L'équipe",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Team"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/shops/{shopId}/team/invitations/{invitationId}/resend": {
+      "post": {
+        "tags": [
+          "Équipe"
+        ],
+        "operationId": "resendInvitation",
+        "summary": "Renvoyer une invitation",
+        "responses": {
+          "200": {
+            "description": "Le nouveau lien",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationSent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden ou auth.reauthentication-required",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationSent"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "invitation.unknown",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationSent"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "team.resend-too-soon, team.resend-limit ou team.too-many",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationSent"
+                }
+              }
+            }
+          }
+        },
+        "description": "Nouveau lien, l'ancien ne vaut plus rien. Après 60 secondes, 3 fois au plus. Authentification de moins de 10 minutes.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invitationId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/shops/{shopId}/team/invitations/{invitationId}": {
+      "delete": {
+        "tags": [
+          "Équipe"
+        ],
+        "operationId": "cancelInvitation",
+        "summary": "Annuler une invitation",
+        "responses": {
+          "204": {
+            "description": "Annulée"
+          },
+          "404": {
+            "description": "invitation.unknown"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invitationId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/shops/{shopId}/team/members/{accountId}": {
+      "patch": {
+        "tags": [
+          "Équipe"
+        ],
+        "operationId": "changeMemberProfile",
+        "summary": "Changer le profil d'un employé",
+        "responses": {
+          "200": {
+            "description": "Changé",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamChange"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden ou auth.reauthentication-required",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamChange"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "team.unknown-member",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamChange"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "team.owner",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamChange"
+                }
+              }
+            }
+          }
+        },
+        "description": "Authentification de moins de 10 minutes.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "accountId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileChange"
+              }
+            }
+          },
+          "required": true
+        }
+      },
+      "delete": {
+        "tags": [
+          "Équipe"
+        ],
+        "operationId": "removeMember",
+        "summary": "Retirer un employé",
+        "responses": {
+          "200": {
+            "description": "Retiré",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamChange"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden ou auth.reauthentication-required",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamChange"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "team.owner",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamChange"
+                }
+              }
+            }
+          }
+        },
+        "description": "Rejouable. Ses sessions restent ouvertes. Authentification de moins de 10 minutes.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "accountId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/auth/invitations/preview": {
+      "post": {
+        "tags": [
+          "Équipe"
+        ],
+        "operationId": "previewInvitation",
+        "summary": "Lire une invitation",
+        "responses": {
+          "200": {
+            "description": "L'invitation",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationPreview"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "invitation.unknown",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationPreview"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "team.too-many",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationPreview"
+                }
+              }
+            }
+          }
+        },
+        "description": "Public, limité par adresse IP. Même réponse pour un lien inconnu, expiré, annulé ou utilisé.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationToken"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/me/invitations/accept": {
+      "post": {
+        "tags": [
+          "Équipe"
+        ],
+        "operationId": "acceptInvitation",
+        "summary": "Accepter une invitation",
+        "responses": {
+          "200": {
+            "description": "Boutique rejointe",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationAccepted"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "invitation.wrong-account, mfa.required ou account.suspended",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationAccepted"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "invitation.unknown",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationAccepted"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "team.already-member",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationAccepted"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "team.too-many",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationAccepted"
+                }
+              }
+            }
+          }
+        },
+        "description": "Le compte doit avoir vérifié l'adresse ou le numéro invité, et saisi son second facteur s'il est actif. POST /auth/shop passe ensuite sur la boutique.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationToken"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/me/shops/{shopId}": {
+      "delete": {
+        "tags": [
+          "Équipe"
+        ],
+        "operationId": "leaveShop",
+        "summary": "Quitter une boutique où l'on est employé",
+        "responses": {
+          "200": {
+            "description": "Quittée",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamChange"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "team.owner",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamChange"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/me/sessions": {
+      "get": {
+        "tags": [
+          "Session"
+        ],
+        "operationId": "listSessions",
+        "summary": "Appareils connectés",
+        "description": "Sessions ni fermées ni expirées, la dernière utilisée d'abord. Ni ville ni adresse : elles ne sont pas conservées.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConnectedDevice"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "mfa.required",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConnectedDevice"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Session"
+        ],
+        "operationId": "closeOtherSessions",
+        "summary": "Déconnecter tous les autres appareils",
+        "responses": {
+          "204": {
+            "description": "Déconnectés"
+          },
+          "403": {
+            "description": "mfa.required"
+          }
+        }
+      }
+    },
+    "/me/sessions/{sessionId}": {
+      "delete": {
+        "tags": [
+          "Session"
+        ],
+        "operationId": "closeSession",
+        "summary": "Déconnecter un appareil",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Déconnecté"
+          },
+          "403": {
+            "description": "mfa.required"
+          },
+          "404": {
+            "description": "session.unknown"
+          },
+          "409": {
+            "description": "session.current"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1801,6 +2337,238 @@
         },
         "required": [
           "token"
+        ]
+      },
+      "TeamMember": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string",
+            "enum": [
+              "SELLER",
+              "ORDER_PREPARER",
+              "MANAGER"
+            ]
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "accountId",
+          "since"
+        ]
+      },
+      "TeamInvitation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string",
+            "enum": [
+              "SELLER",
+              "ORDER_PREPARER",
+              "MANAGER"
+            ]
+          },
+          "contact": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resendsLeft": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "contact",
+          "displayName",
+          "expiresAt",
+          "id",
+          "profile",
+          "resendsLeft"
+        ]
+      },
+      "Team": {
+        "type": "object",
+        "properties": {
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamMember"
+            }
+          },
+          "invitations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamInvitation"
+            }
+          }
+        },
+        "required": [
+          "invitations",
+          "members"
+        ]
+      },
+      "TeamChange": {
+        "type": "object",
+        "properties": {
+          "immediate": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "immediate"
+        ]
+      },
+      "ProfileChange": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "type": "string",
+            "enum": [
+              "SELLER",
+              "ORDER_PREPARER",
+              "MANAGER"
+            ]
+          }
+        },
+        "required": [
+          "profile"
+        ]
+      },
+      "InvitationToken": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "InvitationSent": {
+        "type": "object",
+        "properties": {
+          "invitationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "link": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "emailed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "emailed",
+          "expiresAt",
+          "invitationId",
+          "link"
+        ]
+      },
+      "InvitationPreview": {
+        "type": "object",
+        "properties": {
+          "shopName": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "string",
+            "enum": [
+              "SELLER",
+              "ORDER_PREPARER",
+              "MANAGER"
+            ]
+          },
+          "contact": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "contact",
+          "expiresAt",
+          "profile",
+          "shopName"
+        ]
+      },
+      "InvitationAccepted": {
+        "type": "object",
+        "properties": {
+          "shopId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "shopId"
+        ]
+      },
+      "ConnectedDevice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "current": {
+            "type": "boolean",
+            "description": "La session de cette demande"
+          },
+          "userAgent": {
+            "type": "string",
+            "description": "En-tête User-Agent à la connexion ; absent s'il n'était pas donné"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "createdAt",
+          "current",
+          "id",
+          "lastUsedAt",
+          "methods"
         ]
       }
     }

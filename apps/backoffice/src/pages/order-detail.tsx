@@ -28,6 +28,7 @@ import { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useParams } from "react-router"
 import { AuthError } from "../auth/auth-api"
+import { BlockPhone } from "../customers/block-phone"
 import { failureKey, formatDate, isStale, type ErrorKey } from "../orders/order-errors"
 import { StatusBadge } from "../orders/order-ui"
 import { RefundCard } from "../orders/refund-card"
@@ -42,6 +43,9 @@ import {
 } from "../orders/orders-api"
 import { useCurrentShop } from "../products/use-shop"
 import { SHOP_WIZARD } from "./sign-up"
+
+/** Numéro mis à la place de celui d'un client effacé : il ne désigne personne. */
+const ERASED_PHONE = "+99900000000"
 
 /** Résultat d'une lecture, rangé sous sa clé : tant que la clé courante diffère, on est en chargement. */
 type Loaded = { key: string } & (
@@ -321,6 +325,15 @@ function OrderView({ shopId, shopName }: { shopId: string; shopName: string }) {
                   {t("detail.whatsappShort")}
                 </a>
               </Button>
+              {order.customer.phone !== ERASED_PHONE && (
+                <BlockPhone
+                  key={order.id}
+                  shopId={shopId}
+                  phone={order.customer.phone}
+                  blockedId={order.blockedPhoneId}
+                  onChange={(blockedPhoneId) => setResult({ key, kind: "ready", order: { ...order, blockedPhoneId } })}
+                />
+              )}
             </CardContent>
           </Card>
 

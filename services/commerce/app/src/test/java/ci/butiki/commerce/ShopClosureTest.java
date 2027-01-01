@@ -92,6 +92,11 @@ class ShopClosureTest {
         assertThat(send("GET", "/public/shops/" + shop.slug(), null, null).body())
                 .doesNotContain("\"published\":true");
 
+        inShop(shop.id(), () -> jdbc.update("""
+                insert into shop.custom_domains (shop_id, id, host, is_primary, verification_token)
+                values (?, ?, ?, true, 'jeton')
+                """, shop.id(), UUID.randomUUID(), shop.slug() + ".example"));
+
         confirmPayments(shop);
         await().atMost(Duration.ofSeconds(20))
                 .untilAsserted(() -> assertThat(
@@ -110,6 +115,8 @@ class ShopClosureTest {
                 .untilAsserted(() -> assertThat(one(
                                 shop, "select purged_at is not null and legal is null from shop.shops where id = ?"))
                         .isEqualTo(Boolean.TRUE));
+        assertThat(one(shop, "select count(*) from shop.custom_domains where shop_id = ?"))
+                .isEqualTo(0L);
 
         Map<String, Object> anonymised = inShop(
                 shop.id(),

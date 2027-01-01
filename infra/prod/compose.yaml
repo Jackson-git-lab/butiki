@@ -272,6 +272,9 @@ services:
       ACCOUNT_DELETION_ENABLED: ${ACCOUNT_DELETION_ENABLED:-false}
       ACCOUNT_DELETION_CANCEL_URL: https://pro.${ROOT_DOMAIN:-butiki.ci}/annuler-suppression
       ERASURE_REPLAY_ENABLED:
+      # Liens d'invitation d'employés ; le SMS reste éteint sans fournisseur.
+      BACKOFFICE_URL: https://pro.${ROOT_DOMAIN:-butiki.ci}
+      TEAM_SMS_ENABLED:
     mem_limit: 384m
     cpus: 1
 
@@ -291,6 +294,8 @@ services:
       S3_PUBLIC_ENDPOINT: https://media.${ROOT_DOMAIN:-butiki.ci}
       MEDIA_PUBLIC_URL: ${MEDIA_PUBLIC_URL:?MEDIA_PUBLIC_URL manquant}
       VITRINE_URL: http://vitrine-bleu:3000
+      DOMAIN_SERVER_ADDRESSES:
+      DNS_RESOLVERS:
       S3_REGION:
       S3_BUCKET:
       S3_ACCESS_KEY:
@@ -470,6 +475,9 @@ services:
       ACCOUNT_DELETION_ENABLED: ${ACCOUNT_DELETION_ENABLED:-false}
       ACCOUNT_DELETION_CANCEL_URL: https://pro.${ROOT_DOMAIN:-butiki.ci}/annuler-suppression
       ERASURE_REPLAY_ENABLED:
+      # Liens d'invitation d'employés ; le SMS reste éteint sans fournisseur.
+      BACKOFFICE_URL: https://pro.${ROOT_DOMAIN:-butiki.ci}
+      TEAM_SMS_ENABLED:
     mem_limit: 384m
     cpus: 1
 
@@ -489,6 +497,8 @@ services:
       S3_PUBLIC_ENDPOINT: https://media.${ROOT_DOMAIN:-butiki.ci}
       MEDIA_PUBLIC_URL: ${MEDIA_PUBLIC_URL:?MEDIA_PUBLIC_URL manquant}
       VITRINE_URL: http://vitrine-vert:3000
+      DOMAIN_SERVER_ADDRESSES:
+      DNS_RESOLVERS:
       S3_REGION:
       S3_BUCKET:
       S3_ACCESS_KEY:
