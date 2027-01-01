@@ -42,6 +42,7 @@ class ShopClosures {
     private final ApplicationEventPublisher events;
     private final ClosureProperties properties;
     private final Clock clock;
+    private final CustomDomainStore domains;
 
     ShopClosures(
             JdbcTemplate jdbc,
@@ -51,7 +52,9 @@ class ShopClosures {
             List<ShopLifecycle> modules,
             ApplicationEventPublisher events,
             ClosureProperties properties,
-            Clock clock) {
+            Clock clock,
+            CustomDomainStore domains) {
+        this.domains = domains;
         this.jdbc = jdbc;
         this.transactions = transactions;
         this.shops = shops;
@@ -228,6 +231,7 @@ class ShopClosures {
         inShop(shopId, shop -> {
             if (shop.getStatus() == ShopStatus.CLOSED && shop.getPurgedAt().isEmpty()) {
                 Instant at = now();
+                domains.deleteAll(shopId);
                 shop.purge(at);
                 shops.saveAndFlush(shop);
                 log(shopId, "PURGED", null, null, at);

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/events/commerce.shop.domain-failing.v1.json",
+  "title": "DomaineEnÉchec (commerce.shop.domain-failing, v1)",
+  "description": "Le domaine personnalisé de la boutique (enveloppe, shopId) ne passe plus le contrôle DNS ; il reste servi jusqu'à disabledFrom ; Notifications prévient le propriétaire. Pas publié pour une boutique sans informations légales.",
+  "x-producer": "Commerce (boutiques)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["shopName", "shopCountry", "host", "disabledFrom", "merchant"],
+  "properties": {
+    "shopName": {
+      "type": "string"
+    },
+    "shopCountry": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "host": {
+      "type": "string"
+    },
+    "disabledFrom": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "merchant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["phone"],
+      "properties": {
+        "phone": {
+          "type": "string",
+          "pattern": "^\\+[1-9][0-9]{7,14}$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        }
+      }
+    }
+  }
+}

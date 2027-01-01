@@ -141,6 +141,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/domains/{host}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Boutique d'un domaine
+         * @description Sans connexion. Domaines prouvés seulement.
+         */
+        get: operations["publicDomain"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/plans": {
         parameters: {
             query?: never;
@@ -833,6 +853,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shops/{shopId}/domains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Domaines personnalisés
+         * @description Saisis, à pointer et servis.
+         */
+        get: operations["listDomains"];
+        put?: never;
+        /**
+         * Ajouter un domaine
+         * @description Deux au plus (www et domaine nu). Offres Pro et Business. Le domaine n'est servi qu'après contrôle de ses enregistrements DNS.
+         */
+        post: operations["addDomain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/domains/{domainId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer un domaine */
+        delete: operations["removeDomain"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/domains/{domainId}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Contrôler un domaine
+         * @description Interroge le DNS maintenant ; le contrôle a aussi lieu chaque jour. 10 demandes par heure.
+         */
+        post: operations["checkDomain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/domains/{domainId}/primary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choisir le domaine principal
+         * @description L'autre domaine renvoie vers lui. Le sous-domaine reste ouvert.
+         */
+        put: operations["setPrimaryDomain"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shops/{shopId}/exports/invoices.csv": {
         parameters: {
             query?: never;
@@ -1419,6 +1520,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AddDomainRequest: {
+            /** @description Domaine acheté par le commerçant */
+            host: string;
+        };
         AppearanceRequest: {
             /** @enum {string} */
             template?: "FASHION" | "GROCERY" | "GENERAL";
@@ -1554,6 +1659,29 @@ export interface components {
             /** @enum {string} */
             template: "FASHION" | "GROCERY" | "GENERAL";
         };
+        CustomDomainResponse: {
+            /**
+             * Format: date-time
+             * @description Domaine en échec : date de désactivation
+             */
+            disabledFrom?: string;
+            host: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            lastCheckedAt?: string;
+            /** @description Propriété prouvée au dernier contrôle ; absent s'il n'y en a pas eu */
+            ownershipVerified?: boolean;
+            /** @description Adresse canonique de la boutique */
+            primary: boolean;
+            problems: ("TXT_MISSING" | "TXT_MISMATCH" | "TARGET_MISSING" | "TARGET_WRONG" | "TAKEN" | "RESOLVER_UNAVAILABLE")[];
+            /** @description Adresse correcte au dernier contrôle ; absent s'il n'y en a pas eu */
+            routingVerified?: boolean;
+            /** @enum {string} */
+            status: "PENDING" | "ACTIVE" | "FAILING" | "DISABLED";
+            txtName: string;
+            txtValue: string;
+        };
         CustomerAddressResponse: {
             area: string;
             district: string;
@@ -1670,6 +1798,15 @@ export interface components {
             paymentMethods: ("WAVE" | "CARD" | "CASH_ON_DELIVERY")[];
             pickup: boolean;
             zones: components["schemas"]["Zone"][];
+        };
+        DomainsResponse: {
+            /** @description Adresses A et AAAA d'un domaine sans CNAME */
+            addresses: string[];
+            /** @description L'offre comprend un domaine personnalisé */
+            available: boolean;
+            /** @description Cible du CNAME */
+            cnameTarget: string;
+            domains: components["schemas"]["CustomDomainResponse"][];
         };
         ExportedBlockedPhone: {
             /** Format: date-time */
@@ -2258,6 +2395,11 @@ export interface components {
             /** @enum {string} */
             reason?: "invalid" | "not-started" | "expired" | "min-not-reached" | "exhausted" | "customer-limit";
         };
+        PublicDomainResponse: {
+            /** @description Domaine principal ; absent : la vitrine renvoie vers le sous-domaine */
+            primaryHost?: string;
+            slug: string;
+        };
         PublicPlan: {
             /** Format: int64 */
             amount?: number;
@@ -2321,6 +2463,7 @@ export interface components {
             locale?: string;
             name?: string;
             paused?: boolean;
+            primaryHost?: string;
             published?: boolean;
             sellerName?: string;
             slug?: string;
@@ -3180,6 +3323,37 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CommerceExport"];
+                };
+            };
+        };
+    };
+    publicDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La boutique du domaine */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicDomainResponse"];
+                };
+            };
+            /** @description Aucune boutique ne sert ce domaine */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicDomainResponse"];
                 };
             };
         };
@@ -4716,6 +4890,222 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    listDomains: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Les domaines de la boutique */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+        };
+    };
+    addDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddDomainRequest"];
+            };
+        };
+        responses: {
+            /** @description Domaine saisi, à pointer */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+            /** @description domain.invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+            /** @description plan.feature-unavailable, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+            /** @description domain.already-added, domain.limit-reached ou shop.closed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+        };
+    };
+    removeDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                domainId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Les domaines restants */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+            /** @description auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+            /** @description domain.unknown */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+        };
+    };
+    checkDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                domainId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Les domaines, avec le résultat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+            /** @description plan.feature-unavailable, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+            /** @description domain.unknown */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+            /** @description domain.check-too-often */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+        };
+    };
+    setPrimaryDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                domainId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Les domaines */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+            /** @description plan.feature-unavailable, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+            /** @description domain.unknown */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
+            };
+            /** @description domain.not-active ou shop.closed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DomainsResponse"];
+                };
             };
         };
     };

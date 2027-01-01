@@ -13,6 +13,7 @@ import { Link } from "react-router"
 import { saveAppearance } from "../appearance/appearance-api"
 import { ShopPreview } from "../appearance/shop-preview"
 import { AuthError } from "../auth/auth-api"
+import { DomainCard } from "../domain/domain-card"
 import { ImageField } from "../media/image-field"
 import { COLORS } from "../onboarding/draft"
 import type { ShopTemplate } from "../onboarding/shop-api"
@@ -84,6 +85,7 @@ export function AppearancePage() {
       {state.kind === "ready" && (
         <AppearanceForm shop={state.shop} onSaved={(shop) => setState({ kind: "ready", shop })} />
       )}
+      {state.kind === "ready" && <DomainCard shopId={state.shop.id!} />}
     </div>
   )
 }

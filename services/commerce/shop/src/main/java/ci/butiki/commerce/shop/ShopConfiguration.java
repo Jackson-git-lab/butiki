@@ -9,7 +9,7 @@ import org.springframework.web.client.RestClient;
 import tools.jackson.databind.ObjectMapper;
 
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties({ShopProperties.class, ClosureProperties.class})
+@EnableConfigurationProperties({ShopProperties.class, ClosureProperties.class, CustomDomainProperties.class})
 class ShopConfiguration {
 
     @Bean
@@ -20,6 +20,16 @@ class ShopConfiguration {
     @Bean
     CacheDefinition shopCountryCache() {
         return new CacheDefinition(ShopCountryReads.CACHE, Country.class);
+    }
+
+    @Bean
+    DnsLookup dnsLookup(CustomDomainProperties domains) {
+        return new JndiDnsLookup(domains.resolvers(), domains.timeout());
+    }
+
+    @Bean
+    DomainCheck domainCheck(DnsLookup dns, ShopProperties shop, CustomDomainProperties domains) {
+        return new DomainCheck(dns, CustomDomains.cnameTarget(shop.rootDomain()), domains.addresses());
     }
 
     @Bean

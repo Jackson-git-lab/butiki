@@ -54,6 +54,7 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 | `commerce.shop.closed`                   | commerce (boutiques)   | payments (file `payments.shop-closed`), identity (file `identity.shop-closed`)                             |
 | `commerce.shop.reopened`                 | commerce (boutiques)   | payments (file `payments.shop-closed`)                                                                     |
 | `commerce.shop.purge-announced`          | commerce (boutiques)   | notifications (file `notifications.shop-purge`)                                                            |
+| `commerce.shop.domain-failing`           | commerce (boutiques)   | notifications (file `notifications.shop-domain`)                                                           |
 | `payments.account.closed`                | payments               | commerce (boutiques, file `commerce.account-closed`), notifications (file `notifications.shop-closed`)     |
 
 `payments.payment.confirmed` porte le prix (`amount`), le montant payé (`grossAmount`) et `late` quand le paiement est constaté après la réservation. `payments.payment.failed` informe d'un essai échoué ou expiré, avec `retryable` : la commande n'est pas annulée pour autant. Le remboursement reste à faire ([ADR 0021](adr/0021-paiement-wave-par-jeko-butiki-fournisseur-de-services.md)).
@@ -81,6 +82,8 @@ Les files `commerce.account-erasure` et `identity.erasure-results` doivent exist
 `commerce.shop.reopened` (`reopenedAt`) arrive dans la même file que `commerce.shop.closed`, pour garder leur ordre : Paiements abandonne une fermeture pas encore faite. Un compte déjà fermé n'est pas rétabli.
 
 `commerce.shop.purge-announced` prévient le propriétaire avant l'effacement (`butiki.privacy.purge-notice`, 7 jours). Il porte `shopName`, `shopCountry`, `purgeAt` et `merchant` (téléphone, e-mail) : Notifications a effacé son contact à la fermeture du compte de paiement et n'enregistre pas celui-ci. L'effacement attend la confirmation de Paiements et la fin du préavis. Les commandes sans fiche client effacées à ce moment sont annoncées par `commerce.customer.erased` sans `shopCustomerId`.
+
+`commerce.shop.domain-failing` prévient le propriétaire qu'un domaine personnalisé ne passe plus le contrôle DNS. Il porte `shopName`, `shopCountry`, `host`, `disabledFrom` et `merchant` (téléphone, e-mail, pris des informations légales). La file `notifications.shop-domain` doit exister avant le premier envoi : déployer Notifications avant Commerce.
 
 Les files `payments.shop-closed`, `notifications.shop-closed`, `notifications.shop-purge` et `commerce.account-closed` doivent exister avant le premier envoi : déployer Paiements et Notifications avant Commerce. Le consommateur de `commerce.account-closed` se coupe avec `butiki.shop.consumers.enabled=false`.
 
@@ -140,6 +143,7 @@ RabbitMQ indisponible : rien n'est marqué, le relais réessaie après 1 s, 2 s,
 | `notifications.risk`            | `payments.risk.flagged`                                                 | contrôle en cours ou reversements retenus, au commerçant, par e-mail seulement |
 | `notifications.shop-closed`     | `payments.account.closed`                                               | aucun ; efface le contact du commerçant                                        |
 | `notifications.shop-purge`      | `commerce.shop.purge-announced`                                         | effacement à venir, au propriétaire                                            |
+| `notifications.shop-domain`     | `commerce.shop.domain-failing`                                          | domaine à corriger, au propriétaire                                            |
 
 Les messages de paiement vont à l'adresse du commerçant s'il y en a une, sinon à son numéro, pris du dernier `commerce.order.created` de la boutique (ou de `commerce.shop.payment-ready`). En mode économe, un reversement fait ne donne jamais de SMS. Sans contact connu, rien n'est envoyé.
 

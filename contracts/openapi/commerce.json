@@ -1,6 +1,18 @@
 {
   "components": {
     "schemas": {
+      "AddDomainRequest": {
+        "properties": {
+          "host": {
+            "description": "Domaine acheté par le commerçant",
+            "type": "string"
+          }
+        },
+        "required": [
+          "host"
+        ],
+        "type": "object"
+      },
       "AppearanceRequest": {
         "properties": {
           "template": {
@@ -403,6 +415,77 @@
         ],
         "type": "object"
       },
+      "CustomDomainResponse": {
+        "properties": {
+          "disabledFrom": {
+            "description": "Domaine en échec : date de désactivation",
+            "format": "date-time",
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastCheckedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "ownershipVerified": {
+            "description": "Propriété prouvée au dernier contrôle ; absent s'il n'y en a pas eu",
+            "type": "boolean"
+          },
+          "primary": {
+            "description": "Adresse canonique de la boutique",
+            "type": "boolean"
+          },
+          "problems": {
+            "items": {
+              "enum": [
+                "TXT_MISSING",
+                "TXT_MISMATCH",
+                "TARGET_MISSING",
+                "TARGET_WRONG",
+                "TAKEN",
+                "RESOLVER_UNAVAILABLE"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "routingVerified": {
+            "description": "Adresse correcte au dernier contrôle ; absent s'il n'y en a pas eu",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "ACTIVE",
+              "FAILING",
+              "DISABLED"
+            ],
+            "type": "string"
+          },
+          "txtName": {
+            "type": "string"
+          },
+          "txtValue": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "host",
+          "id",
+          "primary",
+          "problems",
+          "status",
+          "txtName",
+          "txtValue"
+        ],
+        "type": "object"
+      },
       "CustomerAddressResponse": {
         "properties": {
           "area": {
@@ -774,6 +857,38 @@
           "paymentMethods",
           "pickup",
           "zones"
+        ],
+        "type": "object"
+      },
+      "DomainsResponse": {
+        "properties": {
+          "addresses": {
+            "description": "Adresses A et AAAA d'un domaine sans CNAME",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "available": {
+            "description": "L'offre comprend un domaine personnalisé",
+            "type": "boolean"
+          },
+          "cnameTarget": {
+            "description": "Cible du CNAME",
+            "type": "string"
+          },
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/CustomDomainResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "addresses",
+          "available",
+          "cnameTarget",
+          "domains"
         ],
         "type": "object"
       },
@@ -2539,6 +2654,21 @@
         },
         "type": "object"
       },
+      "PublicDomainResponse": {
+        "properties": {
+          "primaryHost": {
+            "description": "Domaine principal ; absent : la vitrine renvoie vers le sous-domaine",
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug"
+        ],
+        "type": "object"
+      },
       "PublicPlan": {
         "properties": {
           "amount": {
@@ -2706,6 +2836,9 @@
           },
           "paused": {
             "type": "boolean"
+          },
+          "primaryHost": {
+            "type": "string"
           },
           "published": {
             "type": "boolean"
@@ -4569,6 +4702,48 @@
         "summary": "Exporter mes commandes et mes boutiques",
         "tags": [
           "Données personnelles"
+        ]
+      }
+    },
+    "/public/domains/{host}": {
+      "get": {
+        "description": "Sans connexion. Domaines prouvés seulement.",
+        "operationId": "publicDomain",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "host",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDomainResponse"
+                }
+              }
+            },
+            "description": "La boutique du domaine"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDomainResponse"
+                }
+              }
+            },
+            "description": "Aucune boutique ne sert ce domaine"
+          }
+        },
+        "summary": "Boutique d'un domaine",
+        "tags": [
+          "Vitrine"
         ]
       }
     },
@@ -6950,6 +7125,315 @@
         "summary": "Modifier une zone",
         "tags": [
           "Livraison"
+        ]
+      }
+    },
+    "/shops/{shopId}/domains": {
+      "get": {
+        "description": "Saisis, à pointer et servis.",
+        "operationId": "listDomains",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "Les domaines de la boutique"
+          }
+        },
+        "summary": "Domaines personnalisés",
+        "tags": [
+          "Domaines"
+        ]
+      },
+      "post": {
+        "description": "Deux au plus (www et domaine nu). Offres Pro et Business. Le domaine n'est servi qu'après contrôle de ses enregistrements DNS.",
+        "operationId": "addDomain",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddDomainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "Domaine saisi, à pointer"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "domain.invalid"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "plan.feature-unavailable, auth.reauthentication-required"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "domain.already-added, domain.limit-reached ou shop.closed"
+          }
+        },
+        "summary": "Ajouter un domaine",
+        "tags": [
+          "Domaines"
+        ]
+      }
+    },
+    "/shops/{shopId}/domains/{domainId}": {
+      "delete": {
+        "operationId": "removeDomain",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "Les domaines restants"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "auth.reauthentication-required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "domain.unknown"
+          }
+        },
+        "summary": "Retirer un domaine",
+        "tags": [
+          "Domaines"
+        ]
+      }
+    },
+    "/shops/{shopId}/domains/{domainId}/check": {
+      "post": {
+        "description": "Interroge le DNS maintenant ; le contrôle a aussi lieu chaque jour. 10 demandes par heure.",
+        "operationId": "checkDomain",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "Les domaines, avec le résultat"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "plan.feature-unavailable, auth.reauthentication-required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "domain.unknown"
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "domain.check-too-often"
+          }
+        },
+        "summary": "Contrôler un domaine",
+        "tags": [
+          "Domaines"
+        ]
+      }
+    },
+    "/shops/{shopId}/domains/{domainId}/primary": {
+      "put": {
+        "description": "L'autre domaine renvoie vers lui. Le sous-domaine reste ouvert.",
+        "operationId": "setPrimaryDomain",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domainId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "Les domaines"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "plan.feature-unavailable, auth.reauthentication-required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "domain.unknown"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainsResponse"
+                }
+              }
+            },
+            "description": "domain.not-active ou shop.closed"
+          }
+        },
+        "summary": "Choisir le domaine principal",
+        "tags": [
+          "Domaines"
         ]
       }
     },
