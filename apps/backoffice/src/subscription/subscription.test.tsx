@@ -213,11 +213,12 @@ describe("offre et facturation", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Le paiement en ligne n’est pas disponible")
   })
 
-  it("est en lecture seule pour un employé", async () => {
+  it("n'est pas ouverte à un employé", async () => {
     fakeApi({}, ["SHOP_STAFF"])
-    open("/offres")
+    const router = createMemoryRouter(routes, { initialEntries: ["/offres"] })
+    render(<RouterProvider router={router} />)
 
-    expect(await screen.findByText(/Seul le propriétaire de la boutique peut payer/)).toBeInTheDocument()
+    await waitFor(() => expect(router.state.location.pathname).toBe("/partager"))
     expect(screen.queryByRole("button", { name: /Payer/ })).not.toBeInTheDocument()
     expect(screen.queryByRole("heading", { name: "Factures" })).not.toBeInTheDocument()
   })
@@ -271,13 +272,14 @@ describe("bandeaux", () => {
     expect(screen.queryByRole("link", { name: "Voir l’offre" })).not.toBeInTheDocument()
   })
 
-  it("annonce la pause, sans bouton pour un employé", async () => {
+  it("ne lit pas l'abonnement et n'annonce rien à un employé", async () => {
     fakeApi({ [SUBSCRIPTION]: () => Response.json(subscription({ status: "PAUSED" })) }, ["SHOP_STAFF"])
-    open("/parametres")
+    open("/partager")
 
-    const notice = await screen.findByRole("status")
-    expect(notice).toHaveTextContent("Votre boutique est en pause")
-    expect(within(notice).queryByRole("link")).not.toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "Partager ma boutique" })).toBeInTheDocument()
+    await waitFor(() => expect(calls.filter((c) => c.path === "/me").length).toBeGreaterThan(1))
+    expect(screen.queryByText(/Votre boutique est en pause/)).not.toBeInTheDocument()
+    expect(calls.some((c) => c.path === SUBSCRIPTION)).toBe(false)
   })
 
   it("n'affiche rien pour un abonnement actif", async () => {

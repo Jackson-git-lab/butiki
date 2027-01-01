@@ -1,5 +1,6 @@
 package ci.butiki.commerce.shop;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -58,6 +59,19 @@ class ShopErrors {
     @ExceptionHandler
     ResponseEntity<Void> notFound(ShopSettings.ShopNotFoundException e) {
         return ResponseEntity.notFound().build();
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> teamRefused(TeamInvitationException e) {
+        ProblemDetail problem = ProblemDetail.forStatus(e.status());
+        problem.setTitle(e.title());
+        problem.setProperty("code", e.code());
+        var response = ResponseEntity.status(e.status());
+        e.retryAfterSeconds().ifPresent(seconds -> {
+            response.header(HttpHeaders.RETRY_AFTER, Long.toString(seconds));
+            problem.setProperty("retryAfterSeconds", seconds);
+        });
+        return response.body(problem);
     }
 
     private record Spec(HttpStatus status, String code, String title) {}

@@ -68,7 +68,7 @@ describe("assistant de création de boutique", () => {
       "GET /shops/slug-available": available,
       "POST /shops": () =>
         Response.json({ id: SHOP_ID, slug: "chez-awa", name: "Chez Awa", status: "DRAFT" }, { status: 201 }),
-      "POST /auth/refresh": () => Response.json({ accountId: ACCOUNT_ID }),
+      "POST /auth/shop": () => Response.json({ accountId: ACCOUNT_ID }),
     })
     renderAt("/bienvenue/boutique")
 
@@ -105,7 +105,7 @@ describe("assistant de création de boutique", () => {
       country: "CI",
       primaryColor: "#0f766e",
     })
-    expect(api.find("POST /auth/refresh")).toBeDefined()
+    expect(api.find("POST /auth/shop")).toBeDefined()
     expect(localStorage.getItem(`butiki.assistant.${ACCOUNT_ID}`)).toBeNull()
     expect(JSON.parse(localStorage.getItem(`butiki.boutique.${SHOP_ID}.a-configurer`)!)).toEqual({
       productName: "Attiéké 1 kg",

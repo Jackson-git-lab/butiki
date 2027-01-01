@@ -1717,6 +1717,98 @@
       "offline": "Vous êtes hors connexion. Vérifiez votre réseau puis réessayez.",
       "unavailable": "Le serveur ne répond pas. Réessayez dans un instant.",
       "signIn": "Se connecter"
+    },
+    "team": {
+      "title": "Équipe",
+      "description": "Invitez des employés à vous aider, avec un accès limité. L’argent reste à vous seul.",
+      "places": "Places utilisées : {used} sur {max}. L’argent reste à vous seul.",
+      "notInPlan": "Votre offre ne comprend pas d’équipe : vos employés n’ont plus accès à la boutique. Vous pouvez les retirer.",
+      "empty": "Personne pour le moment.",
+      "unnamed": "Employé",
+      "noProfile": "Aucun accès",
+      "profileOf": "Profil de {name}",
+      "profiles": {
+        "SELLER": "Vendeur",
+        "ORDER_PREPARER": "Préparateur",
+        "MANAGER": "Gérant"
+      },
+      "profileHints": {
+        "SELLER": "Commandes et catalogue.",
+        "ORDER_PREPARER": "Commandes seulement.",
+        "MANAGER": "Commandes, catalogue, clients, livraison, codes promo et statistiques."
+      },
+      "pending": "Invitation envoyée, valable jusqu’au {date}",
+      "resend": "Renvoyer",
+      "cancelInvitation": "Annuler l’invitation",
+      "remove": "Retirer",
+      "removeTitle": "Retirer {name} ?",
+      "removeDescription": "Cette personne n’aura plus accès à votre boutique. Son compte et ses autres boutiques ne changent pas.",
+      "removeConfirm": "Retirer de l’équipe",
+      "removedNow": "Accès coupé.",
+      "removedSoon": "Accès coupé dans 5 minutes au plus.",
+      "changedNow": "Profil changé.",
+      "changedSoon": "Profil changé, pris en compte dans 5 minutes au plus.",
+      "resentTitle": "Nouveau lien",
+      "resentDescription": "L’ancien lien ne fonctionne plus.",
+      "cancel": "Annuler",
+      "invite": {
+        "open": "Inviter une personne",
+        "title": "Inviter une personne",
+        "description": "Elle devra se connecter avec l’adresse ou le numéro que vous indiquez.",
+        "name": "Nom",
+        "contact": "Adresse e-mail ou numéro de téléphone",
+        "contactHint": "Numéro avec son indicatif, par exemple +225 07 12 34 56 78. L’e-mail est conseillé.",
+        "profile": "Profil",
+        "send": "Créer l’invitation",
+        "sending": "Envoi…",
+        "done": "Terminé"
+      },
+      "link": {
+        "label": "Lien d’invitation",
+        "emailed": "L’invitation est partie par e-mail. Vous pouvez aussi partager ce lien.",
+        "texted": "L’invitation est partie par SMS. Vous pouvez aussi partager ce lien.",
+        "share": "Partagez ce lien avec la personne invitée. Il ne sera plus affiché.",
+        "copy": "Copier le lien",
+        "copied": "Lien copié",
+        "whatsapp": "Partager sur WhatsApp",
+        "message": "Voici votre invitation à rejoindre mon équipe sur Butiki : {link}"
+      },
+      "switch": {
+        "label": "Boutique affichée",
+        "mine": "Ma boutique",
+        "unnamed": "Boutique {number}",
+        "failed": "Changement impossible."
+      },
+      "errors": {
+        "notInPlan": "Votre offre ne comprend pas d’équipe.",
+        "limitReached": "Toutes les places de votre offre sont prises.",
+        "alreadyInvited": "Une invitation attend déjà pour ce contact : renvoyez-la depuis la liste.",
+        "alreadyMember": "Cette personne fait déjà partie de la boutique.",
+        "contactInvalid": "Adresse e-mail ou numéro non valide.",
+        "contactRequired": "Indiquez une adresse e-mail ou un numéro.",
+        "nameInvalid": "Ce nom n’est pas valide.",
+        "nameRequired": "Indiquez le nom de la personne.",
+        "tooMany": "Trop de demandes. Réessayez dans une heure.",
+        "resendTooSoon": "Invitation déjà envoyée. Patientez une minute avant de la renvoyer.",
+        "resendLimit": "Cette invitation a été renvoyée trop de fois : annulez-la et créez-en une nouvelle.",
+        "unavailable": "L’invitation est momentanément impossible. Vérifiez la liste avant de recommencer.",
+        "gone": "Cette personne n’est plus dans l’équipe.",
+        "unknownInvitation": "Ce lien ne fonctionne plus : il a expiré, a été annulé ou déjà utilisé.",
+        "wrongAccount": "Cette invitation est destinée à une autre adresse ou à un autre numéro. Connectez-vous avec le bon contact.",
+        "suspended": "Ce compte est suspendu.",
+        "offline": "Vous êtes hors connexion.",
+        "generic": "Le service ne répond pas pour le moment. Réessayez."
+      }
+    },
+    "invitation": {
+      "title": "Invitation",
+      "loading": "Chargement…",
+      "missing": "Ce lien est incomplet.",
+      "summary": "Vous êtes invité à rejoindre l’équipe de {shop}, avec le profil « {profile} ».",
+      "contact": "Connectez-vous avec {contact} pour accepter.",
+      "accept": "Accepter l’invitation",
+      "accepting": "Acceptation…",
+      "otherAccount": "Utiliser un autre compte"
     }
   },
   "admin": {

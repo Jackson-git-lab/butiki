@@ -403,7 +403,13 @@ describe("remboursement d'une commande", () => {
   it("ne montre rien à un employé", async () => {
     const api = fakeApi({
       ...base,
-      "GET /me": () => Response.json({ accountId: "a", roles: ["CUSTOMER", "SHOP_STAFF"], shopId: SHOP_ID }),
+      "GET /me": () =>
+        Response.json({
+          accountId: "a",
+          roles: ["CUSTOMER", "SHOP_STAFF"],
+          shopId: SHOP_ID,
+          shopPermissions: ["ORDERS"],
+        }),
       [orderKey]: () => Response.json(refunded()),
     })
     open(`/commandes/${ORDER_ID}`)

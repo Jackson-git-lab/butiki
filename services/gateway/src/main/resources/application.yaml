@@ -44,6 +44,11 @@ spring:
               uri: ${PAYMENTS_URL:http://localhost:8083}
               predicates:
                 - Path=/admin/payments/**
+            # Équipe d'une boutique, avant Commerce (qui garde l'invitation, /shops/*/team-invitations).
+            - id: team
+              uri: ${IDENTITY_URL:http://localhost:8081}
+              predicates:
+                - Path=/shops/*/team/**
             # Avant Commerce, qui sert le reste de /shops/**.
             - id: payments
               uri: ${PAYMENTS_URL:http://localhost:8083}
@@ -93,6 +98,7 @@ butiki:
         /auth/otp, /auth/otp/verify,
         /auth/google, /auth/google/callback,
         /auth/refresh, /auth/shop, /auth/logout, /auth/2fa/verify, /auth/deletion/cancel,
+        /auth/invitations/preview,
         /.well-known/**, /webhooks/**, /public/**, /payments/public/**
 
 server:
