@@ -175,7 +175,7 @@ export function LegalCard({
           </div>
           <Field data-invalid={!!error("rccm") || undefined}>
             <FieldLabel htmlFor="lg-rccm">{t("legal.rccm")}</FieldLabel>
-            {text("rccm", { placeholder: t("legal.rccmPlaceholder") })}
+            {text("rccm", { placeholder: t("legal.rccmPlaceholder", { country: country.code }) })}
             {error("rccm") && <FieldError>{error("rccm")}</FieldError>}
           </Field>
           <Field data-invalid={!!error("taxpayerNumber") || undefined}>

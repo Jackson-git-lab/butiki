@@ -231,3 +231,19 @@ describe("lien d’invitation", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Ce lien ne fonctionne plus")
   })
 })
+
+describe("en-tête", () => {
+  it("propose de se déconnecter à une personne connectée", async () => {
+    const api = fakeApi({
+      "GET /me": owner,
+      "POST /auth/logout": () => new Response(null, { status: 204 }),
+    })
+    const router = createMemoryRouter(routes, { initialEntries: ["/securite"] })
+    render(<RouterProvider router={router} />)
+
+    await user.click(await screen.findByRole("button", { name: "Se déconnecter" }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/connexion"))
+    expect(api.find("POST /auth/logout")).toBeDefined()
+  })
+})

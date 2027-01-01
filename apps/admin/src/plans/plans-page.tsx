@@ -86,7 +86,7 @@ function PlanSection({ plan, list }: { plan: Plan; list: PlanList }) {
       </div>
       <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
         <li>{t("products", { count: plan.maxProducts })}</li>
-        <li>{plan.maxStaff === undefined ? t("noStaffLimit") : t("staff", { count: plan.maxStaff })}</li>
+        <li>{plan.maxStaff == null ? t("noStaffLimit") : t("staff", { count: plan.maxStaff })}</li>
         <li>{t("period", { count: plan.periodMonths })}</li>
       </ul>
       <p className="text-sm break-words">

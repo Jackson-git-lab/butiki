@@ -9,6 +9,7 @@ import software.amazon.awssdk.auth.credentials.AnonymousCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -38,6 +39,8 @@ class S3MediaStorage implements MediaStorage {
                 .region(region)
                 .credentialsProvider(credentials)
                 .serviceConfiguration(pathStyle)
+                // Garage refuse la signature des envois avec somme de contrôle en fin de corps, le défaut du SDK.
+                .requestChecksumCalculation(RequestChecksumCalculation.WHEN_REQUIRED)
                 .build();
         this.presigner = S3Presigner.builder()
                 // L'hôte fait partie de la signature : il doit être celui que le navigateur appelle.

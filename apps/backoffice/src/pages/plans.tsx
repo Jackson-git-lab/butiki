@@ -203,7 +203,7 @@ function Plans({ shop }: { shop: Shop }) {
           <ul className="flex flex-col gap-1 text-sm">
             <li>{t("quotas.products", { used: sub.quotas.products.used, max: sub.quotas.products.max })}</li>
             <li>
-              {sub.quotas.maxStaff === undefined
+              {sub.quotas.maxStaff == null
                 ? t("quotas.noStaffLimit")
                 : t("quotas.staff", { count: sub.quotas.maxStaff })}
             </li>

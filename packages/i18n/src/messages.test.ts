@@ -27,6 +27,10 @@ describe("dictionnaires", () => {
     for (const key of Object.keys(fr)) expect(variables(en[key] ?? ""), key).toEqual(variables(fr[key]!))
   })
 
+  it("écrivent les variables au format ICU, avec de simples accolades", () => {
+    for (const [key, text] of Object.entries({ ...fr, ...en })) expect(text, key).not.toMatch(/\{\{/)
+  })
+
   it("n'ont pas de texte vide", () => {
     for (const [key, text] of Object.entries({ ...fr, ...en })) expect(text.trim(), key).not.toBe("")
   })

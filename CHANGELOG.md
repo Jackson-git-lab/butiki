@@ -37,6 +37,13 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Corrigé
 
+- Aucune photo n’était traitée et aucune facture en PDF n’était rangée : Garage refusait les envois du serveur (« Invalid payload signature »).
+- Le tableau de bord de l’administration et d’autres textes affichaient `{{time}}` ou `{{id}}` à la place de la valeur.
+- Une offre sans limite d’employés affichait « Employés : au plus ».
+- L’espace commerçant proposait « Se connecter » à une personne connectée et n’avait pas de bouton pour se déconnecter.
+- Les informations légales citaient une loi ivoirienne aux boutiques de tous les pays.
+- Sur téléphone, le panier débordait de l’écran et le champ de recherche coupait son libellé.
+- En développement, les photos ne s’affichaient pas et leur envoi depuis l’espace commerçant était bloqué.
 - **Restauration de PostgreSQL** : la commande manuelle et l'exercice de reprise ne trouvaient pas le dépôt des sauvegardes. Les réglages sont désormais lus sans rien exporter, même sans conteneur. La procédure supprime le conteneur arrêté avant son volume, et celle de Garage demande des clés en écriture ([sauvegardes](docs/exploitation/sauvegardes.md)).
 - L'administration n'obtenait pas de certificat derrière le pare-feu : Caddy le signe désormais avec sa propre autorité. Installer sa racine sur les postes d'administration ([serveurs](docs/exploitation/serveurs.md#certificat-de-ladministration)).
 - Les tâches planifiées suivent le déploiement (compte `butiki`, `~/butiki`), copie de Garage comprise, et le contrôle hebdomadaire de restauration lit ses réglages seul. Réinstaller avec `crontab ~/butiki/infra/prod/postgres/crontab`.

@@ -1,6 +1,7 @@
 import { Logo } from "@butiki/ui/components/logo"
 import { useTranslation } from "react-i18next"
-import { Link, Navigate, Outlet, useLocation } from "react-router"
+import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router"
+import { signOut } from "./auth/auth-api"
 import { LanguageSwitch } from "./language-switch"
 import { OfflineBanner } from "./pwa"
 import { SubscriptionNotice } from "./subscription/notice"
@@ -28,6 +29,11 @@ export function Layout() {
   const { t } = useTranslation()
   const access = useAccess()
   const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const leave = () =>
+    void signOut()
+      .then(() => navigate("/connexion"))
+      .catch(() => {})
   // Un employé qui arrive sur une page fermée (l'accueil, par exemple) va sur la première qui lui est ouverte.
   if (access?.staff && !mayOpen(access, pathname)) return <Navigate to={firstPage(access)} replace />
   return (
@@ -49,12 +55,22 @@ export function Layout() {
             ))}
             {access && <ShopSwitch current={access.shopId} />}
             <LanguageSwitch />
-            <Link
-              to="/connexion"
-              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
-            >
-              {t("backoffice.header.signIn")}
-            </Link>
+            {access ? (
+              <button
+                type="button"
+                onClick={leave}
+                className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
+              >
+                {t("backoffice.header.signOut")}
+              </button>
+            ) : (
+              <Link
+                to="/connexion"
+                className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
+              >
+                {t("backoffice.header.signIn")}
+              </Link>
+            )}
           </div>
         </div>
       </header>

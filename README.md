@@ -2,18 +2,93 @@
 
 [![CI back-end](https://github.com/Jackson-git-lab/butiki/actions/workflows/ci-backend.yml/badge.svg)](https://github.com/Jackson-git-lab/butiki/actions/workflows/ci-backend.yml)
 [![CI front-end](https://github.com/Jackson-git-lab/butiki/actions/workflows/ci-frontend.yml/badge.svg)](https://github.com/Jackson-git-lab/butiki/actions/workflows/ci-frontend.yml)
+[![Bout en bout](https://github.com/Jackson-git-lab/butiki/actions/workflows/ci-e2e.yml/badge.svg)](https://github.com/Jackson-git-lab/butiki/actions/workflows/ci-e2e.yml)
+[![Infrastructure](https://github.com/Jackson-git-lab/butiki/actions/workflows/ci-infra.yml/badge.svg)](https://github.com/Jackson-git-lab/butiki/actions/workflows/ci-infra.yml)
+[![Sécurité](https://github.com/Jackson-git-lab/butiki/actions/workflows/securite.yml/badge.svg)](https://github.com/Jackson-git-lab/butiki/actions/workflows/securite.yml)
 
 Butiki permet à un commerçant d'ouvrir sa boutique en ligne depuis son téléphone et d'encaisser ses clients par Wave ou à la livraison. Les paiements Wave passent par l'agrégateur Jèko ; le paiement par carte est prévu mais pas encore disponible.
 
 Butiki s'adresse aux commerçants des pays où Wave fonctionne (Côte d'Ivoire, Sénégal, Mali, Burkina Faso, Niger, Cameroun, Guinée, Gambie, Sierra Leone, Ouganda) : le pays de la boutique fixe la devise, le format des numéros et la langue de la vitrine. Interface en français et en anglais.
 
+## Aperçu
+
+Boutique de démonstration, avec des données fictives.
+
+| Vitrine                                                                                  | Sur téléphone                                                                                      |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| <img src="docs/images/vitrine.webp" alt="Liste des produits d’une boutique" width="560"> | <img src="docs/images/vitrine-mobile.webp" alt="Accueil d’une boutique sur téléphone" width="180"> |
+
+| Espace commerçant                                                               | Administration                                                                            |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| <img src="docs/images/backoffice.webp" alt="Accueil du commerçant" width="400"> | <img src="docs/images/administration.webp" alt="Tableau de bord de l’équipe" width="400"> |
+
 ## Fonctionnalités
 
-- **Commerçant** : boutique publiée avec sa vitrine, catalogue (produits, catégories, photos, import CSV), commandes et statuts, clients, livraison, codes promo, statistiques, affiche et QR code de partage, abonnement.
-- **Acheteur** : vitrine par boutique, panier, commande, paiement et suivi par lien, sans compte.
-- **Équipe Butiki** : administration des boutiques (modération), signaux de risque, suivi des paiements.
+- **Commerçant** : boutique publiée avec sa vitrine, catalogue (variantes, photos, import CSV), commandes, clients, livraison, codes promo, statistiques, publicités, équipe, domaine personnalisé.
+- **Acheteur** : panier, commande, paiement et suivi par lien, sans compte ; compte facultatif.
+- **Équipe Butiki** : modération et signalements, vérification des vendeurs, signaux de risque, paiements, offres.
 
-Le guide du commerçant est dans [docs/guides/commercant.md](docs/guides/commercant.md), celui de l'équipe dans [docs/guides/administration.md](docs/guides/administration.md).
+Certaines fonctions dépendent de l’offre du commerçant. Les guides : [commerçant](docs/guides/commercant.md) et [administration](docs/guides/administration.md).
+
+## Architecture
+
+```mermaid
+flowchart TB
+  navigateurs(["Acheteurs, commerçants, équipe"])
+
+  subgraph front["Applications"]
+    vitrine["Vitrine (Next.js)"]
+    backoffice["Espace commerçant (React)"]
+    admin["Administration (React)"]
+  end
+
+  passerelle["Passerelle (Spring Cloud Gateway)"]
+
+  subgraph services["Services (Java 21, Spring Boot 4)"]
+    identite["Identité"]
+    commerce["Commerce"]
+    paiements["Paiements"]
+    notifications["Notifications"]
+  end
+
+  donnees[("PostgreSQL, une base par service")]
+  files{{"RabbitMQ"}}
+  cache[("Valkey")]
+  stockage[("Garage (S3)")]
+  jeko["Jèko (Wave)"]
+
+  navigateurs --> front --> passerelle
+  passerelle --> identite & commerce & paiements
+  passerelle --> cache
+  identite & commerce & paiements & notifications --> donnees
+  identite & commerce & paiements <--> files
+  files --> notifications
+  identite --> cache
+  commerce --> stockage
+  paiements <--> jeko
+```
+
+Les décisions sont dans [docs/adr](docs/adr), le détail dans [docs/architecture.md](docs/architecture.md).
+
+## Démarrer en local
+
+Prérequis : Java 21, Node.js 20+, pnpm 9, Docker, make, curl, et environ 4 Go de mémoire libre. Aucun compte chez un prestataire n’est nécessaire : un faux Jèko tient lieu de Wave.
+
+```bash
+git clone https://github.com/Jackson-git-lab/butiki.git && cd butiki
+pnpm install
+tests/e2e/scripts/stack.sh up --dev   # dépendances, services et vitrine
+pnpm dev:backoffice                   # http://localhost:5174, dans un autre terminal
+pnpm dev:admin                        # http://localhost:5175, dans un autre terminal
+```
+
+- Les codes de connexion arrivent dans Mailpit : http://localhost:8025.
+- Une boutique publiée est servie sur `http://<adresse>.localhost:3000`.
+- Après un paiement sur le faux Jèko, revenez à la main : l’adresse de retour est celle de production.
+- Pour ouvrir l’administration, connectez-vous une première fois, puis donnez le rôle au compte avec `make -C infra/dev psql db=identity` : `update identity.accounts set platform_role = 'ADMIN' where email = 'vous@example.org';`
+- Arrêt : `tests/e2e/scripts/stack.sh down` (ajoutez `--volumes` pour effacer les données).
+
+Lancer un service seul, l’observabilité et les ports : [docs/developpement.md](docs/developpement.md).
 
 ## Structure
 
@@ -37,70 +112,13 @@ docs/          architecture, décisions techniques, guides et exploitation
 
 ## Stack
 
-|               |                                                                                  |
-| ------------- | -------------------------------------------------------------------------------- |
+|               |                                                                                                    |
+| ------------- | -------------------------------------------------------------------------------------------------- |
 | Front         | React 19, Vite, TypeScript, Tailwind CSS v4, shadcn/ui ; Next.js pour la vitrine et le site public |
-| Back          | Java 21, Spring Boot 4, Spring Cloud Gateway, Maven multi-modules, Flyway        |
-| Données       | PostgreSQL 16, Valkey, RabbitMQ, stockage S3 (Garage)                            |
-| Outils        | pnpm, Docker Compose, Testcontainers, GitHub Actions                             |
-| Observabilité | Micrometer, OpenTelemetry, Prometheus, Loki, Tempo, Grafana                      |
-
-## Architecture en bref
-
-La passerelle (Spring Cloud Gateway) est le point d'entrée unique des applications. Elle valide les jetons et route vers les services :
-
-- **identité** : comptes, connexion par code (SMS ou e-mail), Google, double validation TOTP, émission des JWT ;
-- **commerce** : boutiques, catalogue, stock, commandes, abonnements, médias ;
-- **paiements** : sessions de paiement, webhooks Jèko, journal des opérations ;
-- **notifications** : envoi des SMS, e-mails et messages, en file d'attente.
-
-Chaque service a sa base PostgreSQL. Les services échangent des événements par RabbitMQ. Valkey sert au cache, aux codes de connexion et aux compteurs de débit. Les fichiers (images, factures) sont stockés sur Garage (S3).
-
-Les décisions sont dans [docs/adr](docs/adr). Le détail est dans [docs/architecture.md](docs/architecture.md), les événements dans [docs/evenements.md](docs/evenements.md) et les prestataires externes dans [docs/prestataires.md](docs/prestataires.md).
-
-## Lancer le projet en local
-
-Prérequis : Java 21, Node.js 20+, pnpm 9, Docker.
-
-```bash
-# Dépendances : PostgreSQL, Valkey, RabbitMQ, Garage, Mailpit
-cd infra/dev
-make up          # crée .env depuis .env.example au premier lancement
-make ps
-
-# Back-end
-cd services
-./mvnw verify                        # build + tests (Testcontainers)
-./mvnw install -DskipTests           # une fois : installe les modules partagés (observability, security, messaging)
-./mvnw -pl identity spring-boot:run  # http://localhost:8081/actuator/health
-# Paiements exige une clé maître (openssl rand -base64 32, à générer une fois et garder) et une clé d'empreinte
-PAYMENTS_SECRETS_KEY=<clé> PAYMENTS_HASH_KEY=<autre clé> ./mvnw -pl payments spring-boot:run
-
-# Faux Jèko (paiements sans compte réel) : http://localhost:8090, voir tools/jeko-sim
-make -C ../infra/dev jeko
-
-# Observabilité : Grafana sur http://localhost:3001 (tableau de bord « Butiki : services »)
-make -C ../infra/dev observabilite
-OTLP_EXPORT=true ./mvnw -pl identity spring-boot:run   # envoie aussi traces et journaux
-
-# Front
-pnpm install
-pnpm dev                             # prototype, http://localhost:5173
-pnpm dev:backoffice                  # espace commerçant, http://localhost:5174 (passerelle requise)
-pnpm dev:admin                       # administration, http://localhost:5175 (passerelle requise)
-pnpm dev:vitrine                     # boutiques, http://localhost:3000
-pnpm dev:landing                     # site public, http://localhost:3002
-```
-
-| Service          | Port  |
-| ---------------- | ----- |
-| gateway          | 8080  |
-| identity         | 8081  |
-| commerce         | 8082  |
-| payments         | 8083  |
-| notifications    | 8084  |
-| Console RabbitMQ | 15672 |
-| Mailpit          | 8025  |
+| Back          | Java 21, Spring Boot 4, Spring Cloud Gateway, Maven multi-modules, Flyway                          |
+| Données       | PostgreSQL 16, Valkey, RabbitMQ, stockage S3 (Garage)                                              |
+| Outils        | pnpm, Docker Compose, Testcontainers, GitHub Actions                                               |
+| Observabilité | Micrometer, OpenTelemetry, Prometheus, Loki, Tempo, Grafana                                        |
 
 ## Tests
 
@@ -126,9 +144,9 @@ Les tests de charge sont dans [tests/charge](tests/charge).
 
 ## Documentation
 
-- [Guide du commerçant](docs/guides/commercant.md) et [guide d'administration](docs/guides/administration.md)
 - [Architecture](docs/architecture.md), [décisions](docs/adr), [données](docs/donnees.md), [événements](docs/evenements.md), [données personnelles](docs/donnees-personnelles.md)
 - [Prestataires externes](docs/prestataires.md) et [accessibilité](docs/accessibilite.md)
+- [Développement](docs/developpement.md) et [contribution](CONTRIBUTING.md)
 - [Exploitation](docs/exploitation) : [déploiement](docs/exploitation/deploiement.md), [sauvegardes](docs/exploitation/sauvegardes.md), [supervision](docs/exploitation/supervision.md)
 
 ## Auteur

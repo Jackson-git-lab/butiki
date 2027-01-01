@@ -53,7 +53,7 @@ export function CartView({ whatsapp }: { whatsapp?: string }) {
     .join("\n")
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <ul className="divide-y divide-border/70">
         {shown.map((line) => (
           <li key={`${line.productId}:${line.variantId ?? ""}`} className="flex gap-4 py-5">
