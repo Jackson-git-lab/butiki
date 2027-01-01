@@ -820,7 +820,7 @@
                 "Paiement en ligne, à son ouverture : les informations et le numéro Wave nécessaires à votre compte chez Jèko. La vérification d’identité se fait sur la page de Jèko. [[documents conservés par Jèko, à confirmer]]",
                 "Sécurité : sessions, appareils et adresses IP de connexion, tentatives refusées, pour détecter les accès suspects.",
                 "Clients des boutiques : nom, numéro de téléphone, adresse de livraison (commune, quartier, repère), contenu des commandes. Le panier est gardé dans le navigateur et jusqu’à 30 jours sur nos serveurs.",
-                "Compte acheteur, facultatif : votre numéro ou votre e-mail de connexion, vos commandes passées connecté et les adresses que vous y avez saisies. Sur la boutique, des cookies gardent la connexion 30 jours après la dernière utilisation ; ils servent seulement à cela, et « Se déconnecter » les efface.",
+                "Compte acheteur, facultatif : votre numéro ou votre e-mail de connexion, vos commandes passées connecté et les adresses que vous y avez saisies. Sur la boutique, des cookies gardent la connexion 30 jours après la dernière utilisation ; ils servent seulement à cela, et « Se déconnecter » les efface.",
                 "Paiements en ligne : statut et référence de la transaction transmis par le prestataire. Butiki ne voit ni ne conserve les numéros de carte ni les codes Wave.",
                 "Signalement d’un produit ou d’une boutique, sans compte ni contact demandé : le motif, le commentaire facultatif et une empreinte de l’adresse IP (jamais l’adresse elle-même).",
                 "Ce site public : aucun traceur publicitaire ni de mesure d’audience ; seul votre choix d’apparence est gardé dans votre navigateur."
