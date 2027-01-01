@@ -8,6 +8,7 @@ import { ClosureCard } from "../settings/closure-card"
 import { ExportCard } from "../settings/export-card"
 import { LegalCard } from "../settings/legal-card"
 import { PublicationCard } from "../settings/publication-card"
+import { VerificationCard } from "../settings/verification-card"
 import { currentShop, legalInfo, type SellerLegalInfo, type Shop } from "../settings/settings-api"
 import { TeamCard } from "../team/team-card"
 
@@ -17,7 +18,7 @@ type State =
   | { kind: "no-shop" }
   | { kind: "ready"; shop: Shop; legal: SellerLegalInfo | null }
 
-/** Paramètres de la boutique : publication, informations légales, équipe, export comptable et fermeture (`/parametres#informations-legales`). */
+/** Paramètres de la boutique : publication, informations légales, vérification du vendeur, équipe, export comptable et fermeture (`/parametres#informations-legales`). */
 export function SettingsPage() {
   const { t } = useTranslation(undefined, { keyPrefix: "backoffice.settings" })
   const { hash } = useLocation()
@@ -69,6 +70,7 @@ export function SettingsPage() {
         <>
           <PublicationCard shop={state.shop} onChange={update} />
           <LegalCard shop={state.shop} initial={state.legal} onSaved={update} />
+          <VerificationCard shop={state.shop} />
           <TeamCard shopId={state.shop.id!} />
           <ExportCard shopId={state.shop.id!} />
           <ClosureCard shop={state.shop} onClosed={() => update({ ...state.shop, status: "CLOSED" })} />

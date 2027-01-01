@@ -50,6 +50,8 @@ class ShopErrors {
             case AD_LIMIT -> new Spec(HttpStatus.CONFLICT, "ad.limit-reached", "Nombre maximal atteint");
             case AD_CONFLICT -> new Spec(HttpStatus.CONFLICT, "ad.conflict", "Publicité modifiée entre-temps");
             case AD_NOT_FOUND -> new Spec(HttpStatus.NOT_FOUND, "ad.not-found", "Publicité introuvable");
+            case VERIFICATION_NOT_ALLOWED ->
+                new Spec(HttpStatus.CONFLICT, "shop.verification-not-allowed", "Décision impossible sur ce badge");
         };
         ProblemDetail problem = ProblemDetail.forStatus(spec.status());
         problem.setTitle(spec.title());

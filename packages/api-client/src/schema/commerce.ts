@@ -61,6 +61,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/shops/verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les vérifications de vendeurs
+         * @description SUPPORT ou ADMIN. Les boutiques qui ont un compte de paiement, de la plus récemment changée à la plus ancienne ; filtre facultatif par état. Aucune pièce ni donnée de Jèko.
+         */
+        get: operations["listVerifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/shops/{id}": {
         parameters: {
             query?: never;
@@ -115,6 +135,26 @@ export interface paths {
          * @description ADMIN seulement, avec une authentification de moins de 10 minutes et un motif de 3 à 500 caractères, dans les 30 jours qui suivent la fermeture. La boutique redevient un brouillon. Si le compte de paiement était déjà fermé, il n'est pas rétabli.
          */
         post: operations["reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/shops/{id}/verification/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmer le nouveau nom du vendeur ou retirer le badge
+         * @description ADMIN seulement, avec une authentification de moins de 10 minutes et un motif de 3 à 500 caractères. CONFIRM_NAME exige le nom examiné et un compte actif ; il rétablit aussi un badge retiré. Chaque décision est journalisée en ajout seul.
+         */
+        post: operations["decideVerification"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1664,6 +1704,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shops/{shopId}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Où en est la vérification du vendeur
+         * @description Réservé au propriétaire. L'identité est vérifiée par Jèko à l'ouverture du paiement en ligne ; le détail d'un refus est dans le compte de paiement.
+         */
+        get: operations["verification"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1977,6 +2037,14 @@ export interface components {
             today: components["schemas"]["Sales"];
             week: components["schemas"]["Sales"];
         };
+        DecisionRequest: {
+            /** @enum {string} */
+            decision: "CONFIRM_NAME" | "WITHDRAW";
+            /** @description 3 à 500 caractères, sans donnée personnelle */
+            reason: string;
+            /** @description Nom examiné ; exigé pour CONFIRM_NAME, qui est refusé s'il a changé entre-temps */
+            sellerName?: string;
+        };
         DeliveryOptionsRequest: {
             cashOnDelivery: boolean;
             /**
@@ -2065,6 +2133,11 @@ export interface components {
             createdAt: string;
             /** Format: uuid */
             id: string;
+            /**
+             * Format: date-time
+             * @description Identité du vendeur vérifiée par Jèko ; aucune pièce n'est gardée
+             */
+            identityVerifiedAt?: string;
             legal?: components["schemas"]["SellerLegalInfo"];
             moderationStatus: string;
             name: string;
@@ -2694,6 +2767,7 @@ export interface components {
             currency?: string;
             /** Format: uuid */
             id?: string;
+            identityVerified?: boolean;
             locale?: string;
             name?: string;
             paused?: boolean;
@@ -3184,6 +3258,48 @@ export interface components {
             /** Format: int32 */
             stockQuantity?: number;
         };
+        VerificationEntry: {
+            /**
+             * Format: date-time
+             * @description Dernier changement de statut
+             */
+            changedAt: string;
+            /** @description Code ISO du pays */
+            country: string;
+            name: string;
+            /** @description Nouveau nom du vendeur, seulement s'il attend une confirmation */
+            sellerName?: string;
+            /** Format: uuid */
+            shopId: string;
+            slug: string;
+            /** @enum {string} */
+            state: "NOT_VERIFIED" | "PENDING" | "VERIFIED" | "NAME_TO_REVIEW" | "WITHDRAWN" | "SUSPENDED";
+            /** Format: date-time */
+            verifiedAt?: string;
+        };
+        VerificationPage: {
+            items: components["schemas"]["VerificationEntry"][];
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            offset: number;
+            /**
+             * Format: int64
+             * @description Total des boutiques qui correspondent
+             */
+            total: number;
+        };
+        VerificationResponse: {
+            /** @description La vitrine affiche le badge */
+            identityVerified: boolean;
+            /** @enum {string} */
+            state: "NOT_VERIFIED" | "PENDING" | "VERIFIED" | "NAME_TO_REVIEW" | "WITHDRAWN" | "SUSPENDED";
+            /**
+             * Format: date-time
+             * @description Date de la vérification
+             */
+            verifiedAt?: string;
+        };
         Zone: {
             areas: string[];
             delay: string;
@@ -3348,6 +3464,39 @@ export interface operations {
             };
         };
     };
+    listVerifications: {
+        parameters: {
+            query?: {
+                status?: "NOT_VERIFIED" | "PENDING" | "VERIFIED" | "NAME_TO_REVIEW" | "WITHDRAWN" | "SUSPENDED";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Une page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationPage"];
+                };
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationPage"];
+                };
+            };
+        };
+    };
     get_2: {
         parameters: {
             query?: never;
@@ -3508,6 +3657,68 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ReopeningResponse"];
+                };
+            };
+        };
+    };
+    decideVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description La vérification à jour */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationResponse"];
+                };
+            };
+            /** @description shop.moderation-reason-invalid, shop.invalid-filter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationResponse"];
+                };
+            };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationResponse"];
+                };
+            };
+            /** @description Boutique inconnue */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationResponse"];
+                };
+            };
+            /** @description shop.verification-not-allowed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationResponse"];
                 };
             };
         };
@@ -7021,6 +7232,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ShopResponse"];
+                };
+            };
+        };
+    };
+    verification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description L'état et le badge */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationResponse"];
                 };
             };
         };

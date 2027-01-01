@@ -35,6 +35,8 @@ class AdminRoutesTest {
     private static final Map<String, String> ACCESS = Map.ofEntries(
             Map.entry("GET /admin/shops", READ),
             Map.entry("GET /admin/shops/{id}", READ),
+            Map.entry("GET /admin/shops/verifications", READ),
+            Map.entry("POST /admin/shops/{id}/verification/decision", WRITE),
             Map.entry("POST /admin/shops/{id}/moderation", WRITE),
             Map.entry("POST /admin/shops/{id}/reopening", WRITE),
             Map.entry("POST /admin/shops/{shopId}/subscription/manual-period", WRITE),

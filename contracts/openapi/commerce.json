@@ -939,6 +939,30 @@
         ],
         "type": "object"
       },
+      "DecisionRequest": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "CONFIRM_NAME",
+              "WITHDRAW"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "description": "3 à 500 caractères, sans donnée personnelle",
+            "type": "string"
+          },
+          "sellerName": {
+            "description": "Nom examiné ; exigé pour CONFIRM_NAME, qui est refusé s'il a changé entre-temps",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "reason"
+        ],
+        "type": "object"
+      },
       "DeliveryOptionsRequest": {
         "properties": {
           "cashOnDelivery": {
@@ -1222,6 +1246,11 @@
           },
           "id": {
             "format": "uuid",
+            "type": "string"
+          },
+          "identityVerifiedAt": {
+            "description": "Identité du vendeur vérifiée par Jèko ; aucune pièce n'est gardée",
+            "format": "date-time",
             "type": "string"
           },
           "legal": {
@@ -3088,6 +3117,9 @@
             "format": "uuid",
             "type": "string"
           },
+          "identityVerified": {
+            "type": "boolean"
+          },
           "locale": {
             "type": "string"
           },
@@ -4554,6 +4586,116 @@
         },
         "type": "object"
       },
+      "VerificationEntry": {
+        "properties": {
+          "changedAt": {
+            "description": "Dernier changement de statut",
+            "format": "date-time",
+            "type": "string"
+          },
+          "country": {
+            "description": "Code ISO du pays",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sellerName": {
+            "description": "Nouveau nom du vendeur, seulement s'il attend une confirmation",
+            "type": "string"
+          },
+          "shopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "NOT_VERIFIED",
+              "PENDING",
+              "VERIFIED",
+              "NAME_TO_REVIEW",
+              "WITHDRAWN",
+              "SUSPENDED"
+            ],
+            "type": "string"
+          },
+          "verifiedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "changedAt",
+          "country",
+          "name",
+          "shopId",
+          "slug",
+          "state"
+        ],
+        "type": "object"
+      },
+      "VerificationPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VerificationEntry"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "offset": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "description": "Total des boutiques qui correspondent",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "offset",
+          "total"
+        ],
+        "type": "object"
+      },
+      "VerificationResponse": {
+        "properties": {
+          "identityVerified": {
+            "description": "La vitrine affiche le badge",
+            "type": "boolean"
+          },
+          "state": {
+            "enum": [
+              "NOT_VERIFIED",
+              "PENDING",
+              "VERIFIED",
+              "NAME_TO_REVIEW",
+              "WITHDRAWN",
+              "SUSPENDED"
+            ],
+            "type": "string"
+          },
+          "verifiedAt": {
+            "description": "Date de la vérification",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "identityVerified",
+          "state"
+        ],
+        "type": "object"
+      },
       "Zone": {
         "properties": {
           "areas": {
@@ -4850,6 +4992,76 @@
         ]
       }
     },
+    "/admin/shops/verifications": {
+      "get": {
+        "description": "SUPPORT ou ADMIN. Les boutiques qui ont un compte de paiement, de la plus récemment changée à la plus ancienne ; filtre facultatif par état. Aucune pièce ni donnée de Jèko.",
+        "operationId": "listVerifications",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "NOT_VERIFIED",
+                "PENDING",
+                "VERIFIED",
+                "NAME_TO_REVIEW",
+                "WITHDRAWN",
+                "SUSPENDED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationPage"
+                }
+              }
+            },
+            "description": "Une page"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationPage"
+                }
+              }
+            },
+            "description": "auth.forbidden"
+          }
+        },
+        "summary": "Lister les vérifications de vendeurs",
+        "tags": [
+          "Modération"
+        ]
+      }
+    },
     "/admin/shops/{id}": {
       "get": {
         "description": "SUPPORT ou ADMIN. La fiche, les contacts publiés par la boutique en ligne et l'historique des décisions de modération, du plus récent au plus ancien.",
@@ -5064,6 +5276,89 @@
           }
         },
         "summary": "Rouvrir une boutique fermée",
+        "tags": [
+          "Modération"
+        ]
+      }
+    },
+    "/admin/shops/{id}/verification/decision": {
+      "post": {
+        "description": "ADMIN seulement, avec une authentification de moins de 10 minutes et un motif de 3 à 500 caractères. CONFIRM_NAME exige le nom examiné et un compte actif ; il rétablit aussi un badge retiré. Chaque décision est journalisée en ajout seul.",
+        "operationId": "decideVerification",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResponse"
+                }
+              }
+            },
+            "description": "La vérification à jour"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResponse"
+                }
+              }
+            },
+            "description": "shop.moderation-reason-invalid, shop.invalid-filter"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResponse"
+                }
+              }
+            },
+            "description": "auth.forbidden, auth.reauthentication-required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResponse"
+                }
+              }
+            },
+            "description": "Boutique inconnue"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResponse"
+                }
+              }
+            },
+            "description": "shop.verification-not-allowed"
+          }
+        },
+        "summary": "Confirmer le nouveau nom du vendeur ou retirer le badge",
         "tags": [
           "Modération"
         ]
@@ -10425,6 +10720,39 @@
           }
         },
         "summary": "Dépublier la boutique",
+        "tags": [
+          "Boutique"
+        ]
+      }
+    },
+    "/shops/{shopId}/verification": {
+      "get": {
+        "description": "Réservé au propriétaire. L'identité est vérifiée par Jèko à l'ouverture du paiement en ligne ; le détail d'un refus est dans le compte de paiement.",
+        "operationId": "verification",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResponse"
+                }
+              }
+            },
+            "description": "L'état et le badge"
+          }
+        },
+        "summary": "Où en est la vérification du vendeur",
         "tags": [
           "Boutique"
         ]

@@ -53,6 +53,7 @@ class StaffRoutesTest {
             Map.entry("POST /shops/{shopId}/domains/{domainId}/check", OWNER),
             Map.entry("PUT /shops/{shopId}/domains/{domainId}/primary", OWNER),
             Map.entry("DELETE /shops/{shopId}/domains/{domainId}", OWNER),
+            Map.entry("GET /shops/{shopId}/verification", OWNER),
             Map.entry("GET /shops/{shopId}/closure", OWNER),
             Map.entry("POST /shops/{shopId}/closure", OWNER),
             Map.entry("POST /shops/{shopId}/team-invitations", OWNER),

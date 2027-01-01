@@ -1,5 +1,8 @@
 package ci.butiki.payments.admin;
 
+import ci.butiki.payments.account.AccountStatus;
+import ci.butiki.payments.admin.AdminViews.AdminAccount;
+import ci.butiki.payments.admin.AdminViews.AdminAccountPage;
 import ci.butiki.payments.admin.AdminViews.AdminJournalEntry;
 import ci.butiki.payments.admin.AdminViews.AdminPayment;
 import ci.butiki.payments.admin.AdminViews.AdminPayout;
@@ -52,6 +55,12 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @Repository
 class AdminPayments {
+
+    /** Sans raison sociale ni numéro : rien qui identifie le commerçant. */
+    static final String ACCOUNTS = """
+            select a.shop_id, a.country, a.status, a.updated_at
+            from payments.merchant_accounts a
+            """;
 
     static final String TRANSACTIONS = """
             select p.*, m.business_name as shop_name
@@ -167,6 +176,22 @@ class AdminPayments {
                         Reconciliation.ORPHANS, Long.class, Timestamp.from(now.minus(reconciliation.grace()))),
                 jdbc.queryForObject(StatementStore.OPEN_COUNT, Long.class),
                 reconciliation.lastRunAt().orElse(null));
+    }
+
+    AdminAccountPage accounts(AccountStatus status, int limit, int offset) {
+        var where = new Where().and("a.status = ?", status);
+        var slice = page(
+                ACCOUNTS,
+                where,
+                "a.updated_at desc, a.shop_id",
+                limit,
+                offset,
+                (rs, row) -> new AdminAccount(
+                        rs.getObject("shop_id", UUID.class),
+                        rs.getString("country").strip(),
+                        AccountStatus.valueOf(rs.getString("status")),
+                        instant(rs, "updated_at")));
+        return new AdminAccountPage(slice.items(), slice.hasMore(), limit, offset);
     }
 
     AdminTransactionPage transactions(

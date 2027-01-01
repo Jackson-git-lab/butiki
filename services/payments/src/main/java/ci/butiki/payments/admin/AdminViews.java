@@ -2,6 +2,7 @@ package ci.butiki.payments.admin;
 
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
+import ci.butiki.payments.account.AccountStatus;
 import ci.butiki.payments.payment.PaymentStatus;
 import ci.butiki.payments.payment.Purpose;
 import ci.butiki.payments.payout.BlockedReason;
@@ -50,6 +51,18 @@ final class AdminViews {
 
             @Schema(nullable = true, description = "Dernier rapprochement de l'instance qui répond")
             Instant lastReconciliationAt) {}
+
+    record AdminAccount(
+            @Schema(requiredMode = REQUIRED) UUID shopId,
+            @Schema(requiredMode = REQUIRED) String country,
+            @Schema(requiredMode = REQUIRED) AccountStatus status,
+            @Schema(requiredMode = REQUIRED) Instant updatedAt) {}
+
+    record AdminAccountPage(
+            @Schema(requiredMode = REQUIRED) List<AdminAccount> items,
+            @Schema(requiredMode = REQUIRED) boolean hasMore,
+            @Schema(requiredMode = REQUIRED) int limit,
+            @Schema(requiredMode = REQUIRED) int offset) {}
 
     record AdminTransaction(
             @Schema(requiredMode = REQUIRED) UUID id,

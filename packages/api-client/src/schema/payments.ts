@@ -385,6 +385,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/payments/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les comptes de paiement
+         * @description SUPPORT ou ADMIN. Du plus récemment changé au plus ancien, avec le statut de la vérification chez Jèko. Aucune donnée d'identité.
+         */
+        get: operations["accounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/payments/refunds": {
         parameters: {
             query?: never;
@@ -839,6 +859,23 @@ export interface components {
             shopName?: string | null;
             /** @enum {string} */
             status: "PENDING" | "SUBMITTING" | "SUBMITTED" | "UNKNOWN" | "COMPLETED" | "BLOCKED" | "DECLARED";
+        };
+        AdminAccount: {
+            /** Format: uuid */
+            shopId: string;
+            country: string;
+            /** @enum {string} */
+            status: "NOT_STARTED" | "DRAFT" | "ONBOARDED" | "KYC_PENDING" | "KYC_SUBMITTED" | "KYC_FAILED" | "READY" | "SUSPENDED" | "CLOSED";
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AdminAccountPage: {
+            hasMore: boolean;
+            items: components["schemas"]["AdminAccount"][];
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            offset: number;
         };
         AdminRefundPage: {
             hasMore: boolean;
@@ -1888,6 +1925,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    accounts: {
+        parameters: {
+            query?: {
+                status?: "NOT_STARTED" | "DRAFT" | "ONBOARDED" | "KYC_PENDING" | "KYC_SUBMITTED" | "KYC_FAILED" | "READY" | "SUSPENDED" | "CLOSED";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminAccountPage"];
+                };
             };
             /** @description auth.forbidden */
             403: {

@@ -45,7 +45,9 @@ public class ShopRejectedException extends RuntimeException {
         AD_LIMIT,
         /** La publicité ou la liste a changé depuis sa lecture. */
         AD_CONFLICT,
-        AD_NOT_FOUND
+        AD_NOT_FOUND,
+        /** Décision sur le badge impossible depuis l'état actuel, ou nom changé depuis l'examen. */
+        VERIFICATION_NOT_ALLOWED
     }
 
     private final Reason reason;
