@@ -26,6 +26,12 @@ export function Layout() {
               {t("admin.nav.search")}
             </NavLink>
             <NavLink
+              to="/moderation"
+              className="inline-flex min-h-11 items-center px-3 text-sm font-medium underline-offset-4 aria-[current=page]:underline"
+            >
+              {t("admin.nav.moderation")}
+            </NavLink>
+            <NavLink
               to="/verifications"
               className="inline-flex min-h-11 items-center px-3 text-sm font-medium underline-offset-4 aria-[current=page]:underline"
             >

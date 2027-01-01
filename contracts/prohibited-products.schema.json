@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Jackson-git-lab/butiki/contracts/prohibited-products.schema.json",
+  "title": "Produits interdits",
+  "description": "Mots qui ouvrent un signalement à vérifier par l'équipe, sans bloquer la vente. Liste courte et prudente ; `reviewedOn` vide signifie « non vérifié par un juriste ».",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["reviewedOn", "entries"],
+  "properties": {
+    "reviewedOn": { "type": ["string", "null"], "format": "date", "description": "Date de validation par un juriste" },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["category", "words", "countries"],
+        "properties": {
+          "category": { "type": "string", "pattern": "^[A-Z_]+$" },
+          "words": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 3 },
+            "description": "Mots ou expressions entiers ; casse, accents et pluriel en « s » ignorés"
+          },
+          "countries": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^[A-Z]{2}$" },
+            "description": "Codes de countries.json ; vide : tous les pays couverts"
+          }
+        }
+      }
+    }
+  }
+}

@@ -23,7 +23,10 @@ record ProductResponse(
         List<ProductImage> images,
         long version,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        ProductModerationStatus moderationStatus,
+        String moderationReason,
+        Instant moderatedAt) {
 
     record Variant(UUID id, Map<String, String> options, String sku, Long priceAmount, int stockQuantity) {}
 
@@ -49,6 +52,9 @@ record ProductResponse(
                 p.getImages(),
                 p.getVersion() == null ? 0 : p.getVersion(),
                 p.getCreatedAt(),
-                p.getUpdatedAt());
+                p.getUpdatedAt(),
+                p.getModerationStatus(),
+                p.getModerationReason(),
+                p.getModeratedAt());
     }
 }

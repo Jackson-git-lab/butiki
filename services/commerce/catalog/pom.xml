@@ -41,4 +41,19 @@
         </dependency>
     </dependencies>
 
+    <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <!-- Référentiel partagé, sans copie dans le module. -->
+            <resource>
+                <directory>${project.basedir}/../../../contracts</directory>
+                <includes>
+                    <include>prohibited-products.json</include>
+                </includes>
+            </resource>
+        </resources>
+    </build>
+
 </project>

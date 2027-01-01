@@ -44,7 +44,11 @@ class AdminRoutesTest {
             Map.entry("GET /admin/orders/{shopId}/{orderId}", READ),
             Map.entry("GET /admin/plans", READ),
             Map.entry("POST /admin/plans/{code}/prices", WRITE),
-            Map.entry("PUT /admin/plans/{code}/availability", WRITE));
+            Map.entry("PUT /admin/plans/{code}/availability", WRITE),
+            Map.entry("GET /admin/reports", READ),
+            Map.entry("POST /admin/reports/{id}/decision", WRITE),
+            Map.entry("POST /admin/reports/{id}/erasure", WRITE),
+            Map.entry("POST /admin/reports/products/{shopId}/{productId}/restore", WRITE));
 
     private static final List<String> SECOND_FACTOR = List.of("pwd", "mfa");
 

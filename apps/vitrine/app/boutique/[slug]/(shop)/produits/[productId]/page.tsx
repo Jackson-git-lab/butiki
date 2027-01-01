@@ -26,11 +26,12 @@ export async function generateMetadata({ params }: Props) {
 /** Fiche produit : photos, prix, options et leur disponibilité, description, caractéristiques. */
 export default async function ProductPage({ params }: Props) {
   const { slug, productId } = await params
-  const [shop, detail, t, tShop] = await Promise.all([
+  const [shop, detail, t, tShop, tReport] = await Promise.all([
     loadShop(slug),
     loadProduct(slug, productId),
     getTranslations("vitrine.product"),
     getTranslations("vitrine.shop"),
+    getTranslations("vitrine.report"),
   ])
   const product = detail?.product
   if (!shop?.published || !product) notFound()
@@ -135,6 +136,14 @@ export default async function ProductPage({ params }: Props) {
             </dl>
           </section>
         )}
+
+        <a
+          href={`/signaler?produit=${product.id}`}
+          rel="nofollow"
+          className="inline-flex min-h-11 items-center self-start text-sm text-muted-foreground underline underline-offset-4"
+        >
+          {tReport("productLink")}
+        </a>
       </div>
     </article>
   )

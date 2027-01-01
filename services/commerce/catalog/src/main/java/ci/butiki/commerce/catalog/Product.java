@@ -57,6 +57,12 @@ public class Product {
 
     private UUID categoryId;
 
+    @Enumerated(EnumType.STRING)
+    private ProductModerationStatus moderationStatus = ProductModerationStatus.ACTIVE;
+
+    private String moderationReason;
+    private Instant moderatedAt;
+
     @JdbcTypeCode(SqlTypes.JSON)
     private Map<String, String> attributes = new HashMap<>();
 
@@ -114,6 +120,9 @@ public class Product {
         if (!invalid.isEmpty()) {
             throw new CatalogRejectedException(CatalogRejectedException.Reason.INVALID_PRODUCT, invalid);
         }
+        if (moderationStatus == ProductModerationStatus.REMOVED && content.status() == ProductStatus.ACTIVE) {
+            throw new CatalogRejectedException(CatalogRejectedException.Reason.PRODUCT_REMOVED);
+        }
         name = content.trimmedName();
         description = content.description() == null || content.description().isBlank()
                 ? null
@@ -149,6 +158,23 @@ public class Product {
 
     void archive() {
         status = ProductStatus.ARCHIVED;
+    }
+
+    /** Retrait par l'équipe : hors vente (un produit archivé le reste). */
+    void remove(String reason, Instant at) {
+        moderationStatus = ProductModerationStatus.REMOVED;
+        moderationReason = reason;
+        moderatedAt = at;
+        if (status == ProductStatus.ACTIVE) {
+            status = ProductStatus.DRAFT;
+        }
+    }
+
+    /** Le produit reste en brouillon : au commerçant de le remettre en vente. */
+    void restore(Instant at) {
+        moderationStatus = ProductModerationStatus.ACTIVE;
+        moderationReason = null;
+        moderatedAt = at;
     }
 
     /** Stock au niveau d'alerte ou en dessous (seuil 0 : pas d'alerte). */
@@ -190,6 +216,18 @@ public class Product {
 
     public ProductStatus getStatus() {
         return status;
+    }
+
+    public ProductModerationStatus getModerationStatus() {
+        return moderationStatus;
+    }
+
+    public String getModerationReason() {
+        return moderationReason;
+    }
+
+    public Instant getModeratedAt() {
+        return moderatedAt;
     }
 
     public UUID getCategoryId() {

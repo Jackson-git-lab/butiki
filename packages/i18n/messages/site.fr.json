@@ -822,6 +822,7 @@
                 "Clients des boutiques : nom, numéro de téléphone, adresse de livraison (commune, quartier, repère), contenu des commandes. Le panier est gardé dans le navigateur et jusqu’à 30 jours sur nos serveurs.",
                 "Compte acheteur, facultatif : votre numéro ou votre e-mail de connexion, vos commandes passées connecté et les adresses que vous y avez saisies. Sur la boutique, des cookies gardent la connexion 30 jours après la dernière utilisation ; ils servent seulement à cela, et « Se déconnecter » les efface.",
                 "Paiements en ligne : statut et référence de la transaction transmis par le prestataire. Butiki ne voit ni ne conserve les numéros de carte ni les codes Wave.",
+                "Signalement d’un produit ou d’une boutique, sans compte ni contact demandé : le motif, le commentaire facultatif et une empreinte de l’adresse IP (jamais l’adresse elle-même).",
                 "Ce site public : aucun traceur publicitaire ni de mesure d’audience ; seul votre choix d’apparence est gardé dans votre navigateur."
               ]
             }
@@ -835,6 +836,7 @@
                 "Fournir le service : créer la boutique, prendre et suivre les commandes, envoyer les messages de confirmation et de suivi.",
                 "Facturer l’abonnement et respecter les obligations comptables et fiscales.",
                 "Assurer la sécurité du service et lutter contre la fraude.",
+                "Examiner les signalements, retirer les produits interdits et limiter les abus des formulaires de signalement.",
                 "Envoyer des offres seulement avec votre accord préalable, avec un moyen gratuit d’arrêter."
               ]
             },
@@ -864,6 +866,7 @@
                 "Factures d’abonnement, avec le nom et le contact de l’acheteur : dix ans, sans modification. [[durée à confirmer]]",
                 "Coordonnées utilisées pour les messages : 90 jours. Numéro utilisé pour payer en ligne : effacé après 90 jours ; une empreinte et un numéro masqué restent au plus 3 ans. Panier : 30 jours.",
                 "Signaux contre la fraude, sous forme d’empreintes et non en clair : de 90 jours à 3 ans.",
+                "Signalements : le commentaire et l’empreinte de l’adresse IP sont effacés un an après la décision, ou un an après l’envoi si le signalement n’a pas été traité.",
                 "Sauvegardes chiffrées : une donnée effacée peut y rester environ cinq semaines."
               ]
             }
