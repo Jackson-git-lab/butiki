@@ -130,7 +130,7 @@ export interface paths {
         };
         /**
          * Exporter mes commandes et mes boutiques
-         * @description Commandes passées par le compte ou avec ses contacts vérifiés, fiches clients à ces contacts, boutiques possédées avec abonnement et factures. Une commande trouvée par son seul numéro sort sans nom ni adresse. Authentification de moins de 10 minutes, avec le second facteur s'il est activé ; 5 exports par jour.
+         * @description Commandes passées par le compte ou avec ses contacts vérifiés, fiches clients à ces contacts, boutiques possédées avec abonnement et factures, boutiques qui ont bloqué son numéro. Une commande trouvée par son seul numéro sort sans nom ni adresse. Authentification de moins de 10 minutes, avec le second facteur s'il est activé ; 5 exports par jour.
          */
         get: operations["export"];
         put?: never;
@@ -540,6 +540,50 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/blocked-phones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les numéros bloqués
+         * @description Les derniers bloqués d'abord. 100 numéros par page au plus.
+         */
+        get: operations["listBlockedPhones"];
+        put?: never;
+        /**
+         * Bloquer un numéro
+         * @description Les nouvelles commandes passées avec ce numéro sont refusées, sans que l'acheteur sache pourquoi. Les commandes déjà passées ne changent pas. Redemander ne change rien.
+         */
+        post: operations["blockPhone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/blocked-phones/{blockedPhoneId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Débloquer un numéro
+         * @description Sans effet s'il n'est plus bloqué.
+         */
+        delete: operations["unblockPhone"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1465,6 +1509,27 @@ export interface components {
             template?: "FASHION" | "GROCERY" | "GENERAL";
             theme?: components["schemas"]["ShopTheme"];
         };
+        BlockedPhonePage: {
+            items: components["schemas"]["BlockedPhoneResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        BlockedPhoneRequest: {
+            phone: string;
+        };
+        BlockedPhoneResponse: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            phone: string;
+        };
         CartLine: {
             /** Format: uuid */
             productId?: string;
@@ -1536,6 +1601,7 @@ export interface components {
             purged: boolean;
         };
         CommerceExport: {
+            blockedPhones: components["schemas"]["ExportedBlockedPhone"][];
             customerFiles: components["schemas"]["ExportedCustomerFile"][];
             /** Format: date-time */
             exportedAt: string;
@@ -1628,6 +1694,8 @@ export interface components {
             /** Format: date-time */
             exportedAt: string;
             orders: components["schemas"]["PlacedOrderResponse"][];
+            /** Format: date-time */
+            phoneBlockedAt?: string;
         };
         CustomerPage: {
             items: components["schemas"]["CustomerResponse"][];
@@ -1719,6 +1787,14 @@ export interface components {
             /** @description Cible du CNAME */
             cnameTarget: string;
             domains: components["schemas"]["CustomDomainResponse"][];
+        };
+        ExportedBlockedPhone: {
+            /** Format: date-time */
+            blockedAt: string;
+            phone: string;
+            /** Format: uuid */
+            shopId: string;
+            shopName?: string;
         };
         ExportedCustomerFile: {
             addresses: components["schemas"]["CustomerAddressResponse"][];
@@ -1927,6 +2003,8 @@ export interface components {
             method: "HOME" | "PICKUP";
         };
         OrderDetail: {
+            /** Format: uuid */
+            blockedPhoneId?: string;
             /** Format: date-time */
             createdAt: string;
             currency: string;
@@ -3137,7 +3215,7 @@ export interface operations {
                     "*/*": components["schemas"]["PlacedOrderResponse"];
                 };
             };
-            /** @description order.payment-method-unavailable ou order.idempotency-key-reused */
+            /** @description order.payment-method-unavailable, order.idempotency-key-reused ou order.unavailable (commande impossible à enregistrer) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -4079,6 +4157,96 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ShopResponse"];
                 };
+            };
+        };
+    };
+    listBlockedPhones: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BlockedPhonePage"];
+                };
+            };
+        };
+    };
+    blockPhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockedPhoneRequest"];
+            };
+        };
+        responses: {
+            /** @description Numéro déjà bloqué */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BlockedPhoneResponse"];
+                };
+            };
+            /** @description Numéro bloqué */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BlockedPhoneResponse"];
+                };
+            };
+            /** @description blocked-phone.invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BlockedPhoneResponse"];
+                };
+            };
+        };
+    };
+    unblockPhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                blockedPhoneId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Numéro débloqué */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

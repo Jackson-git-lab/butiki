@@ -41,7 +41,8 @@ class MerchantOrdersTest {
             mock(PromoRedemptions.class),
             mock(CustomerRegistry.class),
             mock(ShopDirectory.class));
-    private final MerchantOrders merchant = new MerchantOrders(orders, repository);
+    private final BlockedPhones blockedPhones = mock(BlockedPhones.class);
+    private final MerchantOrders merchant = new MerchantOrders(orders, repository, blockedPhones);
     private final UUID shopId = UUID.randomUUID();
 
     @Test

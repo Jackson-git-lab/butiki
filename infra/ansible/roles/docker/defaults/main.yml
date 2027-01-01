@@ -1,0 +1,10 @@
+---
+docker_utilisateur: "{{ base_deploiement_utilisateur | default('butiki') }}"
+docker_paquets:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-buildx-plugin
+  - docker-compose-plugin
+docker_journaux_taille: 10m
+docker_journaux_fichiers: 3

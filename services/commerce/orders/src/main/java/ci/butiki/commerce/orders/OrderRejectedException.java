@@ -21,7 +21,9 @@ public class OrderRejectedException extends RuntimeException {
         /** Trop de commandes avec ce numéro ; {@link #retryAfter()} dit quand réessayer. */
         TOO_MANY,
         /** Code promo refusé ; {@link #promoProblem()} dit pourquoi et {@link #cart()} donne le panier sans remise. */
-        PROMO_REJECTED
+        PROMO_REJECTED,
+        /** La boutique n'accepte pas cette commande ; le motif n'est jamais dit à l'acheteur. */
+        UNAVAILABLE
     }
 
     private final Reason reason;

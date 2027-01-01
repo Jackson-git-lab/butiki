@@ -255,6 +255,13 @@ class MerchantOrderFlowTest {
                         .statusCode())
                 .isEqualTo(404);
         assertThat(changeStatus(other, orderId, "PREPARING").statusCode()).isEqualTo(404);
+        assertThat(send(
+                                "POST",
+                                "/shops/" + other.id() + "/orders/" + orderId + "/refund",
+                                "{\"mode\":\"TRANSFER_FROM_STORE\"}",
+                                intruder)
+                        .statusCode())
+                .isEqualTo(404);
         assertThat(json.readTree(send("GET", "/shops/" + other.id() + "/orders", null, intruder)
                                 .body())
                         .get("totalItems")

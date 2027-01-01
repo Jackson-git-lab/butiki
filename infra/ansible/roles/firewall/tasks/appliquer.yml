@@ -1,0 +1,30 @@
+---
+# Si la nouvelle règle coupe l'accès, la minuterie retire la table et le fichier en place reste inchangé.
+- name: Armer le retour automatique
+  ansible.builtin.command: >-
+    systemd-run --collect --unit=butiki-parefeu-retour --on-active={{ firewall_delai_retour }}s
+    /usr/sbin/nft delete table inet butiki
+  changed_when: true
+
+- name: Appliquer les nouvelles règles
+  ansible.builtin.command: /usr/sbin/nft -f /etc/nftables.conf.essai
+  changed_when: true
+
+- name: Fermer la connexion en cours
+  ansible.builtin.meta: reset_connection
+
+- name: Vérifier qu'une nouvelle connexion passe
+  ansible.builtin.wait_for_connection:
+    timeout: 45
+
+- name: Désarmer le retour automatique
+  ansible.builtin.systemd_service:
+    name: butiki-parefeu-retour.timer
+    state: stopped
+
+- name: Conserver les règles
+  ansible.builtin.copy:
+    src: /etc/nftables.conf.essai
+    dest: /etc/nftables.conf
+    remote_src: true
+    mode: "0755"

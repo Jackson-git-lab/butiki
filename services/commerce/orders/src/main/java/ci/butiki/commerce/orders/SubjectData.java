@@ -3,6 +3,7 @@ package ci.butiki.commerce.orders;
 import ci.butiki.commerce.tenancy.ShopContext;
 import ci.butiki.commerce.tenancy.ShopDirectory;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -59,7 +60,22 @@ public class SubjectData {
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
             PlacedOrderResponse order) {}
 
-    public record Found(List<CustomerFile> customerFiles, List<SubjectOrder> orders) {}
+    /** Le numéro vérifié de la personne, refusé par une boutique. */
+    @Schema(name = "ExportedBlockedPhone")
+    public record BlockedNumber(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            UUID shopId,
+
+            String shopName,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            String phone,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            Instant blockedAt) {}
+
+    public record Found(
+            List<CustomerFile> customerFiles, List<SubjectOrder> orders, List<BlockedNumber> blockedPhones) {}
 
     private record Ref(UUID shopId, UUID id) {}
 
@@ -67,6 +83,7 @@ public class SubjectData {
     static final class Matches {
         final Set<UUID> orders = new LinkedHashSet<>();
         final Set<UUID> customers = new LinkedHashSet<>();
+        boolean blocked;
     }
 
     private final JdbcTemplate jdbc;
@@ -74,6 +91,7 @@ public class SubjectData {
     private final ShopCustomerRepository customers;
     private final CustomerAddressRepository addresses;
     private final ShopDirectory shops;
+    private final BlockedPhones blockedPhones;
     private final TransactionTemplate readOnly;
 
     SubjectData(
@@ -82,12 +100,14 @@ public class SubjectData {
             ShopCustomerRepository customers,
             CustomerAddressRepository addresses,
             ShopDirectory shops,
+            BlockedPhones blockedPhones,
             PlatformTransactionManager transactionManager) {
         this.jdbc = jdbc;
         this.orders = orders;
         this.customers = customers;
         this.addresses = addresses;
         this.shops = shops;
+        this.blockedPhones = blockedPhones;
         this.readOnly = new TransactionTemplate(transactionManager);
         this.readOnly.setReadOnly(true);
     }
@@ -101,13 +121,22 @@ public class SubjectData {
         Objects.requireNonNull(accountId, "accountId");
         var files = new ArrayList<CustomerFile>();
         var found = new ArrayList<SubjectOrder>();
+        var blocked = new ArrayList<BlockedNumber>();
         discover(accountId, phone, email)
-                .forEach((shopId, matches) -> ShopContext.run(
-                        shopId,
-                        () -> readOnly.executeWithoutResult(tx -> read(shopId, accountId, matches, files, found))));
+                .forEach((shopId, matches) -> ShopContext.run(shopId, () -> {
+                    readOnly.executeWithoutResult(tx -> {
+                        read(shopId, accountId, matches, files, found);
+                        if (matches.blocked) {
+                            blockedPhones
+                                    .find(phone)
+                                    .ifPresent(block -> blocked.add(new BlockedNumber(
+                                            shopId, shops.nameOf(shopId).orElse(null), phone, block.getCreatedAt())));
+                        }
+                    });
+                }));
         found.sort(
                 Comparator.comparing((SubjectOrder o) -> o.order().createdAt()).reversed());
-        return new Found(files, found);
+        return new Found(files, found, blocked);
     }
 
     /** Par boutique ; utilisé aussi par l'effacement du compte ({@link SubjectErasure}). */
@@ -132,6 +161,8 @@ public class SubjectData {
                     .forEach(r -> byShop.computeIfAbsent(r.shopId(), s -> new Matches())
                             .customers
                             .add(r.id()));
+            refs("select shop_id, id from orders.blocked_phones where phone = ?", phone)
+                    .forEach(r -> byShop.computeIfAbsent(r.shopId(), s -> new Matches()).blocked = true);
         });
         return byShop;
     }

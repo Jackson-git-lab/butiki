@@ -433,6 +433,14 @@ class PayoutFlowTest {
                 .isEqualTo(403);
         assertThat(call("GET", path, issuer.staff(account, shopId)).statusCode())
                 .isEqualTo(403);
+        // Le propriétaire d'une autre boutique, chez lui : rien à lire, rien à relancer.
+        UUID otherShop = UUID.randomUUID();
+        String intruder = issuer.owner(UUID.randomUUID(), otherShop);
+        String otherPath = "/shops/" + otherShop + "/payouts";
+        assertThat(call("GET", otherPath, intruder).body()).isEqualTo("[]");
+        assertThat(call("POST", otherPath + "/" + column("id") + "/retry", intruder)
+                        .statusCode())
+                .isEqualTo(404);
         String owner = issuer.owner(account, shopId);
         var list = call("GET", path, owner);
         assertThat(list.body())
