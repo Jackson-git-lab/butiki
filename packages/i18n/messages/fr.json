@@ -86,7 +86,8 @@
   },
   "backoffice": {
     "header": {
-      "signIn": "Se connecter"
+      "signIn": "Se connecter",
+      "signOut": "Se déconnecter"
     },
     "auth": {
       "signIn": {
@@ -412,7 +413,7 @@
         "title": "Informations légales du vendeur",
         "complete": "Complètes",
         "toComplete": "À compléter avant de publier",
-        "description": "La loi sur les transactions électroniques (n° 2013-546, article 5) oblige tout vendeur en ligne à donner à ses clients un accès simple et permanent à son identité. Elles s’affichent dans la page « Conditions de vente » de votre boutique.",
+        "description": "Vos clients doivent pouvoir connaître à tout moment l’identité de la personne qui leur vend. Ces informations s’affichent dans la page « Conditions de vente » de votre boutique.",
         "sellerName": "Nom ou raison sociale",
         "sellerNamePlaceholder": "Ex. : Awa Koné, ou Chez Awa SARL",
         "address": "Adresse complète",
@@ -421,12 +422,12 @@
         "companyTitle": "Si votre activité est une entreprise immatriculée",
         "companyHint": "Facultatif pour un commerçant non immatriculé. Obligatoire sinon.",
         "rccm": "Numéro RCCM",
-        "rccmPlaceholder": "Ex. : CI-ABJ-2024-B-12345",
+        "rccmPlaceholder": "Ex. : {country}-ABC-2024-B-12345",
         "taxpayerNumber": "Numéro de compte contribuable",
         "taxpayerHint": "Si vous êtes assujetti à la TVA.",
         "shareCapital": "Capital social",
         "taxesIncluded": "Mes prix incluent les taxes",
-        "taxesHint": "Indiqué à côté de chaque prix (article 6).",
+        "taxesHint": "Indiqué à côté de chaque prix.",
         "save": "Enregistrer",
         "saved": "Informations légales enregistrées",
         "savedHint": "Elles apparaissent dans les conditions de vente de la boutique.",
@@ -2441,7 +2442,7 @@
       "loading": "Chargement des chiffres…",
       "commerceDown": "Commerce ne répond pas : les boutiques, les commandes et les abonnements manquent.",
       "paymentsDown": "Paiements ne répond pas : les transferts et les signaux manquent.",
-      "generatedAt": "Chiffres calculés à {{time}}, actualisés toutes les 5 minutes.",
+      "generatedAt": "Chiffres calculés à {time}, actualisés toutes les 5 minutes.",
       "todo": {
         "title": "À traiter",
         "verifications": "Noms de vendeur à confirmer",
@@ -2497,10 +2498,10 @@
         "payments": "Paiements ne répond pas : le journal est incomplet.",
         "identity": "Identité ne répond pas : le journal est incomplet."
       },
-      "by": "par le compte {{id}}",
+      "by": "par le compte {id}",
       "system": "par le système",
-      "shop": "Boutique {{id}}",
-      "target": "Élément {{id}}",
+      "shop": "Boutique {id}",
+      "target": "Élément {id}",
       "source": {
         "SHOP_MODERATION": "Modération de boutique",
         "SHOP_CLOSURE": "Fermeture de boutique",
@@ -2565,7 +2566,7 @@
       "reason": "Motif",
       "hint": "Le rôle n’agit qu’avec la validation en deux étapes. Le changement prend effet en 5 minutes au plus.",
       "submit": "Changer le rôle",
-      "confirm": "Nouveau rôle de {{email}} : {{role}}.",
+      "confirm": "Nouveau rôle de {email} : {role}.",
       "confirmSubmit": "Confirmer le changement",
       "role": {
         "NONE": "Aucun",

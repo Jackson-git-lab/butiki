@@ -25,6 +25,15 @@ if ! garage bucket info "$S3_BUCKET" >/dev/null 2>&1; then
   garage bucket create "$S3_BUCKET"
 fi
 garage bucket allow --read --write --owner "$S3_BUCKET" --key "$S3_ACCESS_KEY"
+# Les images sont lues sur le site web de Garage (port 3902), qui choisit le bucket d'après l'hôte demandé.
+garage bucket website --allow "$S3_BUCKET" >/dev/null
+if ! garage bucket info localhost >/dev/null 2>&1; then
+  garage bucket alias "$S3_BUCKET" localhost >/dev/null
+fi
+# Le back-office dépose les photos depuis le navigateur : Garage doit accepter son origine (Caddy le fait en production).
+curl -fsS --aws-sigv4 "aws:amz:garage:s3" --user "$S3_ACCESS_KEY:$S3_SECRET_KEY" \
+  -H "x-amz-content-sha256: UNSIGNED-PAYLOAD" -X PUT "http://localhost:${GARAGE_S3_PORT:-3900}/$S3_BUCKET?cors=" \
+  --data-binary '<CORSConfiguration><CORSRule><AllowedOrigin>http://localhost:5174</AllowedOrigin><AllowedMethod>PUT</AllowedMethod><AllowedHeader>content-type</AllowedHeader></CORSRule></CORSConfiguration>'
 
 # Factures : compartiment privé, avec sa propre clé qui ne donne accès à rien d'autre. Aucun site web n'y est activé.
 if ! garage key info "$S3_INVOICES_ACCESS_KEY" >/dev/null 2>&1; then

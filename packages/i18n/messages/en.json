@@ -86,7 +86,8 @@
   },
   "backoffice": {
     "header": {
-      "signIn": "Sign in"
+      "signIn": "Sign in",
+      "signOut": "Sign out"
     },
     "auth": {
       "signIn": {
@@ -412,7 +413,7 @@
         "title": "Seller legal information",
         "complete": "Complete",
         "toComplete": "Complete before publishing",
-        "description": "The electronic transactions law (No. 2013-546, article 5) requires every online seller to give customers simple, permanent access to their identity. This information appears on your shop's “Terms of sale” page.",
+        "description": "Your customers must be able to find out at any time who is selling to them. This information appears on your shop's “Terms of sale” page.",
         "sellerName": "Name or company name",
         "sellerNamePlaceholder": "E.g. Awa Koné, or Chez Awa Ltd",
         "address": "Full address",
@@ -421,12 +422,12 @@
         "companyTitle": "If your business is a registered company",
         "companyHint": "Optional for an unregistered trader. Required otherwise.",
         "rccm": "Trade register number (RCCM)",
-        "rccmPlaceholder": "E.g. CI-ABJ-2024-B-12345",
+        "rccmPlaceholder": "E.g. {country}-ABC-2024-B-12345",
         "taxpayerNumber": "Taxpayer account number",
         "taxpayerHint": "If you are subject to VAT.",
         "shareCapital": "Share capital",
         "taxesIncluded": "My prices include taxes",
-        "taxesHint": "Shown next to each price (article 6).",
+        "taxesHint": "Shown next to each price.",
         "save": "Save",
         "saved": "Legal information saved",
         "savedHint": "It appears in your shop's terms of sale.",
@@ -2441,7 +2442,7 @@
       "loading": "Loading figures…",
       "commerceDown": "Commerce is not responding: shops, orders and subscriptions are missing.",
       "paymentsDown": "Payments is not responding: transfers and risk signals are missing.",
-      "generatedAt": "Figures computed at {{time}}, refreshed every 5 minutes.",
+      "generatedAt": "Figures computed at {time}, refreshed every 5 minutes.",
       "todo": {
         "title": "To handle",
         "verifications": "Seller names to confirm",
@@ -2497,10 +2498,10 @@
         "payments": "Payments is not responding: the log is incomplete.",
         "identity": "Identity is not responding: the log is incomplete."
       },
-      "by": "by account {{id}}",
+      "by": "by account {id}",
       "system": "by the system",
-      "shop": "Shop {{id}}",
-      "target": "Item {{id}}",
+      "shop": "Shop {id}",
+      "target": "Item {id}",
       "source": {
         "SHOP_MODERATION": "Shop moderation",
         "SHOP_CLOSURE": "Shop closure",
@@ -2565,7 +2566,7 @@
       "reason": "Reason",
       "hint": "The role only works with two-step verification. The change takes effect within 5 minutes.",
       "submit": "Change role",
-      "confirm": "New role for {{email}}: {{role}}.",
+      "confirm": "New role for {email}: {role}.",
       "confirmSubmit": "Confirm the change",
       "role": {
         "NONE": "None",

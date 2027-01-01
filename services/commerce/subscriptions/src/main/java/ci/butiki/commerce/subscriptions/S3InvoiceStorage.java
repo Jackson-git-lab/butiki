@@ -5,6 +5,7 @@ import software.amazon.awssdk.auth.credentials.AnonymousCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
 import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
@@ -39,6 +40,8 @@ class S3InvoiceStorage implements InvoiceStorage {
                 .region(region)
                 .credentialsProvider(credentials)
                 .serviceConfiguration(pathStyle)
+                // Garage refuse la signature des envois avec somme de contrôle en fin de corps, le défaut du SDK.
+                .requestChecksumCalculation(RequestChecksumCalculation.WHEN_REQUIRED)
                 .build();
         this.bucket = properties.bucket();
     }

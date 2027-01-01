@@ -150,7 +150,7 @@ export function SearchBox({
         onChange={(event) => onInput(event.target.value)}
         onKeyDown={onKeyDown}
         onBlur={() => setTimeout(close, 120)}
-        className="h-10 w-full rounded-full border border-input bg-card px-4 text-base outline-none focus-visible:border-[var(--shop-color)] focus-visible:ring-2 focus-visible:ring-[var(--shop-color)]/30 md:text-sm"
+        className="h-10 w-full rounded-full border border-input bg-card px-3 sm:px-4 text-base outline-none focus-visible:border-[var(--shop-color)] focus-visible:ring-2 focus-visible:ring-[var(--shop-color)]/30 md:text-sm"
       />
       <ul
         id={listId}
