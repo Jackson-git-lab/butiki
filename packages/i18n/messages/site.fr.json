@@ -265,7 +265,7 @@
       },
       "verified": {
         "title": "Vendeurs vérifiés",
-        "text": "Pour encaisser en ligne, chaque vendeur fera vérifier son identité. Vos clients verront « Vendeur vérifié par Butiki »."
+        "text": "Pour encaisser en ligne, chaque vendeur fera vérifier son identité. Vos clients verront « Identité du vendeur vérifiée »."
       },
       "fake": {
         "title": "Fausses commandes repérées",
@@ -275,7 +275,7 @@
         "title": "Signalements traités",
         "text": "Un client trompé pourra signaler une boutique. L’équipe Butiki examinera et suspendra les vendeurs malhonnêtes."
       },
-      "badge": "Vendeur vérifié par Butiki",
+      "badge": "Identité du vendeur vérifiée",
       "badgeNote": "Le badge que vos clients verront, seulement après une vraie vérification."
     },
     "local": {

@@ -181,6 +181,7 @@ class AdminPaymentsTest {
                 "/admin/payments/shops/" + shop + "/transactions/" + UUID.randomUUID(),
                 "/admin/payments/payouts",
                 "/admin/payments/refunds",
+                "/admin/payments/accounts",
                 "/admin/payments/platform-payouts")) {
             assertThat(call(path, null).statusCode()).as(path).isEqualTo(401);
             for (String token : List.of(

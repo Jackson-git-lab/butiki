@@ -1,5 +1,7 @@
 package ci.butiki.payments.admin;
 
+import ci.butiki.payments.account.AccountStatus;
+import ci.butiki.payments.admin.AdminViews.AdminAccountPage;
 import ci.butiki.payments.admin.AdminViews.AdminPayoutPage;
 import ci.butiki.payments.admin.AdminViews.AdminPlatformPayoutPage;
 import ci.butiki.payments.admin.AdminViews.AdminRefundPage;
@@ -64,6 +66,18 @@ class AdminPaymentController {
                     + " résultat, montants divergents, paiements ni reversés ni remboursés.")
     ResponseEntity<AdminSummary> summary() {
         return noStore(payments.summary());
+    }
+
+    @GetMapping("/accounts")
+    @Operation(
+            summary = "Lister les comptes de paiement",
+            description = "SUPPORT ou ADMIN. Du plus récemment changé au plus ancien, avec le statut de la vérification"
+                    + " chez Jèko. Aucune donnée d'identité.")
+    ResponseEntity<AdminAccountPage> accounts(
+            @RequestParam(required = false) AccountStatus status,
+            @RequestParam(defaultValue = "50") int limit,
+            @RequestParam(defaultValue = "0") int offset) {
+        return noStore(payments.accounts(status, pageSize(limit), Math.max(offset, 0)));
     }
 
     @GetMapping("/transactions")

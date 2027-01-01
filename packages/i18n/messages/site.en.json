@@ -265,7 +265,7 @@
       },
       "verified": {
         "title": "Verified sellers",
-        "text": "To take online payments, each seller will have their identity checked. Your customers will see “Seller verified by Butiki”."
+        "text": "To take online payments, each seller will have their identity checked. Your customers will see “Seller identity verified”."
       },
       "fake": {
         "title": "Fake orders spotted",
@@ -275,7 +275,7 @@
         "title": "Reports handled",
         "text": "A misled customer will be able to report a shop. The Butiki team will review and suspend dishonest sellers."
       },
-      "badge": "Seller verified by Butiki",
+      "badge": "Seller identity verified",
       "badgeNote": "The badge your customers will see, only after a real check."
     },
     "local": {

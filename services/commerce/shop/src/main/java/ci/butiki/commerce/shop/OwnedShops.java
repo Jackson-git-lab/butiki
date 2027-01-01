@@ -42,7 +42,10 @@ public class OwnedShops {
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
             Instant createdAt,
 
-            SellerLegalInfo legal) {}
+            SellerLegalInfo legal,
+
+            @Schema(description = "Identité du vendeur vérifiée par Jèko ; aucune pièce n'est gardée")
+            Instant identityVerifiedAt) {}
 
     /**
      * Où en est une boutique pour la suppression du compte de son propriétaire.
@@ -56,7 +59,11 @@ public class OwnedShops {
     private final ShopRepository shops;
     private final TransactionTemplate readOnly;
 
-    OwnedShops(ShopRepository shops, PlatformTransactionManager transactionManager) {
+    private final IdentityVerifications verifications;
+
+    OwnedShops(
+            ShopRepository shops, PlatformTransactionManager transactionManager, IdentityVerifications verifications) {
+        this.verifications = verifications;
         this.shops = shops;
         this.readOnly = new TransactionTemplate(transactionManager);
         this.readOnly.setReadOnly(true);
@@ -78,7 +85,8 @@ public class OwnedShops {
                                 shop.getModerationStatus().name(),
                                 shop.getPublishedAt().orElse(null),
                                 shop.getCreatedAt(),
-                                shop.getLegal().orElse(null)))));
+                                shop.getLegal().orElse(null),
+                                verifications.view(shopId).verifiedAt()))));
     }
 
     /** Vide si la boutique n'existe pas ou appartient à un autre compte. */

@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server"
 import { notFound } from "next/navigation"
+import { VerifiedBadge } from "../../../../../components/verified-badge"
 import { pageMetadata } from "../../../../../lib/seo"
 import { loadShop } from "../../../../../lib/storefront"
 
@@ -26,6 +27,7 @@ export default async function ContactPage({ params }: Props) {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-5 pt-10">
       <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight md:text-[2.5rem]">{t("title")}</h1>
+      {shop.identityVerified && <VerifiedBadge />}
       {!contact ? (
         <p className="text-muted-foreground">{t("none")}</p>
       ) : (
