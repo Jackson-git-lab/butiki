@@ -103,3 +103,10 @@ it("convertit les montants saisis et calcule la première date possible", () => 
   expect(earliestDate(30, false, now)).toBe("2027-01-17")
   expect(earliestDate(30, true, now)).toBe("2026-12-18")
 })
+
+it("écrit « sans limite » plutôt que le plafond d'une offre illimitée", async () => {
+  api.GET.mockResolvedValue(ok({ ...list, plans: [{ ...list.plans[0], maxProducts: 1_000_000 }] }))
+  renderPage({ admin: false })
+
+  expect(await screen.findByText("Produits : sans limite")).toBeInTheDocument()
+})

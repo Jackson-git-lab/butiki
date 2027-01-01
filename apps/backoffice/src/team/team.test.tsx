@@ -247,3 +247,30 @@ describe("en-tête", () => {
     expect(api.find("POST /auth/logout")).toBeDefined()
   })
 })
+
+describe("employé sans statistiques", () => {
+  it("va à sa première page sans demander le tableau de bord", async () => {
+    const api = fakeApi({ "GET /me": employee(["ORDERS"]) })
+    const router = createMemoryRouter(routes, { initialEntries: ["/"] })
+    render(<RouterProvider router={router} />)
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/commandes"))
+    expect(api.find(`GET /shops/${SHOP_ID}/dashboard`)).toBeUndefined()
+    expect(api.find(`GET /shops/${SHOP_ID}`)).toBeDefined()
+  })
+})
+
+describe("menu de l'en-tête", () => {
+  it("s'ouvre au bouton et se referme au choix d'une page", async () => {
+    fakeApi({ "GET /me": owner })
+    render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/securite"] })} />)
+    const menu = await screen.findByRole("button", { name: "Menu" })
+    expect(menu).toHaveAttribute("aria-expanded", "false")
+
+    await user.click(menu)
+    expect(menu).toHaveAttribute("aria-expanded", "true")
+
+    await user.click(screen.getByRole("link", { name: "Commandes" }))
+    expect(menu).toHaveAttribute("aria-expanded", "false")
+  })
+})

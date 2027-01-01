@@ -1,3 +1,4 @@
+import { unlimitedProducts } from "@butiki/ui/lib/plans"
 import { PageHeader } from "@butiki/ui/components/commerce"
 import { Badge } from "@butiki/ui/components/ui/badge"
 import { Button } from "@butiki/ui/components/ui/button"
@@ -201,7 +202,11 @@ function Plans({ shop }: { shop: Shop }) {
         </CardHeader>
         <CardContent>
           <ul className="flex flex-col gap-1 text-sm">
-            <li>{t("quotas.products", { used: sub.quotas.products.used, max: sub.quotas.products.max })}</li>
+            <li>
+              {unlimitedProducts(sub.quotas.products.max)
+                ? t("quotas.productsUnlimited", { used: sub.quotas.products.used })
+                : t("quotas.products", { used: sub.quotas.products.used, max: sub.quotas.products.max })}
+            </li>
             <li>
               {sub.quotas.maxStaff == null
                 ? t("quotas.noStaffLimit")

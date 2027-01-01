@@ -76,3 +76,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Une session fermée est aussi refusée sur les réglages de la validation en deux étapes.
 - Les photos d'origine, qui gardent leur position GPS, sont effacées après traitement ; celles déjà stockées sont purgées définitivement.
 - Le logo, la bannière et les photos de produit doivent venir des médias de la boutique. La vitrine n'appelle plus d'autre adresse pour un logo, ne suit pas les redirections et borne la lecture.
+- Sur téléphone, la vitrine affiche le nom de la boutique en entier, les liens « Produits » et « Contact » et un champ de recherche lisible.
+- Sur téléphone, le menu du back-office et de l’administration tient derrière un bouton « Menu » ; sur grand écran, « Se déconnecter » reste sur la ligne du logo.
+- Les offres sans limite de produits n’affichent plus « 1000000 ».
+- Le récapitulatif de la commande indique « Retrait gratuit » dès que le retrait est choisi, au lieu de « Selon la commune ».
+- Un employé sans accès aux statistiques n’envoie plus de demande refusée au tableau de bord avant d’être redirigé.

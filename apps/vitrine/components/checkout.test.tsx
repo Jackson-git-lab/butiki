@@ -142,6 +142,9 @@ it("Livraison : un retrait n'a besoin ni de commune ni de quartier", async () =>
 
   fireEvent.click(screen.getByRole("radio", { name: /Retrait à la boutique/ }))
   expect(screen.queryByLabelText("Commune")).not.toBeInTheDocument()
+  const summary = screen.getByRole("region", { name: labels.summary.title })
+  expect(summary).toHaveTextContent(labels.summary.pickupFree)
+  expect(summary).not.toHaveTextContent(labels.summary.shippingPending)
   fireEvent.change(screen.getByLabelText("Nom et prénom"), { target: { value: "Awa K." } })
   fireEvent.change(screen.getByLabelText("Téléphone"), { target: { value: "0712345678" } })
   fireEvent.click(screen.getByRole("button", { name: "Continuer vers le paiement" }))

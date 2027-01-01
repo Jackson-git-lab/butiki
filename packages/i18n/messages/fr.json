@@ -1,6 +1,7 @@
 {
   "common": {
     "homeLink": "Butiki, accueil",
+    "menu": "Menu",
     "notFound": "Page introuvable",
     "language": {
       "label": "Langue",
@@ -1480,6 +1481,7 @@
       "quotas": {
         "title": "Ce que comprend votre offre",
         "products": "Produits : {used} sur {max}",
+        "productsUnlimited": "Produits : {used}, sans limite",
         "staff": "Employés : jusqu’à {count}",
         "noStaffLimit": "Employés : sans limite"
       },
@@ -2609,6 +2611,7 @@
       "active": "Proposée",
       "inactive": "Non proposée",
       "products": "Produits : {count} au plus",
+      "productsUnlimited": "Produits : sans limite",
       "staff": "Employés : {count} au plus",
       "noStaffLimit": "Employés : sans limite",
       "period": "Période : {count} mois",

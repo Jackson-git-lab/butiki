@@ -43,28 +43,38 @@ export function ShopFrame({
     <div style={shopStyle(shop)} data-template={shop.template ?? "GENERAL"} className="flex min-h-svh flex-col">
       <Ticker messages={ticker} />
       <header className="border-b border-border/60">
+        {/* Sur téléphone, le menu et la recherche passent sous le nom de la boutique, qui garde toute la largeur. */}
         <div
           className={cn(
-            "mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-5 md:px-10",
+            "mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-2 md:h-16 md:flex-nowrap md:px-10 md:py-0",
             centered && "md:grid md:h-20 md:grid-cols-[1fr_auto_1fr]",
           )}
         >
           <a
             href="/"
-            className={cn("flex min-w-0 items-center gap-2.5 font-semibold tracking-tight", centered && "md:order-2")}
+            className={cn(
+              "flex min-h-11 min-w-0 flex-1 basis-[calc(100%-4rem)] items-center gap-2.5 font-semibold tracking-tight md:flex-none md:basis-auto",
+              centered && "md:order-2",
+            )}
           >
             {theme.logoUrl ? (
-              <img src={theme.logoUrl} alt="" className="size-9 rounded-md object-cover" />
+              <img src={theme.logoUrl} alt="" className="size-9 shrink-0 rounded-md object-cover" />
             ) : (
-              <span aria-hidden className="grid size-9 place-items-center rounded-md bg-[var(--shop-color)] text-white">
+              <span
+                aria-hidden
+                className="grid size-9 shrink-0 place-items-center rounded-md bg-[var(--shop-color)] text-white"
+              >
                 {(shop.name ?? "").slice(0, 1).toUpperCase()}
               </span>
             )}
-            <span className="truncate text-lg">{shop.name}</span>
+            <span className="line-clamp-2 min-w-0 text-lg leading-tight break-words">{shop.name}</span>
           </a>
           <nav
             aria-label={t("nav")}
-            className={cn("hidden items-center gap-6 text-sm md:flex", centered && "md:order-1")}
+            className={cn(
+              "order-3 flex flex-wrap items-center gap-x-4 text-sm md:order-none md:gap-6",
+              centered && "md:order-1",
+            )}
           >
             <a href="/produits" className="inline-flex min-h-11 items-center hover:underline">
               {t("products")}
@@ -78,9 +88,18 @@ export function ShopFrame({
               {t("contact")}
             </a>
           </nav>
-          <div className={cn("flex shrink-0 items-center gap-2", centered && "md:order-3 md:justify-self-end")}>
-            <SearchBox labels={searchLabels} locale={locale} />
-            <CartLink />
+          <div
+            className={cn(
+              "contents md:flex md:shrink-0 md:items-center md:gap-2",
+              centered && "md:order-3 md:justify-self-end",
+            )}
+          >
+            <div className="order-4 min-w-40 flex-1 md:order-none md:w-56 md:min-w-0 md:flex-none">
+              <SearchBox labels={searchLabels} locale={locale} />
+            </div>
+            <div className="order-2 md:order-none">
+              <CartLink />
+            </div>
           </div>
         </div>
       </header>

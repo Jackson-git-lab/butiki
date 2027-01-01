@@ -1,6 +1,7 @@
 {
   "common": {
     "homeLink": "Butiki, home",
+    "menu": "Menu",
     "notFound": "Page not found",
     "language": {
       "label": "Language",
@@ -1480,6 +1481,7 @@
       "quotas": {
         "title": "What your plan includes",
         "products": "Products: {used} of {max}",
+        "productsUnlimited": "Products: {used}, no limit",
         "staff": "Staff: up to {count}",
         "noStaffLimit": "Staff: no limit"
       },
@@ -2609,6 +2611,7 @@
       "active": "On sale",
       "inactive": "Not on sale",
       "products": "Products: up to {count}",
+      "productsUnlimited": "Products: no limit",
       "staff": "Staff: up to {count}",
       "noStaffLimit": "Staff: no limit",
       "period": "Billing period: {count} month(s)",
