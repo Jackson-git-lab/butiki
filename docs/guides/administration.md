@@ -21,18 +21,36 @@ Les actions sensibles redemandent un code si la dernière authentification date 
 | `SUPPORT` | consulter les boutiques, les commandes, les signaux de risque, les paiements et les offres, sans rien modifier |
 | `ADMIN` | en plus, modérer une boutique, traiter les signalements et retirer un produit, annoter et décider les dossiers de risque, vérifier les transferts, accorder une période d'abonnement manuelle, annoncer un prix et proposer ou retirer une offre, changer le rôle d'un compte |
 
-Un administrateur ne change pas son propre rôle, et le dernier `ADMIN` ne peut pas être retiré. Chaque changement de rôle est écrit dans un journal que personne ne peut modifier ni supprimer.
+Un administrateur ne change pas son propre rôle, et le dernier `ADMIN` ne peut pas être retiré. Chaque changement de rôle demande un motif et est écrit dans un journal que personne ne peut modifier ni supprimer.
 
 ## Écrans
 
 L'application d'administration a ces pages :
 
-- **Boutiques** (accueil) : recherche par nom, filtres par modération, statut de publication et pays. Ouvrir une boutique affiche sa fiche, les contacts qu'elle publie si elle est en ligne et, à la demande, ses dernières commandes. La modération est proposée aux administrateurs.
+- **Accueil** : le tableau de bord (voir plus bas), puis les boutiques : recherche par nom, filtres par modération, statut de publication et pays. Ouvrir une boutique affiche sa fiche, les contacts qu'elle publie si elle est en ligne et, à la demande, ses dernières commandes. La modération est proposée aux administrateurs.
 - **Modération** : signalements à traiter, classés ou fondés ; voir plus bas.
 - **Rechercher** : une commande, par le téléphone complet du client ou par l'adresse de la boutique et le numéro de commande.
 - **Paiements** : ce qui attend l'équipe, les paiements, les reversements et les remboursements, en lecture.
 - **Signaux** : dossiers de risque, filtrés par statut (ouvert, faux positif, confirmé, clos) et par niveau. Un dossier se traite avec une note et une raison ; une retenue temporaire peut être prolongée dans une limite de 168 heures.
 - **Offres** : toutes les offres avec leurs plafonds, leurs fonctions, leurs prix en vigueur et à venir, et la durée de l'essai.
+- **Journal** et **Équipe** (administrateurs) : voir plus bas.
+
+## Tableau de bord
+
+- « À traiter » compte les noms de vendeur à confirmer, les signalements, les dossiers de risque ouverts, les transferts bloqués ou sans résultat, les montants divergents, les paiements ni reversés ni remboursés et les écarts de relevés.
+- Les montants restent dans leur devise : rien n'est additionné d'une devise à l'autre. Le volume compte les commandes payées, ni annulées ni remboursées.
+- Les chiffres de Commerce sont calculés au plus toutes les 5 minutes. Un service en panne est signalé et ses chiffres manquent.
+- Aucun taux de conversion : les visites ne sont pas mesurées.
+
+## Journal
+
+Le journal réunit par date ce que chaque service garde : modération, fermetures et vérifications des boutiques, signalements, offres, périodes payées hors ligne, consultations de commandes, dossiers de risque, transferts, rôles de l'équipe et recherches de comptes. Il n'y a pas de table centrale : chaque ligne est écrite dans la transaction de son action. Si un service ne répond pas, la page le dit et le journal est incomplet. Les auteurs et les cibles sont des identifiants internes.
+
+## Équipe
+
+- Un compte se cherche par son adresse e-mail complète, jamais par un début d'adresse. Chaque recherche est journalisée (empreinte de l'adresse seulement), trouvée ou non, et limitée à 20 par heure et par administrateur.
+- La personne doit déjà avoir un compte. Le rôle n'agit qu'une fois la validation en deux étapes activée, et le changement prend effet en 5 minutes au plus.
+- Un compte qui n'a qu'un numéro de téléphone ne se cherche pas ici : la personne ajoute d'abord une adresse e-mail à son compte.
 
 ## Offres et tarifs
 
@@ -95,6 +113,9 @@ Les écrans passent par la passerelle (préfixe `/api` en développement). Ces p
 | `GET /admin/payments/transactions` | SUPPORT, ADMIN | liste des transactions |
 | `GET /admin/payments/shops/{shopId}/transactions/{id}` | SUPPORT, ADMIN | détail d'une transaction |
 | `PUT /admin/accounts/{id}/platform-role` | ADMIN | changer le rôle plateforme d'un compte |
+| `POST /admin/accounts/search` | ADMIN | compte d'une adresse e-mail exacte (elle reste hors de l'adresse) |
+| `GET /admin/overview` | SUPPORT, ADMIN | chiffres de Commerce pour le tableau de bord |
+| `GET /admin/audit`, `/admin/payments/audit`, `/admin/accounts/audit` | ADMIN | journal de chaque service |
 
 ## Exploitation
 

@@ -1,6 +1,46 @@
 // Généré depuis contracts/openapi/identity.json par `pnpm api:generate`. Ne pas modifier à la main.
 
 export interface paths {
+    "/admin/accounts/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Journal d'Identité
+         * @description ADMIN seulement. Changements de rôle de plateforme et recherches de comptes. Pour la suite, before et beforeId reprennent la date et l'identifiant de la dernière ligne reçue.
+         */
+        get: operations["readAccountsAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/accounts/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chercher un compte par son adresse e-mail
+         * @description ADMIN seulement, avec une authentification de moins de 10 minutes. Adresse exacte, jamais un début d'adresse. Un POST pour qu'elle ne figure dans aucune adresse ni journal d'accès. Chaque recherche est journalisée, trouvée ou non ; 20 par heure et par administrateur.
+         */
+        post: operations["searchAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/accounts/{id}/platform-role": {
         parameters: {
             query?: never;
@@ -11,7 +51,7 @@ export interface paths {
         get?: never;
         /**
          * Changer le rôle de plateforme d'un compte
-         * @description ADMIN seulement, avec une authentification de moins de 10 minutes. Jamais sur son propre compte, jamais en retirant le dernier ADMIN. Chaque changement est journalisé (qui, quel compte, ancien et nouveau rôle, empreinte de l'adresse). Les jetons déjà émis gardent leur ancien rôle au plus 5 minutes.
+         * @description ADMIN seulement, avec une authentification de moins de 10 minutes. Jamais sur son propre compte, jamais en retirant le dernier ADMIN, avec un motif de 3 à 500 caractères. Chaque changement est journalisé (qui, quel compte, ancien et nouveau rôle, motif, empreinte de l'adresse). Les jetons déjà émis gardent leur ancien rôle au plus 5 minutes.
          */
         put: operations["change"];
         post?: never;
@@ -721,9 +761,52 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccountSearchRequest: {
+            /** @description Adresse exacte et complète */
+            email: string;
+        };
+        AccountSearchResponse: {
+            /** @description Vide, ou le seul compte de cette adresse */
+            items: components["schemas"]["FoundAccount"][];
+        };
+        AuditEntry: {
+            action: string;
+            /** @description Compte auteur */
+            actor?: string;
+            /** Format: date-time */
+            at: string;
+            /** Format: uuid */
+            id: string;
+            /** @description Motif saisi */
+            reason?: string;
+            /** @description Journal d'origine */
+            source: string;
+            /** @description Compte visé ; absent si la recherche n'a rien trouvé */
+            target?: string;
+        };
+        AuditPage: {
+            hasMore: boolean;
+            /** @description Du plus récent au plus ancien */
+            items: components["schemas"]["AuditEntry"][];
+        };
+        FoundAccount: {
+            displayName?: string;
+            email: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description SUPPORT ou ADMIN ; absent sans rôle de plateforme
+             * @enum {string}
+             */
+            role?: "CUSTOMER" | "SHOP_OWNER" | "SHOP_STAFF" | "SUPPORT" | "ADMIN";
+            /** @enum {string} */
+            status: "ACTIVE" | "SUSPENDED" | "ERASING";
+        };
         PlatformRoleRequest: {
             /** @enum {string} */
             role?: "CUSTOMER" | "SHOP_OWNER" | "SHOP_STAFF" | "SUPPORT" | "ADMIN";
+            /** @description 3 à 500 caractères, sans donnée personnelle */
+            reason: string;
         };
         PlatformRoleResponse: {
             /** Format: uuid */
@@ -1029,6 +1112,90 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    readAccountsAudit: {
+        parameters: {
+            query?: {
+                before?: string;
+                beforeId?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Une page du journal */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuditPage"];
+                };
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuditPage"];
+                };
+            };
+        };
+    };
+    searchAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountSearchRequest"];
+            };
+        };
+        responses: {
+            /** @description Le compte, s'il existe */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountSearchResponse"];
+                };
+            };
+            /** @description email.invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountSearchResponse"];
+                };
+            };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountSearchResponse"];
+                };
+            };
+            /** @description admin.search-limit */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AccountSearchResponse"];
+                };
+            };
+        };
+    };
     change: {
         parameters: {
             query?: never;
@@ -1044,7 +1211,16 @@ export interface operations {
             };
         };
         responses: {
-            /** @description role.invalid */
+            /** @description Le rôle après le changement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlatformRoleResponse"];
+                };
+            };
+            /** @description role.invalid, role.reason-invalid */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1071,7 +1247,7 @@ export interface operations {
                     "*/*": components["schemas"]["PlatformRoleResponse"];
                 };
             };
-            /** @description admin.last-admin */
+            /** @description admin.last-admin, account.not-active */
             409: {
                 headers: {
                     [name: string]: unknown;

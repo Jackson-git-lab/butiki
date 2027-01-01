@@ -1,6 +1,26 @@
 // Généré depuis contracts/openapi/payments.json par `pnpm api:generate`. Ne pas modifier à la main.
 
 export interface paths {
+    "/admin/payments/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Journal de Paiements
+         * @description ADMIN seulement. Notes et décisions sur les dossiers de risque, décisions sur les transferts. Pour la suite, before et beforeId reprennent la date et l'identifiant de la dernière ligne reçue.
+         */
+        get: operations["readPaymentsAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/webhooks/jeko/{shopId}": {
         parameters: {
             query?: never;
@@ -549,6 +569,28 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AuditEntry: {
+            action: string;
+            /** @description Compte auteur ; absent si l'action vient du système */
+            actor?: string;
+            /** Format: date-time */
+            at: string;
+            /** Format: uuid */
+            id: string;
+            /** @description Motif saisi */
+            reason?: string;
+            /** Format: uuid */
+            shopId?: string;
+            /** @description Journal d'origine */
+            source: string;
+            /** @description Dossier ou transfert visé */
+            target?: string;
+        };
+        AuditPage: {
+            hasMore: boolean;
+            /** @description Du plus récent au plus ancien */
+            items: components["schemas"]["AuditEntry"][];
+        };
         PayoutResponse: {
             /** Format: uuid */
             id: string;
@@ -909,6 +951,11 @@ export interface components {
              * @description Écarts ouverts avec les relevés de Jèko
              */
             statementGaps: number;
+            /**
+             * Format: int64
+             * @description Dossiers de risque ouverts
+             */
+            openRiskCases: number;
         };
         AdminTransaction: {
             /** Format: int32 */
@@ -1057,6 +1104,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    readPaymentsAudit: {
+        parameters: {
+            query?: {
+                before?: string;
+                beforeId?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Une page du journal */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuditPage"];
+                };
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuditPage"];
+                };
+            };
+        };
+    };
     receive: {
         parameters: {
             query?: never;

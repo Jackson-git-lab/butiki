@@ -71,6 +71,11 @@ public class RecoveryCodes {
         return hmac("ip:" + ip);
     }
 
+    /** Empreinte d'une adresse cherchée par l'équipe : le journal des recherches ne garde qu'elle. */
+    public byte[] emailSearchHash(String email) {
+        return hmac("account-search:" + email);
+    }
+
     private String randomGroup() {
         StringBuilder group = new StringBuilder(HALF);
         for (int i = 0; i < HALF; i++) {

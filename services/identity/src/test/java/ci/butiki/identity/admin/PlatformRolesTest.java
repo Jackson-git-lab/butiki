@@ -158,27 +158,32 @@ class PlatformRolesTest {
 
     @Test
     void adminGivesARoleAndTheChangeIsJournaled() throws Exception {
-        var response = asAdmin(member, "{\"role\":\"SUPPORT\"}");
+        var response = asAdmin(member, "{\"role\":\"SUPPORT\",\"reason\":\"Arrivée\"}");
 
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(body(response).get("role").asString()).isEqualTo("SUPPORT");
         assertThat(body(response).get("changed").asBoolean()).isTrue();
         assertThat(roleOf(member)).contains(Role.SUPPORT);
         Map<String, Object> row = jdbc.queryForMap(
-                "select actor_id, old_role, new_role, ip_hash from identity.platform_role_changes"
+                "select actor_id, old_role, new_role, reason, ip_hash from identity.platform_role_changes"
                         + " where account_id = ?",
                 member.id());
         assertThat(row.get("actor_id")).isEqualTo(admin.id());
         assertThat(row.get("old_role")).isNull();
         assertThat(row.get("new_role")).isEqualTo("SUPPORT");
+        assertThat(row.get("reason")).isEqualTo("Arrivée");
         assertThat((byte[]) row.get("ip_hash")).hasSize(32);
     }
 
     @Test
     void roleCanBeChangedAndRemoved() throws Exception {
-        assertThat(asAdmin(member, "{\"role\":\"SUPPORT\"}").statusCode()).isEqualTo(200);
-        assertThat(asAdmin(member, "{\"role\":\"ADMIN\"}").statusCode()).isEqualTo(200);
-        var removed = asAdmin(member, "{\"role\":null}");
+        assertThat(asAdmin(member, "{\"role\":\"SUPPORT\",\"reason\":\"Arrivée\"}")
+                        .statusCode())
+                .isEqualTo(200);
+        assertThat(asAdmin(member, "{\"role\":\"ADMIN\",\"reason\":\"Arrivée\"}")
+                        .statusCode())
+                .isEqualTo(200);
+        var removed = asAdmin(member, "{\"role\":null,\"reason\":\"Arrivée\"}");
 
         assertThat(removed.statusCode()).isEqualTo(200);
         assertThat(body(removed).get("previousRole").asString()).isEqualTo("ADMIN");
@@ -193,7 +198,7 @@ class PlatformRolesTest {
 
     @Test
     void sameRoleChangesNothingAndLeavesNoTrace() throws Exception {
-        var response = asAdmin(otherAdmin, "{\"role\":\"ADMIN\"}");
+        var response = asAdmin(otherAdmin, "{\"role\":\"ADMIN\",\"reason\":\"Arrivée\"}");
 
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(body(response).get("changed").asBoolean()).isFalse();
@@ -207,32 +212,38 @@ class PlatformRolesTest {
                 token(support, Instant.now(), FULL),
                 token(member, Instant.now(), FULL),
                 token(admin, Instant.now(), List.of("email")))) {
-            var response = put(member, "{\"role\":\"SUPPORT\"}", token);
+            var response = put(member, "{\"role\":\"SUPPORT\",\"reason\":\"Arrivée\"}", token);
             assertThat(response.statusCode()).isEqualTo(403);
             assertThat(body(response).get("code").asString()).isEqualTo("auth.forbidden");
         }
-        assertThat(put(member, "{\"role\":\"SUPPORT\"}", null).statusCode()).isEqualTo(401);
+        assertThat(put(member, "{\"role\":\"SUPPORT\",\"reason\":\"Arrivée\"}", null)
+                        .statusCode())
+                .isEqualTo(401);
         assertThat(roleOf(member)).isEmpty();
         assertThat(changesAbout(member)).isZero();
     }
 
     @Test
     void staleLoginIsAskedToReauthenticate() throws Exception {
-        var response =
-                put(member, "{\"role\":\"SUPPORT\"}", token(admin, Instant.now().minusSeconds(11 * 60), FULL));
+        var response = put(
+                member,
+                "{\"role\":\"SUPPORT\",\"reason\":\"Arrivée\"}",
+                token(admin, Instant.now().minusSeconds(11 * 60), FULL));
 
         assertThat(response.statusCode()).isEqualTo(403);
         assertThat(body(response).get("code").asString()).isEqualTo("auth.reauthentication-required");
         assertThat(roleOf(member)).isEmpty();
 
-        var fresh =
-                put(member, "{\"role\":\"SUPPORT\"}", token(admin, Instant.now().minusSeconds(9 * 60), FULL));
+        var fresh = put(
+                member,
+                "{\"role\":\"SUPPORT\",\"reason\":\"Arrivée\"}",
+                token(admin, Instant.now().minusSeconds(9 * 60), FULL));
         assertThat(fresh.statusCode()).isEqualTo(200);
     }
 
     @Test
     void nobodyChangesTheirOwnRole() throws Exception {
-        var response = asAdmin(admin, "{\"role\":\"SUPPORT\"}");
+        var response = asAdmin(admin, "{\"role\":\"SUPPORT\",\"reason\":\"Arrivée\"}");
 
         assertThat(response.statusCode()).isEqualTo(403);
         assertThat(body(response).get("code").asString()).isEqualTo("admin.self-change");
@@ -243,9 +254,11 @@ class PlatformRolesTest {
     void theLastAdminCannotBeRemoved() throws Exception {
         // Jeton d'un administrateur retiré entre-temps : il reste valable quelques minutes.
         String staleAdmin = token(otherAdmin, Instant.now(), FULL);
-        assertThat(asAdmin(otherAdmin, "{\"role\":\"SUPPORT\"}").statusCode()).isEqualTo(200);
+        assertThat(asAdmin(otherAdmin, "{\"role\":\"SUPPORT\",\"reason\":\"Arrivée\"}")
+                        .statusCode())
+                .isEqualTo(200);
 
-        var refused = put(admin, "{\"role\":null}", staleAdmin);
+        var refused = put(admin, "{\"role\":null,\"reason\":\"Arrivée\"}", staleAdmin);
 
         assertThat(refused.statusCode()).isEqualTo(409);
         assertThat(body(refused).get("code").asString()).isEqualTo("admin.last-admin");
@@ -286,7 +299,7 @@ class PlatformRolesTest {
 
     private Reason attempt(UUID actor, UUID target) {
         try {
-            roles.change(actor, target, Role.SUPPORT, "198.51.100.7");
+            roles.change(actor, target, Role.SUPPORT, "Départ", "198.51.100.7");
             return null;
         } catch (AdminRejectedException e) {
             return e.reason();
@@ -295,22 +308,113 @@ class PlatformRolesTest {
 
     @Test
     void unknownAccountAndInvalidRolesAreRefused() throws Exception {
-        var unknown = put(UUID.randomUUID(), "{\"role\":\"SUPPORT\"}", token(admin, Instant.now(), FULL));
+        var unknown = put(
+                UUID.randomUUID(), "{\"role\":\"SUPPORT\",\"reason\":\"Arrivée\"}", token(admin, Instant.now(), FULL));
         assertThat(unknown.statusCode()).isEqualTo(404);
         assertThat(body(unknown).get("code").asString()).isEqualTo("account.not-found");
 
-        var customer = asAdmin(member, "{\"role\":\"CUSTOMER\"}");
+        var customer = asAdmin(member, "{\"role\":\"CUSTOMER\",\"reason\":\"Arrivée\"}");
         assertThat(customer.statusCode()).isEqualTo(400);
         assertThat(body(customer).get("code").asString()).isEqualTo("role.invalid");
-        assertThat(asAdmin(member, "{\"role\":\"PIRATE\"}").statusCode()).isEqualTo(400);
+        assertThat(asAdmin(member, "{\"role\":\"PIRATE\",\"reason\":\"Arrivée\"}")
+                        .statusCode())
+                .isEqualTo(400);
         assertThat(roleOf(member)).isEmpty();
+    }
+
+    @Test
+    void aReasonIsRequired() throws Exception {
+        for (String body : List.of("{\"role\":\"SUPPORT\"}", "{\"role\":\"SUPPORT\",\"reason\":\" a \"}")) {
+            var response = asAdmin(member, body);
+            assertThat(response.statusCode()).isEqualTo(400);
+            assertThat(body(response).get("code").asString()).isEqualTo("role.reason-invalid");
+        }
+        assertThat(roleOf(member)).isEmpty();
+    }
+
+    @Test
+    void anInactiveAccountReceivesNoRole() throws Exception {
+        member.suspend();
+        member = accounts.save(member);
+
+        var response = asAdmin(member, "{\"role\":\"SUPPORT\",\"reason\":\"Arrivée\"}");
+
+        assertThat(response.statusCode()).isEqualTo(409);
+        assertThat(body(response).get("code").asString()).isEqualTo("account.not-active");
+        assertThat(roleOf(member)).isEmpty();
+    }
+
+    // --- recherche d'un compte et journal ---
+
+    @Test
+    void anAccountIsFoundByItsExactAddressOnlyAndEverySearchIsJournaled() throws Exception {
+        String email = member.email().orElseThrow();
+
+        var found = search("{\"email\":\" " + email.toUpperCase() + " \"}", admin);
+        assertThat(found.statusCode()).isEqualTo(200);
+        assertThat(found.headers().firstValue("Cache-Control")).contains("no-store");
+        assertThat(body(found).at("/items/0/id").asString())
+                .isEqualTo(member.id().toString());
+
+        var partial = search("{\"email\":\"" + email.substring(1) + "\"}", admin);
+        assertThat(partial.statusCode()).isEqualTo(200);
+        assertThat(body(partial).get("items").size()).isZero();
+
+        var malformed = search("{\"email\":\"membre\"}", admin);
+        assertThat(malformed.statusCode()).isEqualTo(400);
+        assertThat(body(malformed).get("code").asString()).isEqualTo("email.invalid");
+
+        assertThat(jdbc.queryForList(
+                        "select account_id from identity.account_searches where actor_id = ? order by created_at, id",
+                        UUID.class,
+                        admin.id()))
+                .containsExactly(member.id(), null);
+
+        var journal = journal(admin);
+        assertThat(journal.statusCode()).isEqualTo(200);
+        assertThat(body(journal).at("/items/0/source").asString()).isEqualTo("ACCOUNT_SEARCH");
+        assertThat(journal.body()).doesNotContain(email);
+    }
+
+    @Test
+    void searchesAreLimitedPerAdministrator() throws Exception {
+        for (int i = 0; i < 20; i++) {
+            assertThat(search("{\"email\":\"absent@example.com\"}", admin).statusCode())
+                    .isEqualTo(200);
+        }
+
+        var refused = search("{\"email\":\"absent@example.com\"}", admin);
+
+        assertThat(refused.statusCode()).isEqualTo(429);
+        assertThat(body(refused).get("code").asString()).isEqualTo("admin.search-limit");
+        assertThat(refused.headers().firstValue("Retry-After")).isPresent();
+        assertThat(search("{\"email\":\"absent@example.com\"}", otherAdmin).statusCode())
+                .isEqualTo(200);
+    }
+
+    private HttpResponse<String> search(String body, Account as) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/admin/accounts/search"))
+                .header("Content-Type", "application/json")
+                .header("Cookie", Csrf.COOKIE)
+                .header(Csrf.HEADER, Csrf.TOKEN)
+                .header("Authorization", "Bearer " + token(as, Instant.now(), FULL))
+                .POST(HttpRequest.BodyPublishers.ofString(body))
+                .build();
+        return http.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> journal(Account as) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/admin/accounts/audit?limit=5"))
+                .header("Authorization", "Bearer " + token(as, Instant.now(), FULL))
+                .build();
+        return http.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     // --- journal ---
 
     @Test
     void journalCanOnlyBeAppendedTo() throws Exception {
-        asAdmin(member, "{\"role\":\"SUPPORT\"}");
+        asAdmin(member, "{\"role\":\"SUPPORT\",\"reason\":\"Arrivée\"}");
 
         assertThatThrownBy(() -> jdbc.update(
                         "update identity.platform_role_changes set new_role = 'ADMIN' where account_id = ?",
@@ -326,7 +430,7 @@ class PlatformRolesTest {
 
     @Test
     void journalRowSurvivesTheAccount() throws Exception {
-        asAdmin(member, "{\"role\":\"SUPPORT\"}");
+        asAdmin(member, "{\"role\":\"SUPPORT\",\"reason\":\"Arrivée\"}");
 
         jdbc.update("delete from identity.accounts where id = ?", member.id());
 

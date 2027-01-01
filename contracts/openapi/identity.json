@@ -6,9 +6,133 @@
     "version": "v1"
   },
   "paths": {
+    "/admin/accounts/audit": {
+      "get": {
+        "description": "ADMIN seulement. Changements de rôle de plateforme et recherches de comptes. Pour la suite, before et beforeId reprennent la date et l'identifiant de la dernière ligne reçue.",
+        "operationId": "readAccountsAudit",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "beforeId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditPage"
+                }
+              }
+            },
+            "description": "Une page du journal"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditPage"
+                }
+              }
+            },
+            "description": "auth.forbidden"
+          }
+        },
+        "summary": "Journal d'Identité",
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/admin/accounts/search": {
+      "post": {
+        "description": "ADMIN seulement, avec une authentification de moins de 10 minutes. Adresse exacte, jamais un début d'adresse. Un POST pour qu'elle ne figure dans aucune adresse ni journal d'accès. Chaque recherche est journalisée, trouvée ou non ; 20 par heure et par administrateur.",
+        "operationId": "searchAccount",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountSearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountSearchResponse"
+                }
+              }
+            },
+            "description": "Le compte, s'il existe"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountSearchResponse"
+                }
+              }
+            },
+            "description": "email.invalid"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountSearchResponse"
+                }
+              }
+            },
+            "description": "auth.forbidden, auth.reauthentication-required"
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountSearchResponse"
+                }
+              }
+            },
+            "description": "admin.search-limit"
+          }
+        },
+        "summary": "Chercher un compte par son adresse e-mail",
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
     "/admin/accounts/{id}/platform-role": {
       "put": {
-        "description": "ADMIN seulement, avec une authentification de moins de 10 minutes. Jamais sur son propre compte, jamais en retirant le dernier ADMIN. Chaque changement est journalisé (qui, quel compte, ancien et nouveau rôle, empreinte de l'adresse). Les jetons déjà émis gardent leur ancien rôle au plus 5 minutes.",
+        "description": "ADMIN seulement, avec une authentification de moins de 10 minutes. Jamais sur son propre compte, jamais en retirant le dernier ADMIN, avec un motif de 3 à 500 caractères. Chaque changement est journalisé (qui, quel compte, ancien et nouveau rôle, motif, empreinte de l'adresse). Les jetons déjà émis gardent leur ancien rôle au plus 5 minutes.",
         "operationId": "change",
         "parameters": [
           {
@@ -32,6 +156,16 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformRoleResponse"
+                }
+              }
+            },
+            "description": "Le rôle après le changement"
+          },
           "400": {
             "content": {
               "*/*": {
@@ -40,7 +174,7 @@
                 }
               }
             },
-            "description": "role.invalid"
+            "description": "role.invalid, role.reason-invalid"
           },
           "403": {
             "content": {
@@ -70,7 +204,7 @@
                 }
               }
             },
-            "description": "admin.last-admin"
+            "description": "admin.last-admin, account.not-active"
           }
         },
         "summary": "Changer le rôle de plateforme d'un compte",
@@ -1598,6 +1732,129 @@
   },
   "components": {
     "schemas": {
+      "AccountSearchRequest": {
+        "properties": {
+          "email": {
+            "description": "Adresse exacte et complète",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "type": "object"
+      },
+      "AccountSearchResponse": {
+        "properties": {
+          "items": {
+            "description": "Vide, ou le seul compte de cette adresse",
+            "items": {
+              "$ref": "#/components/schemas/FoundAccount"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "AuditEntry": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "actor": {
+            "description": "Compte auteur",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Motif saisi",
+            "type": "string"
+          },
+          "source": {
+            "description": "Journal d'origine",
+            "type": "string"
+          },
+          "target": {
+            "description": "Compte visé ; absent si la recherche n'a rien trouvé",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "at",
+          "id",
+          "source"
+        ],
+        "type": "object"
+      },
+      "AuditPage": {
+        "properties": {
+          "hasMore": {
+            "type": "boolean"
+          },
+          "items": {
+            "description": "Du plus récent au plus ancien",
+            "items": {
+              "$ref": "#/components/schemas/AuditEntry"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "hasMore",
+          "items"
+        ],
+        "type": "object"
+      },
+      "FoundAccount": {
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "role": {
+            "description": "SUPPORT ou ADMIN ; absent sans rôle de plateforme",
+            "enum": [
+              "CUSTOMER",
+              "SHOP_OWNER",
+              "SHOP_STAFF",
+              "SUPPORT",
+              "ADMIN"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED",
+              "ERASING"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "id",
+          "status"
+        ],
+        "type": "object"
+      },
       "PlatformRoleRequest": {
         "properties": {
           "role": {
@@ -1609,9 +1866,16 @@
               "ADMIN"
             ],
             "type": "string"
+          },
+          "reason": {
+            "description": "3 à 500 caractères, sans donnée personnelle",
+            "type": "string"
           }
         },
-        "type": "object"
+        "type": "object",
+        "required": [
+          "reason"
+        ]
       },
       "PlatformRoleResponse": {
         "type": "object",

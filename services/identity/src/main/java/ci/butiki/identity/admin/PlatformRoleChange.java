@@ -35,6 +35,7 @@ public class PlatformRoleChange {
     private Role newRole;
 
     private byte[] ipHash;
+    private String reason;
 
     @Generated(event = EventType.INSERT)
     @Column(insertable = false, updatable = false)
@@ -42,7 +43,8 @@ public class PlatformRoleChange {
 
     protected PlatformRoleChange() {}
 
-    PlatformRoleChange(UUID actorId, UUID accountId, Role oldRole, Role newRole, byte[] ipHash) {
+    PlatformRoleChange(UUID actorId, UUID accountId, Role oldRole, Role newRole, String reason, byte[] ipHash) {
+        this.reason = reason;
         this.actorId = actorId;
         this.accountId = accountId;
         this.oldRole = oldRole;
@@ -68,6 +70,10 @@ public class PlatformRoleChange {
 
     public Role newRole() {
         return newRole;
+    }
+
+    public String reason() {
+        return reason;
     }
 
     public Instant createdAt() {

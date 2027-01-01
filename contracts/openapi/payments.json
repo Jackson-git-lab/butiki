@@ -6,6 +6,68 @@
     "version": "v1"
   },
   "paths": {
+    "/admin/payments/audit": {
+      "get": {
+        "description": "ADMIN seulement. Notes et décisions sur les dossiers de risque, décisions sur les transferts. Pour la suite, before et beforeId reprennent la date et l'identifiant de la dernière ligne reçue.",
+        "operationId": "readPaymentsAudit",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "beforeId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditPage"
+                }
+              }
+            },
+            "description": "Une page du journal"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditPage"
+                }
+              }
+            },
+            "description": "auth.forbidden"
+          }
+        },
+        "summary": "Journal de Paiements",
+        "tags": [
+          "Administration des paiements"
+        ]
+      }
+    },
     "/webhooks/jeko/{shopId}": {
       "post": {
         "tags": [
@@ -1920,6 +1982,67 @@
   },
   "components": {
     "schemas": {
+      "AuditEntry": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "actor": {
+            "description": "Compte auteur ; absent si l'action vient du système",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Motif saisi",
+            "type": "string"
+          },
+          "shopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "source": {
+            "description": "Journal d'origine",
+            "type": "string"
+          },
+          "target": {
+            "description": "Dossier ou transfert visé",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "at",
+          "id",
+          "source"
+        ],
+        "type": "object"
+      },
+      "AuditPage": {
+        "properties": {
+          "hasMore": {
+            "type": "boolean"
+          },
+          "items": {
+            "description": "Du plus récent au plus ancien",
+            "items": {
+              "$ref": "#/components/schemas/AuditEntry"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "hasMore",
+          "items"
+        ],
+        "type": "object"
+      },
       "PayoutResponse": {
         "type": "object",
         "properties": {
@@ -3048,6 +3171,7 @@
         "type": "object",
         "required": [
           "amountMismatches",
+          "openRiskCases",
           "orphanPayments",
           "payouts",
           "platformPayouts",
@@ -3084,6 +3208,11 @@
           },
           "statementGaps": {
             "description": "Écarts ouverts avec les relevés de Jèko",
+            "format": "int64",
+            "type": "integer"
+          },
+          "openRiskCases": {
+            "description": "Dossiers de risque ouverts",
             "format": "int64",
             "type": "integer"
           }

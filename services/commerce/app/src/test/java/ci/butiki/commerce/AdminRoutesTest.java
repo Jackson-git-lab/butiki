@@ -23,7 +23,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 
 /**
  * Ce que l'équipe peut faire, route par route. Une nouvelle route d'administration doit être ajoutée au tableau : le
- * support lit, seul un administrateur écrit.
+ * support lit, seul un administrateur écrit. Quelques lectures, comme le journal, lui sont réservées.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import({TestcontainersConfiguration.class, TestTokens.class})
@@ -31,8 +31,11 @@ class AdminRoutesTest {
 
     private static final String READ = "READ";
     private static final String WRITE = "WRITE";
+    private static final String ADMIN_ONLY = "ADMIN_ONLY";
 
     private static final Map<String, String> ACCESS = Map.ofEntries(
+            Map.entry("GET /admin/overview", READ),
+            Map.entry("GET /admin/audit", ADMIN_ONLY),
             Map.entry("GET /admin/shops", READ),
             Map.entry("GET /admin/shops/{id}", READ),
             Map.entry("GET /admin/shops/verifications", READ),
@@ -88,7 +91,7 @@ class AdminRoutesTest {
         for (String route : routes()) {
             var response = call(route, support);
             boolean refused = response.statusCode() == 403;
-            if (ACCESS.get(route).equals(WRITE)
+            if (!ACCESS.get(route).equals(READ)
                     ? !refused || !response.body().contains("\"auth.forbidden\"")
                     : refused) {
                 wrong.add(route + " -> " + response.statusCode());

@@ -23,7 +23,7 @@ class StatsQueries {
      * Commande réellement payée : en ligne, dès le paiement ; à la livraison, une fois remise au client. Annulées et
      * remboursées n'en font jamais partie.
      */
-    private static final String PAID = """
+    static final String PAID = """
             ((o.payment_method <> 'CASH_ON_DELIVERY'
                   and o.status in ('PAID', 'PREPARING', 'SHIPPED', 'DELIVERED'))
               or (o.payment_method = 'CASH_ON_DELIVERY' and o.status = 'DELIVERED'))

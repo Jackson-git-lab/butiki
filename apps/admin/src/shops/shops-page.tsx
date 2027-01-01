@@ -50,7 +50,7 @@ function useFailure() {
 }
 
 /** Boutiques de la plateforme : liste filtrable et paginée, fiche avec historique, décision de modération. */
-export function ShopsPage() {
+export function ShopsPage({ heading: Heading = "h1" }: { heading?: "h1" | "h2" }) {
   const { t, i18n } = useTranslation(undefined, { keyPrefix: "admin.shops" })
   const failure = useFailure()
   const [search, setSearch] = useState("")
@@ -80,7 +80,7 @@ export function ShopsPage() {
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
+      <Heading className="text-3xl font-semibold tracking-tight">{t("title")}</Heading>
       <form
         className="flex min-w-0 flex-wrap items-end gap-4"
         onSubmit={(e) => {

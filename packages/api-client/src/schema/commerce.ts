@@ -1,6 +1,26 @@
 // Généré depuis contracts/openapi/commerce.json par `pnpm api:generate`. Ne pas modifier à la main.
 
 export interface paths {
+    "/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Journal de Commerce
+         * @description ADMIN seulement. Modération, fermetures et vérifications des boutiques, décisions sur les signalements, offres, périodes saisies à la main et consultations de commandes. Pour la suite, before et beforeId reprennent la date et l'identifiant de la dernière ligne reçue.
+         */
+        get: operations["readCommerceAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/orders/search": {
         parameters: {
             query?: never;
@@ -33,6 +53,26 @@ export interface paths {
          * @description SUPPORT ou ADMIN, en lecture seule. Statuts, articles, montants, commune, nom et téléphone masqué. Chaque lecture est journalisée.
          */
         get: operations["readSupportOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tableau de bord
+         * @description SUPPORT ou ADMIN. Boutiques par pays et statut, commandes et volume des 30 derniers jours par devise, abonnements et éléments à traiter. Calculé au plus toutes les 5 minutes.
+         */
+        get: operations["readAdminOverview"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1994,6 +2034,45 @@ export interface components {
             /** @description Domaine acheté par le commerçant */
             host: string;
         };
+        AdminOrderVolume: {
+            currency: string;
+            /**
+             * Format: int64
+             * @description Commandes passées
+             */
+            orders: number;
+            /**
+             * Format: int64
+             * @description Commandes payées, ni annulées ni remboursées
+             */
+            paidOrders: number;
+            /**
+             * Format: int64
+             * @description Total des commandes payées, unités mineures
+             */
+            volume: number;
+        };
+        AdminOverview: {
+            /**
+             * Format: date-time
+             * @description Date du calcul
+             */
+            generatedAt: string;
+            /**
+             * Format: int64
+             * @description Signalements à traiter
+             */
+            openReports: number;
+            /** @description Sur les 30 derniers jours, par devise */
+            orders: components["schemas"]["AdminOrderVolume"][];
+            shops: components["schemas"]["AdminShopCount"][];
+            subscriptions: components["schemas"]["AdminSubscriptionCount"][];
+            /**
+             * Format: int64
+             * @description Noms de vendeur à confirmer
+             */
+            verificationsToReview: number;
+        };
         AdminReport: {
             comment?: string;
             /** Format: date-time */
@@ -2030,6 +2109,19 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        AdminShopCount: {
+            /** Format: int64 */
+            count: number;
+            /** @description Code ISO du pays */
+            country: string;
+            /** @description Statut de publication */
+            status: string;
+        };
+        AdminSubscriptionCount: {
+            /** Format: int64 */
+            count: number;
+            status: string;
+        };
         AdsResponse: {
             ads?: components["schemas"]["AdResponse"][];
             /** Format: date-time */
@@ -2040,6 +2132,28 @@ export interface components {
             /** @enum {string} */
             template?: "FASHION" | "GROCERY" | "GENERAL";
             theme?: components["schemas"]["ShopTheme"];
+        };
+        AuditEntry: {
+            action: string;
+            /** @description Compte auteur ; absent si l'action vient du système */
+            actor?: string;
+            /** Format: date-time */
+            at: string;
+            /** Format: uuid */
+            id: string;
+            /** @description Motif saisi */
+            reason?: string;
+            /** Format: uuid */
+            shopId?: string;
+            /** @description Journal d'origine */
+            source: string;
+            /** @description Commande, produit ou offre visés */
+            target?: string;
+        };
+        AuditPage: {
+            hasMore: boolean;
+            /** @description Du plus récent au plus ancien */
+            items: components["schemas"]["AuditEntry"][];
         };
         BlockedPhonePage: {
             items: components["schemas"]["BlockedPhoneResponse"][];
@@ -3711,6 +3825,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    readCommerceAudit: {
+        parameters: {
+            query?: {
+                before?: string;
+                beforeId?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Une page du journal */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuditPage"];
+                };
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuditPage"];
+                };
+            };
+        };
+    };
     searchSupportOrders: {
         parameters: {
             query?: never;
@@ -3790,6 +3937,35 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SupportOrderDetail"];
+                };
+            };
+        };
+    };
+    readAdminOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Les chiffres */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOverview"];
+                };
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminOverview"];
                 };
             };
         };

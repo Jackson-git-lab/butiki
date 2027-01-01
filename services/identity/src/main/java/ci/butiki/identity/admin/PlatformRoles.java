@@ -34,15 +34,20 @@ public class PlatformRoles {
     /**
      * @param actorId administrateur qui agit (compte du jeton)
      * @param role nouveau rôle, {@code null} pour retirer le rôle de plateforme
+     * @param reason motif de 3 à 500 caractères, gardé au journal
      * @param ip adresse du client : seule son empreinte est gardée
      */
     @Transactional
-    public Result change(UUID actorId, UUID accountId, Role role, String ip) {
+    public Result change(UUID actorId, UUID accountId, Role role, String reason, String ip) {
         if (role != null && !role.isPlatformRole()) {
             throw new AdminRejectedException(Reason.INVALID_ROLE);
         }
         if (actorId.equals(accountId)) {
             throw new AdminRejectedException(Reason.SELF_CHANGE);
+        }
+        String cleaned = reason == null ? "" : reason.strip();
+        if (cleaned.length() < 3 || cleaned.length() > 500) {
+            throw new AdminRejectedException(Reason.INVALID_REASON);
         }
         List<Account> admins = accounts.lockAdmins();
         Account target =
@@ -54,10 +59,13 @@ public class PlatformRoles {
         if (previous.orElse(null) == Role.ADMIN && admins.size() <= 1) {
             throw new AdminRejectedException(Reason.LAST_ADMIN);
         }
+        if (role != null && !target.isActive()) {
+            throw new AdminRejectedException(Reason.ACCOUNT_NOT_ACTIVE);
+        }
         target.assignPlatformRole(role);
         accounts.save(target);
         changes.save(new PlatformRoleChange(
-                actorId, accountId, previous.orElse(null), role, ip == null ? null : codes.ipHash(ip)));
+                actorId, accountId, previous.orElse(null), role, cleaned, ip == null ? null : codes.ipHash(ip)));
         return new Result(accountId, previous, Optional.ofNullable(role), true);
     }
 }
