@@ -44,6 +44,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Les informations légales citaient une loi ivoirienne aux boutiques de tous les pays.
 - Sur téléphone, le panier débordait de l’écran et le champ de recherche coupait son libellé.
 - En développement, les photos ne s’affichaient pas et leur envoi depuis l’espace commerçant était bloqué.
+- **Restauration de PostgreSQL** : la commande manuelle et l'exercice de reprise ne trouvaient pas le dépôt des sauvegardes. Les réglages sont désormais lus sans rien exporter, même sans conteneur. La procédure supprime le conteneur arrêté avant son volume, et celle de Garage demande des clés en écriture ([sauvegardes](docs/exploitation/sauvegardes.md)).
 - L'administration n'obtenait pas de certificat derrière le pare-feu : Caddy le signe désormais avec sa propre autorité. Installer sa racine sur les postes d'administration ([serveurs](docs/exploitation/serveurs.md#certificat-de-ladministration)).
 - Les tâches planifiées suivent le déploiement (compte `butiki`, `~/butiki`), copie de Garage comprise, et le contrôle hebdomadaire de restauration lit ses réglages seul. Réinstaller avec `crontab ~/butiki/infra/prod/postgres/crontab`.
 - La page « Mes données » des boutiques s’affiche de nouveau : ses textes n’étaient pas transmis au navigateur.
