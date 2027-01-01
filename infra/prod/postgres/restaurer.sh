@@ -5,8 +5,9 @@
 #   --volume   volume qui recevra les données (doit être vide, ou arrêté : voir « Remise en route »)
 #   --cible    instant visé (restauration à un instant donné) ; sans cible, jusqu'au dernier WAL
 #
-# Variables : PGBACKREST_REPO1_* (dépôt et clé de chiffrement), BUTIKI_POSTGRES_IMAGE
-# (image construite depuis infra/prod/postgres, défaut butiki-postgres:16), BUTIKI_DOCKER_ARGS.
+# Variables : PGBACKREST_REPO1_* (dépôt et clé de chiffrement ; lus par reglages.sh s'ils ne sont
+# pas exportés), BUTIKI_POSTGRES_IMAGE (image construite depuis infra/prod/postgres, défaut
+# butiki-postgres:16), BUTIKI_DOCKER_ARGS.
 # Tout PGBACKREST_* présent dans l'environnement est transmis au conteneur, sans passer
 # par la ligne de commande.
 set -euo pipefail
@@ -31,6 +32,9 @@ if [ -n "$(docker ps -q --filter "volume=$volume")" ]; then
   echo "Le volume $volume est utilisé par un conteneur en marche : arrêtez PostgreSQL d'abord." >&2
   exit 1
 fi
+
+# shellcheck source=reglages.sh
+. "$(dirname "$0")/reglages.sh"
 
 env_args=()
 for nom in $(compgen -e | grep '^PGBACKREST_' || true); do
