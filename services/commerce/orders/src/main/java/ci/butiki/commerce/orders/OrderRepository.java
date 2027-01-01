@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -15,6 +16,22 @@ import org.springframework.data.repository.query.Param;
 interface OrderRepository extends JpaRepository<Order, OrderKey> {
 
     Optional<Order> findByIdempotencyKey(UUID idempotencyKey);
+
+    /** Commandes passées par un compte, les plus récentes d'abord. */
+    Page<Order> findByCustomerAccountIdOrderByCreatedAtDescIdDesc(UUID customerAccountId, Pageable pageable);
+
+    /** Adresses de livraison des commandes d'un compte, sans doublon, la dernière utilisée d'abord. */
+    @Query("""
+            select new ci.butiki.commerce.orders.BuyerAddress(
+                o.delivery.area, o.delivery.district, o.delivery.landmark)
+            from CustomerOrder o
+            where o.customerAccountId = :accountId
+              and o.delivery.method = :home
+            group by o.delivery.area, o.delivery.district, o.delivery.landmark
+            order by max(o.createdAt) desc
+            """)
+    List<BuyerAddress> recentAddresses(
+            @Param("accountId") UUID accountId, @Param("home") DeliveryQuote.Method home, Limit limit);
 
     /** Commandes d'un client, les plus récentes d'abord. */
     Page<Order> findByShopCustomerIdOrderByCreatedAtDescIdDesc(UUID shopCustomerId, Pageable pageable);

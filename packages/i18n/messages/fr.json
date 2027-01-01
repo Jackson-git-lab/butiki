@@ -3027,6 +3027,33 @@
         "rejectedAtOrder": "Votre commande n’a pas été passée. {reason} Le total est recalculé sans remise."
       }
     },
+    "buyer": {
+      "nav": "Mon compte",
+      "title": "Mon compte",
+      "intro": "Facultatif. Avec un compte, retrouvez les commandes passées connecté dans cette boutique et vos adresses.",
+      "loading": "Chargement…",
+      "retry": "Réessayer",
+      "ordersTitle": "Mes commandes",
+      "guestNote": "Les commandes passées sans vous connecter n’apparaissent pas ici : gardez leur lien de suivi.",
+      "noOrders": "Aucune commande avec ce compte dans cette boutique.",
+      "orderNumber": "Commande n° {number}",
+      "show": "Voir le détail",
+      "hide": "Masquer le détail",
+      "showOrder": "Voir le détail de la commande {number}",
+      "hideOrder": "Masquer le détail de la commande {number}",
+      "more": "Commandes plus anciennes",
+      "addressesTitle": "Mes adresses",
+      "myData": "Télécharger ou supprimer mes données",
+      "checkout": {
+        "addresses": "Vos adresses"
+      },
+      "offer": {
+        "title": "Retrouvez vos commandes",
+        "text": "Un compte est facultatif. En vous connectant avant de commander, vos prochaines commandes et vos adresses seront gardées dans cette boutique. Les commandes passées sans compte n’y apparaissent pas.",
+        "action": "Se connecter ou créer un compte",
+        "orders": "Voir mes commandes"
+      }
+    },
     "checkout": {
       "title": "Commande",
       "steps": {

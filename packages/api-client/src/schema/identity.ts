@@ -848,6 +848,11 @@ export interface components {
         OtpVerification: {
             phone: string;
             code: string;
+            /**
+             * @description STOREFRONT : session d'acheteur, sans aucun droit de boutique ni d'équipe
+             * @enum {string}
+             */
+            scope?: "FULL" | "STOREFRONT";
         };
         SignedIn: {
             /** Format: uuid */
@@ -868,6 +873,11 @@ export interface components {
         EmailCodeVerification: {
             email: string;
             code: string;
+            /**
+             * @description STOREFRONT : session d'acheteur, sans aucun droit de boutique ni d'équipe
+             * @enum {string}
+             */
+            scope?: "FULL" | "STOREFRONT";
         };
         Me: {
             /** Format: uuid */

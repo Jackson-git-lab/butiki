@@ -2,13 +2,19 @@
 
 import { useTranslations } from "next-intl"
 import { useEffect, useRef, useState, type FormEvent } from "react"
-import { verifyFactor } from "../app/boutique/[slug]/(shop)/mes-donnees/actions"
-import type { Failure } from "../lib/my-data"
+import type { Failure, Result } from "../lib/api-session"
 import { failureText } from "../lib/my-data-messages"
+import type { Proof } from "../lib/sign-in"
 import { Button, Field } from "./my-controls"
 
 /** Code de la validation en deux étapes, ou code de secours. */
-export function MyFactor({ onVerified }: { onVerified: () => unknown }) {
+export function MyFactor({
+  verify: verifyFactor,
+  onVerified,
+}: {
+  verify: (proof: Proof) => Promise<Result<unknown>>
+  onVerified: () => unknown
+}) {
   const t = useTranslations("vitrine.myData")
   const factor = useTranslations("common.secondFactor")
   const [recovery, setRecovery] = useState(false)
