@@ -84,8 +84,13 @@ export function OrderConfirmation({
       )}
       <section className="flex flex-col gap-1 rounded-[var(--shop-radius)] bg-card p-5 text-sm">
         <h2 className="text-base font-semibold">
-          {home ? fill(t.deliveryHome, { area: delivery.area ?? "", district: delivery.district ?? "" }) : t.pickup}
+          {home
+            ? fill(t.deliveryHome, { area: delivery.area ?? "", district: delivery.district ?? "" })
+            : delivery.pickupName
+              ? fill(t.pickupPoint, { name: delivery.pickupName })
+              : t.pickup}
         </h2>
+        {delivery.pickupAddress && <p className="text-muted-foreground">{delivery.pickupAddress}</p>}
         {home && delivery.delay && (
           <p className="text-muted-foreground">{fill(t.deliveryDelay, { delay: delivery.delay })}</p>
         )}

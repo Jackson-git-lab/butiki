@@ -34,6 +34,7 @@ import {
   type Delivery,
   type Zone,
 } from "../delivery/delivery-api"
+import { PickupPointsCard } from "../delivery/pickup-points"
 import { useCurrentShop } from "../products/use-shop"
 import { legalInfo } from "../settings/settings-api"
 import { SHOP_WIZARD } from "./sign-up"
@@ -144,6 +145,8 @@ function DeliverySettings({ shopId }: { shopId: string }) {
       </Card>
 
       <OptionsForm shopId={shopId} delivery={delivery} address={address} />
+
+      <PickupPointsCard shopId={shopId} />
 
       <ZoneDialog
         shopId={shopId}

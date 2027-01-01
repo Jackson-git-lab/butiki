@@ -20,7 +20,12 @@ public record DeliveryResponse(
         @Schema(
                 requiredMode = Schema.RequiredMode.REQUIRED,
                 description = "Frais des moyens de paiement en ligne ; le paiement à la livraison n'en a pas")
-        List<OnlineMethod> onlinePayments) {
+        List<OnlineMethod> onlinePayments,
+
+        @Schema(
+                requiredMode = Schema.RequiredMode.REQUIRED,
+                description = "Points de retrait proposés ; vide : le retrait se fait à la boutique")
+        List<PickupPointResponse> pickupPoints) {
 
     /**
      * Les frais d'un panier sont donnés par sa validation : ces taux ne servent qu'à les annoncer.
@@ -74,7 +79,10 @@ public record DeliveryResponse(
 
     /** @param terms conditions du paiement en ligne de la boutique ; null s'il n'est pas proposé */
     static DeliveryResponse of(
-            DeliverySettings settings, List<DeliveryZone> zones, OnlinePaymentProperties.Terms terms) {
+            DeliverySettings settings,
+            List<DeliveryZone> zones,
+            OnlinePaymentProperties.Terms terms,
+            List<PickupPoint> pickupPoints) {
         List<OnlineMethod> online = terms == null
                 ? List.of()
                 : terms.methods().stream()
@@ -96,6 +104,7 @@ public record DeliveryResponse(
                 settings.getFreeShippingFromAmount(),
                 zones.stream().map(Zone::of).toList(),
                 methods,
-                online);
+                online,
+                pickupPoints.stream().map(PickupPointResponse::of).toList());
     }
 }

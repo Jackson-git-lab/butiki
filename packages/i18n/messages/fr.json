@@ -776,6 +776,39 @@
           "tooMany": "Nombre maximal de zones atteint.",
           "generic": "Impossible de joindre le serveur. Réessayez dans un instant."
         }
+      },
+      "points": {
+        "title": "Points de retrait",
+        "description": "Sans point actif, le retrait se fait à la boutique. Jusqu’à dix points.",
+        "plan": "Plusieurs points de retrait sont réservés à l’offre Business.",
+        "seePlans": "Voir les offres",
+        "add": "Ajouter un point",
+        "empty": "Aucun point de retrait.",
+        "hidden": "Masqué",
+        "edit": "Modifier le point {name}",
+        "addTitle": "Ajouter un point de retrait",
+        "editTitle": "Modifier le point de retrait",
+        "dialogDescription": "Le client le choisit à la commande.",
+        "name": "Nom du point",
+        "area": "Commune ou quartier",
+        "address": "Adresse",
+        "hours": "Horaires",
+        "phone": "Téléphone",
+        "optional": "Facultatif.",
+        "active": "Proposé aux clients",
+        "delete": "Supprimer",
+        "cancel": "Annuler",
+        "save": "Enregistrer",
+        "added": "Point ajouté",
+        "updated": "Point modifié",
+        "deleted": "Point {name} supprimé",
+        "errors": {
+          "name": "Donnez un nom au point (60 caractères au plus).",
+          "address": "Indiquez l’adresse (200 caractères au plus).",
+          "invalid": "Certains champs ne sont pas valides. Vérifiez le téléphone.",
+          "tooMany": "Nombre maximal de points atteint.",
+          "generic": "Impossible de joindre le serveur. Réessayez dans un instant."
+        }
       }
     },
     "promo": {
@@ -2605,7 +2638,9 @@
         "landmark": "Repère",
         "landmarkPlaceholder": "Ex. : portail bleu, en face de la pharmacie",
         "landmarkHelp": "Facultatif. Aide le livreur à trouver votre porte.",
-        "continue": "Continuer vers le paiement"
+        "continue": "Continuer vers le paiement",
+        "pickupPoint": "Point de retrait",
+        "pickupPointError": "Choisissez un point de retrait."
       },
       "summary": {
         "title": "Récapitulatif de la commande",
@@ -2656,7 +2691,10 @@
         "methodUnavailable": "Ce moyen de paiement n’est pas disponible pour le moment.",
         "tooMany": "Trop de commandes avec ce numéro en peu de temps. Réessayez plus tard.",
         "shopUnavailable": "Cette boutique n’accepte pas de commande pour le moment.",
-        "failed": "La commande n’a pas pu être envoyée. Réessayez dans un instant : elle ne sera pas passée deux fois."
+        "failed": "La commande n’a pas pu être envoyée. Réessayez dans un instant : elle ne sera pas passée deux fois.",
+        "pickupPointRequired": "Choisissez un point de retrait.",
+        "pickupPointUnavailable": "Ce point de retrait n’est plus proposé. Choisissez-en un autre.",
+        "choosePickupPoint": "Choisir un point de retrait"
       },
       "confirmation": {
         "title": "Commande reçue",
@@ -2674,7 +2712,8 @@
         "trackingHelp": "Gardez ce lien : il montre où en est votre commande, sans mot de passe. Ne le partagez qu’avec ceux en qui vous avez confiance.",
         "trackingOpen": "Ouvrir le suivi",
         "trackingCopy": "Copier le lien",
-        "trackingCopied": "Lien copié"
+        "trackingCopied": "Lien copié",
+        "pickupPoint": "Retrait : {name}"
       },
       "online": {
         "pageTitle": "Paiement Wave",
@@ -2742,7 +2781,8 @@
       "busyTitle": "Trop de tentatives",
       "busyDescription": "Patientez une minute, puis rouvrez le lien.",
       "backToShop": "Retour à la boutique",
-      "stopSms": "Ne plus recevoir les offres par SMS"
+      "stopSms": "Ne plus recevoir les offres par SMS",
+      "pickupPoint": "Point de retrait : {name}, {address}"
     },
     "offline": {
       "title": "Vous êtes hors connexion",

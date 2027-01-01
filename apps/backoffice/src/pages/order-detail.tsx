@@ -349,6 +349,8 @@ function OrderView({ shopId, shopName }: { shopId: string; shopName: string }) {
               />
               <div className="flex flex-col gap-0.5">
                 <p className="font-medium">{delivery.method === "PICKUP" ? t("detail.pickup") : t("detail.home")}</p>
+                {delivery.pickupName && <p>{delivery.pickupName}</p>}
+                {delivery.pickupAddress && <p className="text-muted-foreground">{delivery.pickupAddress}</p>}
                 {delivery.area && (
                   <p>
                     {delivery.area}

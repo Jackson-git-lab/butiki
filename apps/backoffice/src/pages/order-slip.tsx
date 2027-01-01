@@ -84,7 +84,11 @@ export function OrderSlipPage() {
             <p className="text-[18px] leading-tight font-bold">{order.customer.name || order.customer.phone}</p>
             <p className="text-[16px] font-semibold tabular">{order.customer.phone}</p>
             {delivery.method === "PICKUP" ? (
-              <p className="text-[13px]">{t("slipPage.pickupNote")}</p>
+              <>
+                <p className="text-[13px]">{t("slipPage.pickupNote")}</p>
+                {delivery.pickupName && <p className="text-[13px] font-semibold">{delivery.pickupName}</p>}
+                {delivery.pickupAddress && <p className="text-[12px]">{delivery.pickupAddress}</p>}
+              </>
             ) : (
               <>
                 <p className="text-[13px]">{[delivery.area, delivery.district].filter(Boolean).join(", ")}</p>

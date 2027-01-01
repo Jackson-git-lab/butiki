@@ -23,6 +23,9 @@ public interface PlanLimits {
     /** Domaine du commerçant sur sa vitrine. */
     String CUSTOM_DOMAIN = "CUSTOM_DOMAIN";
 
+    /** Plusieurs points de retrait. */
+    String PICKUP = "PICKUP";
+
     /**
      * Plafonds de l'offre payée ; vide tant que la boutique est en essai (chaque module garde alors son plafond par
      * défaut).

@@ -363,6 +363,9 @@ public class Orders {
                 delivery.put("area", address.getArea());
                 delivery.put("district", address.getDistrict());
             }
+            if (address.getPickupName() != null) {
+                delivery.put("pickupName", address.getPickupName());
+            }
             delivery.put("feeAmount", order.getDeliveryAmount());
             data.put("delivery", delivery);
         }

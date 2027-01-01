@@ -102,6 +102,7 @@ public record PlaceOrderRequest(
      * @param area commune, la même clé que {@code area} du panier ; obligatoire à domicile
      * @param district quartier, obligatoire à domicile
      * @param landmark repère pour le livreur
+     * @param pickupPointId point choisi pour un retrait ; ignoré à domicile
      */
     public record OrderDeliveryRequest(
             @NotNull DeliveryQuote.Method method,
@@ -109,5 +110,13 @@ public record PlaceOrderRequest(
             @Size(max = 200) String district,
 
             @Schema(description = "Repère pour le livreur") @Size(max = 400)
-            String landmark) {}
+            String landmark,
+
+            @Schema(description = "Point de retrait choisi, obligatoire s'il y en a plusieurs")
+            UUID pickupPointId) {
+
+        public OrderDeliveryRequest(DeliveryQuote.Method method, String area, String district, String landmark) {
+            this(method, area, district, landmark, null);
+        }
+    }
 }

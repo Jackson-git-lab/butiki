@@ -95,6 +95,10 @@ class StaffRoutesTest {
             Map.entry("POST /shops/{shopId}/delivery/zones", "DELIVERY"),
             Map.entry("PUT /shops/{shopId}/delivery/zones/{zoneId}", "DELIVERY"),
             Map.entry("DELETE /shops/{shopId}/delivery/zones/{zoneId}", "DELIVERY"),
+            Map.entry("GET /shops/{shopId}/delivery/pickup-points", "DELIVERY"),
+            Map.entry("POST /shops/{shopId}/delivery/pickup-points", "DELIVERY"),
+            Map.entry("PUT /shops/{shopId}/delivery/pickup-points/{pointId}", "DELIVERY"),
+            Map.entry("DELETE /shops/{shopId}/delivery/pickup-points/{pointId}", "DELIVERY"),
             Map.entry("GET /shops/{shopId}/promo-codes", "PROMOTIONS"),
             Map.entry("POST /shops/{shopId}/promo-codes", "PROMOTIONS"),
             Map.entry("PUT /shops/{shopId}/promo-codes/{promoCodeId}", "PROMOTIONS"),
@@ -153,7 +157,8 @@ class StaffRoutesTest {
 
     @Test
     void eachProfileOnlyReachesItsRoutes() throws Exception {
-        UUID shopId = shop("PRO");
+        // Business : sinon les points de retrait répondraient 403 pour l'offre, et non pour le profil.
+        UUID shopId = shop("BUSINESS");
         List<String> wrong = new ArrayList<>();
 
         for (Set<String> profile : PROFILES) {

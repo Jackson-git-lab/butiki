@@ -4,6 +4,7 @@ import { formatMoney } from "@butiki/ui/lib/utils"
 import { useRouter } from "next/navigation"
 import { useState, type FormEvent } from "react"
 import {
+  chosenPickupPoint,
   loadDraft,
   storeDraft,
   phoneHint,
@@ -29,7 +30,7 @@ export function CheckoutDeliveryForm({
 }: {
   slug: string
   labels: CheckoutLabels
-  delivery: Pick<DeliveryOptions, "pickup" | "zones">
+  delivery: Pick<DeliveryOptions, "pickup" | "zones" | "pickupPoints">
 }) {
   const { lines, priced, ready } = useCart()
   if (!ready) return null
@@ -45,7 +46,7 @@ function Form({
 }: {
   slug: string
   labels: CheckoutLabels
-  delivery: Pick<DeliveryOptions, "pickup" | "zones">
+  delivery: Pick<DeliveryOptions, "pickup" | "zones" | "pickupPoints">
   priced: ReturnType<typeof useCart>["priced"]
 }) {
   const router = useRouter()
@@ -61,7 +62,9 @@ function Form({
     return { ...saved, method }
   })
   const [tried, setTried] = useState(false)
-  const errors: DraftErrors = validateDraft(draft, country)
+  const points = delivery.pickupPoints ?? []
+  const point = chosenPickupPoint(draft, points)
+  const errors: DraftErrors = validateDraft(draft, country, points)
   const shown = tried ? errors : {}
   const set = (patch: Partial<CheckoutDraft>) => setDraft((current) => ({ ...current, ...patch }))
   const noMode = !canDeliver && !delivery.pickup
@@ -69,12 +72,13 @@ function Form({
   function submit(event: FormEvent) {
     event.preventDefault()
     setTried(true)
-    const first = (["name", "phone", "area", "district"] as const).find((key) => errors[key])
+    const first = (["name", "phone", "pickupPoint", "area", "district"] as const).find((key) => errors[key])
     if (first) {
       document.getElementById(`co-${first}`)?.focus()
       return
     }
-    storeDraft(slug, draft)
+    // Le point affiché est envoyé même s'il est seul : remplacé entre-temps, la commande est refusée.
+    storeDraft(slug, { ...draft, pickupPointId: point?.id })
     router.push("/commande/paiement")
   }
 
@@ -165,6 +169,33 @@ function Form({
                   />
                 )}
               </div>
+            )}
+            {draft.method === "PICKUP" && points.length > 0 && (
+              <fieldset
+                id="co-pickupPoint"
+                tabIndex={-1}
+                aria-describedby={shown.pickupPoint ? "co-pickupPoint-error" : undefined}
+                className="flex flex-col gap-2"
+              >
+                <legend className="mb-2 text-sm font-medium">{t.pickupPoint}</legend>
+                {points.map((candidate) => (
+                  <Mode
+                    key={candidate.id}
+                    name="co-point"
+                    checked={candidate.id === point?.id}
+                    onSelect={() => set({ pickupPointId: candidate.id })}
+                    title={candidate.name}
+                    hint={[candidate.address, candidate.area, candidate.hours, candidate.phone]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  />
+                ))}
+                {shown.pickupPoint && (
+                  <p id="co-pickupPoint-error" className="text-sm text-destructive">
+                    {t.pickupPointError}
+                  </p>
+                )}
+              </fieldset>
             )}
             {draft.method === "HOME" && canDeliver && (
               <div className="flex flex-col gap-4">
@@ -267,12 +298,14 @@ function Form({
 }
 
 function Mode({
+  name = "co-mode",
   checked,
   onSelect,
   title,
   hint,
   price,
 }: {
+  name?: string
   checked: boolean
   onSelect: () => void
   title: string
@@ -285,7 +318,7 @@ function Mode({
         checked ? "shadow-[inset_0_0_0_2px_var(--shop-color)]" : "shadow-[inset_0_0_0_1px_var(--border)]"
       }`}
     >
-      <input type="radio" name="co-mode" checked={checked} onChange={onSelect} className="accent-[var(--shop-color)]" />
+      <input type="radio" name={name} checked={checked} onChange={onSelect} className="accent-[var(--shop-color)]" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="font-medium">{title}</span>
         {hint && <span className="text-sm text-muted-foreground">{hint}</span>}

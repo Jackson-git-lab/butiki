@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useState } from "react"
 import { placeOrder, quoteCart, type PlaceOrderResult } from "../app/boutique/[slug]/(shop)/commande/actions"
 import type { PricedCart } from "../lib/cart"
+import type { DeliveryOptions } from "../lib/storefront"
 import {
   checkPhone,
+  chosenPickupPoint,
   clean,
   displayPhone,
   finishOrder,
@@ -34,11 +36,13 @@ export function CheckoutPayment({
   shopName,
   labels,
   paymentMethods,
+  pickupPoints = [],
 }: {
   slug: string
   shopName: string
   labels: CheckoutLabels
   paymentMethods: string[]
+  pickupPoints?: DeliveryOptions["pickupPoints"]
 }) {
   const { ready, lines, cartId, clear } = useCart()
   if (!ready) return null
@@ -49,6 +53,7 @@ export function CheckoutPayment({
       shopName={shopName}
       labels={labels}
       paymentMethods={paymentMethods}
+      pickupPoints={pickupPoints}
       cartId={cartId}
       clear={clear}
     />
@@ -60,6 +65,7 @@ function Payment({
   shopName,
   labels,
   paymentMethods,
+  pickupPoints,
   cartId,
   clear,
 }: {
@@ -67,6 +73,7 @@ function Payment({
   shopName: string
   labels: CheckoutLabels
   paymentMethods: string[]
+  pickupPoints: DeliveryOptions["pickupPoints"]
   cartId: string
   clear: () => void
 }) {
@@ -74,7 +81,9 @@ function Payment({
   const { country, currency, labels: shopLabels, promoCode } = useCart()
   const t = labels.payment
   const [draft, setDraft] = useState<CheckoutDraft>(() => loadDraft(slug))
-  const complete = Object.keys(validateDraft(draft, country)).length === 0
+  const complete = Object.keys(validateDraft(draft, country, pickupPoints)).length === 0
+  const point = draft.method === "PICKUP" ? chosenPickupPoint(draft, pickupPoints) : undefined
+  const pointId = point?.id
   const [quote, setQuote] = useState<PricedCart | null>(null)
   const [problem, setProblem] = useState<Problem | null>(null)
   const [changedTotal, setChangedTotal] = useState<number | null>(null)
@@ -85,7 +94,7 @@ function Payment({
   const promo = rejected === null ? promoCode : undefined
 
   const refresh = useCallback(async () => {
-    const choice = { method: draft.method, area: draft.area }
+    const choice = { method: draft.method, area: draft.area, pickupPointId: pointId }
     const result = promo ? await quoteCart(slug, cartId, choice, promo) : await quoteCart(slug, cartId, choice)
     if (result.ok) {
       setQuote(result.cart)
@@ -94,7 +103,7 @@ function Payment({
     } else {
       setProblem(result.reason === "error" ? "failed" : result.reason)
     }
-  }, [slug, cartId, draft.method, draft.area, promo])
+  }, [slug, cartId, draft.method, draft.area, pointId, promo])
 
   useEffect(() => {
     if (!complete) return
@@ -164,7 +173,7 @@ function Payment({
                 district: clean(draft.district),
                 landmark: clean(draft.landmark),
               }
-            : { method: "PICKUP" },
+            : { method: "PICKUP", pickupPointId: pointId },
         paymentMethod: chosen,
         expectedPayableAmount: payable,
         smsMarketingConsent: draft.smsMarketingConsent,
@@ -213,6 +222,8 @@ function Payment({
     invalid: errors.invalid,
     "unknown-area": errors.unknownArea,
     "pickup-unavailable": errors.pickupUnavailable,
+    "pickup-point-required": errors.pickupPointRequired,
+    "pickup-point-unavailable": errors.pickupPointUnavailable,
     "method-unavailable": errors.methodUnavailable,
     "key-reused": errors.failed,
     "too-many": errors.tooMany,
@@ -243,6 +254,11 @@ function Payment({
               <p>
                 {clean(draft.name)}, {displayPhone(phone, country)}
               </p>
+              {point && (
+                <p className="text-muted-foreground">
+                  {point.name}, {point.address}
+                </p>
+              )}
               {draft.method === "HOME" && (
                 <p className="text-muted-foreground">
                   {clean(draft.district)}, {clean(draft.area)}
@@ -380,6 +396,11 @@ function Payment({
                     )
                   : ""}
             </p>
+            {(problem === "pickup-point-required" || problem === "pickup-point-unavailable") && (
+              <a href="/commande" className="self-start text-sm font-semibold underline underline-offset-4">
+                {errors.choosePickupPoint}
+              </a>
+            )}
             {(problem === "cart-changed" || problem === "total-changed") && (
               <a href="/panier" className="self-start text-sm font-semibold underline underline-offset-4">
                 {errors.seeCart}

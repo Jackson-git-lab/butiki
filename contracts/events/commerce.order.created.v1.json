@@ -161,6 +161,10 @@
           "type": "string",
           "description": "Quartier, seulement à domicile"
         },
+        "pickupName": {
+          "type": "string",
+          "description": "Nom du point de retrait choisi ; absent à domicile ou pour un retrait à la boutique"
+        },
         "feeAmount": {
           "type": "integer",
           "minimum": 0,

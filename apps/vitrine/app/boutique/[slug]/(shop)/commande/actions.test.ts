@@ -205,3 +205,25 @@ it("transmet l'adresse du visiteur avec la commande et le calcul du panier", asy
   expect(sentHeaders(0)["X-Forwarded-For"]).toBe("203.0.113.7")
   expect(sentHeaders(1)["X-Forwarded-For"]).toBe("198.51.100.4")
 })
+
+it("calcule le panier avec le point de retrait et dit pourquoi il est refusé", async () => {
+  const point = "7f9619ff-8b86-4011-b42d-00c04fc964ff"
+  fetchMock.mockResolvedValueOnce(reply(409, { code: "delivery.pickup-point-required" }))
+  fetchMock.mockResolvedValueOnce(reply(409, { code: "delivery.pickup-point-unavailable" }))
+
+  expect(await quoteCart("chez-awa", CART, { method: "PICKUP" })).toEqual({
+    ok: false,
+    reason: "pickup-point-required",
+  })
+  expect(await quoteCart("chez-awa", CART, { method: "PICKUP", pickupPointId: point })).toEqual({
+    ok: false,
+    reason: "pickup-point-unavailable",
+  })
+  expect(fetchMock.mock.calls[1]![0]).toContain(`/validate?pickup=true&pickupPointId=${point}`)
+})
+
+it.each(["pickup-point-required", "pickup-point-unavailable"])("traduit le refus de commande %s", async (reason) => {
+  fetchMock.mockResolvedValue(reply(409, { code: `delivery.${reason}` }))
+
+  expect(await placeOrder(input)).toEqual({ ok: false, reason })
+})
