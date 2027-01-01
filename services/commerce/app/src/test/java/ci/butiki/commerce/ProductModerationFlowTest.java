@@ -55,21 +55,21 @@ class ProductModerationFlowTest {
         UUID account = UUID.randomUUID();
         String slug = "signal-" + UUID.randomUUID().toString().substring(0, 8);
         var created = send("POST", "/shops", """
-                {"name":"Chez Awa","slug":"%s","category":"FOOD","template":"GROCERY","country":"SN"}
+                {"name":"Chez Awa","slug":"%s","category":"FOOD","template":"GROCERY","country":"CI"}
                 """.formatted(slug), tokens.customer(account));
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
         UUID shopId = UUID.fromString(json.readTree(created.body()).get("id").asString());
         String owner = tokens.owner(account, shopId);
-        send("PUT", "/shops/" + shopId + "/legal", LEGAL, owner);
+        expect(200, send("PUT", "/shops/" + shopId + "/legal", LEGAL, owner));
         TestSubscriptions.activate(jdbc, shopId);
-        String productId = json.readTree(send(
-                                "POST",
-                                "/shops/" + shopId + "/products",
-                                "{\"name\":\"Pistolets à eau\",\"priceAmount\":1000,\"status\":\"ACTIVE\"}",
-                                owner)
-                        .body())
-                .get("id")
-                .asString();
-        send("POST", "/shops/" + shopId + "/publish", null, owner);
+        var added = send(
+                "POST",
+                "/shops/" + shopId + "/products",
+                "{\"name\":\"Pistolets à eau\",\"priceAmount\":1000,\"status\":\"ACTIVE\"}",
+                owner);
+        expect(201, added);
+        String productId = json.readTree(added.body()).get("id").asString();
+        expect(200, send("POST", "/shops/" + shopId + "/publish", null, owner));
         String product = "/shops/" + shopId + "/products/" + productId;
         String admin = tokens.platform(UUID.randomUUID(), "ADMIN", true, Instant.now());
 
@@ -90,7 +90,8 @@ class ProductModerationFlowTest {
         assertThat(queue.size()).as("automatique, produit, boutique").isEqualTo(3);
         String customerReport = null;
         for (JsonNode item : queue) {
-            if (item.get("source").asString().equals("CUSTOMER") && item.has("productName")) {
+            if (item.get("source").asString().equals("CUSTOMER")
+                    && !item.get("productId").isNull()) {
                 customerReport = item.get("id").asString();
             }
         }
@@ -100,13 +101,15 @@ class ProductModerationFlowTest {
                 "/admin/reports/" + customerReport + "/decision",
                 "{\"decision\":\"UPHOLD\",\"reason\":\"Objet interdit\"}",
                 admin);
-        assertThat(decided.statusCode()).isEqualTo(200);
+        expect(200, decided);
         assertThat(reportsOf(shopId, "UPHELD", admin).size()).isEqualTo(2);
         assertThat(send("GET", "/public/shops/" + slug + "/products/" + productId, null, null)
                         .statusCode())
                 .isEqualTo(404);
 
-        JsonNode seen = json.readTree(send("GET", product, null, owner).body());
+        var read = send("GET", product, null, owner);
+        expect(200, read);
+        JsonNode seen = json.readTree(read.body());
         assertThat(seen.get("moderationStatus").asString()).isEqualTo("REMOVED");
         assertThat(seen.get("moderationReason").asString()).isEqualTo("Objet interdit");
         assertThat(seen.get("status").asString()).isEqualTo("DRAFT");
@@ -125,18 +128,19 @@ class ProductModerationFlowTest {
                         .statusCode())
                 .isEqualTo(200);
 
-        assertThat(send(
-                                "POST",
-                                "/admin/reports/" + customerReport + "/erasure",
-                                "{\"reason\":\"Demande par e-mail\"}",
-                                admin)
-                        .body())
-                .doesNotContain("À vérifier");
+        var erased = send(
+                "POST", "/admin/reports/" + customerReport + "/erasure", "{\"reason\":\"Demande par e-mail\"}", admin);
+        expect(200, erased);
+        assertThat(erased.body()).doesNotContain("À vérifier");
         List<String> journal = ShopContext.run(
                 shopId,
                 () -> transactions.execute(tx -> jdbc.queryForList(
                         "select action from catalog.product_moderation_log order by created_at", String.class)));
         assertThat(journal).containsExactly("UPHOLD", "RESTORE", "ERASE");
+    }
+
+    private static void expect(int status, HttpResponse<String> response) {
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(status);
     }
 
     private JsonNode reportsOf(UUID shopId, String status, String token) throws Exception {
