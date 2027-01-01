@@ -24,14 +24,14 @@ export function Ticker({ messages }: { messages: string[] }) {
   const t = useTranslations("vitrine.ads")
   if (messages.length === 0) return null
   return (
-    <ul
-      aria-label={t("ticker")}
-      className="flex flex-wrap justify-center gap-x-6 gap-y-1 bg-foreground px-5 py-2 text-center text-xs font-medium text-background"
-    >
-      {messages.map((message, i) => (
-        <li key={i}>{message}</li>
-      ))}
-    </ul>
+    // Une zone nommée : tout le contenu de la page reste dans un repère pour les lecteurs d'écran.
+    <section aria-label={t("ticker")} className="bg-foreground text-background">
+      <ul className="flex flex-wrap justify-center gap-x-6 gap-y-1 px-5 py-2 text-center text-xs font-medium">
+        {messages.map((message, i) => (
+          <li key={i}>{message}</li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

@@ -57,7 +57,7 @@ describe("publicités de la vitrine", () => {
     )
 
     expect(screen.getByRole("link", { name: "Offre 3" })).toHaveAttribute("href", "/produits?promo=1")
-    const ticker = screen.getByRole("list", { name: "Annonces de la boutique" })
+    const ticker = screen.getByRole("region", { name: "Annonces de la boutique" })
     expect(within(ticker).getByText("Ouvert le dimanche")).toBeInTheDocument()
   })
 
