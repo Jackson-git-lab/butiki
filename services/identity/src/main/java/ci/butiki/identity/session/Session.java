@@ -40,6 +40,13 @@ public class Session {
         REVOKED_BY_USER
     }
 
+    /** Ce que la session peut donner comme droits, choisi à la connexion et jamais changé ensuite. */
+    public enum Scope {
+        FULL,
+        /** Ouverte depuis la vitrine d'une boutique : droits d'acheteur seulement, même après le second facteur. */
+        STOREFRONT
+    }
+
     /** Valeur d'{@code amr} qui dit qu'un second facteur a été saisi. */
     public static final String MFA = "mfa";
 
@@ -50,6 +57,10 @@ public class Session {
     private UUID accountId;
     private UUID shopId;
     private String userAgent;
+
+    @Enumerated(EnumType.STRING)
+    private Scope scope = Scope.FULL;
+
     private Instant lastUsedAt;
     private Instant expiresAt;
     private Instant revokedAt;
@@ -71,8 +82,10 @@ public class Session {
 
     protected Session() {}
 
-    static Session open(UUID accountId, UUID shopId, String userAgent, String amr, Instant now, Instant expiresAt) {
+    static Session open(
+            UUID accountId, UUID shopId, String userAgent, String amr, Scope scope, Instant now, Instant expiresAt) {
         Session session = new Session();
+        session.scope = scope;
         session.accountId = accountId;
         session.shopId = shopId;
         session.userAgent = userAgent;
@@ -124,6 +137,10 @@ public class Session {
     /** Dernière authentification forte ; {@code createdAt} tant qu'aucune élévation n'a eu lieu. */
     public Instant authTime() {
         return authenticatedAt != null ? authenticatedAt : createdAt;
+    }
+
+    public Scope scope() {
+        return scope;
     }
 
     public UUID id() {

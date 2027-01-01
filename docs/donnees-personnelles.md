@@ -26,6 +26,8 @@ L'éditeur de Butiki est responsable des comptes et de la sécurité de la plate
 | Lutte contre la fraude      | clients, commerçants                     | empreintes de numéros, de noms et d'adresses IP, compteurs                              | Paiements        | aucun                                   |
 | Messages                    | clients, commerçants                     | numéro, e-mail, contenu des variables                                                   | Notifications    | fournisseurs de SMS et d'e-mail         |
 
+Compte acheteur d'une boutique (`/compte`) : la personne connectée relit les commandes passées avec son compte et les adresses qu'elle y a saisies, jamais celles de la fiche client du commerçant. La connexion est gardée par des cookies propres à l'hôte de la boutique.
+
 ## Conservation
 
 | Donnée                                               | Durée actuelle                                                                                                                                                                                                                        |
@@ -34,6 +36,7 @@ L'éditeur de Butiki est responsable des comptes et de la sécurité de la plate
 | Demandes de suppression (`privacy_requests`)         | sans purge : identifiants et états seulement, pour rejouer les effacements après une restauration                                                                                                                                     |
 | Empreinte des contacts d'un commerçant banni         | 3 ans après la suppression de son compte                                                                                                                                                                                              |
 | Sessions et jetons                                   | jusqu'à leur expiration, puis purge                                                                                                                                                                                                   |
+| Cookies du compte acheteur                           | 30 jours après la dernière utilisation, ou jusqu'à la déconnexion                                                                                                                                                                     |
 | Journal de sécurité (`security_events`)              | purge quotidienne des événements de plus d'un an                                                                                                                                                                                      |
 | Invitations                                          | contact effacé quand l'invitation n'est plus en attente ; nom de l'invité effacé 30 jours après la fin de l'invitation                                                                                                                |
 | Fiche client et commandes                            | jusqu'à l'effacement demandé au commerçant, ou 30 jours après la fermeture de la boutique : l'identité est alors retirée, les montants, produits et dates restent. Les commandes antérieures aux fiches suivent le numéro de la fiche |

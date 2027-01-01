@@ -4,7 +4,9 @@ const cookieValue = vi.fn<() => string | undefined>()
 const forwardedFor = vi.fn<() => string | null>()
 vi.mock("next/headers", () => ({
   headers: async () => ({ get: (name: string) => (name === "x-forwarded-for" ? forwardedFor() : null) }),
-  cookies: async () => ({ get: (name: string) => (name === "butiki_access" ? { value: cookieValue() } : undefined) }),
+  cookies: async () => ({
+    get: (name: string) => (name === "butiki_client" && cookieValue() ? { value: cookieValue() } : undefined),
+  }),
 }))
 
 const { placeOrder, quoteCart } = await import("./actions")

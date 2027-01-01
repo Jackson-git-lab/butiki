@@ -19,9 +19,11 @@ vi.mock("../app/boutique/[slug]/(shop)/panier/actions", () => ({
 }))
 const quoteCart = vi.fn()
 const placeOrder = vi.fn()
+const savedAddresses = vi.fn()
 vi.mock("../app/boutique/[slug]/(shop)/commande/actions", () => ({
   quoteCart: (...args: unknown[]) => quoteCart(...args),
   placeOrder: (...args: unknown[]) => placeOrder(...args),
+  savedAddresses: (...args: unknown[]) => savedAddresses(...args),
 }))
 const push = vi.fn()
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }))
@@ -32,6 +34,7 @@ const { CheckoutPayment } = await import("./checkout-payment")
 const { OrderConfirmation } = await import("./order-confirmation")
 
 const labels = messages.fr.vitrine.checkout
+const buyer = messages.fr.vitrine.buyer
 const delivery = {
   pickup: true,
   pickupPoints: [],
@@ -72,7 +75,8 @@ beforeEach(() => {
       lines: [{ productId: "p1", quantity: 2, seenPriceAmount: 5000 }],
     }),
   )
-  for (const mock of [saveCart, validateCart, quoteCart, placeOrder, push]) mock.mockReset()
+  for (const mock of [saveCart, validateCart, quoteCart, placeOrder, savedAddresses, push]) mock.mockReset()
+  document.cookie = "butiki_client_connu=; max-age=0"
   saveCart.mockResolvedValue({ ok: true, cart: cart() })
   quoteCart.mockResolvedValue({ ok: true, cart: cart() })
 })
@@ -94,7 +98,7 @@ function inShop(children: React.ReactNode) {
 const filledDraft = { ...emptyDraft(), name: "Awa K.", phone: "07 12 34 56 78", area: "Cocody", district: "Riviera 2" }
 
 it("Livraison : dit quels champs corriger et ne passe pas à l'écran suivant", async () => {
-  inShop(<CheckoutDeliveryForm slug="chez-awa" labels={labels} delivery={delivery} />)
+  inShop(<CheckoutDeliveryForm buyer={buyer.checkout} slug="chez-awa" labels={labels} delivery={delivery} />)
   await screen.findByRole("heading", { name: "Livraison", level: 1 })
 
   fireEvent.change(screen.getByLabelText("Téléphone"), { target: { value: "27 21 23 45 67" } })
@@ -108,7 +112,7 @@ it("Livraison : dit quels champs corriger et ne passe pas à l'écran suivant", 
 })
 
 it("Livraison : distingue un numéro qui n'est pas un mobile", async () => {
-  inShop(<CheckoutDeliveryForm slug="chez-awa" labels={labels} delivery={delivery} />)
+  inShop(<CheckoutDeliveryForm buyer={buyer.checkout} slug="chez-awa" labels={labels} delivery={delivery} />)
   await screen.findByRole("heading", { name: "Livraison", level: 1 })
 
   fireEvent.change(screen.getByLabelText("Téléphone"), { target: { value: "+225 06 12 34 56 78" } })
@@ -118,7 +122,7 @@ it("Livraison : distingue un numéro qui n'est pas un mobile", async () => {
 })
 
 it("Livraison : garde le brouillon et passe au paiement", async () => {
-  inShop(<CheckoutDeliveryForm slug="chez-awa" labels={labels} delivery={delivery} />)
+  inShop(<CheckoutDeliveryForm buyer={buyer.checkout} slug="chez-awa" labels={labels} delivery={delivery} />)
   await screen.findByRole("heading", { name: "Livraison", level: 1 })
 
   fireEvent.change(screen.getByLabelText("Nom et prénom"), { target: { value: "Awa K." } })
@@ -133,7 +137,7 @@ it("Livraison : garde le brouillon et passe au paiement", async () => {
 })
 
 it("Livraison : un retrait n'a besoin ni de commune ni de quartier", async () => {
-  inShop(<CheckoutDeliveryForm slug="chez-awa" labels={labels} delivery={delivery} />)
+  inShop(<CheckoutDeliveryForm buyer={buyer.checkout} slug="chez-awa" labels={labels} delivery={delivery} />)
   await screen.findByRole("heading", { name: "Livraison", level: 1 })
 
   fireEvent.click(screen.getByRole("radio", { name: /Retrait à la boutique/ }))
@@ -147,7 +151,7 @@ it("Livraison : un retrait n'a besoin ni de commune ni de quartier", async () =>
 
 it("Livraison : un panier vide renvoie vers les produits", async () => {
   window.localStorage.clear()
-  inShop(<CheckoutDeliveryForm slug="chez-awa" labels={labels} delivery={delivery} />)
+  inShop(<CheckoutDeliveryForm buyer={buyer.checkout} slug="chez-awa" labels={labels} delivery={delivery} />)
 
   expect(await screen.findByText(labels.emptyCart)).toBeInTheDocument()
 })
@@ -357,7 +361,7 @@ it("Confirmation : affiche le numéro, le récapitulatif et le montant à régle
     currency: "XOF",
     nextAction: "NONE",
   })
-  render(<OrderConfirmation slug="chez-awa" country="CI" labels={labels} />)
+  render(<OrderConfirmation buyer={buyer.offer} slug="chez-awa" country="CI" labels={labels} />)
 
   expect(await screen.findByText("Commande n° 1049")).toBeInTheDocument()
   expect(screen.getByText(/Merci Awa K\./)).toBeInTheDocument()
@@ -395,7 +399,7 @@ it("Confirmation : affiche le lien de suivi sur le domaine de la boutique et per
   finishOrder("chez-awa", receipt(TOKEN))
   const writeText = vi.fn().mockResolvedValue(undefined)
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
-  render(<OrderConfirmation slug="chez-awa" country="CI" labels={labels} />)
+  render(<OrderConfirmation buyer={buyer.offer} slug="chez-awa" country="CI" labels={labels} />)
 
   const url = `${window.location.origin}/suivi/${TOKEN}`
   expect(await screen.findByRole("heading", { name: labels.confirmation.trackingTitle })).toBeInTheDocument()
@@ -411,14 +415,14 @@ it("Confirmation : affiche le lien de suivi sur le domaine de la boutique et per
 
 it("Confirmation : sans jeton (renvoi de la même commande), pas de lien de suivi", async () => {
   finishOrder("chez-awa", receipt())
-  render(<OrderConfirmation slug="chez-awa" country="CI" labels={labels} />)
+  render(<OrderConfirmation buyer={buyer.offer} slug="chez-awa" country="CI" labels={labels} />)
 
   await screen.findByText("Commande n° 1049")
   expect(screen.queryByText(labels.confirmation.trackingTitle)).not.toBeInTheDocument()
 })
 
 it("Confirmation : sans accusé gardé, propose de retourner à la boutique", async () => {
-  render(<OrderConfirmation slug="chez-awa" country="CI" labels={labels} />)
+  render(<OrderConfirmation buyer={buyer.offer} slug="chez-awa" country="CI" labels={labels} />)
 
   expect(await screen.findByText(labels.confirmation.none)).toBeInTheDocument()
 })
@@ -432,7 +436,7 @@ it("Livraison : une boutique sénégalaise demande un numéro sénégalais et af
       currency="XOF"
       labels={{ cart: messages.fr.vitrine.cart, product: messages.fr.vitrine.product }}
     >
-      <CheckoutDeliveryForm slug="chez-awa" labels={labels} delivery={delivery} />
+      <CheckoutDeliveryForm buyer={buyer.checkout} slug="chez-awa" labels={labels} delivery={delivery} />
     </CartProvider>,
   )
   await screen.findByRole("heading", { name: "Livraison", level: 1 })
@@ -458,7 +462,7 @@ function fillPickup() {
 const savedDraft = () => JSON.parse(window.sessionStorage.getItem("butiki.commande.chez-awa")!)
 
 it("Livraison : avec plusieurs points de retrait, il faut en choisir un", async () => {
-  inShop(<CheckoutDeliveryForm slug="chez-awa" labels={labels} delivery={withPoints()} />)
+  inShop(<CheckoutDeliveryForm buyer={buyer.checkout} slug="chez-awa" labels={labels} delivery={withPoints()} />)
   await screen.findByRole("heading", { name: "Livraison", level: 1 })
   fillPickup()
   fireEvent.click(screen.getByRole("button", { name: "Continuer vers le paiement" }))
@@ -474,7 +478,14 @@ it("Livraison : avec plusieurs points de retrait, il faut en choisir un", async 
 })
 
 it("Livraison : le seul point de retrait est choisi d'office", async () => {
-  inShop(<CheckoutDeliveryForm slug="chez-awa" labels={labels} delivery={withPoints(points.slice(0, 1))} />)
+  inShop(
+    <CheckoutDeliveryForm
+      buyer={buyer.checkout}
+      slug="chez-awa"
+      labels={labels}
+      delivery={withPoints(points.slice(0, 1))}
+    />,
+  )
   await screen.findByRole("heading", { name: "Livraison", level: 1 })
   fillPickup()
 
@@ -517,8 +528,33 @@ it("Confirmation : nomme le point de retrait", async () => {
     ...order,
     delivery: { ...order.delivery, pickupName: "Marché d’Adjamé", pickupAddress: "Allée 3, Adjamé" },
   })
-  render(<OrderConfirmation slug="chez-awa" country="CI" labels={labels} />)
+  render(<OrderConfirmation buyer={buyer.offer} slug="chez-awa" country="CI" labels={labels} />)
 
   expect(await screen.findByRole("heading", { name: /Marché d’Adjamé/ })).toBeInTheDocument()
   expect(screen.getByText("Allée 3, Adjamé")).toBeInTheDocument()
+})
+
+it("Livraison : un acheteur connecté retrouve ses adresses des communes livrées", async () => {
+  document.cookie = "butiki_client_connu=1"
+  savedAddresses.mockResolvedValue([
+    { area: "Ailleurs", district: "Centre" },
+    { area: "Koumassi", district: "Remblais", landmark: "porte verte" },
+    { area: "Cocody", district: "Angré" },
+  ])
+  inShop(<CheckoutDeliveryForm buyer={buyer.checkout} slug="chez-awa" labels={labels} delivery={delivery} />)
+
+  await waitFor(() => expect(screen.getByLabelText("Quartier")).toHaveValue("Remblais"))
+  expect(screen.getByLabelText("Commune")).toHaveValue("Koumassi")
+  expect(screen.queryByRole("button", { name: /Ailleurs/ })).not.toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole("button", { name: "Angré, Cocody" }))
+  expect(screen.getByLabelText("Quartier")).toHaveValue("Angré")
+  expect(screen.getByLabelText("Repère")).toHaveValue("")
+})
+
+it("Livraison : un invité ne déclenche aucun appel", async () => {
+  inShop(<CheckoutDeliveryForm buyer={buyer.checkout} slug="chez-awa" labels={labels} delivery={delivery} />)
+  await screen.findByRole("heading", { name: "Livraison", level: 1 })
+
+  expect(savedAddresses).not.toHaveBeenCalled()
 })

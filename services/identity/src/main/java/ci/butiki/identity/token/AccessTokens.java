@@ -3,6 +3,7 @@ package ci.butiki.identity.token;
 import ci.butiki.identity.account.Account;
 import ci.butiki.identity.account.Role;
 import ci.butiki.identity.account.ShopMembership;
+import ci.butiki.security.ResourceServerAutoConfiguration;
 import ci.butiki.security.ShopAccess;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
@@ -29,10 +30,13 @@ import org.springframework.stereotype.Component;
  * sid      session (appareil) : sert à révoquer une session avant l'expiration du jeton
  * roles    CUSTOMER, plus SHOP_OWNER/SHOP_STAFF pour la boutique du jeton, plus SUPPORT/ADMIN seulement si la
  *          session a saisi le second facteur (amr contient mfa), avec un jeton de 5 min au lieu de 15 ;
- *          CUSTOMER seul tant qu'une session n'a pas saisi le second facteur du compte (session restreinte)
+ *          CUSTOMER seul tant qu'une session n'a pas saisi le second facteur du compte (session restreinte), et
+ *          toujours pour une session ouverte depuis une vitrine
  * shop_id  boutique du jeton, absente pour un simple acheteur et pour une session restreinte
  * shop_permissions  permissions d'un employé dans cette boutique ; absent pour le propriétaire. Le jeton d'un employé
  *          dure 5 min, comme celui de l'équipe Butiki
+ * mfa_pending vrai tant qu'un second facteur reste à saisir : un autre service, qui ne sait pas si le compte en a
+ *          un, refuse alors ce qui est réservé à une session complète ; absent sinon
  * auth_time dernière authentification forte : la connexion, ou la dernière élévation par TOTP ; un renouvellement
  *          ne la change pas
  * amr      méthodes d'authentification (RFC 8176 : sms, otp pour le TOTP, mfa ; locales : email, google,
@@ -48,6 +52,7 @@ public class AccessTokens {
     public static final String SESSION_ID = "sid";
     public static final String AUTH_TIME = "auth_time";
     public static final String AMR = "amr";
+    public static final String MFA_PENDING = ResourceServerAutoConfiguration.MFA_PENDING;
     private static final String MFA = "mfa";
 
     /** Jeton signé et date d'expiration, pour la durée du cookie. */
@@ -67,13 +72,9 @@ public class AccessTokens {
     }
 
     public AccessToken issue(Account account, UUID sessionId, Optional<ShopMembership> shop, Instant authTime) {
-        return issue(account, sessionId, shop, authTime, List.of(), false);
+        return issue(account, sessionId, shop, authTime, List.of(), false, false);
     }
 
-    /**
-     * @param restricted session dont le second facteur n'a pas été saisi : le jeton ne porte que le rôle CUSTOMER et
-     *     aucune boutique
-     */
     public AccessToken issue(
             Account account,
             UUID sessionId,
@@ -81,6 +82,22 @@ public class AccessTokens {
             Instant authTime,
             List<String> amr,
             boolean restricted) {
+        return issue(account, sessionId, shop, authTime, amr, restricted, false);
+    }
+
+    /**
+     * @param restricted session de vitrine ou dont le second facteur n'a pas été saisi : le jeton ne porte que le rôle
+     *     CUSTOMER et aucune boutique
+     * @param secondFactorPending le compte a un second facteur que la session n'a pas saisi
+     */
+    public AccessToken issue(
+            Account account,
+            UUID sessionId,
+            Optional<ShopMembership> shop,
+            Instant authTime,
+            List<String> amr,
+            boolean restricted,
+            boolean secondFactorPending) {
         Instant now = clock.instant();
 
         EnumSet<Role> roles = restricted ? EnumSet.of(Role.CUSTOMER) : EnumSet.copyOf(account.globalRoles());
@@ -110,6 +127,9 @@ public class AccessTokens {
                 .claim(ROLES, roles.stream().map(Role::name).toList());
         if (!amr.isEmpty()) {
             claims.claim(AMR, amr);
+        }
+        if (secondFactorPending) {
+            claims.claim(MFA_PENDING, true);
         }
         shopOfToken.ifPresent(m -> claims.claim(SHOP_ID, m.shopId().toString()));
         if (staff) {

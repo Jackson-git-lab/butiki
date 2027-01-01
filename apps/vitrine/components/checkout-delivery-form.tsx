@@ -2,18 +2,21 @@
 
 import { formatMoney } from "@butiki/ui/lib/utils"
 import { useRouter } from "next/navigation"
-import { useState, type FormEvent } from "react"
+import { useEffect, useState, type FormEvent } from "react"
+import { savedAddresses } from "../app/boutique/[slug]/(shop)/commande/actions"
+import { buyerSignedIn } from "../lib/buyer-witness"
 import {
   chosenPickupPoint,
   loadDraft,
   storeDraft,
   phoneHint,
   validateDraft,
+  type BuyerAddress,
   type CheckoutDraft,
   type DraftErrors,
   type Reception,
 } from "../lib/checkout"
-import { fill, type CheckoutLabels } from "../lib/labels"
+import { fill, type BuyerLabels, type CheckoutLabels } from "../lib/labels"
 import type { DeliveryOptions } from "../lib/storefront"
 import { useCart } from "./cart-provider"
 import { CheckoutSteps } from "./checkout-steps"
@@ -22,30 +25,36 @@ import { OrderSummary } from "./order-summary"
 const field =
   "h-11 w-full rounded-[var(--shop-radius)] border border-input bg-card px-3 text-base outline-none focus-visible:border-[var(--shop-color)] focus-visible:ring-2 focus-visible:ring-[var(--shop-color)]/30 aria-[invalid=true]:border-destructive"
 
+const addressFields = ({ area, district, landmark }: BuyerAddress) => ({ area, district, landmark: landmark ?? "" })
+
 /** Écran Livraison : coordonnées, mode de réception, commune en liste, quartier et repère. */
 export function CheckoutDeliveryForm({
   slug,
   labels,
+  buyer,
   delivery,
 }: {
   slug: string
   labels: CheckoutLabels
+  buyer: BuyerLabels["checkout"]
   delivery: Pick<DeliveryOptions, "pickup" | "zones" | "pickupPoints">
 }) {
   const { lines, priced, ready } = useCart()
   if (!ready) return null
   if (lines.length === 0) return <EmptyCart labels={labels} />
-  return <Form slug={slug} labels={labels} delivery={delivery} priced={priced} />
+  return <Form slug={slug} labels={labels} buyer={buyer} delivery={delivery} priced={priced} />
 }
 
 function Form({
   slug,
   labels,
+  buyer,
   delivery,
   priced,
 }: {
   slug: string
   labels: CheckoutLabels
+  buyer: BuyerLabels["checkout"]
   delivery: Pick<DeliveryOptions, "pickup" | "zones" | "pickupPoints">
   priced: ReturnType<typeof useCart>["priced"]
 }) {
@@ -68,6 +77,30 @@ function Form({
   const shown = tried ? errors : {}
   const set = (patch: Partial<CheckoutDraft>) => setDraft((current) => ({ ...current, ...patch }))
   const noMode = !canDeliver && !delivery.pickup
+  const [addresses, setAddresses] = useState<BuyerAddress[]>([])
+
+  // Compte acheteur connecté : ses adresses des communes encore livrées ; la dernière remplit un formulaire vide.
+  useEffect(() => {
+    if (!buyerSignedIn()) return
+    let active = true
+    savedAddresses(slug).then(
+      (found) => {
+        if (!active) return
+        const served = found.filter((a) => delivery.zones?.some((z) => z.areas?.includes(a.area)))
+        setAddresses(served)
+        const last = served[0]
+        if (!last) return
+        setDraft((current) =>
+          current.area || current.district || current.landmark ? current : { ...current, ...addressFields(last) },
+        )
+      },
+      // Réseau coupé : la saisie reste possible à la main.
+      () => {},
+    )
+    return () => {
+      active = false
+    }
+  }, [slug, delivery.zones])
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -199,6 +232,34 @@ function Form({
             )}
             {draft.method === "HOME" && canDeliver && (
               <div className="flex flex-col gap-4">
+                {addresses.length > 0 && (
+                  <div role="group" aria-labelledby="co-saved" className="flex flex-col gap-2">
+                    <p id="co-saved" className="text-sm font-medium">
+                      {buyer.addresses}
+                    </p>
+                    {addresses.map((address) => {
+                      const chosen =
+                        draft.area === address.area &&
+                        draft.district === address.district &&
+                        draft.landmark === (address.landmark ?? "")
+                      return (
+                        <button
+                          key={`${address.area}|${address.district}|${address.landmark}`}
+                          type="button"
+                          aria-pressed={chosen}
+                          onClick={() => set(addressFields(address))}
+                          className={`min-h-11 rounded-[var(--shop-radius)] px-4 py-2 text-left text-sm ${
+                            chosen
+                              ? "shadow-[inset_0_0_0_2px_var(--shop-color)]"
+                              : "shadow-[inset_0_0_0_1px_var(--border)]"
+                          }`}
+                        >
+                          {[address.district, address.area, address.landmark].filter(Boolean).join(", ")}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="flex flex-col gap-1.5">
                     <label htmlFor="co-area" className="text-sm font-medium">

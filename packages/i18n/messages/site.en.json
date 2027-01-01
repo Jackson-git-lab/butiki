@@ -820,6 +820,7 @@
                 "Online payment, once open: the details and Wave number needed for your Jèko account. The identity check takes place on Jèko’s page. [[documents kept by Jèko, to be confirmed]]",
                 "Security: sessions, devices and IP addresses used to sign in, rejected attempts, to detect suspicious access.",
                 "Shop customers: name, phone number, delivery address (district, neighbourhood, landmark), order contents. The cart is kept in the browser and for up to 30 days on our servers.",
+                "Optional buyer account: your sign-in number or email, the orders you placed while signed in and the addresses you entered on them. On the shop, cookies keep you signed in for 30 days after your last use; they serve that purpose only, and “Sign out” removes them.",
                 "Online payments: transaction status and reference sent by the provider. Butiki neither sees nor keeps card numbers or Wave codes.",
                 "Reports of a product or a shop, with no account or contact asked: the reason, the optional comment and a fingerprint of the IP address (never the address itself).",
                 "This public website: no advertising or analytics trackers; only your appearance choice is kept in your browser."
@@ -878,7 +879,7 @@
               "p": "You may ask to access, correct or delete your data, and object to its processing on legitimate grounds."
             },
             {
-              "p": "With an account, you can download your data in the back office, on the “Account and data” page, or on a shop, on the “My data” page (the shop’s address followed by /mes-donnees). Online deletion is requested there too, once open:"
+              "p": "With an account, you can see your orders from a shop at the shop’s address followed by /compte, and you can download your data in the back office, on the “Account and data” page, or on a shop, on the “My data” page (the shop’s address followed by /mes-donnees). Online deletion is requested there too, once open:"
             },
             {
               "list": [
