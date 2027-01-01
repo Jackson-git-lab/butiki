@@ -29,7 +29,7 @@ function fakeApi(handlers: Record<string, Handler>) {
   return { calls: (wanted: string) => requests.filter((request) => key(request) === wanted) }
 }
 
-const staff = { staff: true, mfaEnabled: true, mfaRequired: false }
+const staff = { staff: true, mfaEnabled: true, mfaRequired: false, roles: ["CUSTOMER", "ADMIN"] }
 const shop = {
   id: "s1",
   slug: "chez-awa",

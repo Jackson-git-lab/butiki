@@ -41,8 +41,10 @@ const order = {
 
 const page = (items: unknown[]) => ({ items, page: 0, size: 20, totalItems: items.length, totalPages: 1 })
 
-function fakeApi(responses: Record<string, () => Response>) {
-  const handlers: Record<string, () => Response> = {
+type Handler = () => Response | Promise<Response>
+
+function fakeApi(responses: Record<string, Handler>) {
+  const handlers: Record<string, Handler> = {
     "/me": () => Response.json({ accountId: "a", roles: ["SHOP_OWNER"], shopId: SHOP_ID }),
     [`/shops/${SHOP_ID}`]: () =>
       Response.json({ id: SHOP_ID, slug: "chez-awa", name: "Chez Awa", country: "CI", currency: "XOF" }),
@@ -106,11 +108,15 @@ describe("accueil", () => {
 
   it("montre des squelettes puis une carte d'erreur avec « réessayer »", async () => {
     let calls = 0
-    fakeApi({
-      [DASHBOARD]: () => (++calls === 1 ? Response.json({ status: 500 }, { status: 500 }) : Response.json(dashboard())),
+    // La première réponse attend : sans cela, l'erreur peut remplacer le squelette avant qu'on l'ait vu.
+    let fail = () => {}
+    const failure = new Promise<Response>((resolve) => {
+      fail = () => resolve(Response.json({ status: 500 }, { status: 500 }))
     })
+    fakeApi({ [DASHBOARD]: () => (++calls === 1 ? failure : Response.json(dashboard())) })
     open()
     expect(await screen.findByRole("status", { name: "Chargement de l’accueil…" })).toBeInTheDocument()
+    fail()
 
     const alert = await screen.findByRole("alert")
     expect(alert).toHaveTextContent("Données indisponibles")

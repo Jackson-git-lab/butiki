@@ -45,6 +45,28 @@ const shop = {
   },
 }
 
+// Le cas le plus lourd : 5 bannières, 4 emplacements, un bandeau et une vente flash.
+const ad = (i, targetType) => ({
+  id: `50000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+  imageUrl: `${base}/img/${i}-1600.svg`,
+  srcset: [320, 640, 1080, 1600].map((w) => `${base}/img/${i}-${w}.svg ${w}w`).join(", "),
+  title: `Nouvelle collection de saison ${i}`,
+  body: "Des pièces cousues à la main, en petite série, livrées chez vous.",
+  cta: "Découvrir",
+  tone: "DARK",
+  terms: "Dans la limite des stocks disponibles.",
+  targetType,
+  targetId: null,
+  endsOn: "2099-12-31",
+})
+const ads = {
+  slides: [1, 2, 3, 4, 5].map((i) => ad(i, "COLLECTION")),
+  tiles: [6, 7, 8, 9].map((i) => ad(i, "SALES")),
+  ticker: ["Livraison à Cocody en 2 h", "Nouveautés chaque vendredi", "Paiement à la livraison"],
+  flashSaleEndsAt: "2099-12-31T18:00:00Z",
+  timeZone: "Africa/Abidjan",
+}
+
 const json = (res, body, status = 200) => {
   res.writeHead(status, { "Content-Type": "application/json" })
   res.end(JSON.stringify(body))
@@ -66,6 +88,7 @@ createServer((req, res) => {
   const rest = path.slice("/public/shops/demo".length)
   if (rest === "") return json(res, shop)
   if (rest === "/categories") return json(res, [])
+  if (rest === "/ads") return json(res, ads)
   if (rest === "/delivery") {
     const zones = [
       {
@@ -87,7 +110,8 @@ createServer((req, res) => {
   }
   if (rest === "/products") {
     const q = url.searchParams.get("q")?.toLowerCase()
-    const items = q ? products.filter((p) => p.name.toLowerCase().includes(q)) : products
+    const found = q ? products.filter((p) => p.name.toLowerCase().includes(q)) : products
+    const items = url.searchParams.get("promo") === "true" ? found.filter((p) => p.compareAtAmount) : found
     return json(res, { items, page: 0, size: 24, totalItems: items.length, totalPages: 1 })
   }
   const product = products.find((p) => rest === `/products/${p.id}`)

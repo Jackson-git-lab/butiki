@@ -51,9 +51,10 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 | `identity.account.erasure-requested`     | identity               | commerce (file `commerce.account-erasure`)                                                                 |
 | `commerce.account.erasure-processed`     | commerce               | identity (file `identity.erasure-results`)                                                                 |
 | `commerce.shop.moderated`                | commerce (boutiques)   | aucun pour l'instant (journal et audit)                                                                    |
-| `commerce.shop.closed`                   | commerce (boutiques)   | payments (file `payments.shop-closed`)                                                                     |
+| `commerce.shop.closed`                   | commerce (boutiques)   | payments (file `payments.shop-closed`), identity (file `identity.shop-closed`)                             |
 | `commerce.shop.reopened`                 | commerce (boutiques)   | payments (file `payments.shop-closed`)                                                                     |
 | `commerce.shop.purge-announced`          | commerce (boutiques)   | notifications (file `notifications.shop-purge`)                                                            |
+| `commerce.shop.domain-failing`           | commerce (boutiques)   | notifications (file `notifications.shop-domain`)                                                           |
 | `payments.account.closed`                | payments               | commerce (boutiques, file `commerce.account-closed`), notifications (file `notifications.shop-closed`)     |
 
 `payments.payment.confirmed` porte le prix (`amount`), le montant payé (`grossAmount`) et `late` quand le paiement est constaté après la réservation. `payments.payment.failed` informe d'un essai échoué ou expiré, avec `retryable` : la commande n'est pas annulée pour autant. Le remboursement reste à faire ([ADR 0021](adr/0021-paiement-wave-par-jeko-butiki-fournisseur-de-services.md)).
@@ -68,6 +69,8 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 
 **Suppression d'un compte.** Identité la pilote ([ADR 0028](adr/0028-donnees-personnelles-export-suppression-conservation.md)). Passé le délai d'annulation, elle publie `identity.account.erasure-requested` (`requestId`, `accountId`, aucun contact). Commerce lit les contacts vérifiés et les boutiques possédées par `GET /internal/privacy/requests/{requestId}/subject` (secret entre services, ouvert seulement pendant l'exécution, jamais routé par la passerelle), efface boutique par boutique, puis répond par `commerce.account.erasure-processed` : `DONE`, `WAITING` (commande en cours : Identité ferme les sessions et bloque la connexion) ou `REFUSED` (boutique ouverte ou pas encore effacée : le compte reste utilisable), avec des codes de motif et `bannedMerchant`. Sans `DONE`, Identité republie chaque jour avec un nouvel `id` ; Commerce ne garde aucun état. Sur `DONE`, Identité supprime le compte.
 
+**Invitations à la fermeture d'une boutique.** Sur `commerce.shop.closed`, Identité annule les invitations d'employés en attente créées avant `closedAt` : elles ne peuvent plus être acceptées, même après une réouverture. Rejouable. La file `identity.shop-closed` doit exister avant la fermeture, sinon le message est perdu pour Identité ; elle se coupe avec `butiki.identity.consumers.enabled=false`.
+
 Un événement de compte ne concerne aucune boutique : `shopId` reste obligatoire dans l'enveloppe et porte l'UUID nul (`00000000-0000-0000-0000-000000000000`).
 
 Les files `commerce.account-erasure` et `identity.erasure-results` doivent exister avant le premier envoi : déployer Commerce et Identité avant d'activer la suppression (`ACCOUNT_DELETION_ENABLED`). Leurs consommateurs se coupent avec `butiki.shop.consumers.enabled=false` et `butiki.identity.consumers.enabled=false`.
@@ -79,6 +82,8 @@ Les files `commerce.account-erasure` et `identity.erasure-results` doivent exist
 `commerce.shop.reopened` (`reopenedAt`) arrive dans la même file que `commerce.shop.closed`, pour garder leur ordre : Paiements abandonne une fermeture pas encore faite. Un compte déjà fermé n'est pas rétabli.
 
 `commerce.shop.purge-announced` prévient le propriétaire avant l'effacement (`butiki.privacy.purge-notice`, 7 jours). Il porte `shopName`, `shopCountry`, `purgeAt` et `merchant` (téléphone, e-mail) : Notifications a effacé son contact à la fermeture du compte de paiement et n'enregistre pas celui-ci. L'effacement attend la confirmation de Paiements et la fin du préavis. Les commandes sans fiche client effacées à ce moment sont annoncées par `commerce.customer.erased` sans `shopCustomerId`.
+
+`commerce.shop.domain-failing` prévient le propriétaire qu'un domaine personnalisé ne passe plus le contrôle DNS. Il porte `shopName`, `shopCountry`, `host`, `disabledFrom` et `merchant` (téléphone, e-mail, pris des informations légales). La file `notifications.shop-domain` doit exister avant le premier envoi : déployer Notifications avant Commerce.
 
 Les files `payments.shop-closed`, `notifications.shop-closed`, `notifications.shop-purge` et `commerce.account-closed` doivent exister avant le premier envoi : déployer Paiements et Notifications avant Commerce. Le consommateur de `commerce.account-closed` se coupe avec `butiki.shop.consumers.enabled=false`.
 
@@ -138,6 +143,7 @@ RabbitMQ indisponible : rien n'est marqué, le relais réessaie après 1 s, 2 s,
 | `notifications.risk`            | `payments.risk.flagged`                                                 | contrôle en cours ou reversements retenus, au commerçant, par e-mail seulement |
 | `notifications.shop-closed`     | `payments.account.closed`                                               | aucun ; efface le contact du commerçant                                        |
 | `notifications.shop-purge`      | `commerce.shop.purge-announced`                                         | effacement à venir, au propriétaire                                            |
+| `notifications.shop-domain`     | `commerce.shop.domain-failing`                                          | domaine à corriger, au propriétaire                                            |
 
 Les messages de paiement vont à l'adresse du commerçant s'il y en a une, sinon à son numéro, pris du dernier `commerce.order.created` de la boutique (ou de `commerce.shop.payment-ready`). En mode économe, un reversement fait ne donne jamais de SMS. Sans contact connu, rien n'est envoyé.
 

@@ -250,11 +250,14 @@ class RiskFlowTest {
                         .statusCode())
                 .isEqualTo(404);
 
-        // Note : SUPPORT oui.
+        // Note : SUPPORT non, il ne modifie rien.
         assertThat(call("POST", path + "/notes", "{\"text\":\"à surveiller\"}", support)
                         .statusCode())
+                .isEqualTo(403);
+        assertThat(call("POST", path + "/notes", "{\"text\":\"à surveiller\"}", admin)
+                        .statusCode())
                 .isEqualTo(200);
-        assertThat(call("POST", path + "/notes", "{\"text\":\"x\"}", support).statusCode())
+        assertThat(call("POST", path + "/notes", "{\"text\":\"x\"}", admin).statusCode())
                 .isEqualTo(400);
 
         // Décision : ADMIN, authentification récente, validation en deux étapes.

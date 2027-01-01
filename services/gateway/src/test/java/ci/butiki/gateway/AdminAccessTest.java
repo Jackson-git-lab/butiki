@@ -104,6 +104,18 @@ class AdminAccessTest {
     }
 
     @Test
+    void supportViewsOfCommerceFollowTheSameRules() throws Exception {
+        for (String path : List.of("/admin/orders/s/o", "/admin/plans", "/admin/reports", "/admin/overview")) {
+            assertThat(get(path, "198.51.100.9", staff("SUPPORT", FULL)).statusCode())
+                    .isEqualTo(404);
+            assertThat(get(path, VPN, TestTokens.token(List.of("CUSTOMER", "SHOP_OWNER")))
+                            .statusCode())
+                    .isEqualTo(403);
+            assertThat(get(path, VPN, staff("SUPPORT", FULL)).statusCode()).isEqualTo(200);
+        }
+    }
+
+    @Test
     void otherRoutesAreNotAffected() throws Exception {
         assertThat(get("/shops/42", "198.51.100.9", null).statusCode()).isEqualTo(200);
     }

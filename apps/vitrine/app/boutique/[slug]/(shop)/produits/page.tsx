@@ -24,8 +24,8 @@ export async function generateMetadata({ params, searchParams }: Props) {
   if (!shop) return {}
   // Les résultats de recherche et les pages suivantes ne sont pas référencés ; la catégorie renvoie à la liste complète par l'adresse canonique.
   return pageMetadata(shop, "/produits", {
-    title: q ? t("resultsFor", { query: q }) : `${t("products")} · ${shop.name ?? ""}`,
-    noindex: Boolean(q) || Number.parseInt(page ?? "1", 10) > 1,
+    title: q ? t("resultsFor", { query: q }) : `${t(query.promo === "1" ? "sales" : "products")} · ${shop.name ?? ""}`,
+    noindex: Boolean(q) || query.promo === "1" || Number.parseInt(page ?? "1", 10) > 1,
   })
 }
 
@@ -34,6 +34,7 @@ export default async function ProductsPage({ params, searchParams }: Props) {
   const [{ slug }, query] = await Promise.all([params, searchParams])
   const q = (typeof query.q === "string" ? query.q : undefined)?.trim().slice(0, 100) || undefined
   const page = Math.max(0, Number.parseInt(typeof query.page === "string" ? query.page : "1", 10) - 1 || 0)
+  const promo = query.promo === "1"
   const [shop, categories, t] = await Promise.all([
     loadShop(slug),
     loadCategories(slug),
@@ -43,18 +44,19 @@ export default async function ProductsPage({ params, searchParams }: Props) {
   // Offre avec recherche avancée : filtres, tris et curseur. Sinon (403), la recherche simple ci-dessous.
   const filters = parseFilters(query)
   const forwardedFor = (await headers()).get("x-forwarded-for")
-  const advanced = await loadSearch(slug, filters, shopMarket(shop).currency, forwardedFor)
-  if (advanced.kind === "ok") {
+  // Les promotions (liens des publicités) se lisent sans la recherche avancée.
+  const advanced = promo ? null : await loadSearch(slug, filters, shopMarket(shop).currency, forwardedFor)
+  if (advanced?.kind === "ok") {
     const facets = await loadFacets(slug, forwardedFor)
     return <SearchResults shop={shop} filters={filters} page={advanced.page} facets={facets} categories={categories} />
   }
-  const category = categories.find((c) => c.id === query.categorie)
-  const result = await loadProducts(slug, { q, categoryId: category?.id, page })
+  const category = promo ? undefined : categories.find((c) => c.id === query.categorie)
+  const result = await loadProducts(slug, { q, categoryId: category?.id, page, promo })
   const items = result.items ?? []
   const totalPages = result.totalPages ?? 0
   const link = (changes: Record<string, string | undefined>) => {
     const next = new URLSearchParams()
-    const merged = { q, categorie: category?.id, ...changes }
+    const merged = { q, categorie: category?.id, promo: promo ? "1" : undefined, ...changes }
     for (const [key, value] of Object.entries(merged)) if (value) next.set(key, value)
     const text = next.toString()
     return text ? `/produits?${text}` : "/produits"
@@ -64,12 +66,12 @@ export default async function ProductsPage({ params, searchParams }: Props) {
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-5 pt-8 md:px-10">
       <header className="flex flex-col gap-2">
         <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight md:text-[2.5rem]">
-          {q ? t("resultsFor", { query: q }) : (category?.name ?? t("allProducts"))}
+          {promo ? t("sales") : q ? t("resultsFor", { query: q }) : (category?.name ?? t("allProducts"))}
         </h1>
         <p className="text-sm text-muted-foreground tabular-nums">{t("count", { count: result.totalItems ?? 0 })}</p>
       </header>
 
-      {categories.length > 0 && !q && (
+      {categories.length > 0 && !q && !promo && (
         <nav aria-label={t("categories")} className="-mx-5 overflow-x-auto px-5 md:mx-0 md:px-0">
           <ul className="flex w-max gap-2">
             {[{ id: undefined, name: t("allProducts") }, ...categories].map((c) => {

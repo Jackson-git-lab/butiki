@@ -35,7 +35,9 @@ public class Session {
         REUSE_DETECTED,
         ACCOUNT_SUSPENDED,
         PHONE_CHANGED,
-        ACCOUNT_ERASED
+        ACCOUNT_ERASED,
+        /** Fermée depuis la liste des appareils connectés. */
+        REVOKED_BY_USER
     }
 
     /** Valeur d'{@code amr} qui dit qu'un second facteur a été saisi. */
@@ -126,6 +128,14 @@ public class Session {
 
     public UUID id() {
         return id;
+    }
+
+    public String userAgent() {
+        return userAgent;
+    }
+
+    public Instant lastUsedAt() {
+        return lastUsedAt;
     }
 
     public Instant createdAt() {

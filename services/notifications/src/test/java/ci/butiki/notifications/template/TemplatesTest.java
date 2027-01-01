@@ -29,6 +29,8 @@ class TemplatesTest {
                 "paymentsUrl", "pro.butiki.ci/paiements",
                 "holdUntil", "30 sept. 2026, 23:59",
                 "date", "30 septembre 2026",
+                // Un domaine de commerçant courant, aussi long que l'adresse de boutique la plus longue.
+                "host", "a".repeat(40) + ".com",
                 "settingsUrl", "pro.butiki.ci/parametres");
         for (String template : catalog.templates()) {
             for (String locale : PropertiesTemplateCatalog.LOCALES) {

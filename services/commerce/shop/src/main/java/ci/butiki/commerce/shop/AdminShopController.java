@@ -71,8 +71,8 @@ class AdminShopController {
     @PreAuthorize("@platformAccess.staff()")
     @Operation(
             summary = "Voir une boutique",
-            description = "SUPPORT ou ADMIN. La fiche et l'historique des décisions de modération, du plus récent au"
-                    + " plus ancien.")
+            description = "SUPPORT ou ADMIN. La fiche, les contacts publiés par la boutique en ligne et l'historique"
+                    + " des décisions de modération, du plus récent au plus ancien.")
     @ApiResponse(responseCode = "200", description = "La fiche et son historique")
     @ApiResponse(responseCode = "403", description = "auth.forbidden")
     @ApiResponse(responseCode = "404", description = "Boutique inconnue")

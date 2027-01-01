@@ -108,6 +108,16 @@ class ProductCatalog implements CatalogUsage {
                 PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE)));
     }
 
+    /** Produits en vente dont le prix est barré, les plus récents d'abord. */
+    @Transactional(readOnly = true)
+    Page<Product> promotions(int page, int size) {
+        Specification<Product> spec = (root, q, cb) -> cb.and(
+                cb.equal(root.get("status"), ProductStatus.ACTIVE),
+                cb.greaterThan(root.<Long>get("compareAtAmount"), root.<Long>get("priceAmount")));
+        var sort = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+        return products.findAll(spec, PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE), sort));
+    }
+
     /** Un produit en vente, pour la vitrine. */
     @Transactional(readOnly = true)
     Product getOnSale(UUID productId) {

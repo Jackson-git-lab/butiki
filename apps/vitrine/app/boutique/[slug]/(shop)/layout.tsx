@@ -10,7 +10,7 @@ import { PwaClient } from "../../../../components/pwa-client"
 import { shopMarket } from "../../../../lib/market"
 import { safeColor } from "../../../../lib/pwa"
 import { pageMetadata } from "../../../../lib/seo"
-import { loadShop } from "../../../../lib/storefront"
+import { loadAds, loadShop } from "../../../../lib/storefront"
 
 type Params = { params: Promise<{ slug: string }> }
 
@@ -40,11 +40,13 @@ export default async function ShopLayout({ params, children }: Params & { childr
   if (!shop) notFound()
   if (shop.status === "SUSPENDED" || shop.status === "CLOSED") return <ShopUnavailable name={shop.name ?? ""} />
   if (!shop.published) return <ComingSoon name={shop.name ?? ""} />
-  const [locale, messages] = await Promise.all([getLocale(), getMessages()])
+  const [locale, messages, ads] = await Promise.all([getLocale(), getMessages(), loadAds((await params).slug)])
   const labels = { cart: messages.vitrine.cart, product: messages.vitrine.product }
   return (
     <CartProvider slug={shop.slug ?? ""} locale={locale} labels={labels} {...shopMarket(shop)}>
-      <ShopFrame shop={shop}>{children}</ShopFrame>
+      <ShopFrame shop={shop} ticker={ads.ticker}>
+        {children}
+      </ShopFrame>
       <PwaClient
         enabled={process.env.NODE_ENV === "production"}
         install={{

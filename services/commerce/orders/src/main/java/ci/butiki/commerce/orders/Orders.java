@@ -2,6 +2,7 @@ package ci.butiki.commerce.orders;
 
 import ci.butiki.commerce.catalog.StockReservations;
 import ci.butiki.commerce.tenancy.ShopContext;
+import ci.butiki.commerce.tenancy.ShopDirectory;
 import ci.butiki.commerce.tenancy.ShopProfile;
 import java.time.Clock;
 import java.time.Instant;
@@ -45,6 +46,7 @@ public class Orders {
     private final OnlinePaymentProperties payments;
     private final PromoRedemptions promos;
     private final CustomerRegistry customers;
+    private final ShopDirectory directory;
 
     Orders(
             OrderRepository orders,
@@ -53,7 +55,9 @@ public class Orders {
             Clock clock,
             OnlinePaymentProperties payments,
             PromoRedemptions promos,
-            CustomerRegistry customers) {
+            CustomerRegistry customers,
+            ShopDirectory directory) {
+        this.directory = directory;
         this.orders = orders;
         this.outbox = outbox;
         this.stock = stock;
@@ -122,7 +126,9 @@ public class Orders {
         data.put("payoutRateBps", order.getPayoutRateBps());
         data.put("expiresAt", expiresAt.toString());
         data.put("shopSlug", shop.slug());
-        data.put("shopHost", shop.slug() + "." + payments.rootDomain());
+        data.put(
+                "shopHost",
+                directory.primaryHostOf(order.getShopId()).orElseGet(() -> shop.slug() + "." + payments.rootDomain()));
         publish(order, ORDER_AWAITING_PAYMENT, data);
     }
 

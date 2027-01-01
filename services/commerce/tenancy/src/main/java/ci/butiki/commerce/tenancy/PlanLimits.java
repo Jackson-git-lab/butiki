@@ -20,6 +20,9 @@ public interface PlanLimits {
     /** Export comptable des ventes et des factures. */
     String ACCOUNTING = "ACCOUNTING";
 
+    /** Domaine du commerçant sur sa vitrine. */
+    String CUSTOM_DOMAIN = "CUSTOM_DOMAIN";
+
     /** Plusieurs points de retrait. */
     String PICKUP = "PICKUP";
 

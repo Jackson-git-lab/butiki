@@ -84,10 +84,10 @@ class RiskController {
     }
 
     @PostMapping("/{id}/notes")
-    @PreAuthorize("@platformAccess.staff()")
+    @PreAuthorize("@platformAccess.admin()")
     @Operation(
             summary = "Ajouter une note",
-            description = "SUPPORT ou ADMIN. Une note ne se modifie ni ne se supprime. Pas de donnée personnelle dans"
+            description = "ADMIN seulement. Une note ne se modifie ni ne se supprime. Pas de donnée personnelle dans"
                     + " le texte (3 à 500 caractères).")
     @ApiResponse(responseCode = "400", description = "risk.invalid-reason")
     @ApiResponse(responseCode = "403", description = "auth.forbidden")

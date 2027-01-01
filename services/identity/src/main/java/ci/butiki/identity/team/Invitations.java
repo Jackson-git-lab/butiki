@@ -254,6 +254,24 @@ public class Invitations {
         });
     }
 
+    /**
+     * La boutique a fermé : les invitations en attente créées avant ne valent plus rien, même après une réouverture.
+     * Rejouable, et sans effet sur les invitations créées depuis.
+     */
+    public void cancelSentBefore(UUID shopId, Instant closedAt) {
+        transaction.executeWithoutResult(tx -> jdbc.query(
+                        "update identity.shop_invitations set status = 'CANCELLED', email = null, phone = null"
+                                + " where shop_id = ? and status = 'PENDING' and created_at <= ?"
+                                + " returning id, invited_by",
+                        (rs, row) ->
+                                new UUID[] {rs.getObject("id", UUID.class), rs.getObject("invited_by", UUID.class)},
+                        shopId,
+                        Timestamp.from(closedAt))
+                // Notée au nom de qui avait invité : la fermeture est sa décision, pas celle d'un service.
+                .forEach(cancelled ->
+                        events.invitation(shopId, cancelled[1], cancelled[0], TeamEvents.Type.CANCELLED, null)));
+    }
+
     public Preview preview(String token, String clientIp) {
         limits.countPreview(clientIp);
         Pending pending = find(

@@ -7,7 +7,10 @@ import { Textarea } from "@butiki/ui/components/ui/textarea"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { useIsAdmin } from "../auth/role"
 import { useStepUp } from "../auth/use-step-up"
+import { searchOrders } from "../orders/orders-api"
+import { OrderResults, OrdersFailure } from "../orders/orders-view"
 import {
   getShop,
   listShops,
@@ -237,6 +240,7 @@ function ShopRecord({ id, onClose }: { id: string; onClose: () => void }) {
   const failure = useFailure()
   const client = useQueryClient()
   const stepUp = useStepUp()
+  const isAdmin = useIsAdmin()
   const detail = useQuery({ queryKey: ["admin", "shop", id], queryFn: () => getShop(id) })
   const [choice, setChoice] = useState<ModerationAction | null>(null)
   const [reason, setReason] = useState("")
@@ -299,6 +303,23 @@ function ShopRecord({ id, onClose }: { id: string; onClose: () => void }) {
         <dd>{detail.data.publishedAt ? date(detail.data.publishedAt) : t("detail.none")}</dd>
       </dl>
 
+      {detail.data.contacts && (
+        <>
+          <h3 className="font-semibold">{t("detail.contacts")}</h3>
+          <address className="text-sm break-words not-italic">
+            {detail.data.contacts.sellerName}
+            <br />
+            {detail.data.contacts.address}
+            <br />
+            {detail.data.contacts.phone}
+            <br />
+            {detail.data.contacts.email}
+          </address>
+        </>
+      )}
+
+      <RecentOrders key={id} shopId={id} />
+
       <h3 className="font-semibold">{t("detail.history")}</h3>
       {history.length === 0 ? (
         <p className="text-sm">{t("detail.noHistory")}</p>
@@ -322,68 +343,94 @@ function ShopRecord({ id, onClose }: { id: string; onClose: () => void }) {
         </ul>
       )}
 
-      <form
-        className="flex min-w-0 flex-col gap-2"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (choice) setConfirming(true)
-        }}
-      >
-        <fieldset className="flex flex-wrap gap-4">
-          <legend className="text-sm font-medium">{t("decision.legend")}</legend>
-          {actions.map((value) => (
-            <label key={value} className="flex min-h-11 items-center gap-2">
-              <input
-                type="radio"
-                name="moderation-action"
-                className="size-5"
-                checked={choice === value}
-                onChange={() => {
-                  setChoice(value)
-                  setConfirming(false)
-                }}
-              />
-              {t(`action.${value}`)}
-            </label>
-          ))}
-        </fieldset>
-        <label htmlFor="moderation-reason" className="text-sm font-medium">
-          {t("decision.reason")}
-        </label>
-        <Textarea id="moderation-reason" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
-        <p className="text-xs text-muted-foreground">{t("decision.hint")}</p>
-        <p className="text-xs text-muted-foreground">{t("decision.reauthenticate")}</p>
-        {!confirming && (
-          <Button type="submit" className="min-h-11 self-start" disabled={!choice || reason.trim().length < 3}>
-            {t("decision.submit")}
-          </Button>
-        )}
-        {confirming && choice && (
-          <Alert variant="warning" role="alert">
-            <AlertDescription className="flex flex-col gap-3">
-              <span>{t("decision.confirm", { action: t(`action.${choice}`) })}</span>
-              <span className="flex flex-wrap gap-3">
-                <Button
-                  type="button"
-                  className="min-h-11"
-                  disabled={deciding.isPending}
-                  onClick={() => deciding.mutate(choice)}
-                >
-                  {t("decision.confirmYes")}
-                </Button>
-                <Button type="button" variant="outline" className="min-h-11" onClick={() => setConfirming(false)}>
-                  {t("decision.confirmNo")}
-                </Button>
-              </span>
-            </AlertDescription>
-          </Alert>
-        )}
-        {deciding.isError && (
-          <Alert variant="destructive" role="alert">
-            <AlertDescription>{failure(deciding.error)}</AlertDescription>
-          </Alert>
-        )}
-      </form>
+      {isAdmin && (
+        <form
+          className="flex min-w-0 flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (choice) setConfirming(true)
+          }}
+        >
+          <fieldset className="flex flex-wrap gap-4">
+            <legend className="text-sm font-medium">{t("decision.legend")}</legend>
+            {actions.map((value) => (
+              <label key={value} className="flex min-h-11 items-center gap-2">
+                <input
+                  type="radio"
+                  name="moderation-action"
+                  className="size-5"
+                  checked={choice === value}
+                  onChange={() => {
+                    setChoice(value)
+                    setConfirming(false)
+                  }}
+                />
+                {t(`action.${value}`)}
+              </label>
+            ))}
+          </fieldset>
+          <label htmlFor="moderation-reason" className="text-sm font-medium">
+            {t("decision.reason")}
+          </label>
+          <Textarea id="moderation-reason" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
+          <p className="text-xs text-muted-foreground">{t("decision.hint")}</p>
+          <p className="text-xs text-muted-foreground">{t("decision.reauthenticate")}</p>
+          {!confirming && (
+            <Button type="submit" className="min-h-11 self-start" disabled={!choice || reason.trim().length < 3}>
+              {t("decision.submit")}
+            </Button>
+          )}
+          {confirming && choice && (
+            <Alert variant="warning" role="alert">
+              <AlertDescription className="flex flex-col gap-3">
+                <span>{t("decision.confirm", { action: t(`action.${choice}`) })}</span>
+                <span className="flex flex-wrap gap-3">
+                  <Button
+                    type="button"
+                    className="min-h-11"
+                    disabled={deciding.isPending}
+                    onClick={() => deciding.mutate(choice)}
+                  >
+                    {t("decision.confirmYes")}
+                  </Button>
+                  <Button type="button" variant="outline" className="min-h-11" onClick={() => setConfirming(false)}>
+                    {t("decision.confirmNo")}
+                  </Button>
+                </span>
+              </AlertDescription>
+            </Alert>
+          )}
+          {deciding.isError && (
+            <Alert variant="destructive" role="alert">
+              <AlertDescription>{failure(deciding.error)}</AlertDescription>
+            </Alert>
+          )}
+        </form>
+      )}
     </section>
+  )
+}
+
+/** Les dernières commandes, sur demande : chaque recherche est journalisée. */
+function RecentOrders({ shopId }: { shopId: string }) {
+  const { t } = useTranslation(undefined, { keyPrefix: "admin.shops.detail" })
+  const orders = useMutation({ mutationFn: () => searchOrders({ shopId }) })
+
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      <h3 className="font-semibold">{t("orders")}</h3>
+      {!orders.isSuccess && (
+        <Button
+          variant="outline"
+          className="min-h-11 self-start"
+          disabled={orders.isPending}
+          onClick={() => orders.mutate()}
+        >
+          {t("showOrders")}
+        </Button>
+      )}
+      {orders.isError && <OrdersFailure error={orders.error} />}
+      {orders.isSuccess && <OrderResults items={orders.data} />}
+    </div>
   )
 }

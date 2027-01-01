@@ -10,12 +10,14 @@ interface Props {
   /** Adresse de l'image actuelle, ou `null`. */
   value: string | null
   onChange: (url: string | null) => void
+  /** Identifiant du média envoyé, quand l'adresse seule ne suffit pas. Appelé avant `onChange`. */
+  onUploaded?: (mediaId: string) => void
   /** Classes de l'aperçu (carré pour un logo, large pour une bannière). */
   previewClassName?: string
 }
 
 /** Une image (logo, bannière) : choix, envoi avec progression, aperçu, retrait. */
-export function ImageField({ id, shopId, value, onChange, previewClassName = "size-20" }: Props) {
+export function ImageField({ id, shopId, value, onChange, previewClassName = "size-20", onUploaded }: Props) {
   const { t } = useTranslation(undefined, { keyPrefix: "backoffice.media" })
   const [progress, setProgress] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -33,6 +35,7 @@ export function ImageField({ id, shopId, value, onChange, previewClassName = "si
     setProgress(0)
     try {
       const media = await uploadImage(shopId, file, { onProgress: setProgress, signal: controller.signal })
+      onUploaded?.(media.id!)
       onChange(largestUrl(media))
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") return

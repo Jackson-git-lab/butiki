@@ -6,7 +6,10 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/** Ce que l'administration voit des boutiques : jamais d'informations légales, de contact ni de thème. */
+/**
+ * Ce que l'administration voit des boutiques : jamais le thème, et des informations légales seulement les contacts que
+ * la boutique en ligne publie déjà.
+ */
 final class AdminShopViews {
 
     private AdminShopViews() {}
@@ -66,7 +69,16 @@ final class AdminShopViews {
             String moderationReason,
 
             @Schema(requiredMode = RequiredMode.REQUIRED, description = "Du plus récent au plus ancien")
-            List<ModerationEntry> history) {}
+            List<ModerationEntry> history,
+
+            @Schema(description = "Contacts publiés par la boutique en ligne ; absents si elle ne l'est pas")
+            ShopContacts contacts) {}
+
+    record ShopContacts(
+            @Schema(requiredMode = RequiredMode.REQUIRED) String sellerName,
+            @Schema(requiredMode = RequiredMode.REQUIRED) String address,
+            @Schema(requiredMode = RequiredMode.REQUIRED) String email,
+            @Schema(requiredMode = RequiredMode.REQUIRED) String phone) {}
 
     record ModerationRequest(
             @Schema(requiredMode = RequiredMode.REQUIRED) ModerationAction action,

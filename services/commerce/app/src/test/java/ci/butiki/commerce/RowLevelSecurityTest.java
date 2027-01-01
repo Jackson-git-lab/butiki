@@ -99,6 +99,37 @@ class RowLevelSecurityTest {
                 .isEmpty();
     }
 
+    /** La lecture de toutes les boutiques par le support ne permet ni d'écrire ni de changer son journal. */
+    @Test
+    void theSupportReadOpensOrdersForReadingOnly() {
+        UUID order = insertOrder(UUID.randomUUID(), null, "+2250100000004");
+        jdbc.update(
+                "insert into orders.support_access_log (id, actor_account_id, action, search_fingerprint)"
+                        + " values (?, ?, 'SEARCH', 'empreinte')",
+                UUID.randomUUID(),
+                UUID.randomUUID());
+
+        assertThat(asPlatform("select id from orders.orders")).contains(order);
+        assertThat(asPlatform("update orders.orders set customer_name = 'x' returning id"))
+                .isEmpty();
+        assertThat(asPlatform("delete from orders.orders returning id")).isEmpty();
+        assertThat(asPlatform("select order_id from orders.order_lines")).isEmpty();
+        assertThat(asPlatform("select id from orders.support_access_log")).isNotEmpty();
+        assertThat(asPlatform("update orders.support_access_log set action = 'SEARCH' returning id"))
+                .isEmpty();
+        assertThat(asPlatform("delete from orders.support_access_log returning id"))
+                .isEmpty();
+        assertThat(jdbc.queryForList("select id from orders.support_access_log", UUID.class))
+                .isEmpty();
+    }
+
+    private List<UUID> asPlatform(String sql) {
+        return transactions.execute(tx -> {
+            jdbc.queryForObject("select set_config('app.platform_read', 'on', true)", String.class);
+            return jdbc.queryForList(sql, UUID.class);
+        });
+    }
+
     private List<UUID> asSubject(UUID account, String phone, String email, String sql) {
         return transactions.execute(tx -> {
             jdbc.queryForList(

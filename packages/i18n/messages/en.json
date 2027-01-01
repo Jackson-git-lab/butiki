@@ -562,6 +562,158 @@
         "field": "Value refused, please check this field."
       }
     },
+    "ads": {
+      "tabAppearance": "Appearance",
+      "tab": "Ads",
+      "loading": "Loading ads…",
+      "slides": {
+        "title": "Banners",
+        "description": "At the top of the home page. Customers swipe through them. They replace the banner image.",
+        "empty": "No banner. The home page keeps its usual image.",
+        "limit": "5 banners at most. Customers see the first one on arrival.",
+        "add": "Add a banner"
+      },
+      "tiles": {
+        "title": "Promo tiles",
+        "description": "Cards in the middle of the home page to highlight a category or an offer.",
+        "empty": "No tile.",
+        "limit": "4 tiles at most.",
+        "add": "Add a tile"
+      },
+      "status": {
+        "shown": "Shown",
+        "hidden": "Hidden",
+        "ended": "Ended"
+      },
+      "until": "Until {date}",
+      "hideShort": "Hide",
+      "showShort": "Show",
+      "editShort": "Edit",
+      "deleteShort": "Delete",
+      "removeShort": "Remove",
+      "up": "Move “{title}” up",
+      "down": "Move “{title}” down",
+      "edit": "Edit “{title}”",
+      "hide": "Hide “{title}”",
+      "show": "Show “{title}”",
+      "delete": "Delete “{title}”",
+      "form": {
+        "newSlide": "New banner",
+        "newTile": "New tile",
+        "editSlide": "Edit banner",
+        "editTile": "Edit tile",
+        "slideHint": "Landscape, preferably 2000 × 1000 pixels.",
+        "tileHint": "Landscape or square.",
+        "image": "Image",
+        "title": "Title",
+        "body": "Text",
+        "cta": "Button label",
+        "target": "Link to",
+        "allProducts": "All products",
+        "sales": "Deals",
+        "category": "Category: {name}",
+        "product": "Product: {name}",
+        "currentTarget": "Previously chosen page",
+        "tone": "Text colour",
+        "toneDark": "White, on a dark image",
+        "toneLight": "Black, on a light image",
+        "terms": "Offer terms",
+        "termsHint": "For a promotion, state its terms clearly.",
+        "endsOn": "Last day shown (optional)",
+        "endsOnHint": "After this date the banner disappears on its own.",
+        "active": "Show in the shop",
+        "cancel": "Cancel",
+        "save": "Save",
+        "missingImage": "Add an image.",
+        "missingTitle": "Enter a title.",
+        "refused": "Some fields were refused. Check the image and the link."
+      },
+      "ticker": {
+        "title": "Announcement bar",
+        "description": "Short messages at the very top of every page.",
+        "label": "New message",
+        "placeholder": "For example: New arrivals every Friday",
+        "add": "Add",
+        "remove": "Remove “{message}”"
+      },
+      "flash": {
+        "title": "Flash sale",
+        "description": "Shows your discounted products on the home page, with the end date.",
+        "end": "Ends on",
+        "save": "Save date",
+        "stop": "Stop flash sale",
+        "invalid": "Choose a future date, within a year."
+      },
+      "confirm": {
+        "title": "Delete this ad?",
+        "description": "It disappears from the shop. To keep it without showing it, hide it instead.",
+        "cancel": "Cancel",
+        "delete": "Delete"
+      },
+      "saved": "Ad saved",
+      "deleted": "Ad deleted",
+      "settingsSaved": "Saved",
+      "errors": {
+        "generic": "Something went wrong. Try again shortly.",
+        "conflict": "The list changed in the meantime. It has been reloaded.",
+        "limit": "Maximum reached."
+      }
+    },
+    "domain": {
+      "title": "Your domain",
+      "description": "Serve your shop at your own address, for example www.myshop.com. You buy the domain from the registrar of your choice; Butiki does not sell it.",
+      "loading": "Loading your domains…",
+      "upsell": "A custom domain is included in the Pro and Business plans.",
+      "seePlans": "See the plans",
+      "lost": "Your plan no longer includes a domain: visitors are sent to your Butiki address.",
+      "host": "Domain",
+      "hostHint": "Without https://. Two domains at most, for example with and without www.",
+      "add": "Add the domain",
+      "status": {
+        "PENDING": "To set up",
+        "ACTIVE": "Active",
+        "FAILING": "Needs fixing",
+        "DISABLED": "Disabled"
+      },
+      "primary": "Primary",
+      "instructions": "At your registrar, create these DNS records, then check. Changes can take several hours to spread.",
+      "records": {
+        "ownership": "Proof of ownership",
+        "routing": "Address",
+        "type": "Type",
+        "name": "Name",
+        "value": "Value",
+        "ok": "Correct",
+        "ko": "Needs fixing",
+        "unknown": "Not checked yet",
+        "apex": "If a CNAME is not accepted (domain without www), create A or AAAA records pointing to: {addresses}"
+      },
+      "problems": {
+        "TXT_MISSING": "The TXT record cannot be found.",
+        "TXT_MISMATCH": "The TXT record does not have the right value.",
+        "TARGET_MISSING": "The domain does not point anywhere.",
+        "TARGET_WRONG": "The domain does not point to Butiki.",
+        "TAKEN": "Another shop already uses this domain.",
+        "RESOLVER_UNAVAILABLE": "The check could not be run. Try again later."
+      },
+      "disabledFrom": "If not fixed, it will be disabled on {date}.",
+      "checkedAt": "Last check: {date}",
+      "check": "Check",
+      "makePrimary": "Make primary",
+      "remove": "Remove",
+      "notice": "On your domain, the cart and the installed app are separate from those of your Butiki address, which stays open.",
+      "errors": {
+        "generic": "Something went wrong. Try again.",
+        "invalid": "This domain is not accepted. Enter a name such as www.myshop.com.",
+        "alreadyAdded": "You have already added this domain.",
+        "limit": "You have reached the maximum of two domains.",
+        "notActive": "This domain is not active yet.",
+        "tooOften": "Too many checks. Try again in an hour.",
+        "plan": "Your plan does not include a custom domain.",
+        "closed": "The shop is closed.",
+        "reauthentication": "Confirm your identity to continue."
+      }
+    },
     "delivery": {
       "nav": "Delivery",
       "title": "Delivery",
@@ -1787,6 +1939,66 @@
       "accept": "Accept invitation",
       "accepting": "Accepting…",
       "otherAccount": "Use another account"
+    },
+    "security": {
+      "nav": "Security",
+      "title": "Security",
+      "signIn": "Sign in",
+      "devices": {
+        "title": "Signed-in devices",
+        "description": "The browsers where your account is open. Sign out any you do not recognize.",
+        "loading": "Loading devices…",
+        "loadFailed": "The devices cannot be shown right now.",
+        "retry": "Try again",
+        "current": "This device",
+        "unknown": "Unknown device",
+        "on": "{browser} on {system}",
+        "lastUsed": "Last active: {date}",
+        "since": "Signed in on {date} · {method}",
+        "method": {
+          "sms": "SMS code",
+          "email": "email code",
+          "google": "Google account",
+          "other": "sign-in"
+        },
+        "twoStep": "two-step verification",
+        "close": "Sign out",
+        "closeLabel": "Sign out {device}",
+        "closeOthers": "Sign out other devices",
+        "closed": "Device signed out. Its access ends within 15 minutes.",
+        "closedOthers": "Other devices signed out. Their access ends within 15 minutes."
+      },
+      "twoStep": {
+        "title": "Two-step verification",
+        "description": "On top of the sign-in code, a code from an authenticator app protects your account.",
+        "loading": "Loading…",
+        "loadFailed": "Two-step verification cannot be shown right now.",
+        "retry": "Try again",
+        "disabled": "It is off.",
+        "enabledSince": "On since {date}.",
+        "enabled": "On.",
+        "remaining": "{count, plural, =0 {You have no recovery codes left.} one {You have # recovery code left.} other {You have # recovery codes left.}}",
+        "start": "Turn on",
+        "scan": "Scan this QR code with the app, then enter the code it shows.",
+        "qrLabel": "QR code to scan with your authenticator app",
+        "manual": "No camera? Enter this key:",
+        "codeLabel": "6-digit code shown by the app",
+        "confirm": "Confirm setup",
+        "cancel": "Cancel",
+        "codesTitle": "Your recovery codes",
+        "codesHint": "Keep these codes somewhere safe: they will not be shown again. Each one works only once.",
+        "codesSaved": "I have saved my codes",
+        "activated": "Two-step verification is on.",
+        "regenerate": "New recovery codes",
+        "regenerateHint": "The old codes will stop working.",
+        "regenerateSubmit": "Generate codes",
+        "disable": "Turn off",
+        "disableHint": "Enter a code to turn off two-step verification.",
+        "disableSubmit": "Turn off verification",
+        "deactivated": "Two-step verification is off.",
+        "newCode": "Identity confirmed. Enter a new code: wait for the app to show another one.",
+        "setupExpired": "The setup has expired. Start again."
+      }
     }
   },
   "admin": {
@@ -1845,6 +2057,9 @@
         "published": "Went online",
         "none": "Never",
         "reason": "Current reason",
+        "contacts": "Published contacts",
+        "orders": "Latest orders",
+        "showOrders": "Show latest orders",
         "history": "Moderation history",
         "noHistory": "No moderation decision yet.",
         "entry": "{action}, from {from} to {to}",
@@ -1872,6 +2087,71 @@
         "notAllowed": "This action is not possible from the shop's current state. Reload the record.",
         "invalidReason": "The reason must be 3 to 500 characters long.",
         "notFound": "This shop no longer exists."
+      }
+    },
+    "search": {
+      "title": "Find an order",
+      "notice": "Read only. Every search and every view is recorded.",
+      "phone": "Customer phone (full number)",
+      "byPhone": "Search by phone",
+      "shopAddress": "Shop address",
+      "number": "Order number",
+      "byNumber": "Find the order",
+      "loading": "Loading…",
+      "empty": "No order found in the last 90 days.",
+      "open": "Open",
+      "openOrder": "Open order {number}",
+      "erased": "Erased customer",
+      "columns": {
+        "order": "Order",
+        "shop": "Shop",
+        "status": "Status",
+        "total": "Total",
+        "customer": "Customer",
+        "actions": "Actions"
+      },
+      "status": {
+        "PENDING_PAYMENT": "Awaiting payment",
+        "PAID": "Paid",
+        "PREPARING": "Being prepared",
+        "SHIPPED": "Shipped",
+        "DELIVERED": "Delivered",
+        "CANCELLED": "Cancelled",
+        "REFUNDED": "Refunded"
+      },
+      "payment": {
+        "WAVE": "Wave",
+        "CARD": "Card",
+        "CASH_ON_DELIVERY": "Cash on delivery"
+      },
+      "delivery": {
+        "HOME": "Home delivery",
+        "PICKUP": "Shop pickup"
+      },
+      "actor": {
+        "CUSTOMER": "Customer",
+        "MERCHANT": "Merchant",
+        "SYSTEM": "Automatic"
+      },
+      "detail": {
+        "title": "Order {number}",
+        "close": "Close order",
+        "payment": "Payment",
+        "delivery": "Fulfilment",
+        "area": "Area",
+        "customer": "Customer",
+        "phone": "Phone",
+        "subtotal": "Subtotal",
+        "deliveryFee": "Delivery",
+        "discount": "Promo discount",
+        "lines": "Items",
+        "history": "History"
+      },
+      "errors": {
+        "invalid": "Enter a full phone number, or an order number in digits.",
+        "forbidden": "Your role does not allow this.",
+        "notFound": "No shop or order at this address.",
+        "generic": "Something went wrong. Try again."
       }
     },
     "risk": {
@@ -1979,6 +2259,7 @@
     },
     "nav": {
       "shops": "Shops",
+      "search": "Search",
       "risk": "Signals",
       "payments": "Payments"
     },
@@ -2234,6 +2515,17 @@
     "unavailable": {
       "title": "This shop is unavailable",
       "description": "It is not taking orders at the moment. Please come back later."
+    },
+    "ads": {
+      "ticker": "Shop announcements",
+      "banners": "Shop offers",
+      "tiles": "Don’t miss",
+      "pick": "Choose a banner",
+      "slide": "Banner {number} of {total}",
+      "discover": "Discover",
+      "until": "Until {date}",
+      "flashTitle": "Flash sale",
+      "allSales": "See all deals"
     },
     "product": {
       "from": "From {price}",

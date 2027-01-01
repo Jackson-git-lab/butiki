@@ -7,6 +7,8 @@ export type PublicProductPage = components["schemas"]["PublicProductPage"]
 export type PublicProductDetail = components["schemas"]["PublicProductDetail"]
 export type Category = components["schemas"]["CategoryResponse"]
 export type DeliveryOptions = components["schemas"]["DeliveryResponse"]
+export type ShopAds = components["schemas"]["PublicAdsResponse"]
+export type PublicAd = components["schemas"]["PublicAd"]
 
 /** Pages régénérées au plus tard toutes les 60 s, ou dès que Commerce signale un changement (tag). */
 export const REVALIDATE_SECONDS = 60
@@ -33,6 +35,8 @@ export interface ProductQuery {
   q?: string
   categoryId?: string
   page?: number
+  /** Seulement les produits au prix barré. */
+  promo?: boolean
 }
 
 /** Produits en vente (recherche plein texte avec `q`) ; liste vide si la boutique n'est pas en ligne. */
@@ -40,6 +44,7 @@ export async function loadProducts(slug: string, query: ProductQuery = {}): Prom
   const params = new URLSearchParams({ page: String(query.page ?? 0) })
   if (query.q) params.set("q", query.q)
   if (query.categoryId) params.set("categoryId", query.categoryId)
+  if (query.promo) params.set("promo", "true")
   const result = await get<PublicProductPage>(`${base(slug)}/products?${params}`, slug)
   return result ?? { items: [], page: 0, size: 0, totalItems: 0, totalPages: 0 }
 }
@@ -52,6 +57,12 @@ export function loadProduct(slug: string, productId: string) {
 
 export async function loadCategories(slug: string): Promise<Category[]> {
   return (await get<Category[]>(`${base(slug)}/categories`, slug)) ?? []
+}
+
+/** Publicités affichées par la boutique ; rien si elle n'est pas en ligne. */
+export async function loadAds(slug: string): Promise<ShopAds> {
+  const ads = await get<ShopAds>(`${base(slug)}/ads`, slug)
+  return ads ?? { slides: [], tiles: [], ticker: [] }
 }
 
 /** Livraison, retrait et moyens de paiement proposés par la boutique, ou `null` si elle n'est pas en ligne. */
