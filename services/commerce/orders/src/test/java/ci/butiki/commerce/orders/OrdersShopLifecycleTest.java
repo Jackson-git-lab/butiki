@@ -21,7 +21,9 @@ class OrdersShopLifecycleTest {
     private final OrderRepository orders = mock(OrderRepository.class);
     private final MerchantCustomers customers = mock(MerchantCustomers.class);
     private final BlockedPhones blockedPhones = mock(BlockedPhones.class);
-    private final OrdersShopLifecycle lifecycle = new OrdersShopLifecycle(orders, customers, blockedPhones);
+    private final PickupPoints pickupPoints = mock(PickupPoints.class);
+    private final OrdersShopLifecycle lifecycle =
+            new OrdersShopLifecycle(orders, customers, blockedPhones, pickupPoints);
 
     @Test
     void anOrderInProgressBlocksTheClosure() {
@@ -56,5 +58,6 @@ class OrdersShopLifecycleTest {
         verify(customers).erase(last);
         verify(customers, times(2)).eraseUnattachedOrders(100);
         verify(blockedPhones).forgetAll();
+        verify(pickupPoints).forgetAll();
     }
 }

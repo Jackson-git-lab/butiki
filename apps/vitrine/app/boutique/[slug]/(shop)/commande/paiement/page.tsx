@@ -22,6 +22,7 @@ export default async function CheckoutPaymentPage({ params }: Props) {
         shopName={shop.name ?? ""}
         labels={messages.vitrine.checkout}
         paymentMethods={delivery.paymentMethods ?? []}
+        pickupPoints={delivery.pickupPoints ?? []}
       />
     </div>
   )

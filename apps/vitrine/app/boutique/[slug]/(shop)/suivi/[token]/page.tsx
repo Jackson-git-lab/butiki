@@ -113,7 +113,11 @@ export default async function TrackingPage({ params }: Props) {
             </li>
           ))}
         </ul>
-        <p className="text-sm text-muted-foreground">{t(`delivery.${order.deliveryMethod}`)}</p>
+        <p className="text-sm text-muted-foreground">
+          {order.pickupName
+            ? t("pickupPoint", { name: order.pickupName, address: order.pickupAddress ?? "" })
+            : t(`delivery.${order.deliveryMethod}`)}
+        </p>
         <p className="flex justify-between border-t border-border pt-3 font-semibold">
           <span>{t("total")}</span>
           <span>{formatMoney(order.totalAmount, order.currency || currency)}</span>

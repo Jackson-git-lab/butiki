@@ -171,6 +171,167 @@
         ],
         "type": "object"
       },
+      "AdminAvailabilityRequest": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "3 à 500 caractères",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AdminPlan": {
+        "properties": {
+          "active": {
+            "description": "Proposée à la vente",
+            "type": "boolean"
+          },
+          "code": {
+            "type": "string"
+          },
+          "features": {
+            "description": "Fonctions incluses, triées",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "maxProducts": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxStaff": {
+            "description": "Absent : pas de plafond",
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "periodMonths": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "prices": {
+            "description": "Prix en vigueur et à venir",
+            "items": {
+              "$ref": "#/components/schemas/AdminPlanPrice"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "active",
+          "code",
+          "features",
+          "maxProducts",
+          "name",
+          "periodMonths",
+          "prices"
+        ],
+        "type": "object"
+      },
+      "AdminPlanCurrency": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "exponent": {
+            "description": "Nombre de décimales",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "exponent"
+        ],
+        "type": "object"
+      },
+      "AdminPlanList": {
+        "properties": {
+          "currencies": {
+            "description": "Devises où un prix peut être fixé",
+            "items": {
+              "$ref": "#/components/schemas/AdminPlanCurrency"
+            },
+            "type": "array"
+          },
+          "noticeDays": {
+            "description": "Préavis d'un changement de prix, en jours",
+            "format": "int32",
+            "type": "integer"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/AdminPlan"
+            },
+            "type": "array"
+          },
+          "trialDays": {
+            "description": "Durée de l'essai gratuit, en jours",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currencies",
+          "noticeDays",
+          "plans",
+          "trialDays"
+        ],
+        "type": "object"
+      },
+      "AdminPlanPrice": {
+        "properties": {
+          "amount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "upcoming": {
+            "description": "Pas encore en vigueur",
+            "type": "boolean"
+          },
+          "validFrom": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "currency",
+          "upcoming",
+          "validFrom"
+        ],
+        "type": "object"
+      },
+      "AdminPriceRequest": {
+        "properties": {
+          "amount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "reason": {
+            "description": "3 à 500 caractères",
+            "type": "string"
+          },
+          "validFrom": {
+            "description": "Absent seulement pour le premier prix d'une devise : il s'applique tout de suite",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AdsResponse": {
         "properties": {
           "ads": {
@@ -1047,6 +1208,13 @@
           "pickup": {
             "type": "boolean"
           },
+          "pickupPoints": {
+            "description": "Points de retrait proposés ; vide : le retrait se fait à la boutique",
+            "items": {
+              "$ref": "#/components/schemas/PickupPointResponse"
+            },
+            "type": "array"
+          },
           "zones": {
             "items": {
               "$ref": "#/components/schemas/Zone"
@@ -1059,6 +1227,7 @@
           "onlinePayments",
           "paymentMethods",
           "pickup",
+          "pickupPoints",
           "zones"
         ],
         "type": "object"
@@ -1757,6 +1926,11 @@
               "PICKUP"
             ],
             "type": "string"
+          },
+          "pickupPointId": {
+            "description": "Point de retrait choisi, obligatoire s'il y en a plusieurs",
+            "format": "uuid",
+            "type": "string"
           }
         },
         "required": [
@@ -2084,6 +2258,66 @@
         ],
         "type": "object"
       },
+      "PickupPointRequest": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "address": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "hours": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "address",
+          "name"
+        ],
+        "type": "object"
+      },
+      "PickupPointResponse": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "address": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "hours": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "active",
+          "address",
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
       "PlaceOrderRequest": {
         "properties": {
           "cartId": {
@@ -2187,6 +2421,12 @@
               "HOME",
               "PICKUP"
             ],
+            "type": "string"
+          },
+          "pickupAddress": {
+            "type": "string"
+          },
+          "pickupName": {
             "type": "string"
           },
           "zoneName": {
@@ -3994,6 +4234,9 @@
           "trialEndsAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "upcomingPrice": {
+            "$ref": "#/components/schemas/UpcomingPrice"
           }
         },
         "required": [
@@ -4440,6 +4683,12 @@
           "number": {
             "type": "string"
           },
+          "pickupAddress": {
+            "type": "string"
+          },
+          "pickupName": {
+            "type": "string"
+          },
           "shopName": {
             "type": "string"
           },
@@ -4475,6 +4724,27 @@
           "number",
           "status",
           "totalAmount"
+        ],
+        "type": "object"
+      },
+      "UpcomingPrice": {
+        "properties": {
+          "amount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "validFrom": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "currency",
+          "validFrom"
         ],
         "type": "object"
       },
@@ -4882,6 +5152,202 @@
         "summary": "Voir une commande",
         "tags": [
           "Support"
+        ]
+      }
+    },
+    "/admin/plans": {
+      "get": {
+        "description": "SUPPORT ou ADMIN. Toutes les offres, proposées ou non, avec leurs plafonds, leurs fonctions, les prix en vigueur et à venir, et la durée de l'essai.",
+        "operationId": "listAdminPlans",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlanList"
+                }
+              }
+            },
+            "description": "Les offres"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlanList"
+                }
+              }
+            },
+            "description": "auth.forbidden"
+          }
+        },
+        "summary": "Offres et tarifs",
+        "tags": [
+          "Offres"
+        ]
+      }
+    },
+    "/admin/plans/{code}/availability": {
+      "put": {
+        "description": "ADMIN seulement, avec une authentification récente. Une offre sans prix en vigueur ne peut pas être proposée ; l'offre appliquée à l'ouverture des boutiques reste proposée. Les abonnements existants ne changent pas. Le changement est journalisé.",
+        "operationId": "setAdminPlanAvailability",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminAvailabilityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "L'offre à jour"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "plans.change-invalid"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "auth.forbidden, auth.reauthentication-required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "plans.not-found"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "plans.no-price, plans.default-plan"
+          }
+        },
+        "summary": "Proposer ou retirer une offre",
+        "tags": [
+          "Offres"
+        ]
+      }
+    },
+    "/admin/plans/{code}/prices": {
+      "post": {
+        "description": "ADMIN seulement, avec une authentification récente. Le prix s'applique à partir de sa date, 30 jours au moins plus tard sauf pour le premier prix d'une devise. Une échéance déjà ouverte garde le sien. Le changement est journalisé.",
+        "operationId": "addAdminPlanPrice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminPriceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "L'offre à jour"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "plans.change-invalid, plans.notice-too-short"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "auth.forbidden, auth.reauthentication-required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "plans.not-found"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "plans.price-exists"
+          }
+        },
+        "summary": "Ajouter un prix à une offre",
+        "tags": [
+          "Offres"
         ]
       }
     },
@@ -5531,7 +5997,7 @@
                 }
               }
             },
-            "description": "order.cart-changed (panier recalculé dans cart, y compris quand une autre commande a pris le stock entre-temps), order.total-changed (total actuel dans payableAmount) ou promo.rejected (reason, minOrderAmount si le minimum n'est pas atteint, et le panier sans remise dans cart)"
+            "description": "order.cart-changed (panier recalculé dans cart, y compris quand une autre commande a pris le stock entre-temps), order.total-changed (total actuel dans payableAmount) ou promo.rejected (reason, minOrderAmount si le minimum n'est pas atteint, et le panier sans remise dans cart), delivery.pickup-point-required ou delivery.pickup-point-unavailable"
           },
           "422": {
             "content": {
@@ -6155,6 +6621,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "Point de retrait choisi (avec pickup) ; obligatoire si la boutique en propose plusieurs",
+            "in": "query",
+            "name": "pickupPointId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -6186,7 +6662,7 @@
                 }
               }
             },
-            "description": "Panier vide ou à corriger"
+            "description": "Panier vide ou à corriger, delivery.pickup-point-required ou delivery.pickup-point-unavailable"
           },
           "429": {
             "content": {
@@ -8218,6 +8694,257 @@
           }
         },
         "summary": "Enregistrer les options",
+        "tags": [
+          "Livraison"
+        ]
+      }
+    },
+    "/shops/{shopId}/delivery/pickup-points": {
+      "get": {
+        "description": "Actifs ou non, dans l'ordre d'ajout.",
+        "operationId": "listPickupPoints",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PickupPointResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Les points de retrait"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PickupPointResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "plan.feature-unavailable : l'offre n'inclut pas les points"
+          }
+        },
+        "summary": "Lister les points de retrait",
+        "tags": [
+          "Livraison"
+        ]
+      },
+      "post": {
+        "description": "Dix au plus par boutique.",
+        "operationId": "createPickupPoint",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickupPointRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupPointResponse"
+                }
+              }
+            },
+            "description": "Point créé"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupPointResponse"
+                }
+              }
+            },
+            "description": "delivery.invalid (champs dans fields)"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupPointResponse"
+                }
+              }
+            },
+            "description": "plan.feature-unavailable"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupPointResponse"
+                }
+              }
+            },
+            "description": "delivery.too-many-pickup-points"
+          }
+        },
+        "summary": "Ajouter un point de retrait",
+        "tags": [
+          "Livraison"
+        ]
+      }
+    },
+    "/shops/{shopId}/delivery/pickup-points/{pointId}": {
+      "delete": {
+        "description": "Les commandes déjà passées gardent son nom et son adresse.",
+        "operationId": "deletePickupPoint",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "pointId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Point supprimé"
+          },
+          "403": {
+            "description": "plan.feature-unavailable"
+          },
+          "404": {
+            "description": "delivery.pickup-point-not-found"
+          }
+        },
+        "summary": "Supprimer un point de retrait",
+        "tags": [
+          "Livraison"
+        ]
+      },
+      "put": {
+        "description": "Remplace tous les champs.",
+        "operationId": "updatePickupPoint",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "pointId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickupPointRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupPointResponse"
+                }
+              }
+            },
+            "description": "Point modifié"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupPointResponse"
+                }
+              }
+            },
+            "description": "delivery.invalid (champs dans fields)"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupPointResponse"
+                }
+              }
+            },
+            "description": "plan.feature-unavailable"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupPointResponse"
+                }
+              }
+            },
+            "description": "delivery.pickup-point-not-found"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupPointResponse"
+                }
+              }
+            },
+            "description": "delivery.conflict : modifié entre-temps"
+          }
+        },
+        "summary": "Modifier un point de retrait",
         "tags": [
           "Livraison"
         ]

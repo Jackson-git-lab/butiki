@@ -7,7 +7,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Fermeture d'une boutique, côté commandes : une commande en cours la retient, puis l'identité des clients est effacée
- * comme à leur demande, et la liste des numéros bloqués supprimée. Montants, produits et dates restent.
+ * comme à leur demande, la liste des numéros bloqués et les points de retrait
+ * supprimés. Montants, produits et dates restent.
  */
 @Component
 class OrdersShopLifecycle implements ShopLifecycle {
@@ -19,10 +20,17 @@ class OrdersShopLifecycle implements ShopLifecycle {
 
     private final BlockedPhones blockedPhones;
 
-    OrdersShopLifecycle(OrderRepository orders, MerchantCustomers merchantCustomers, BlockedPhones blockedPhones) {
+    private final PickupPoints pickupPoints;
+
+    OrdersShopLifecycle(
+            OrderRepository orders,
+            MerchantCustomers merchantCustomers,
+            BlockedPhones blockedPhones,
+            PickupPoints pickupPoints) {
         this.orders = orders;
         this.merchantCustomers = merchantCustomers;
         this.blockedPhones = blockedPhones;
+        this.pickupPoints = pickupPoints;
     }
 
     @Override
@@ -46,6 +54,7 @@ class OrdersShopLifecycle implements ShopLifecycle {
             // Lot suivant.
         }
         blockedPhones.forgetAll();
+        pickupPoints.forgetAll();
         return true;
     }
 }

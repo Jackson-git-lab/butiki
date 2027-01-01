@@ -100,6 +100,10 @@ function Plans({ shop }: { shop: Shop }) {
   const { subscription: sub, owner } = state
   const gross = sub.openCharge?.grossAmount ?? sub.pricing?.grossAmount
   const currency = sub.openCharge?.currency ?? sub.pricing?.currency
+  // Une échéance ouverte garde son prix : il prime sur le tarif du jour.
+  const shown = sub.openCharge
+    ? { ...sub.openCharge, amount: sub.openCharge.grossAmount - sub.openCharge.feeAmount }
+    : sub.pricing
   // Une période active et déjà payée n'a rien à payer avant son échéance.
   const payable = sub.status !== "CLOSED" && (sub.status !== "ACTIVE" || !!sub.openCharge)
   const day = (iso?: string) => (iso ? formatDay(iso, i18n.language) : "")
@@ -140,10 +144,10 @@ function Plans({ shop }: { shop: Shop }) {
         <CardContent className="flex flex-col gap-5">
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
             <Row label={t("plan.name")}>{sub.planName}</Row>
-            {sub.pricing && (
+            {shown && (
               <>
-                <Row label={t("plan.price")}>{formatMoney(sub.pricing.amount, sub.pricing.currency)}</Row>
-                <Row label={t("plan.fee")}>{formatMoney(sub.pricing.feeAmount, sub.pricing.currency)}</Row>
+                <Row label={t("plan.price")}>{formatMoney(shown.amount, shown.currency)}</Row>
+                <Row label={t("plan.fee")}>{formatMoney(shown.feeAmount, shown.currency)}</Row>
               </>
             )}
             {gross !== undefined && currency && <Row label={t("plan.total")}>{formatMoney(gross, currency)}</Row>}
@@ -162,6 +166,18 @@ function Plans({ shop }: { shop: Shop }) {
               <Row label={t("plan.graceEnds")}>{day(sub.graceEndsAt)}</Row>
             )}
           </dl>
+
+          {sub.upcomingPrice && (
+            <div className="text-sm">
+              <p className="font-medium">
+                {t("plan.upcoming", {
+                  date: day(sub.upcomingPrice.validFrom),
+                  amount: formatMoney(sub.upcomingPrice.amount, sub.upcomingPrice.currency),
+                })}
+              </p>
+              <p className="text-muted-foreground">{t("plan.upcomingHint")}</p>
+            </div>
+          )}
 
           {paying ? (
             <PaymentProgress token={paying} onSettled={() => setAttempt((a) => a + 1)} />

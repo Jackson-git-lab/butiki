@@ -19,18 +19,19 @@ class TemplatesTest {
         assertThat(catalog.templates()).contains("test", "order-received", "merchant-new-order-cod");
         // Adresse de boutique la plus longue (40 caractères).
         String link = "a".repeat(40) + ".butiki.ci/s/AbCdEfGh1234";
-        Map<String, String> worst = Map.of(
-                "orderNumber", "123456",
-                "shopName", WORST_SHOP_NAME,
-                "total", "1 000 000 FCFA",
-                "trackingUrl", link,
-                "ordersUrl", "pro.butiki.ci/commandes",
-                "paymentsUrl", "pro.butiki.ci/paiements",
-                "holdUntil", "30 sept. 2026, 23:59",
-                "date", "30 septembre 2026",
+        Map<String, String> worst = Map.ofEntries(
+                Map.entry("pickupName", "Établissement Kouassi..."),
+                Map.entry("orderNumber", "123456"),
+                Map.entry("shopName", WORST_SHOP_NAME),
+                Map.entry("total", "1 000 000 FCFA"),
+                Map.entry("trackingUrl", link),
+                Map.entry("ordersUrl", "pro.butiki.ci/commandes"),
+                Map.entry("paymentsUrl", "pro.butiki.ci/paiements"),
+                Map.entry("holdUntil", "30 sept. 2026, 23:59"),
+                Map.entry("date", "30 septembre 2026"),
                 // Un domaine de commerçant courant, aussi long que l'adresse de boutique la plus longue.
-                "host", "a".repeat(40) + ".com",
-                "settingsUrl", "pro.butiki.ci/parametres");
+                Map.entry("host", "a".repeat(40) + ".com"),
+                Map.entry("settingsUrl", "pro.butiki.ci/parametres"));
         for (String template : catalog.templates()) {
             for (String locale : PropertiesTemplateCatalog.LOCALES) {
                 String sms = catalog.sms(template, locale, worst);

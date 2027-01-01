@@ -802,6 +802,39 @@
           "tooMany": "Maximum number of zones reached.",
           "generic": "Can’t reach the server. Please try again shortly."
         }
+      },
+      "points": {
+        "title": "Pick-up points",
+        "description": "With no active point, orders are picked up at the shop. Up to ten points.",
+        "plan": "Several pick-up points are part of the Business plan.",
+        "seePlans": "See plans",
+        "add": "Add a point",
+        "empty": "No pick-up points.",
+        "hidden": "Hidden",
+        "edit": "Edit point {name}",
+        "addTitle": "Add a pick-up point",
+        "editTitle": "Edit pick-up point",
+        "dialogDescription": "Customers choose it when they order.",
+        "name": "Point name",
+        "area": "Area or neighbourhood",
+        "address": "Address",
+        "hours": "Opening hours",
+        "phone": "Phone",
+        "optional": "Optional.",
+        "active": "Offered to customers",
+        "delete": "Delete",
+        "cancel": "Cancel",
+        "save": "Save",
+        "added": "Point added",
+        "updated": "Point updated",
+        "deleted": "Point {name} deleted",
+        "errors": {
+          "name": "Give the point a name (60 characters at most).",
+          "address": "Enter the address (200 characters at most).",
+          "invalid": "Some fields are not valid. Check the phone number.",
+          "tooMany": "Maximum number of points reached.",
+          "generic": "Can’t reach the server. Please try again shortly."
+        }
       }
     },
     "promo": {
@@ -1419,7 +1452,9 @@
         "trialEnds": "Trial ends",
         "periodEnd": "Next payment due",
         "graceEnds": "Grace period ends",
-        "openCharge": "Period to pay"
+        "openCharge": "Period to pay",
+        "upcoming": "From {date}: {amount}",
+        "upcomingHint": "This price excludes payment fees. A charge already open keeps its amount."
       },
       "invoices": {
         "title": "Invoices",
@@ -2322,7 +2357,72 @@
       "search": "Search",
       "risk": "Signals",
       "verifications": "Verifications",
-      "payments": "Payments"
+      "payments": "Payments",
+      "plans": "Plans"
+    },
+    "plans": {
+      "title": "Plans and prices",
+      "loading": "Loading…",
+      "intro": "{trial}-day free trial. A price change is announced {notice} days ahead, and a charge already open keeps its price. Included features and the trial length cannot be changed here.",
+      "active": "On sale",
+      "inactive": "Not on sale",
+      "products": "Products: up to {count}",
+      "staff": "Staff: up to {count}",
+      "noStaffLimit": "Staff: no limit",
+      "period": "Billing period: {count} month(s)",
+      "features": "Included features: {list}",
+      "noFeature": "No extra feature.",
+      "feature": {
+        "CSV_IMPORT": "CSV import",
+        "ADVANCED_SEARCH": "advanced search",
+        "PROMO_CODES": "promo codes",
+        "WHATSAPP": "WhatsApp",
+        "CUSTOM_DOMAIN": "custom domain",
+        "PICKUP": "pickup points",
+        "ACCOUNTING": "accounting export",
+        "TEAM": "team"
+      },
+      "noPrice": "No price.",
+      "columns": {
+        "currency": "Currency",
+        "amount": "Price",
+        "from": "From",
+        "state": "Status"
+      },
+      "inForce": "In force",
+      "upcoming": "Upcoming",
+      "price": {
+        "title": "New price for the {plan} plan",
+        "heading": "New price",
+        "currency": "Currency",
+        "amount": "Amount",
+        "from": "From",
+        "reason": "Reason",
+        "firstHint": "First price in this currency: without a date, it applies immediately.",
+        "noticeHint": "At least {count} days’ notice. The date takes effect at midnight (UTC).",
+        "submit": "Announce price",
+        "confirm": "Confirm: this price cannot be deleted",
+        "confirmFrom": "{amount} from {date}. Check before confirming.",
+        "confirmNow": "{amount} starting now. Check before confirming."
+      },
+      "availability": {
+        "title": "Sale of the {plan} plan",
+        "reason": "Reason",
+        "offer": "Put on sale",
+        "withdraw": "Withdraw from sale",
+        "confirmOffer": "Confirm sale",
+        "confirmWithdraw": "Confirm withdrawal"
+      },
+      "errors": {
+        "reauthenticate": "Confirm your identity to continue.",
+        "forbidden": "Your role does not allow this action.",
+        "invalid": "Check the amount, the date (one year at most) and the reason.",
+        "notice": "The date is too close for the notice period.",
+        "priceExists": "A price already exists on this date in this currency.",
+        "noPrice": "A plan without a price in force cannot be put on sale.",
+        "defaultPlan": "The plan applied when a shop opens cannot be withdrawn.",
+        "generic": "Something went wrong. Try again."
+      }
     },
     "payments": {
       "title": "Payments",
@@ -2700,7 +2800,9 @@
         "landmark": "Landmark",
         "landmarkPlaceholder": "E.g. blue gate, opposite the pharmacy",
         "landmarkHelp": "Optional. Helps the courier find your door.",
-        "continue": "Continue to payment"
+        "continue": "Continue to payment",
+        "pickupPoint": "Pick-up point",
+        "pickupPointError": "Choose a pick-up point."
       },
       "summary": {
         "title": "Order summary",
@@ -2751,7 +2853,10 @@
         "methodUnavailable": "This payment method is not available right now.",
         "tooMany": "Too many orders with this number in a short time. Try again later.",
         "shopUnavailable": "This shop is not taking orders right now.",
-        "failed": "The order could not be sent. Try again in a moment: it will not be placed twice."
+        "failed": "The order could not be sent. Try again in a moment: it will not be placed twice.",
+        "pickupPointRequired": "Choose a pick-up point.",
+        "pickupPointUnavailable": "This pick-up point is no longer offered. Choose another one.",
+        "choosePickupPoint": "Choose a pick-up point"
       },
       "confirmation": {
         "title": "Order received",
@@ -2769,7 +2874,8 @@
         "trackingHelp": "Keep this link: it shows where your order is, with no password. Only share it with people you trust.",
         "trackingOpen": "Open tracking",
         "trackingCopy": "Copy link",
-        "trackingCopied": "Link copied"
+        "trackingCopied": "Link copied",
+        "pickupPoint": "Pick up at: {name}"
       },
       "online": {
         "pageTitle": "Wave payment",
@@ -2837,7 +2943,8 @@
       "busyTitle": "Too many attempts",
       "busyDescription": "Wait a minute, then open the link again.",
       "backToShop": "Back to the shop",
-      "stopSms": "Stop receiving offers by SMS"
+      "stopSms": "Stop receiving offers by SMS",
+      "pickupPoint": "Pick-up point: {name}, {address}"
     },
     "offline": {
       "title": "You are offline",

@@ -25,7 +25,19 @@ public class SubscriptionRejectedException extends RuntimeException {
         /** Facture inconnue pour cette boutique. */
         INVOICE_NOT_FOUND,
         /** Facture émise dont le PDF n'est pas encore rangé : réessayer dans quelques minutes. */
-        INVOICE_PENDING
+        INVOICE_PENDING,
+        /** Changement d'offre refusé : devise, montant, date ou motif invalide. */
+        INVALID_PLAN_CHANGE,
+        /** Offre inconnue. */
+        PLAN_NOT_FOUND,
+        /** Nouveau prix annoncé moins de 30 jours à l'avance. */
+        PRICE_NOTICE,
+        /** Un prix existe déjà à cette date dans cette devise. */
+        PRICE_EXISTS,
+        /** Une offre sans prix en vigueur ne peut pas être proposée. */
+        PLAN_WITHOUT_PRICE,
+        /** L'offre appliquée à l'ouverture des boutiques reste proposée. */
+        DEFAULT_PLAN
     }
 
     private final Reason reason;

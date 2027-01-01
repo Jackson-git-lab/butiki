@@ -22,7 +22,8 @@ class DeliveryTest {
     private final DeliverySettingsRepository settings = mock(DeliverySettingsRepository.class);
     private final DeliveryZoneRepository zoneRepository = mock(DeliveryZoneRepository.class);
     private final OnlinePayments onlinePayments = mock(OnlinePayments.class);
-    private final Delivery delivery = new Delivery(settings, zoneRepository, onlinePayments);
+    private final PickupPoints pickupPoints = mock(PickupPoints.class);
+    private final Delivery delivery = new Delivery(settings, zoneRepository, onlinePayments, pickupPoints);
     private final UUID shopId = UUID.randomUUID();
     private final List<DeliveryZone> zones = new ArrayList<>();
 
@@ -151,6 +152,21 @@ class DeliveryTest {
                 .isInstanceOfSatisfying(
                         DeliveryRejectedException.class,
                         e -> assertThat(e.reason()).isEqualTo(Reason.PICKUP_UNAVAILABLE));
+    }
+
+    @Test
+    void pickupPointsAreOnlyShownWithPickupOn() {
+        PickupPoint point =
+                new PickupPoint(shopId, 1, new PickupPointRequest("Marché", "Adjamé", "Allée 3", null, null, null));
+        when(pickupPoints.offered()).thenReturn(List.of(point));
+
+        assertThat(inShop(delivery::get).pickupPoints()).containsExactly(PickupPointResponse.of(point));
+
+        DeliverySettings options = DeliverySettings.defaults(shopId);
+        options.apply(new DeliveryOptionsRequest(false, true, null));
+        when(settings.findById(shopId)).thenReturn(Optional.of(options));
+
+        assertThat(inShop(delivery::get).pickupPoints()).isEmpty();
     }
 
     @Test

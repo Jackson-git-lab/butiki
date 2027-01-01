@@ -5,6 +5,7 @@ import jakarta.persistence.Embeddable;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Où et comment la commande est remise : à domicile (commune, quartier, repère) ou en retrait à la boutique. La
@@ -33,6 +34,16 @@ public class DeliveryAddress {
     @Column(name = "delivery_delay")
     private String delay;
 
+    /** Point de retrait choisi, copié à l'achat ; null pour un retrait à la boutique. */
+    @Column(name = "pickup_point_id")
+    private UUID pickupPointId;
+
+    @Column(name = "pickup_name")
+    private String pickupName;
+
+    @Column(name = "pickup_address")
+    private String pickupAddress;
+
     protected DeliveryAddress() {}
 
     private DeliveryAddress(
@@ -54,6 +65,14 @@ public class DeliveryAddress {
 
     public static DeliveryAddress pickup() {
         return new DeliveryAddress(DeliveryQuote.Method.PICKUP, null, null, null, null, null);
+    }
+
+    static DeliveryAddress pickup(PickupPoint point) {
+        DeliveryAddress address = pickup();
+        address.pickupPointId = point.getId();
+        address.pickupName = point.getName();
+        address.pickupAddress = point.fullAddress();
+        return address;
     }
 
     public DeliveryQuote.Method getMethod() {
@@ -80,6 +99,18 @@ public class DeliveryAddress {
         return delay;
     }
 
+    public UUID getPickupPointId() {
+        return pickupPointId;
+    }
+
+    public String getPickupName() {
+        return pickupName;
+    }
+
+    public String getPickupAddress() {
+        return pickupAddress;
+    }
+
     @Override
     public boolean equals(Object o) {
         return o instanceof DeliveryAddress other
@@ -88,11 +119,15 @@ public class DeliveryAddress {
                 && Objects.equals(district, other.district)
                 && Objects.equals(landmark, other.landmark)
                 && Objects.equals(zoneName, other.zoneName)
-                && Objects.equals(delay, other.delay);
+                && Objects.equals(delay, other.delay)
+                && Objects.equals(pickupPointId, other.pickupPointId)
+                && Objects.equals(pickupName, other.pickupName)
+                && Objects.equals(pickupAddress, other.pickupAddress);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(method, area, district, landmark, zoneName, delay);
+        return Objects.hash(
+                method, area, district, landmark, zoneName, delay, pickupPointId, pickupName, pickupAddress);
     }
 }

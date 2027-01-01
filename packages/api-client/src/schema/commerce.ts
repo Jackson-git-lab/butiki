@@ -41,6 +41,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Offres et tarifs
+         * @description SUPPORT ou ADMIN. Toutes les offres, proposées ou non, avec leurs plafonds, leurs fonctions, les prix en vigueur et à venir, et la durée de l'essai.
+         */
+        get: operations["listAdminPlans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/plans/{code}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Proposer ou retirer une offre
+         * @description ADMIN seulement, avec une authentification récente. Une offre sans prix en vigueur ne peut pas être proposée ; l'offre appliquée à l'ouverture des boutiques reste proposée. Les abonnements existants ne changent pas. Le changement est journalisé.
+         */
+        put: operations["setAdminPlanAvailability"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/plans/{code}/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ajouter un prix à une offre
+         * @description ADMIN seulement, avec une authentification récente. Le prix s'applique à partir de sa date, 30 jours au moins plus tard sauf pour le premier prix d'une devise. Une échéance déjà ouverte garde le sien. Le changement est journalisé.
+         */
+        post: operations["addAdminPlanPrice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/shops": {
         parameters: {
             query?: never;
@@ -1003,6 +1063,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shops/{shopId}/delivery/pickup-points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les points de retrait
+         * @description Actifs ou non, dans l'ordre d'ajout.
+         */
+        get: operations["listPickupPoints"];
+        put?: never;
+        /**
+         * Ajouter un point de retrait
+         * @description Dix au plus par boutique.
+         */
+        post: operations["createPickupPoint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/delivery/pickup-points/{pointId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Modifier un point de retrait
+         * @description Remplace tous les champs.
+         */
+        put: operations["updatePickupPoint"];
+        post?: never;
+        /**
+         * Supprimer un point de retrait
+         * @description Les commandes déjà passées gardent son nom et son adresse.
+         */
+        delete: operations["deletePickupPoint"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shops/{shopId}/delivery/zones": {
         parameters: {
             query?: never;
@@ -1786,6 +1894,74 @@ export interface components {
             /** @description Domaine acheté par le commerçant */
             host: string;
         };
+        AdminAvailabilityRequest: {
+            active?: boolean;
+            /** @description 3 à 500 caractères */
+            reason?: string;
+        };
+        AdminPlan: {
+            /** @description Proposée à la vente */
+            active: boolean;
+            code: string;
+            /** @description Fonctions incluses, triées */
+            features: string[];
+            /** Format: int32 */
+            maxProducts: number;
+            /**
+             * Format: int32
+             * @description Absent : pas de plafond
+             */
+            maxStaff?: number;
+            name: string;
+            /** Format: int32 */
+            periodMonths: number;
+            /** @description Prix en vigueur et à venir */
+            prices: components["schemas"]["AdminPlanPrice"][];
+        };
+        AdminPlanCurrency: {
+            code: string;
+            /**
+             * Format: int32
+             * @description Nombre de décimales
+             */
+            exponent: number;
+        };
+        AdminPlanList: {
+            /** @description Devises où un prix peut être fixé */
+            currencies: components["schemas"]["AdminPlanCurrency"][];
+            /**
+             * Format: int32
+             * @description Préavis d'un changement de prix, en jours
+             */
+            noticeDays: number;
+            plans: components["schemas"]["AdminPlan"][];
+            /**
+             * Format: int32
+             * @description Durée de l'essai gratuit, en jours
+             */
+            trialDays: number;
+        };
+        AdminPlanPrice: {
+            /** Format: int64 */
+            amount: number;
+            currency: string;
+            /** @description Pas encore en vigueur */
+            upcoming: boolean;
+            /** Format: date-time */
+            validFrom: string;
+        };
+        AdminPriceRequest: {
+            /** Format: int64 */
+            amount?: number;
+            currency?: string;
+            /** @description 3 à 500 caractères */
+            reason?: string;
+            /**
+             * Format: date-time
+             * @description Absent seulement pour le premier prix d'une devise : il s'applique tout de suite
+             */
+            validFrom?: string;
+        };
         AdsResponse: {
             ads?: components["schemas"]["AdResponse"][];
             /** Format: date-time */
@@ -2073,6 +2249,8 @@ export interface components {
             /** @description Moyens de paiement que la boutique accepte à la commande */
             paymentMethods: ("WAVE" | "CARD" | "CASH_ON_DELIVERY")[];
             pickup: boolean;
+            /** @description Points de retrait proposés ; vide : le retrait se fait à la boutique */
+            pickupPoints: components["schemas"]["PickupPointResponse"][];
             zones: components["schemas"]["Zone"][];
         };
         DomainsResponse: {
@@ -2302,6 +2480,11 @@ export interface components {
             landmark?: string;
             /** @enum {string} */
             method: "HOME" | "PICKUP";
+            /**
+             * Format: uuid
+             * @description Point de retrait choisi, obligatoire s'il y en a plusieurs
+             */
+            pickupPointId?: string;
         };
         OrderDetail: {
             /** Format: uuid */
@@ -2395,6 +2578,24 @@ export interface components {
             /** Format: int64 */
             pending: number;
         };
+        PickupPointRequest: {
+            active?: boolean;
+            address: string;
+            area?: string;
+            hours?: string;
+            name: string;
+            phone?: string;
+        };
+        PickupPointResponse: {
+            active: boolean;
+            address: string;
+            area?: string;
+            hours?: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            phone?: string;
+        };
         PlaceOrderRequest: {
             /** Format: uuid */
             cartId: string;
@@ -2424,6 +2625,8 @@ export interface components {
             landmark?: string;
             /** @enum {string} */
             method: "HOME" | "PICKUP";
+            pickupAddress?: string;
+            pickupName?: string;
             zoneName?: string;
         };
         PlacedOrderLine: {
@@ -3062,6 +3265,7 @@ export interface components {
             teamIncluded: boolean;
             /** Format: date-time */
             trialEndsAt?: string;
+            upcomingPrice?: components["schemas"]["UpcomingPrice"];
         };
         Suggestion: {
             name?: string;
@@ -3198,6 +3402,8 @@ export interface components {
             itemCount: number;
             items: components["schemas"]["TrackingItem"][];
             number: string;
+            pickupAddress?: string;
+            pickupName?: string;
             shopName?: string;
             shopSlug?: string;
             smsStopToken?: string;
@@ -3205,6 +3411,13 @@ export interface components {
             status: "PENDING_PAYMENT" | "PAID" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "REFUNDED";
             /** Format: int64 */
             totalAmount: number;
+        };
+        UpcomingPrice: {
+            /** Format: int64 */
+            amount: number;
+            currency: string;
+            /** Format: date-time */
+            validFrom: string;
         };
         UploadRequest: {
             contentType?: string;
@@ -3415,6 +3628,159 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SupportOrderDetail"];
+                };
+            };
+        };
+    };
+    listAdminPlans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Les offres */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlanList"];
+                };
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlanList"];
+                };
+            };
+        };
+    };
+    setAdminPlanAvailability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminAvailabilityRequest"];
+            };
+        };
+        responses: {
+            /** @description L'offre à jour */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+            /** @description plans.change-invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+            /** @description plans.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+            /** @description plans.no-price, plans.default-plan */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+        };
+    };
+    addAdminPlanPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPriceRequest"];
+            };
+        };
+        responses: {
+            /** @description L'offre à jour */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+            /** @description plans.change-invalid, plans.notice-too-short */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+            /** @description plans.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+            /** @description plans.price-exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
                 };
             };
         };
@@ -3846,7 +4212,7 @@ export interface operations {
                     "*/*": components["schemas"]["PlacedOrderResponse"];
                 };
             };
-            /** @description order.cart-changed (panier recalculé dans cart, y compris quand une autre commande a pris le stock entre-temps), order.total-changed (total actuel dans payableAmount) ou promo.rejected (reason, minOrderAmount si le minimum n'est pas atteint, et le panier sans remise dans cart) */
+            /** @description order.cart-changed (panier recalculé dans cart, y compris quand une autre commande a pris le stock entre-temps), order.total-changed (total actuel dans payableAmount) ou promo.rejected (reason, minOrderAmount si le minimum n'est pas atteint, et le panier sans remise dans cart), delivery.pickup-point-required ou delivery.pickup-point-unavailable */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4264,6 +4630,8 @@ export interface operations {
                 pickup?: boolean;
                 /** @description Code promo saisi (sans état, comme la commune) : remise sur les articles, ou promoProblem s'il est refusé */
                 promo?: string;
+                /** @description Point de retrait choisi (avec pickup) ; obligatoire si la boutique en propose plusieurs */
+                pickupPointId?: string;
             };
             header?: never;
             path: {
@@ -4292,7 +4660,7 @@ export interface operations {
                     "*/*": components["schemas"]["PricedCart"];
                 };
             };
-            /** @description Panier vide ou à corriger */
+            /** @description Panier vide ou à corriger, delivery.pickup-point-required ou delivery.pickup-point-unavailable */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5602,6 +5970,188 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["DeliveryResponse"];
                 };
+            };
+        };
+    };
+    listPickupPoints: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Les points de retrait */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PickupPointResponse"][];
+                };
+            };
+            /** @description plan.feature-unavailable : l'offre n'inclut pas les points */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PickupPointResponse"][];
+                };
+            };
+        };
+    };
+    createPickupPoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickupPointRequest"];
+            };
+        };
+        responses: {
+            /** @description Point créé */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PickupPointResponse"];
+                };
+            };
+            /** @description delivery.invalid (champs dans fields) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PickupPointResponse"];
+                };
+            };
+            /** @description plan.feature-unavailable */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PickupPointResponse"];
+                };
+            };
+            /** @description delivery.too-many-pickup-points */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PickupPointResponse"];
+                };
+            };
+        };
+    };
+    updatePickupPoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                pointId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickupPointRequest"];
+            };
+        };
+        responses: {
+            /** @description Point modifié */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PickupPointResponse"];
+                };
+            };
+            /** @description delivery.invalid (champs dans fields) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PickupPointResponse"];
+                };
+            };
+            /** @description plan.feature-unavailable */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PickupPointResponse"];
+                };
+            };
+            /** @description delivery.pickup-point-not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PickupPointResponse"];
+                };
+            };
+            /** @description delivery.conflict : modifié entre-temps */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PickupPointResponse"];
+                };
+            };
+        };
+    };
+    deletePickupPoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                pointId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Point supprimé */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description plan.feature-unavailable */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description delivery.pickup-point-not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

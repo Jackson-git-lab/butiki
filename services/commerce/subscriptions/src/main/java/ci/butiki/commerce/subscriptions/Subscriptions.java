@@ -176,15 +176,19 @@ class Subscriptions {
         Instant start = continuing ? s.currentPeriodEnd : clock.instant();
         Optional<Charges.Open> open = charges.open(s.shopId);
         if (open.isPresent()) {
-            // Après un essai ou une pause, la période commence au paiement : l'échéance ouverte reste valable.
-            boolean sameTerms = open.get().planCode().equals(plan.code())
-                    && open.get().currency().equals(quote.currency())
-                    && open.get().merchantAmount() == quote.amount()
-                    && open.get().feeAmount() == quote.charge().feeAmount();
-            if (sameTerms && (!continuing || open.get().periodStart().equals(start))) {
-                return open.get();
+            Charges.Open current = open.get();
+            // Après un essai ou une pause, la période commence au paiement : l'échéance ouverte reste valable. Elle
+            // garde aussi son prix : un changement de tarif ne la touche pas, seuls les frais sont recalculés.
+            if (current.planCode().equals(plan.code())
+                    && current.currency().equals(quote.currency())
+                    && (!continuing || current.periodStart().equals(start))) {
+                Optional<Quote> kept = quoteFor(s.country, current.merchantAmount());
+                if (kept.isPresent() && kept.get().charge().feeAmount() == current.feeAmount()) {
+                    return current;
+                }
+                quote = kept.orElse(quote);
             }
-            charges.cancel(s.shopId, open.get().id());
+            charges.cancel(s.shopId, current.id());
         }
         charges.insertOpen(
                 s.shopId,
@@ -324,12 +328,16 @@ class Subscriptions {
     }
 
     Optional<Quote> quote(String planCode, Country country) {
-        String currency = country.currency().getCurrencyCode();
-        return plans.price(planCode, currency, clock.instant())
-                .flatMap(price -> properties
-                        .termsFor(country)
-                        .flatMap(terms -> terms.charge(price))
-                        .map(charge -> new Quote(currency, price, charge)));
+        return plans.price(planCode, country.currency().getCurrencyCode(), clock.instant())
+                .flatMap(price -> quoteFor(country, price));
+    }
+
+    /** Frais de paiement d'un montant donné dans la devise du pays. */
+    private Optional<Quote> quoteFor(Country country, long amount) {
+        return properties
+                .termsFor(country)
+                .flatMap(terms -> terms.charge(amount))
+                .map(charge -> new Quote(country.currency().getCurrencyCode(), amount, charge));
     }
 
     /**
