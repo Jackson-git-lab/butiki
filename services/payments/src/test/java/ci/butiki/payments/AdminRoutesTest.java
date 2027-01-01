@@ -38,6 +38,7 @@ class AdminRoutesTest {
             Map.entry("GET /admin/payments/shops/{shopId}/transactions/{id}", READ),
             Map.entry("GET /admin/payments/payouts", READ),
             Map.entry("GET /admin/payments/refunds", READ),
+            Map.entry("GET /admin/payments/accounts", READ),
             Map.entry("GET /admin/payments/platform-payouts", READ),
             Map.entry("POST /admin/payments/shops/{shopId}/refunds/{refundId}/review", WRITE),
             Map.entry("POST /admin/payments/shops/{shopId}/payouts/{payoutId}/review", WRITE),

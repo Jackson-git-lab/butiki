@@ -18,8 +18,8 @@ Les actions sensibles redemandent un code si la dernière authentification date 
 
 | Rôle | Peut |
 | --- | --- |
-| `SUPPORT` | consulter les boutiques, les commandes, les signaux de risque et les paiements, sans rien modifier |
-| `ADMIN` | en plus, modérer une boutique, traiter les signalements et retirer un produit, annoter et décider les dossiers de risque, vérifier les transferts, accorder une période d'abonnement manuelle, changer le rôle d'un compte |
+| `SUPPORT` | consulter les boutiques, les commandes, les signaux de risque, les paiements et les offres, sans rien modifier |
+| `ADMIN` | en plus, modérer une boutique, traiter les signalements et retirer un produit, annoter et décider les dossiers de risque, vérifier les transferts, accorder une période d'abonnement manuelle, annoncer un prix et proposer ou retirer une offre, changer le rôle d'un compte |
 
 Un administrateur ne change pas son propre rôle, et le dernier `ADMIN` ne peut pas être retiré. Chaque changement de rôle est écrit dans un journal que personne ne peut modifier ni supprimer.
 
@@ -32,6 +32,15 @@ L'application d'administration a ces pages :
 - **Rechercher** : une commande, par le téléphone complet du client ou par l'adresse de la boutique et le numéro de commande.
 - **Paiements** : ce qui attend l'équipe, les paiements, les reversements et les remboursements, en lecture.
 - **Signaux** : dossiers de risque, filtrés par statut (ouvert, faux positif, confirmé, clos) et par niveau. Un dossier se traite avec une note et une raison ; une retenue temporaire peut être prolongée dans une limite de 168 heures.
+- **Offres** : toutes les offres avec leurs plafonds, leurs fonctions, leurs prix en vigueur et à venir, et la durée de l'essai.
+
+## Offres et tarifs
+
+- Un prix ne se modifie pas et ne se supprime pas. Un nouveau prix s'annonce 30 jours au moins à l'avance (un an au plus) ; seul le premier prix d'une offre dans une devise peut s'appliquer tout de suite. Une erreur se corrige par un autre prix, annoncé avec le même préavis.
+- Le commerçant voit le prix à venir dans son abonnement. Aucun message ne lui est envoyé. Une échéance déjà ouverte garde son prix.
+- Une offre sans prix en vigueur ne peut pas être proposée, et l'offre appliquée à l'ouverture des boutiques reste proposée. Retirer une offre ne change pas les abonnements existants.
+- Les fonctions incluses, les plafonds et la durée de l'essai sont en lecture seule : ils dépendent du code et de la configuration.
+- Chaque changement demande un motif et est écrit dans `subscriptions.plan_changes`, que personne ne peut modifier ni supprimer depuis l'application.
 
 ## Vue support
 
@@ -79,6 +88,9 @@ Les écrans passent par la passerelle (préfixe `/api` en développement). Ces p
 | `POST /admin/reports/products/{shopId}/{productId}/restore` | ADMIN | rétablir un produit retiré |
 | `POST /admin/shops/{id}/moderation` | ADMIN | suspendre, bannir, réactiver |
 | `POST /admin/shops/{shopId}/subscription/manual-period` | ADMIN | période d'abonnement payée hors ligne |
+| `GET /admin/plans` | SUPPORT, ADMIN | offres, prix et durée de l'essai |
+| `POST /admin/plans/{code}/prices` | ADMIN | annoncer un prix |
+| `PUT /admin/plans/{code}/availability` | ADMIN | proposer ou retirer une offre |
 | `GET /admin/payments/summary` | SUPPORT, ADMIN | totaux des paiements |
 | `GET /admin/payments/transactions` | SUPPORT, ADMIN | liste des transactions |
 | `GET /admin/payments/shops/{shopId}/transactions/{id}` | SUPPORT, ADMIN | détail d'une transaction |

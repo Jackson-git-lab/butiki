@@ -454,6 +454,32 @@
         "statusPaused": "Paused",
         "payToReopen": "Pay to reopen"
       },
+      "verification": {
+        "title": "Seller verification",
+        "description": "Jèko checks your identity when you open online payment. Butiki neither receives nor keeps any identity document.",
+        "loading": "Loading…",
+        "error": "The verification status is unavailable. Please try again later.",
+        "payments": "Go to payments",
+        "state": {
+          "NOT_VERIFIED": "Not verified",
+          "PENDING": "In progress",
+          "VERIFIED": "Verified",
+          "REFUSED": "Rejected",
+          "NAME_TO_REVIEW": "Name to be confirmed",
+          "WITHDRAWN": "Badge removed",
+          "SUSPENDED": "Payment suspended"
+        },
+        "hint": {
+          "NOT_VERIFIED": "Open online payment to have your identity checked.",
+          "PENDING": "Jèko is checking your identity.",
+          "VERIFIED": "Your shop shows “Seller identity verified”.",
+          "NAME_MISSING": "Complete your legal information. The badge will appear once the Butiki team has confirmed the name you entered.",
+          "REFUSED": "The verification did not go through. Resume it from the payments screen.",
+          "NAME_TO_REVIEW": "The seller name is not covered by the verification. The badge appears once the Butiki team confirms it.",
+          "WITHDRAWN": "The Butiki team has removed the badge from your shop.",
+          "SUSPENDED": "The badge is hidden while online payment is suspended."
+        }
+      },
       "errors": {
         "generic": "The service is not responding right now. Try again in a moment.",
         "legalIncomplete": "Complete the legal information first.",
@@ -1433,7 +1459,9 @@
         "trialEnds": "Trial ends",
         "periodEnd": "Next payment due",
         "graceEnds": "Grace period ends",
-        "openCharge": "Period to pay"
+        "openCharge": "Period to pay",
+        "upcoming": "From {date}: {amount}",
+        "upcomingHint": "This price excludes payment fees. A charge already open keeps its amount."
       },
       "invoices": {
         "title": "Invoices",
@@ -2341,12 +2369,145 @@
         "invalidExtension": "This extension length is not accepted. Choose a shorter one."
       }
     },
+    "verifications": {
+      "title": "Seller verifications",
+      "intro": "Identity is checked by Jèko. No document can be viewed here.",
+      "loading": "Loading…",
+      "empty": "No shop to show.",
+      "filter": "Badge status",
+      "all": "All",
+      "columns": {
+        "shop": "Shop",
+        "country": "Country",
+        "state": "Status",
+        "verified": "Verified on",
+        "updated": "Updated on",
+        "actions": "Actions"
+      },
+      "state": {
+        "NOT_VERIFIED": "Not verified",
+        "PENDING": "In progress",
+        "VERIFIED": "Verified",
+        "NAME_TO_REVIEW": "Name to be confirmed",
+        "WITHDRAWN": "Badge removed",
+        "SUSPENDED": "Suspended"
+      },
+      "newName": "Seller name to review: {name}",
+      "pagination": {
+        "label": "Verification pages",
+        "previous": "Previous",
+        "next": "Next"
+      },
+      "decide": {
+        "CONFIRM_NAME": "Confirm name",
+        "WITHDRAW": "Remove badge"
+      },
+      "form": {
+        "title": "{action}: {shop}",
+        "reason": "Reason",
+        "hint": "3 to 500 characters, no personal data. You will be asked to sign in again.",
+        "submit": "Save decision",
+        "cancel": "Cancel"
+      },
+      "accounts": {
+        "title": "Jèko accounts",
+        "filter": "Account status",
+        "empty": "No account to show.",
+        "columns": {
+          "shop": "Shop ID"
+        },
+        "status": {
+          "NOT_STARTED": "Not started",
+          "DRAFT": "Draft",
+          "ONBOARDED": "Registered",
+          "KYC_PENDING": "Verification pending",
+          "KYC_SUBMITTED": "Verification submitted",
+          "KYC_FAILED": "Verification rejected",
+          "READY": "Active",
+          "SUSPENDED": "Suspended",
+          "CLOSED": "Closed"
+        }
+      },
+      "errors": {
+        "generic": "The operation failed. Please try again.",
+        "forbidden": "You are not allowed to do this.",
+        "reauthenticate": "Confirm your identity and try again.",
+        "notAllowed": "The verification has changed in the meantime. Reload the list.",
+        "invalidReason": "Enter a reason of 3 to 500 characters."
+      }
+    },
     "nav": {
       "shops": "Shops",
       "search": "Search",
       "moderation": "Moderation",
       "risk": "Signals",
-      "payments": "Payments"
+      "verifications": "Verifications",
+      "payments": "Payments",
+      "plans": "Plans"
+    },
+    "plans": {
+      "title": "Plans and prices",
+      "loading": "Loading…",
+      "intro": "{trial}-day free trial. A price change is announced {notice} days ahead, and a charge already open keeps its price. Included features and the trial length cannot be changed here.",
+      "active": "On sale",
+      "inactive": "Not on sale",
+      "products": "Products: up to {count}",
+      "staff": "Staff: up to {count}",
+      "noStaffLimit": "Staff: no limit",
+      "period": "Billing period: {count} month(s)",
+      "features": "Included features: {list}",
+      "noFeature": "No extra feature.",
+      "feature": {
+        "CSV_IMPORT": "CSV import",
+        "ADVANCED_SEARCH": "advanced search",
+        "PROMO_CODES": "promo codes",
+        "WHATSAPP": "WhatsApp",
+        "CUSTOM_DOMAIN": "custom domain",
+        "PICKUP": "pickup points",
+        "ACCOUNTING": "accounting export",
+        "TEAM": "team"
+      },
+      "noPrice": "No price.",
+      "columns": {
+        "currency": "Currency",
+        "amount": "Price",
+        "from": "From",
+        "state": "Status"
+      },
+      "inForce": "In force",
+      "upcoming": "Upcoming",
+      "price": {
+        "title": "New price for the {plan} plan",
+        "heading": "New price",
+        "currency": "Currency",
+        "amount": "Amount",
+        "from": "From",
+        "reason": "Reason",
+        "firstHint": "First price in this currency: without a date, it applies immediately.",
+        "noticeHint": "At least {count} days’ notice. The date takes effect at midnight (UTC).",
+        "submit": "Announce price",
+        "confirm": "Confirm: this price cannot be deleted",
+        "confirmFrom": "{amount} from {date}. Check before confirming.",
+        "confirmNow": "{amount} starting now. Check before confirming."
+      },
+      "availability": {
+        "title": "Sale of the {plan} plan",
+        "reason": "Reason",
+        "offer": "Put on sale",
+        "withdraw": "Withdraw from sale",
+        "confirmOffer": "Confirm sale",
+        "confirmWithdraw": "Confirm withdrawal"
+      },
+      "errors": {
+        "reauthenticate": "Confirm your identity to continue.",
+        "forbidden": "Your role does not allow this action.",
+        "invalid": "Check the amount, the date (one year at most) and the reason.",
+        "notice": "The date is too close for the notice period.",
+        "priceExists": "A price already exists on this date in this currency.",
+        "noPrice": "A plan without a price in force cannot be put on sale.",
+        "defaultPlan": "The plan applied when a shop opens cannot be withdrawn.",
+        "generic": "Something went wrong. Try again."
+      }
     },
     "payments": {
       "title": "Payments",
@@ -2551,6 +2712,7 @@
       "contact": "Contact",
       "about": "About",
       "legal": "© {year} {seller}. Shop built with Butiki.",
+      "identityVerified": "Seller identity verified",
       "nav": "Shop menu",
       "products": "Products",
       "search": "Search",

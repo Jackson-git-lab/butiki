@@ -17,7 +17,7 @@ Une boutique se prépare gratuitement, puis le commerçant paie une offre mensue
 6. **Reversement quotidien groupé** vers le Wave de Butiki, calculé sur nos lignes (paiements d'abonnement réussis non reversés), pas sur le solde Jèko, découpé par montant maximal, avec les mêmes règles de non-doublon que les reversements aux commerçants.
 7. **Factures PDF** générées dans Commerce (bibliothèque libre, en mémoire), numérotées sans trou par un compteur pris dans la transaction de l'émission, rangées dans un compartiment Garage **privé**, ligne en base en ajout seul avec l'empreinte SHA-256 du PDF. Téléchargement servi par Commerce, propriétaire seulement : le compartiment reste inaccessible depuis Internet.
 8. **Tâches planifiées simples** (`FOR UPDATE SKIP LOCKED`, date de prochaine action), sans Spring Batch. Les transitions se calculent à partir des dates enregistrées : une tâche en retard donne le même résultat.
-9. **Prix par devise, sans conversion** (`plan_prices`). Une boutique dont la devise n'a pas de prix, ou dont le pays n'a pas de compte Jèko de Butiki, ne peut pas payer en ligne.
+9. **Prix par devise, sans conversion** (`plan_prices`). Une boutique dont la devise n'a pas de prix, ou dont le pays n'a pas de compte Jèko de Butiki, ne peut pas payer en ligne. L'équipe ajoute un prix daté, annoncé 30 jours à l'avance sauf pour le premier prix d'une devise ; une échéance déjà ouverte garde le sien, seuls ses frais sont recalculés.
 10. **Une panne de paiement ne met jamais une boutique en pause** : si le paiement d'abonnement a été indisponible plus d'une heure pendant la grâce, la grâce est prolongée d'autant. La pause ne supprime rien et n'arrête ni les commandes en cours ni les reversements.
 
 ### Décisions provisoires

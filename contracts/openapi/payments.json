@@ -1252,6 +1252,72 @@
         }
       }
     },
+    "/admin/payments/accounts": {
+      "get": {
+        "tags": [
+          "Administration des paiements"
+        ],
+        "summary": "Lister les comptes de paiement",
+        "description": "SUPPORT ou ADMIN. Du plus récemment changé au plus ancien, avec le statut de la vérification chez Jèko. Aucune donnée d'identité.",
+        "operationId": "accounts",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "NOT_STARTED",
+                "DRAFT",
+                "ONBOARDED",
+                "KYC_PENDING",
+                "KYC_SUBMITTED",
+                "KYC_FAILED",
+                "READY",
+                "SUSPENDED",
+                "CLOSED"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAccountPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden"
+          }
+        }
+      }
+    },
     "/admin/payments/refunds": {
       "get": {
         "tags": [
@@ -2883,6 +2949,70 @@
               "DECLARED"
             ],
             "type": "string"
+          }
+        }
+      },
+      "AdminAccount": {
+        "type": "object",
+        "required": [
+          "country",
+          "shopId",
+          "status",
+          "updatedAt"
+        ],
+        "properties": {
+          "shopId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "country": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NOT_STARTED",
+              "DRAFT",
+              "ONBOARDED",
+              "KYC_PENDING",
+              "KYC_SUBMITTED",
+              "KYC_FAILED",
+              "READY",
+              "SUSPENDED",
+              "CLOSED"
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AdminAccountPage": {
+        "type": "object",
+        "required": [
+          "hasMore",
+          "items",
+          "limit",
+          "offset"
+        ],
+        "properties": {
+          "hasMore": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminAccount"
+            }
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

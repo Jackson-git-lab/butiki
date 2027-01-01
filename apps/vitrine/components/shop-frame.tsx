@@ -4,6 +4,7 @@ import { useLocale, useMessages, useTranslations } from "next-intl"
 import { CartLink } from "./cart-link"
 import { SearchBox } from "./search-box"
 import { Ticker } from "./shop-ads"
+import { VerifiedBadge } from "./verified-badge"
 import type { CSSProperties, ReactNode } from "react"
 import type { PublicShop } from "../lib/storefront"
 
@@ -113,6 +114,7 @@ export function ShopFrame({
         </div>
         <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-4 px-5 pb-8 text-xs text-muted-foreground md:px-10">
           <p>{t("legal", { year, seller: shop.sellerName ?? shop.name ?? "" })}</p>
+          {shop.identityVerified && <VerifiedBadge />}
           <a href="/mes-donnees" className="inline-flex min-h-11 items-center underline hover:text-foreground">
             {myData("nav")}
           </a>

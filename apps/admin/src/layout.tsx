@@ -32,6 +32,12 @@ export function Layout() {
               {t("admin.nav.moderation")}
             </NavLink>
             <NavLink
+              to="/verifications"
+              className="inline-flex min-h-11 items-center px-3 text-sm font-medium underline-offset-4 aria-[current=page]:underline"
+            >
+              {t("admin.nav.verifications")}
+            </NavLink>
+            <NavLink
               to="/signaux"
               className="inline-flex min-h-11 items-center px-3 text-sm font-medium underline-offset-4 aria-[current=page]:underline"
             >
@@ -42,6 +48,12 @@ export function Layout() {
               className="inline-flex min-h-11 items-center px-3 text-sm font-medium underline-offset-4 aria-[current=page]:underline"
             >
               {t("admin.nav.payments")}
+            </NavLink>
+            <NavLink
+              to="/offres"
+              className="inline-flex min-h-11 items-center px-3 text-sm font-medium underline-offset-4 aria-[current=page]:underline"
+            >
+              {t("admin.nav.plans")}
             </NavLink>
           </nav>
           <div className="ml-auto flex flex-wrap items-center gap-2">

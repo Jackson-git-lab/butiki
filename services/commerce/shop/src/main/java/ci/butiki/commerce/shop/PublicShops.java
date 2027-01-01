@@ -21,9 +21,16 @@ class PublicShops implements ShopDirectory {
     private final ShopRepository shops;
     private final JdbcTemplate jdbc;
     private final CustomDomains domains;
+    private final IdentityVerifications verifications;
 
     PublicShops(
-            ShopSlugRepository slugs, ShopReads reads, ShopRepository shops, JdbcTemplate jdbc, CustomDomains domains) {
+            ShopSlugRepository slugs,
+            ShopReads reads,
+            ShopRepository shops,
+            JdbcTemplate jdbc,
+            CustomDomains domains,
+            IdentityVerifications verifications) {
+        this.verifications = verifications;
         this.jdbc = jdbc;
         this.domains = domains;
         this.slugs = slugs;
@@ -35,11 +42,14 @@ class PublicShops implements ShopDirectory {
         return idOf(slug)
                 .flatMap(id -> ShopContext.run(
                         id,
-                        () -> Optional.ofNullable(reads.get(id))
-                                .map(shop -> PublicShopResponse.of(
-                                        shop,
-                                        sellerName(id),
-                                        domains.primaryHost(id).orElse(null)))));
+                        () -> Optional.ofNullable(reads.get(id)).map(shop -> {
+                            String seller = sellerName(id);
+                            return PublicShopResponse.of(
+                                    shop,
+                                    seller,
+                                    verifications.hasBadge(id, seller),
+                                    domains.primaryHost(id).orElse(null));
+                        })));
     }
 
     /** Vrai pour une boutique publiée, même en pause ou suspendue : sa page d'indisponibilité reste servie. */

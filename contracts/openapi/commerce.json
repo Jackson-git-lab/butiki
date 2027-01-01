@@ -1346,6 +1346,11 @@
             "format": "uuid",
             "type": "string"
           },
+          "identityVerifiedAt": {
+            "description": "Identité du vendeur vérifiée par Jèko ; aucune pièce n'est gardée",
+            "format": "date-time",
+            "type": "string"
+          },
           "legal": {
             "$ref": "#/components/schemas/SellerLegalInfo"
           },
@@ -3323,6 +3328,9 @@
             "format": "uuid",
             "type": "string"
           },
+          "identityVerified": {
+            "type": "boolean"
+          },
           "locale": {
             "type": "string"
           },
@@ -4229,6 +4237,9 @@
           "trialEndsAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "upcomingPrice": {
+            "$ref": "#/components/schemas/UpcomingPrice"
           }
         },
         "required": [
@@ -4890,6 +4901,322 @@
           "delay",
           "feeAmount",
           "name"
+        ],
+        "type": "object"
+      },
+      "AdminAvailabilityRequest": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "3 à 500 caractères",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AdminPlan": {
+        "properties": {
+          "active": {
+            "description": "Proposée à la vente",
+            "type": "boolean"
+          },
+          "code": {
+            "type": "string"
+          },
+          "features": {
+            "description": "Fonctions incluses, triées",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "maxProducts": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxStaff": {
+            "description": "Absent : pas de plafond",
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "periodMonths": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "prices": {
+            "description": "Prix en vigueur et à venir",
+            "items": {
+              "$ref": "#/components/schemas/AdminPlanPrice"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "active",
+          "code",
+          "features",
+          "maxProducts",
+          "name",
+          "periodMonths",
+          "prices"
+        ],
+        "type": "object"
+      },
+      "AdminPlanCurrency": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "exponent": {
+            "description": "Nombre de décimales",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "exponent"
+        ],
+        "type": "object"
+      },
+      "AdminPlanList": {
+        "properties": {
+          "currencies": {
+            "description": "Devises où un prix peut être fixé",
+            "items": {
+              "$ref": "#/components/schemas/AdminPlanCurrency"
+            },
+            "type": "array"
+          },
+          "noticeDays": {
+            "description": "Préavis d'un changement de prix, en jours",
+            "format": "int32",
+            "type": "integer"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/AdminPlan"
+            },
+            "type": "array"
+          },
+          "trialDays": {
+            "description": "Durée de l'essai gratuit, en jours",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currencies",
+          "noticeDays",
+          "plans",
+          "trialDays"
+        ],
+        "type": "object"
+      },
+      "AdminPlanPrice": {
+        "properties": {
+          "amount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "upcoming": {
+            "description": "Pas encore en vigueur",
+            "type": "boolean"
+          },
+          "validFrom": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "currency",
+          "upcoming",
+          "validFrom"
+        ],
+        "type": "object"
+      },
+      "AdminPriceRequest": {
+        "properties": {
+          "amount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "reason": {
+            "description": "3 à 500 caractères",
+            "type": "string"
+          },
+          "validFrom": {
+            "description": "Absent seulement pour le premier prix d'une devise : il s'applique tout de suite",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DecisionRequest": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "CONFIRM_NAME",
+              "WITHDRAW"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "description": "3 à 500 caractères, sans donnée personnelle",
+            "type": "string"
+          },
+          "sellerName": {
+            "description": "Nom examiné ; exigé pour CONFIRM_NAME, qui est refusé s'il a changé entre-temps",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "UpcomingPrice": {
+        "properties": {
+          "amount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "validFrom": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "currency",
+          "validFrom"
+        ],
+        "type": "object"
+      },
+      "VerificationEntry": {
+        "properties": {
+          "changedAt": {
+            "description": "Dernier changement de statut",
+            "format": "date-time",
+            "type": "string"
+          },
+          "country": {
+            "description": "Code ISO du pays",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sellerName": {
+            "description": "Nouveau nom du vendeur, seulement s'il attend une confirmation",
+            "type": "string"
+          },
+          "shopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "NOT_VERIFIED",
+              "PENDING",
+              "VERIFIED",
+              "NAME_TO_REVIEW",
+              "WITHDRAWN",
+              "SUSPENDED"
+            ],
+            "type": "string"
+          },
+          "verifiedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "changedAt",
+          "country",
+          "name",
+          "shopId",
+          "slug",
+          "state"
+        ],
+        "type": "object"
+      },
+      "VerificationPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VerificationEntry"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "offset": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "description": "Total des boutiques qui correspondent",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "offset",
+          "total"
+        ],
+        "type": "object"
+      },
+      "VerificationResponse": {
+        "properties": {
+          "identityVerified": {
+            "description": "La vitrine affiche le badge",
+            "type": "boolean"
+          },
+          "state": {
+            "enum": [
+              "NOT_VERIFIED",
+              "PENDING",
+              "VERIFIED",
+              "NAME_TO_REVIEW",
+              "WITHDRAWN",
+              "SUSPENDED"
+            ],
+            "type": "string"
+          },
+          "verifiedAt": {
+            "description": "Date de la vérification",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "identityVerified",
+          "state"
         ],
         "type": "object"
       }
@@ -11278,6 +11605,388 @@
           }
         },
         "summary": "Dépublier la boutique",
+        "tags": [
+          "Boutique"
+        ]
+      }
+    },
+    "/admin/plans": {
+      "get": {
+        "description": "SUPPORT ou ADMIN. Toutes les offres, proposées ou non, avec leurs plafonds, leurs fonctions, les prix en vigueur et à venir, et la durée de l'essai.",
+        "operationId": "listAdminPlans",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlanList"
+                }
+              }
+            },
+            "description": "Les offres"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlanList"
+                }
+              }
+            },
+            "description": "auth.forbidden"
+          }
+        },
+        "summary": "Offres et tarifs",
+        "tags": [
+          "Offres"
+        ]
+      }
+    },
+    "/admin/plans/{code}/availability": {
+      "put": {
+        "description": "ADMIN seulement, avec une authentification récente. Une offre sans prix en vigueur ne peut pas être proposée ; l'offre appliquée à l'ouverture des boutiques reste proposée. Les abonnements existants ne changent pas. Le changement est journalisé.",
+        "operationId": "setAdminPlanAvailability",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminAvailabilityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "L'offre à jour"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "plans.change-invalid"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "auth.forbidden, auth.reauthentication-required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "plans.not-found"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "plans.no-price, plans.default-plan"
+          }
+        },
+        "summary": "Proposer ou retirer une offre",
+        "tags": [
+          "Offres"
+        ]
+      }
+    },
+    "/admin/plans/{code}/prices": {
+      "post": {
+        "description": "ADMIN seulement, avec une authentification récente. Le prix s'applique à partir de sa date, 30 jours au moins plus tard sauf pour le premier prix d'une devise. Une échéance déjà ouverte garde le sien. Le changement est journalisé.",
+        "operationId": "addAdminPlanPrice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminPriceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "L'offre à jour"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "plans.change-invalid, plans.notice-too-short"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "auth.forbidden, auth.reauthentication-required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "plans.not-found"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "plans.price-exists"
+          }
+        },
+        "summary": "Ajouter un prix à une offre",
+        "tags": [
+          "Offres"
+        ]
+      }
+    },
+    "/admin/shops/verifications": {
+      "get": {
+        "description": "SUPPORT ou ADMIN. Les boutiques qui ont un compte de paiement, de la plus récemment changée à la plus ancienne ; filtre facultatif par état. Aucune pièce ni donnée de Jèko.",
+        "operationId": "listVerifications",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "NOT_VERIFIED",
+                "PENDING",
+                "VERIFIED",
+                "NAME_TO_REVIEW",
+                "WITHDRAWN",
+                "SUSPENDED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationPage"
+                }
+              }
+            },
+            "description": "Une page"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationPage"
+                }
+              }
+            },
+            "description": "auth.forbidden"
+          }
+        },
+        "summary": "Lister les vérifications de vendeurs",
+        "tags": [
+          "Modération"
+        ]
+      }
+    },
+    "/admin/shops/{id}/verification/decision": {
+      "post": {
+        "description": "ADMIN seulement, avec une authentification de moins de 10 minutes et un motif de 3 à 500 caractères. CONFIRM_NAME exige le nom examiné et un compte actif ; il rétablit aussi un badge retiré. Chaque décision est journalisée en ajout seul.",
+        "operationId": "decideVerification",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResponse"
+                }
+              }
+            },
+            "description": "La vérification à jour"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResponse"
+                }
+              }
+            },
+            "description": "shop.moderation-reason-invalid, shop.invalid-filter"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResponse"
+                }
+              }
+            },
+            "description": "auth.forbidden, auth.reauthentication-required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResponse"
+                }
+              }
+            },
+            "description": "Boutique inconnue"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResponse"
+                }
+              }
+            },
+            "description": "shop.verification-not-allowed"
+          }
+        },
+        "summary": "Confirmer le nouveau nom du vendeur ou retirer le badge",
+        "tags": [
+          "Modération"
+        ]
+      }
+    },
+    "/shops/{shopId}/verification": {
+      "get": {
+        "description": "Réservé au propriétaire. L'identité est vérifiée par Jèko à l'ouverture du paiement en ligne ; le détail d'un refus est dans le compte de paiement.",
+        "operationId": "verification",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResponse"
+                }
+              }
+            },
+            "description": "L'état et le badge"
+          }
+        },
+        "summary": "Où en est la vérification du vendeur",
         "tags": [
           "Boutique"
         ]

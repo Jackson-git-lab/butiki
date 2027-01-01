@@ -49,6 +49,7 @@ class ShopClosuresUnitTest {
     private final ShopOutbox outbox = mock(ShopOutbox.class);
     private final ShopLifecycle module = mock(ShopLifecycle.class);
     private final CustomDomainStore domains = mock(CustomDomainStore.class);
+    private final IdentityVerifications verifications = mock(IdentityVerifications.class);
     private final List<Object> events = new ArrayList<>();
     private Instant now = T0;
 
@@ -78,7 +79,8 @@ class ShopClosuresUnitTest {
             events::add,
             new ClosureProperties(Duration.ofDays(30), Duration.ofDays(7), Duration.ofDays(1)),
             clock,
-            domains);
+            domains,
+            verifications);
 
     @BeforeEach
     @SuppressWarnings("unchecked")
@@ -182,6 +184,7 @@ class ShopClosuresUnitTest {
 
         after(30);
         verify(module).purge(shopId);
+        verify(verifications).erase(shopId);
         assertThat(shop.getLegal()).isEmpty();
         assertThat(shop.getPurgedAt()).contains(now);
         assertThat(shop.getStatus()).isEqualTo(ShopStatus.CLOSED);

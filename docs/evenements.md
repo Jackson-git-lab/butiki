@@ -39,7 +39,7 @@ Chaque message suit l'[enveloppe commune](../contracts/events/envelope.json) ; `
 | `commerce.order.refunded`                | commerce (commandes)   | payments (file `payments.order-refunded`)                                                                  |
 | `payments.refund.completed`              | payments               | notifications (file `notifications.refunds`)                                                               |
 | `payments.refund.blocked`                | payments               | notifications (file `notifications.refunds`)                                                               |
-| `payments.account.changed`               | payments               | commerce (commandes, file `commerce.account-status`)                                                       |
+| `payments.account.changed`               | payments               | commerce (commandes, file `commerce.account-status` ; boutiques, file `commerce.account-identity`)         |
 | `commerce.shop.payment-ready`            | commerce (commandes)   | notifications (file `notifications.payment-ready`)                                                         |
 | `payments.payout.completed`              | payments               | notifications (file `notifications.payouts`)                                                               |
 | `payments.payout.blocked`                | payments               | notifications (file `notifications.payouts`)                                                               |
@@ -86,6 +86,8 @@ Les files `commerce.account-erasure` et `identity.erasure-results` doivent exist
 `commerce.shop.domain-failing` prévient le propriétaire qu'un domaine personnalisé ne passe plus le contrôle DNS. Il porte `shopName`, `shopCountry`, `host`, `disabledFrom` et `merchant` (téléphone, e-mail, pris des informations légales). La file `notifications.shop-domain` doit exister avant le premier envoi : déployer Notifications avant Commerce.
 
 Les files `payments.shop-closed`, `notifications.shop-closed`, `notifications.shop-purge` et `commerce.account-closed` doivent exister avant le premier envoi : déployer Paiements et Notifications avant Commerce. Le consommateur de `commerce.account-closed` se coupe avec `butiki.shop.consumers.enabled=false`.
+
+La file `commerce.account-identity` donne à Boutique le statut du compte de paiement, d'où vient le badge « Identité du vendeur vérifiée » : la déclarer avant qu'un compte devienne actif, car un statut publié sans elle ne revient pas. Le consommateur se coupe avec `butiki.shop.consumers.enabled=false`.
 
 Quand le compte de paiement passe `READY`, Commerce publie `commerce.shop.payment-ready` avec le pays de la boutique et le contact du commerçant (téléphone, e-mail) : une boutique sans commande est ainsi prévenue, sans que Paiements publie de numéro.
 

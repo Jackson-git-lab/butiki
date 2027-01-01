@@ -98,3 +98,15 @@ describe("modèles de boutique", () => {
     expect(screen.queryByRole("heading", { name: "Promotions" })).not.toBeInTheDocument()
   })
 })
+
+describe("badge du vendeur", () => {
+  it("n'apparaît que si l'identité est vérifiée", () => {
+    renderShop()
+    expect(screen.queryByText("Identité du vendeur vérifiée")).not.toBeInTheDocument()
+  })
+
+  it("figure dans le pied de page d'un vendeur vérifié", () => {
+    renderShop({ identityVerified: true })
+    expect(screen.getByRole("contentinfo")).toHaveTextContent("Identité du vendeur vérifiée")
+  })
+})

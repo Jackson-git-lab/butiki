@@ -454,6 +454,32 @@
         "statusPaused": "En pause",
         "payToReopen": "Payer pour rouvrir"
       },
+      "verification": {
+        "title": "Vérification du vendeur",
+        "description": "Jèko vérifie votre identité à l’ouverture du paiement en ligne. Butiki ne reçoit et ne garde aucune pièce d’identité.",
+        "loading": "Chargement…",
+        "error": "L’état de la vérification est indisponible. Réessayez plus tard.",
+        "payments": "Voir les paiements",
+        "state": {
+          "NOT_VERIFIED": "Non vérifiée",
+          "PENDING": "En cours",
+          "VERIFIED": "Vérifiée",
+          "REFUSED": "Refusée",
+          "NAME_TO_REVIEW": "Nom à confirmer",
+          "WITHDRAWN": "Badge retiré",
+          "SUSPENDED": "Paiement suspendu"
+        },
+        "hint": {
+          "NOT_VERIFIED": "Ouvrez le paiement en ligne pour faire vérifier votre identité.",
+          "PENDING": "La vérification est en cours chez Jèko.",
+          "VERIFIED": "Votre boutique affiche « Identité du vendeur vérifiée ».",
+          "NAME_MISSING": "Complétez les informations légales. Le badge apparaîtra quand l’équipe Butiki aura confirmé le nom saisi.",
+          "REFUSED": "La vérification n’a pas abouti. Reprenez-la depuis l’écran des paiements.",
+          "NAME_TO_REVIEW": "Le nom du vendeur n’est pas couvert par la vérification. Le badge apparaît quand l’équipe Butiki l’a confirmé.",
+          "WITHDRAWN": "L’équipe Butiki a retiré le badge de votre boutique.",
+          "SUSPENDED": "Le badge n’est pas affiché tant que le paiement en ligne est suspendu."
+        }
+      },
       "errors": {
         "generic": "Le service ne répond pas pour le moment. Réessayez dans un instant.",
         "legalIncomplete": "Complétez d’abord les informations légales.",
@@ -1433,7 +1459,9 @@
         "trialEnds": "Fin de l’essai",
         "periodEnd": "Prochaine échéance",
         "graceEnds": "Fin du délai de grâce",
-        "openCharge": "Période à payer"
+        "openCharge": "Période à payer",
+        "upcoming": "À partir du {date} : {amount}",
+        "upcomingHint": "Ce prix s’entend hors frais de paiement. Une échéance déjà ouverte garde son montant."
       },
       "invoices": {
         "title": "Factures",
@@ -2341,12 +2369,145 @@
         "invalidExtension": "La durée de prolongation n’est pas acceptée. Choisissez une durée plus courte."
       }
     },
+    "verifications": {
+      "title": "Vérifications des vendeurs",
+      "intro": "L’identité est vérifiée par Jèko. Aucune pièce n’est consultable ici.",
+      "loading": "Chargement…",
+      "empty": "Aucune boutique à afficher.",
+      "filter": "État du badge",
+      "all": "Tous",
+      "columns": {
+        "shop": "Boutique",
+        "country": "Pays",
+        "state": "État",
+        "verified": "Vérifiée le",
+        "updated": "Mis à jour le",
+        "actions": "Actions"
+      },
+      "state": {
+        "NOT_VERIFIED": "Non vérifiée",
+        "PENDING": "En cours",
+        "VERIFIED": "Vérifiée",
+        "NAME_TO_REVIEW": "Nom à confirmer",
+        "WITHDRAWN": "Badge retiré",
+        "SUSPENDED": "Suspendue"
+      },
+      "newName": "Nom du vendeur à examiner : {name}",
+      "pagination": {
+        "label": "Pages des vérifications",
+        "previous": "Précédent",
+        "next": "Suivant"
+      },
+      "decide": {
+        "CONFIRM_NAME": "Confirmer le nom",
+        "WITHDRAW": "Retirer le badge"
+      },
+      "form": {
+        "title": "{action} : {shop}",
+        "reason": "Motif",
+        "hint": "3 à 500 caractères, sans donnée personnelle. Une connexion récente vous sera demandée.",
+        "submit": "Enregistrer la décision",
+        "cancel": "Annuler"
+      },
+      "accounts": {
+        "title": "Comptes Jèko",
+        "filter": "Statut du compte",
+        "empty": "Aucun compte à afficher.",
+        "columns": {
+          "shop": "Identifiant de la boutique"
+        },
+        "status": {
+          "NOT_STARTED": "Non commencé",
+          "DRAFT": "Brouillon",
+          "ONBOARDED": "Inscrit",
+          "KYC_PENDING": "Vérification à faire",
+          "KYC_SUBMITTED": "Vérification envoyée",
+          "KYC_FAILED": "Vérification refusée",
+          "READY": "Actif",
+          "SUSPENDED": "Suspendu",
+          "CLOSED": "Fermé"
+        }
+      },
+      "errors": {
+        "generic": "L’opération n’a pas abouti. Réessayez.",
+        "forbidden": "Vous n’avez pas ce droit.",
+        "reauthenticate": "Confirmez votre identité puis recommencez.",
+        "notAllowed": "La vérification a changé entre-temps. Rechargez la liste.",
+        "invalidReason": "Indiquez un motif de 3 à 500 caractères."
+      }
+    },
     "nav": {
       "shops": "Boutiques",
       "search": "Rechercher",
       "moderation": "Modération",
       "risk": "Signaux",
-      "payments": "Paiements"
+      "verifications": "Vérifications",
+      "payments": "Paiements",
+      "plans": "Offres"
+    },
+    "plans": {
+      "title": "Offres et tarifs",
+      "loading": "Chargement…",
+      "intro": "Essai gratuit de {trial} jours. Un changement de prix s’annonce {notice} jours à l’avance, et une échéance déjà ouverte garde son prix. Les fonctions incluses et la durée de l’essai ne se modifient pas ici.",
+      "active": "Proposée",
+      "inactive": "Non proposée",
+      "products": "Produits : {count} au plus",
+      "staff": "Employés : {count} au plus",
+      "noStaffLimit": "Employés : sans limite",
+      "period": "Période : {count} mois",
+      "features": "Fonctions incluses : {list}",
+      "noFeature": "Aucune fonction en plus.",
+      "feature": {
+        "CSV_IMPORT": "import CSV",
+        "ADVANCED_SEARCH": "recherche avancée",
+        "PROMO_CODES": "codes promo",
+        "WHATSAPP": "WhatsApp",
+        "CUSTOM_DOMAIN": "domaine personnalisé",
+        "PICKUP": "points de retrait",
+        "ACCOUNTING": "export comptable",
+        "TEAM": "équipe"
+      },
+      "noPrice": "Aucun prix.",
+      "columns": {
+        "currency": "Devise",
+        "amount": "Prix",
+        "from": "À partir du",
+        "state": "État"
+      },
+      "inForce": "En vigueur",
+      "upcoming": "À venir",
+      "price": {
+        "title": "Nouveau prix de l’offre {plan}",
+        "heading": "Nouveau prix",
+        "currency": "Devise",
+        "amount": "Montant",
+        "from": "À partir du",
+        "reason": "Motif",
+        "firstHint": "Premier prix dans cette devise : sans date, il s’applique tout de suite.",
+        "noticeHint": "Préavis de {count} jours au moins. La date prend effet à minuit (UTC).",
+        "submit": "Annoncer le prix",
+        "confirm": "Confirmer : ce prix ne se supprime pas",
+        "confirmFrom": "{amount} à partir du {date}. Vérifiez avant de confirmer.",
+        "confirmNow": "{amount} dès maintenant. Vérifiez avant de confirmer."
+      },
+      "availability": {
+        "title": "Vente de l’offre {plan}",
+        "reason": "Motif",
+        "offer": "Proposer l’offre",
+        "withdraw": "Retirer de la vente",
+        "confirmOffer": "Confirmer la mise en vente",
+        "confirmWithdraw": "Confirmer le retrait"
+      },
+      "errors": {
+        "reauthenticate": "Confirmez votre identité pour continuer.",
+        "forbidden": "Votre rôle ne permet pas cette action.",
+        "invalid": "Vérifiez le montant, la date (un an au plus) et le motif.",
+        "notice": "La date est trop proche pour le préavis.",
+        "priceExists": "Un prix existe déjà à cette date dans cette devise.",
+        "noPrice": "Une offre sans prix en vigueur ne peut pas être proposée.",
+        "defaultPlan": "L’offre appliquée à l’ouverture des boutiques ne se retire pas.",
+        "generic": "Une erreur est survenue. Réessayez."
+      }
     },
     "payments": {
       "title": "Paiements",
@@ -2551,6 +2712,7 @@
       "contact": "Contact",
       "about": "À propos",
       "legal": "© {year} {seller}. Boutique créée avec Butiki.",
+      "identityVerified": "Identité du vendeur vérifiée",
       "nav": "Menu de la boutique",
       "products": "Produits",
       "search": "Rechercher",
