@@ -1,6 +1,7 @@
-# Planification des sauvegardes, à installer sur le serveur (crontab -u deploy crontab).
-# Heures du serveur (UTC). Le chemin du Compose est celui de la production.
-COMPOSE_DIR=/opt/butiki
+# Planification des sauvegardes, à installer sur le serveur avec le compte de déploiement :
+#   crontab ~/butiki/infra/prod/postgres/crontab
+# Heures du serveur (UTC). Dossier où le déploiement envoie les fichiers (cron ne développe pas $HOME ici).
+COMPOSE_DIR=/home/butiki/butiki
 # Complète : dimanche 02:00 ; différentielle : les autres jours 02:00 (WAL en continu entre les deux).
 0 2 * * 0   cd $COMPOSE_DIR && infra/prod/postgres/sauvegarder.sh full
 0 2 * * 1-6 cd $COMPOSE_DIR && infra/prod/postgres/sauvegarder.sh diff
@@ -8,3 +9,7 @@ COMPOSE_DIR=/opt/butiki
 0 5 * * 1   cd $COMPOSE_DIR && infra/prod/postgres/verifier-sauvegarde.sh
 # Liste des identifiants effacés, puis sa copie hors serveur (docs/exploitation/effacements.md).
 30 1 * * *  cd $COMPOSE_DIR && infra/prod/effacements/exporter.sh && cd infra/prod/garage-sauvegarde && docker compose -f compose.sauvegarde-garage.yaml run --rm sauvegarde ./sauvegarder.sh effacements
+# Copie de Garage hors serveur, une fois .env.sauvegarde-garage rempli (docs/exploitation/sauvegarde-garage.md).
+0 * * * *   cd $COMPOSE_DIR/infra/prod/garage-sauvegarde && docker compose -f compose.sauvegarde-garage.yaml run --rm sauvegarde ./sauvegarder.sh factures
+30 3 * * *  cd $COMPOSE_DIR/infra/prod/garage-sauvegarde && docker compose -f compose.sauvegarde-garage.yaml run --rm sauvegarde ./sauvegarder.sh medias
+15 4 * * 0  cd $COMPOSE_DIR/infra/prod/garage-sauvegarde && docker compose -f compose.sauvegarde-garage.yaml run --rm sauvegarde ./verifier.sh 20
