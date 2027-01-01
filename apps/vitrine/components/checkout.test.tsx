@@ -34,6 +34,7 @@ const { OrderConfirmation } = await import("./order-confirmation")
 const labels = messages.fr.vitrine.checkout
 const delivery = {
   pickup: true,
+  pickupPoints: [],
   zones: [
     { id: "z1", name: "Abidjan nord", areas: ["Cocody", "Bingerville"], feeAmount: 1500, delay: "2 h" },
     { id: "z2", name: "Abidjan sud", areas: ["Koumassi"], feeAmount: 2000, delay: "24 h" },
@@ -441,4 +442,83 @@ it("Livraison : une boutique sénégalaise demande un numéro sénégalais et af
 
   expect(await screen.findByText("Indiquez un numéro à 9 chiffres, par exemple 77 123 45 67.")).toBeInTheDocument()
   expect(push).not.toHaveBeenCalled()
+})
+
+const points = [
+  { id: "pt1", name: "Marché d’Adjamé", address: "Allée 3", area: "Adjamé", hours: "Lun–Sam", active: true },
+  { id: "pt2", name: "Gare de Koumassi", address: "Rue 12", active: true },
+]
+const withPoints = (pickupPoints = points) => ({ ...delivery, pickupPoints })
+
+function fillPickup() {
+  fireEvent.click(screen.getByRole("radio", { name: /Retrait à la boutique/ }))
+  fireEvent.change(screen.getByLabelText("Nom et prénom"), { target: { value: "Awa K." } })
+  fireEvent.change(screen.getByLabelText("Téléphone"), { target: { value: "0712345678" } })
+}
+const savedDraft = () => JSON.parse(window.sessionStorage.getItem("butiki.commande.chez-awa")!)
+
+it("Livraison : avec plusieurs points de retrait, il faut en choisir un", async () => {
+  inShop(<CheckoutDeliveryForm slug="chez-awa" labels={labels} delivery={withPoints()} />)
+  await screen.findByRole("heading", { name: "Livraison", level: 1 })
+  fillPickup()
+  fireEvent.click(screen.getByRole("button", { name: "Continuer vers le paiement" }))
+
+  expect(await screen.findByText(labels.delivery.pickupPointError)).toBeInTheDocument()
+  expect(push).not.toHaveBeenCalled()
+
+  fireEvent.click(screen.getByRole("radio", { name: /Gare de Koumassi/ }))
+  fireEvent.click(screen.getByRole("button", { name: "Continuer vers le paiement" }))
+
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/commande/paiement"))
+  expect(savedDraft()).toMatchObject({ method: "PICKUP", pickupPointId: "pt2" })
+})
+
+it("Livraison : le seul point de retrait est choisi d'office", async () => {
+  inShop(<CheckoutDeliveryForm slug="chez-awa" labels={labels} delivery={withPoints(points.slice(0, 1))} />)
+  await screen.findByRole("heading", { name: "Livraison", level: 1 })
+  fillPickup()
+
+  expect(screen.getByRole("radio", { name: /Marché d’Adjamé/ })).toBeChecked()
+  fireEvent.click(screen.getByRole("button", { name: "Continuer vers le paiement" }))
+
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/commande/paiement"))
+  expect(savedDraft()).toMatchObject({ pickupPointId: "pt1" })
+})
+
+it("Paiement : envoie le point choisi et propose d'en changer s'il n'est plus proposé", async () => {
+  storeDraft("chez-awa", { ...filledDraft, method: "PICKUP", pickupPointId: "pt2" })
+  placeOrder.mockResolvedValue({ ok: false, reason: "pickup-point-unavailable" })
+  inShop(
+    <CheckoutPayment
+      slug="chez-awa"
+      shopName="Chez Awa"
+      labels={labels}
+      paymentMethods={["CASH_ON_DELIVERY"]}
+      pickupPoints={points}
+    />,
+  )
+  const confirm = await screen.findByRole("button", { name: "Confirmer la commande" })
+  await waitFor(() => expect(confirm).toBeEnabled())
+  expect(screen.getByText("Gare de Koumassi, Rue 12")).toBeInTheDocument()
+  expect(quoteCart.mock.calls[0]![2]).toMatchObject({ method: "PICKUP", pickupPointId: "pt2" })
+
+  fireEvent.click(confirm)
+
+  expect(await screen.findByRole("link", { name: labels.errors.choosePickupPoint })).toHaveAttribute(
+    "href",
+    "/commande",
+  )
+  expect(placeOrder.mock.calls[0]![0].delivery).toEqual({ method: "PICKUP", pickupPointId: "pt2" })
+})
+
+it("Confirmation : nomme le point de retrait", async () => {
+  const order = receipt()
+  finishOrder("chez-awa", {
+    ...order,
+    delivery: { ...order.delivery, pickupName: "Marché d’Adjamé", pickupAddress: "Allée 3, Adjamé" },
+  })
+  render(<OrderConfirmation slug="chez-awa" country="CI" labels={labels} />)
+
+  expect(await screen.findByRole("heading", { name: /Marché d’Adjamé/ })).toBeInTheDocument()
+  expect(screen.getByText("Allée 3, Adjamé")).toBeInTheDocument()
 })

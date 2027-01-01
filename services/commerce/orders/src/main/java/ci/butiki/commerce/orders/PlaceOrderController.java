@@ -70,7 +70,8 @@ class PlaceOrderController {
             responseCode = "409",
             description = "order.cart-changed (panier recalculé dans cart, y compris quand une autre commande a pris le"
                     + " stock entre-temps), order.total-changed (total actuel dans payableAmount) ou promo.rejected (reason,"
-                    + " minOrderAmount si le minimum n'est pas atteint, et le panier sans remise dans cart)")
+                    + " minOrderAmount si le minimum n'est pas atteint, et le panier sans remise dans cart),"
+                    + " delivery.pickup-point-required ou delivery.pickup-point-unavailable")
     @ApiResponse(
             responseCode = "422",
             description = "order.payment-method-unavailable, order.idempotency-key-reused ou order.unavailable"

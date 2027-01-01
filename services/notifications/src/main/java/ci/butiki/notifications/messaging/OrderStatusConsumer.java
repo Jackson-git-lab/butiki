@@ -29,6 +29,7 @@ class OrderStatusConsumer extends OrderEventConsumer {
 
     private static final String QUEUE = RabbitTopology.ORDER_STATUS_QUEUE;
     private static final String PREFIX = "commerce.order.";
+    private static final int MAX_PICKUP_NAME = 24;
 
     private final OrderContacts contacts;
     private final OrderMessages messages;
@@ -92,14 +93,20 @@ class OrderStatusConsumer extends OrderEventConsumer {
             if (amount != null) {
                 vars.put("total", OrderMessages.total(amount, currency, contact.locale()));
             }
-            messages.sms(
-                    event,
-                    template(status, reason, "PICKUP".equals(contact.deliveryMethod())),
-                    OrderMessages.CUSTOMER,
-                    contact.locale(),
-                    contact.phone(),
-                    vars);
+            String template = template(status, reason, "PICKUP".equals(contact.deliveryMethod()));
+            if ("order-ready".equals(template) && contact.pickupName() != null) {
+                template = "order-ready-point";
+                vars.put("pickupName", shortened(contact.pickupName()));
+            }
+            messages.sms(event, template, OrderMessages.CUSTOMER, contact.locale(), contact.phone(), vars);
         };
+    }
+
+    /** Le nom du point est tronqué pour que le SMS garde sa longueur. */
+    static String shortened(String pickupName) {
+        return pickupName.length() <= MAX_PICKUP_NAME
+                ? pickupName
+                : pickupName.substring(0, MAX_PICKUP_NAME - 3).stripTrailing() + "...";
     }
 
     /** Une commande à retirer en boutique n'est ni « en route » ni « livrée ». */

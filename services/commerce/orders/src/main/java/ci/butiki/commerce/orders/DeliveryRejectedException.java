@@ -15,6 +15,14 @@ public class DeliveryRejectedException extends RuntimeException {
         /** Commune livrée par aucune zone. */
         UNKNOWN_AREA,
         PICKUP_UNAVAILABLE,
+        PICKUP_POINT_NOT_FOUND,
+        TOO_MANY_PICKUP_POINTS,
+        /** Plusieurs points de retrait et aucun choisi. */
+        PICKUP_POINT_REQUIRED,
+        /** Point de retrait fermé ou supprimé entre-temps. */
+        PICKUP_POINT_UNAVAILABLE,
+        /** L'offre de la boutique n'inclut pas les points de retrait. */
+        NOT_IN_PLAN,
         /** Réglages modifiés en même temps par quelqu'un d'autre. */
         CONFLICT
     }

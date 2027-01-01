@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * Ce que le lien de suivi montre : l'avancement de la commande, sans aucune donnée personnelle. Ni nom, ni téléphone,
- * ni adresse, ni repère du client ; ni identifiants internes, ni moyen de paiement, ni motif d'annulation.
+ * ni adresse, ni repère du client (le point de retrait est une adresse de la boutique) ; ni identifiants internes, ni moyen de paiement, ni motif d'annulation.
  *
  * @param itemCount nombre d'articles (somme des quantités)
  * @param shopSlug adresse de la boutique : la vitrine vérifie que le lien est ouvert sur le domaine de la boutique
@@ -24,6 +24,8 @@ public record TrackingView(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long totalAmount,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String currency,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) DeliveryQuote.Method deliveryMethod,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String pickupName,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String pickupAddress,
         @JsonInclude(JsonInclude.Include.NON_NULL) String smsStopToken) {
 
     /** Un changement de statut et sa date. */
@@ -61,6 +63,8 @@ public record TrackingView(
                 order.getTotalAmount(),
                 order.getCurrency(),
                 address == null ? DeliveryQuote.Method.PICKUP : address.getMethod(),
+                address == null ? null : address.getPickupName(),
+                address == null ? null : address.getPickupAddress(),
                 null);
     }
 
@@ -76,6 +80,8 @@ public record TrackingView(
                 totalAmount,
                 currency,
                 deliveryMethod,
+                pickupName,
+                pickupAddress,
                 token);
     }
 }

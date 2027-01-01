@@ -5,6 +5,7 @@ import ci.butiki.commerce.tenancy.ShopContext;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -26,18 +27,27 @@ public class Delivery {
     private final DeliveryZoneRepository zones;
     private final OnlinePayments onlinePayments;
 
-    Delivery(DeliverySettingsRepository settings, DeliveryZoneRepository zones, OnlinePayments onlinePayments) {
+    private final PickupPoints pickupPoints;
+
+    Delivery(
+            DeliverySettingsRepository settings,
+            DeliveryZoneRepository zones,
+            OnlinePayments onlinePayments,
+            PickupPoints pickupPoints) {
         this.settings = settings;
         this.zones = zones;
         this.onlinePayments = onlinePayments;
+        this.pickupPoints = pickupPoints;
     }
 
     @Transactional(readOnly = true)
     public DeliveryResponse get() {
+        DeliverySettings options = currentSettings();
         return DeliveryResponse.of(
-                currentSettings(),
+                options,
                 zones.findAllByOrderByCreatedAtAsc(),
-                onlinePayments.terms(ShopContext.require()).orElse(null));
+                onlinePayments.terms(ShopContext.require()).orElse(null),
+                options.isPickupEnabled() ? pickupPoints.offered() : List.of());
     }
 
     /** Les options de la boutique, ou celles par défaut si elle n'en a jamais enregistré. */
@@ -110,6 +120,12 @@ public class Delivery {
         boolean free = options.isFreeFor(subtotalAmount) && zone.getFeeAmount() > 0;
         return new DeliveryQuote(
                 DeliveryQuote.Method.HOME, name, zone.getName(), free ? 0 : zone.getFeeAmount(), free, zone.getDelay());
+    }
+
+    /** Le point d'une commande à retirer (voir {@link PickupPoints#choose}) ; vide pour un retrait à la boutique. */
+    @Transactional(readOnly = true)
+    public Optional<PickupPoint> pickupPoint(UUID requested) {
+        return pickupPoints.choose(requested);
     }
 
     private DeliveryZone find(UUID zoneId) {

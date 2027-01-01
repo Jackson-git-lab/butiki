@@ -68,7 +68,10 @@ public record PlacedOrderResponse(
             long feeAmount,
 
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
-            boolean free) {}
+            boolean free,
+
+            @JsonInclude(JsonInclude.Include.NON_NULL) String pickupName,
+            @JsonInclude(JsonInclude.Include.NON_NULL) String pickupAddress) {}
 
     public record PlacedOrderLine(
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
@@ -100,7 +103,16 @@ public record PlacedOrderResponse(
                 createdAt,
                 new PlacedOrderBuyer(null, customer.phone()),
                 new PlacedOrderDelivery(
-                        delivery.method(), null, null, null, null, null, delivery.feeAmount(), delivery.free()),
+                        delivery.method(),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        delivery.feeAmount(),
+                        delivery.free(),
+                        delivery.pickupName(),
+                        delivery.pickupAddress()),
                 lines,
                 subtotalAmount,
                 deliveryAmount,
@@ -127,7 +139,9 @@ public record PlacedOrderResponse(
                 home ? address.getZoneName() : null,
                 home ? address.getDelay() : null,
                 order.getDeliveryAmount(),
-                home && order.getDeliveryAmount() == 0);
+                home && order.getDeliveryAmount() == 0,
+                address == null ? null : address.getPickupName(),
+                address == null ? null : address.getPickupAddress());
         return new PlacedOrderResponse(
                 order.getId(),
                 order.getNumber(),

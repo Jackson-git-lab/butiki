@@ -41,6 +41,7 @@ const base = {
   [`GET /shops/${SHOP_ID}`]: () => Response.json({ id: SHOP_ID, slug: "chez-awa", name: "Chez Awa", status: "DRAFT" }),
   [`GET /shops/${SHOP_ID}/legal`]: () =>
     Response.json({ sellerName: "Awa", address: "Cocody Riviera 2", email: "a@b.ci", phone: "+2250712345678" }),
+  [`GET /shops/${SHOP_ID}/delivery/pickup-points`]: () => Response.json([]),
 }
 
 const user = userEvent.setup({ delay: null })
@@ -118,6 +119,58 @@ describe("livraison", () => {
     await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Supprimer" }))
 
     expect(await screen.findByText(/Aucune zone/)).toBeInTheDocument()
+  })
+
+  it("ajoute, modifie et supprime un point de retrait", async () => {
+    const point = { id: "p1", name: "Marché", address: "Allée 3", area: "Adjamé", active: true }
+    const api = fakeApi({
+      ...base,
+      [`GET /shops/${SHOP_ID}/delivery`]: () => Response.json(delivery()),
+      [`POST /shops/${SHOP_ID}/delivery/pickup-points`]: async (r) =>
+        Response.json({ ...(await r.json()), id: "p1" }, { status: 201 }),
+      [`PUT /shops/${SHOP_ID}/delivery/pickup-points/p1`]: async (r) =>
+        Response.json({ ...(await r.json()), id: "p1" }),
+      [`DELETE /shops/${SHOP_ID}/delivery/pickup-points/p1`]: () => new Response(null, { status: 204 }),
+    })
+    open()
+
+    await user.click(await screen.findByRole("button", { name: "Ajouter un point" }))
+    let dialog = await screen.findByRole("dialog")
+    await user.click(within(dialog).getByRole("button", { name: "Enregistrer" }))
+    expect(within(dialog).getByText(/Donnez un nom au point/)).toBeInTheDocument()
+    await user.type(within(dialog).getByLabelText("Nom du point"), point.name)
+    await user.type(within(dialog).getByLabelText("Adresse"), point.address)
+    await user.type(within(dialog).getByLabelText("Commune ou quartier"), point.area)
+    await user.click(within(dialog).getByRole("button", { name: "Enregistrer" }))
+
+    expect(await screen.findByText("Allée 3, Adjamé")).toBeInTheDocument()
+    expect(await api.find(`POST /shops/${SHOP_ID}/delivery/pickup-points`)!.json()).toMatchObject({
+      name: "Marché",
+      active: true,
+    })
+
+    await user.click(await screen.findByRole("button", { name: "Modifier le point Marché" }))
+    dialog = await screen.findByRole("dialog")
+    await user.click(within(dialog).getByRole("switch", { name: "Proposé aux clients" }))
+    await user.click(within(dialog).getByRole("button", { name: "Enregistrer" }))
+    expect(await screen.findByText(/Masqué/)).toBeInTheDocument()
+
+    await user.click(await screen.findByRole("button", { name: "Modifier le point Marché" }))
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Supprimer" }))
+    expect(await screen.findByText("Aucun point de retrait.")).toBeInTheDocument()
+  })
+
+  it("annonce que les points de retrait demandent l'offre Business", async () => {
+    fakeApi({
+      ...base,
+      [`GET /shops/${SHOP_ID}/delivery`]: () => Response.json(delivery()),
+      [`GET /shops/${SHOP_ID}/delivery/pickup-points`]: () =>
+        Response.json({ status: 403, code: "plan.feature-unavailable" }, { status: 403 }),
+    })
+    open()
+
+    expect(await screen.findByRole("link", { name: "Voir les offres" })).toHaveAttribute("href", "/offres")
+    expect(screen.queryByRole("button", { name: "Ajouter un point" })).not.toBeInTheDocument()
   })
 
   it("compare les communes comme l'API", () => {

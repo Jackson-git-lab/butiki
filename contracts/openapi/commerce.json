@@ -1184,6 +1184,13 @@
           "pickup": {
             "type": "boolean"
           },
+          "pickupPoints": {
+            "description": "Points de retrait proposés ; vide : le retrait se fait à la boutique",
+            "items": {
+              "$ref": "#/components/schemas/PickupPointResponse"
+            },
+            "type": "array"
+          },
           "zones": {
             "items": {
               "$ref": "#/components/schemas/Zone"
@@ -1196,6 +1203,7 @@
           "onlinePayments",
           "paymentMethods",
           "pickup",
+          "pickupPoints",
           "zones"
         ],
         "type": "object"
@@ -1889,6 +1897,11 @@
               "PICKUP"
             ],
             "type": "string"
+          },
+          "pickupPointId": {
+            "description": "Point de retrait choisi, obligatoire s'il y en a plusieurs",
+            "format": "uuid",
+            "type": "string"
           }
         },
         "required": [
@@ -2216,6 +2229,66 @@
         ],
         "type": "object"
       },
+      "PickupPointRequest": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "address": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "hours": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "address",
+          "name"
+        ],
+        "type": "object"
+      },
+      "PickupPointResponse": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "address": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "hours": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "active",
+          "address",
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
       "PlaceOrderRequest": {
         "properties": {
           "cartId": {
@@ -2319,6 +2392,12 @@
               "HOME",
               "PICKUP"
             ],
+            "type": "string"
+          },
+          "pickupAddress": {
+            "type": "string"
+          },
+          "pickupName": {
             "type": "string"
           },
           "zoneName": {
@@ -4572,6 +4651,12 @@
           "number": {
             "type": "string"
           },
+          "pickupAddress": {
+            "type": "string"
+          },
+          "pickupName": {
+            "type": "string"
+          },
           "shopName": {
             "type": "string"
           },
@@ -5617,7 +5702,7 @@
                 }
               }
             },
-            "description": "order.cart-changed (panier recalculé dans cart, y compris quand une autre commande a pris le stock entre-temps), order.total-changed (total actuel dans payableAmount) ou promo.rejected (reason, minOrderAmount si le minimum n'est pas atteint, et le panier sans remise dans cart)"
+            "description": "order.cart-changed (panier recalculé dans cart, y compris quand une autre commande a pris le stock entre-temps), order.total-changed (total actuel dans payableAmount) ou promo.rejected (reason, minOrderAmount si le minimum n'est pas atteint, et le panier sans remise dans cart), delivery.pickup-point-required ou delivery.pickup-point-unavailable"
           },
           "422": {
             "content": {
@@ -6241,6 +6326,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "Point de retrait choisi (avec pickup) ; obligatoire si la boutique en propose plusieurs",
+            "in": "query",
+            "name": "pickupPointId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -6272,7 +6367,7 @@
                 }
               }
             },
-            "description": "Panier vide ou à corriger"
+            "description": "Panier vide ou à corriger, delivery.pickup-point-required ou delivery.pickup-point-unavailable"
           },
           "429": {
             "content": {
@@ -8304,6 +8399,257 @@
           }
         },
         "summary": "Enregistrer les options",
+        "tags": [
+          "Livraison"
+        ]
+      }
+    },
+    "/shops/{shopId}/delivery/pickup-points": {
+      "get": {
+        "description": "Actifs ou non, dans l'ordre d'ajout.",
+        "operationId": "listPickupPoints",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PickupPointResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Les points de retrait"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PickupPointResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "plan.feature-unavailable : l'offre n'inclut pas les points"
+          }
+        },
+        "summary": "Lister les points de retrait",
+        "tags": [
+          "Livraison"
+        ]
+      },
+      "post": {
+        "description": "Dix au plus par boutique.",
+        "operationId": "createPickupPoint",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickupPointRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupPointResponse"
+                }
+              }
+            },
+            "description": "Point créé"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupPointResponse"
+                }
+              }
+            },
+            "description": "delivery.invalid (champs dans fields)"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupPointResponse"
+                }
+              }
+            },
+            "description": "plan.feature-unavailable"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupPointResponse"
+                }
+              }
+            },
+            "description": "delivery.too-many-pickup-points"
+          }
+        },
+        "summary": "Ajouter un point de retrait",
+        "tags": [
+          "Livraison"
+        ]
+      }
+    },
+    "/shops/{shopId}/delivery/pickup-points/{pointId}": {
+      "delete": {
+        "description": "Les commandes déjà passées gardent son nom et son adresse.",
+        "operationId": "deletePickupPoint",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "pointId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Point supprimé"
+          },
+          "403": {
+            "description": "plan.feature-unavailable"
+          },
+          "404": {
+            "description": "delivery.pickup-point-not-found"
+          }
+        },
+        "summary": "Supprimer un point de retrait",
+        "tags": [
+          "Livraison"
+        ]
+      },
+      "put": {
+        "description": "Remplace tous les champs.",
+        "operationId": "updatePickupPoint",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "pointId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickupPointRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupPointResponse"
+                }
+              }
+            },
+            "description": "Point modifié"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupPointResponse"
+                }
+              }
+            },
+            "description": "delivery.invalid (champs dans fields)"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupPointResponse"
+                }
+              }
+            },
+            "description": "plan.feature-unavailable"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupPointResponse"
+                }
+              }
+            },
+            "description": "delivery.pickup-point-not-found"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupPointResponse"
+                }
+              }
+            },
+            "description": "delivery.conflict : modifié entre-temps"
+          }
+        },
+        "summary": "Modifier un point de retrait",
         "tags": [
           "Livraison"
         ]

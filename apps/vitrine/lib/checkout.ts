@@ -17,6 +17,8 @@ export interface CheckoutDraft {
   name: string
   phone: string
   method: Reception
+  /** Point de retrait choisi ; absent tant que le client n'a pas choisi. */
+  pickupPointId?: string
   area: string
   district: string
   landmark: string
@@ -181,10 +183,20 @@ export interface DraftErrors {
   phone?: PhoneProblem
   area?: true
   district?: true
+  pickupPoint?: true
+}
+
+/** Le point où retirer la commande : le seul proposé, sinon celui que le client a choisi. */
+export function chosenPickupPoint<T extends { id: string }>(draft: CheckoutDraft, points: T[]): T | undefined {
+  return points.length === 1 ? points[0] : points.find((point) => point.id === draft.pickupPointId)
 }
 
 /** Les champs à corriger ; objet vide si l'étape Livraison est complète. */
-export function validateDraft(draft: CheckoutDraft, countryCode: string): DraftErrors {
+export function validateDraft(
+  draft: CheckoutDraft,
+  countryCode: string,
+  pickupPoints: { id: string }[] = [],
+): DraftErrors {
   const errors: DraftErrors = {}
   const name = clean(draft.name)
   if (name.length < 2 || name.length > 80) errors.name = true
@@ -194,6 +206,8 @@ export function validateDraft(draft: CheckoutDraft, countryCode: string): DraftE
     if (!clean(draft.area)) errors.area = true
     const district = clean(draft.district)
     if (!district || district.length > 80) errors.district = true
+  } else if (pickupPoints.length > 0 && !chosenPickupPoint(draft, pickupPoints)) {
+    errors.pickupPoint = true
   }
   return errors
 }

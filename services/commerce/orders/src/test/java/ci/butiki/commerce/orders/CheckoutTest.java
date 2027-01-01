@@ -33,6 +33,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -174,6 +175,68 @@ class CheckoutTest {
         checkout.place(request(11_500), key, null);
 
         assertThat(savedOrder().customer().accountId()).isNull();
+    }
+
+    @Test
+    void theChosenPickupPointIsCopiedOnTheOrder() {
+        PickupPoint point = pickupPoint();
+        when(delivery.pickupPoint(point.getId())).thenReturn(Optional.of(point));
+
+        checkout.place(pickupRequest(point.getId()), key, null);
+
+        NewOrder saved = savedOrder();
+        assertThat(saved.delivery().getPickupPointId()).isEqualTo(point.getId());
+        assertThat(saved.delivery().getPickupName()).isEqualTo("Marché");
+        assertThat(saved.delivery().getPickupAddress()).isEqualTo("Allée 3, Adjamé");
+        Order order = stored(saved);
+        assertThat(PlacedOrderResponse.of(order, null, null).delivery().pickupName())
+                .isEqualTo("Marché");
+        assertThat(PlacedOrderResponse.of(order, null, null)
+                        .withoutIdentity()
+                        .delivery()
+                        .pickupAddress())
+                .isEqualTo("Allée 3, Adjamé");
+        assertThat(TrackingView.of(order, "Chez Awa", "chez-awa")
+                        .withSmsStopToken("stop")
+                        .pickupName())
+                .isEqualTo("Marché");
+    }
+
+    @Test
+    void thePickupPointIsPartOfTheContentOfTheRequest() {
+        assertThat(hashOf(pickupRequest(UUID.randomUUID())))
+                .isNotEqualTo(hashOf(pickupRequest(UUID.randomUUID())))
+                .isNotEqualTo(hashOf(pickupRequest(null)));
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = Reason.class,
+            names = {"PICKUP_POINT_REQUIRED", "PICKUP_POINT_UNAVAILABLE"})
+    void anOrderWithoutAUsablePickupPointIsRefused(Reason reason) {
+        when(delivery.pickupPoint(any())).thenThrow(new DeliveryRejectedException(reason));
+
+        assertThatThrownBy(() -> checkout.place(pickupRequest(null), key, null))
+                .isInstanceOfSatisfying(
+                        DeliveryRejectedException.class,
+                        e -> assertThat(e.reason()).isEqualTo(reason));
+        verify(orders, never()).place(any());
+    }
+
+    private PickupPoint pickupPoint() {
+        return new PickupPoint(shopId, 1, new PickupPointRequest("Marché", "Adjamé", "Allée 3", null, null, null));
+    }
+
+    private PlaceOrderRequest pickupRequest(UUID pointId) {
+        return new PlaceOrderRequest(
+                "chez-awa",
+                cartId,
+                lines(),
+                new PlaceOrderRequest.OrderBuyerRequest("Awa K.", "07 12 34 56 78"),
+                new PlaceOrderRequest.OrderDeliveryRequest(DeliveryQuote.Method.PICKUP, null, null, null, pointId),
+                PaymentMethod.CASH_ON_DELIVERY,
+                10_000L,
+                false);
     }
 
     @Test

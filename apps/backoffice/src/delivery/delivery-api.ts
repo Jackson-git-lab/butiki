@@ -44,6 +44,41 @@ export async function deleteZone(shopId: string, zoneId: string) {
   })
 }
 
+export type PickupPoint = components["schemas"]["PickupPointResponse"]
+export type PickupPointRequest = components["schemas"]["PickupPointRequest"]
+
+export function listPickupPoints(shopId: string) {
+  return call(() => withRefresh(() => api.commerce.GET("/shops/{shopId}/delivery/pickup-points", forShop(shopId))))
+}
+
+export function createPickupPoint(shopId: string, body: PickupPointRequest) {
+  return call(() =>
+    withRefresh(() => api.commerce.POST("/shops/{shopId}/delivery/pickup-points", { ...forShop(shopId), body })),
+  )
+}
+
+export function updatePickupPoint(shopId: string, pointId: string, body: PickupPointRequest) {
+  return call(() =>
+    withRefresh(() =>
+      api.commerce.PUT("/shops/{shopId}/delivery/pickup-points/{pointId}", {
+        params: { path: { shopId, pointId } },
+        body,
+      }),
+    ),
+  )
+}
+
+export async function deletePickupPoint(shopId: string, pointId: string) {
+  await call(async () => {
+    const result = await withRefresh(() =>
+      api.commerce.DELETE("/shops/{shopId}/delivery/pickup-points/{pointId}", {
+        params: { path: { shopId, pointId } },
+      }),
+    )
+    return { ...result, data: result.response.ok ? true : undefined }
+  })
+}
+
 /** Communes saisies séparées par des virgules, sans vides. */
 export function splitAreas(input: string) {
   return input

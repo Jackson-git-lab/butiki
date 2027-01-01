@@ -41,6 +41,9 @@ class PublicCartController {
     private static final String PICKUP =
             "Retrait à la boutique, sans frais (400 delivery.pickup-unavailable si la boutique ne le propose pas)";
 
+    private static final String PICKUP_POINT =
+            "Point de retrait choisi (avec pickup) ; obligatoire si la boutique en propose plusieurs";
+
     private final ShopDirectory directory;
     private final Carts carts;
     private final Delivery delivery;
@@ -129,7 +132,10 @@ class PublicCartController {
                     + " laquelle (prix changé, stock insuffisant, retiré de la vente). Avec la livraison choisie,"
                     + " paymentOptions donne les frais et le montant à payer par moyen de paiement.")
     @ApiResponse(responseCode = "200", description = "Panier prêt pour la commande")
-    @ApiResponse(responseCode = "409", description = "Panier vide ou à corriger")
+    @ApiResponse(
+            responseCode = "409",
+            description = "Panier vide ou à corriger, delivery.pickup-point-required ou"
+                    + " delivery.pickup-point-unavailable")
     @ApiResponse(responseCode = "404", description = "Boutique inconnue ou pas encore en ligne")
     @ApiResponse(
             responseCode = "429",
@@ -140,12 +146,16 @@ class PublicCartController {
             @Parameter(description = DELIVERY_AREA) @RequestParam(required = false) String area,
             @Parameter(description = PICKUP) @RequestParam(defaultValue = "false") boolean pickup,
             @Parameter(description = PROMO) @RequestParam(required = false) String promo,
+            @Parameter(description = PICKUP_POINT) @RequestParam(required = false) UUID pickupPointId,
             HttpServletRequest request) {
         String ip = PublicTrackingController.clientIp(request);
-        var response = inShop(
-                slug,
-                shopId -> withPaymentOptions(
-                        shopId, priced(slug, shopId, carts.get(shopId, cartId), area, pickup, promo, ip)));
+        var response = inShop(slug, shopId -> {
+            PricedCart cart = priced(slug, shopId, carts.get(shopId, cartId), area, pickup, promo, ip);
+            if (pickup) {
+                delivery.pickupPoint(pickupPointId);
+            }
+            return withPaymentOptions(shopId, cart);
+        });
         if (response.getBody() == null || response.getBody().ready()) {
             return response;
         }
