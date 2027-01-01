@@ -361,7 +361,8 @@ class SubscriptionsTest {
         when(charges.open(shop)).thenReturn(Optional.empty());
         CatalogUsage catalog = mock(CatalogUsage.class);
         when(catalog.products(shop)).thenReturn(new CatalogUsage.ProductUsage(12, 200));
-        var views = new SubscriptionViews(subscriptions, plans, charges, catalog, mock(PlanLimits.class));
+        var views = new SubscriptionViews(
+                subscriptions, plans, charges, catalog, mock(PlanLimits.class), Clock.fixed(NOW, ZoneOffset.UTC));
 
         SubscriptionResponse view = views.of(shop);
 
@@ -415,7 +416,8 @@ class SubscriptionsTest {
                         UUID.randomUUID(), NOW, NOW.plusSeconds(60), 5000, 153, 5153, "XOF", "ESSENTIEL", 150, 150)));
         CatalogUsage catalog = mock(CatalogUsage.class);
         when(catalog.products(shop)).thenReturn(new CatalogUsage.ProductUsage(1, 200));
-        var views = new SubscriptionViews(subscriptions, plans, charges, catalog, mock(PlanLimits.class));
+        var views = new SubscriptionViews(
+                subscriptions, plans, charges, catalog, mock(PlanLimits.class), Clock.fixed(NOW, ZoneOffset.UTC));
 
         ci.butiki.commerce.tenancy.ShopContext.run(shop, () -> {
             var response = new SubscriptionController(views).get(shop);
@@ -432,6 +434,88 @@ class SubscriptionsTest {
         var done = new ManualPeriodController(subscriptions)
                 .activate(shop, new ManualPeriodController.ManualPeriodRequest(5000L, "x"), jwt);
         assertThat(done.status()).isEqualTo(SubscriptionStatus.ACTIVE);
+    }
+
+    private Charges.Open openCharge(long amount, long fee, Instant start) {
+        return new Charges.Open(
+                UUID.randomUUID(),
+                start,
+                start.plus(Duration.ofDays(30)),
+                amount,
+                fee,
+                amount + fee,
+                "XOF",
+                "ESSENTIEL",
+                150,
+                150);
+    }
+
+    @Test
+    void anOpenChargeKeepsItsPriceWhenTheTariffChanges() {
+        Subscription s = active(NOW.plus(Duration.ofDays(3)));
+        Charges.Open open = openCharge(5000, 153, s.currentPeriodEnd);
+        when(charges.open(shop)).thenReturn(Optional.of(open));
+        when(plans.price(eq("ESSENTIEL"), eq("XOF"), any())).thenReturn(Optional.of(6000L));
+
+        assertThat(subscriptions.ensureOpenCharge(s)).isEqualTo(open);
+
+        verify(charges, never()).cancel(any(), any());
+    }
+
+    @Test
+    void aReplacedChargeKeepsItsPriceOnlyForTheSamePeriod() {
+        Subscription s = active(NOW.plus(Duration.ofDays(3)));
+        when(plans.price(eq("ESSENTIEL"), eq("XOF"), any())).thenReturn(Optional.of(6000L));
+
+        // Frais périmés : même prix, frais recalculés.
+        Charges.Open stale = openCharge(5000, 1, s.currentPeriodEnd);
+        when(charges.open(shop)).thenReturn(Optional.of(stale), Optional.of(openCharge(5000, 153, NOW)));
+        subscriptions.ensureOpenCharge(s);
+        verify(charges).cancel(shop, stale.id());
+        verify(charges)
+                .insertOpen(
+                        eq(shop),
+                        eq("ESSENTIEL"),
+                        eq(s.currentPeriodEnd),
+                        any(),
+                        anyBoolean(),
+                        eq("XOF"),
+                        eq(5000L),
+                        eq(153L),
+                        eq(150),
+                        eq(150));
+
+        // Autre période : le tarif du jour.
+        Charges.Open past = openCharge(5000, 153, NOW.minus(Duration.ofDays(60)));
+        when(charges.open(shop)).thenReturn(Optional.of(past), Optional.of(openCharge(6000, 184, NOW)));
+        subscriptions.ensureOpenCharge(s);
+        verify(charges).cancel(shop, past.id());
+        verify(charges)
+                .insertOpen(
+                        eq(shop),
+                        eq("ESSENTIEL"),
+                        eq(s.currentPeriodEnd),
+                        any(),
+                        anyBoolean(),
+                        eq("XOF"),
+                        eq(6000L),
+                        anyLong(),
+                        eq(150),
+                        eq(150));
+    }
+
+    @Test
+    void theViewAnnouncesTheNextPrice() {
+        Subscription s = active(NOW.plus(Duration.ofDays(5)));
+        when(store.find(shop)).thenReturn(Optional.of(s));
+        Instant from = NOW.plus(Duration.ofDays(40));
+        when(plans.nextPrice("ESSENTIEL", "XOF", NOW)).thenReturn(Optional.of(new Plans.Price("XOF", 6000, from)));
+        CatalogUsage catalog = mock(CatalogUsage.class);
+        when(catalog.products(shop)).thenReturn(new CatalogUsage.ProductUsage(1, 200));
+        var views = new SubscriptionViews(
+                subscriptions, plans, charges, catalog, mock(PlanLimits.class), Clock.fixed(NOW, ZoneOffset.UTC));
+
+        assertThat(views.of(shop).upcomingPrice()).isEqualTo(new SubscriptionResponse.UpcomingPrice("XOF", 6000, from));
     }
 
     @Test

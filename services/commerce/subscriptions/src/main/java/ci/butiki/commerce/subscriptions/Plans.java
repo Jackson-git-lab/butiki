@@ -44,6 +44,14 @@ class Plans {
         }
     }
 
+    /** Prix d'une offre dans une devise, en unités mineures, à partir d'une date. */
+    record Price(String currency, long amount, Instant validFrom) {}
+
+    private static final RowMapper<Price> PRICE = (rs, row) -> new Price(
+            rs.getString("currency").strip(),
+            rs.getLong("amount"),
+            rs.getTimestamp("valid_from").toInstant());
+
     private static final RowMapper<Plan> PLAN = (rs, row) -> new Plan(
             rs.getString("code"),
             rs.getString("name"),
@@ -77,6 +85,43 @@ class Plans {
                 from subscriptions.plans where active order by max_products, code
                 """, PLAN);
         return plans.stream().map(p -> withFeatures(p, features(p.code()))).toList();
+    }
+
+    /** Toutes les offres, proposées ou non. */
+    List<Plan> all() {
+        List<Plan> plans = jdbc.query("""
+                select code, name, max_products, max_staff, period_months, csv_import
+                from subscriptions.plans order by max_products, code
+                """, PLAN);
+        return plans.stream().map(p -> withFeatures(p, features(p.code()))).toList();
+    }
+
+    /** Codes des offres proposées à la vente. */
+    Set<String> activeCodes() {
+        return new HashSet<>(jdbc.queryForList("select code from subscriptions.plans where active", String.class));
+    }
+
+    /** Prix en vigueur à cette date et prix à venir, par devise puis par date. */
+    List<Price> currentAndUpcomingPrices(String planCode, Instant at) {
+        return jdbc.query("""
+                select p.currency, p.amount, p.valid_from from subscriptions.plan_prices p
+                where p.plan_code = ? and p.valid_from >= coalesce(
+                    (select max(c.valid_from) from subscriptions.plan_prices c
+                     where c.plan_code = p.plan_code and c.currency = p.currency and c.valid_from <= ?),
+                    p.valid_from)
+                order by p.currency, p.valid_from
+                """, PRICE, planCode, Timestamp.from(at));
+    }
+
+    /** Premier prix qui prendra effet après cette date, dans cette devise. */
+    Optional<Price> nextPrice(String planCode, String currency, Instant after) {
+        return jdbc.query("""
+                        select currency, amount, valid_from from subscriptions.plan_prices
+                        where plan_code = ? and currency = ? and valid_from > ?
+                        order by valid_from
+                        limit 1
+                        """, PRICE, planCode, currency, Timestamp.from(after)).stream()
+                .findFirst();
     }
 
     /** Fonctions incluses dans l'offre, telles que le catalogue {@code plan_features} les décrit. */

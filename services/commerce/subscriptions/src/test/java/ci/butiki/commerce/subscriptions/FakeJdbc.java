@@ -62,6 +62,11 @@ class FakeJdbc extends JdbcTemplate {
     }
 
     @Override
+    public <T> List<T> queryForList(String statement, Class<T> type) {
+        return queryForList(statement, type, new Object[0]);
+    }
+
+    @Override
     @SuppressWarnings("unchecked")
     public <T> List<T> queryForList(String statement, Class<T> type, Object... args) {
         record(statement, args);

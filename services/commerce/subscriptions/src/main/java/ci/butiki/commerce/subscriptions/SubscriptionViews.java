@@ -3,6 +3,7 @@ package ci.butiki.commerce.subscriptions;
 import ci.butiki.commerce.subscriptions.SubscriptionRejectedException.Reason;
 import ci.butiki.commerce.tenancy.CatalogUsage;
 import ci.butiki.commerce.tenancy.PlanLimits;
+import java.time.Clock;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -17,9 +18,16 @@ class SubscriptionViews {
     private final Charges charges;
     private final CatalogUsage catalog;
     private final PlanLimits limits;
+    private final Clock clock;
 
     SubscriptionViews(
-            Subscriptions subscriptions, Plans plans, Charges charges, CatalogUsage catalog, PlanLimits limits) {
+            Subscriptions subscriptions,
+            Plans plans,
+            Charges charges,
+            CatalogUsage catalog,
+            PlanLimits limits,
+            Clock clock) {
+        this.clock = clock;
         this.limits = limits;
         this.subscriptions = subscriptions;
         this.plans = plans;
@@ -59,6 +67,9 @@ class SubscriptionViews {
                 new SubscriptionResponse.Quotas(
                         new SubscriptionResponse.Usage(usage.used(), usage.max()), plan.maxStaff()),
                 // Même réponse que l'accès des employés (essai : aucune offre payée).
-                limits.includes(shopId, PlanLimits.TEAM));
+                limits.includes(shopId, PlanLimits.TEAM),
+                plans.nextPrice(plan.code(), s.country.currency().getCurrencyCode(), clock.instant())
+                        .map(p -> new SubscriptionResponse.UpcomingPrice(p.currency(), p.amount(), p.validFrom()))
+                        .orElse(null));
     }
 }

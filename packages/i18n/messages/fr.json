@@ -1426,7 +1426,9 @@
         "trialEnds": "Fin de l’essai",
         "periodEnd": "Prochaine échéance",
         "graceEnds": "Fin du délai de grâce",
-        "openCharge": "Période à payer"
+        "openCharge": "Période à payer",
+        "upcoming": "À partir du {date} : {amount}",
+        "upcomingHint": "Ce prix s’entend hors frais de paiement. Une échéance déjà ouverte garde son montant."
       },
       "invoices": {
         "title": "Factures",
@@ -2261,7 +2263,72 @@
       "shops": "Boutiques",
       "search": "Rechercher",
       "risk": "Signaux",
-      "payments": "Paiements"
+      "payments": "Paiements",
+      "plans": "Offres"
+    },
+    "plans": {
+      "title": "Offres et tarifs",
+      "loading": "Chargement…",
+      "intro": "Essai gratuit de {trial} jours. Un changement de prix s’annonce {notice} jours à l’avance, et une échéance déjà ouverte garde son prix. Les fonctions incluses et la durée de l’essai ne se modifient pas ici.",
+      "active": "Proposée",
+      "inactive": "Non proposée",
+      "products": "Produits : {count} au plus",
+      "staff": "Employés : {count} au plus",
+      "noStaffLimit": "Employés : sans limite",
+      "period": "Période : {count} mois",
+      "features": "Fonctions incluses : {list}",
+      "noFeature": "Aucune fonction en plus.",
+      "feature": {
+        "CSV_IMPORT": "import CSV",
+        "ADVANCED_SEARCH": "recherche avancée",
+        "PROMO_CODES": "codes promo",
+        "WHATSAPP": "WhatsApp",
+        "CUSTOM_DOMAIN": "domaine personnalisé",
+        "PICKUP": "points de retrait",
+        "ACCOUNTING": "export comptable",
+        "TEAM": "équipe"
+      },
+      "noPrice": "Aucun prix.",
+      "columns": {
+        "currency": "Devise",
+        "amount": "Prix",
+        "from": "À partir du",
+        "state": "État"
+      },
+      "inForce": "En vigueur",
+      "upcoming": "À venir",
+      "price": {
+        "title": "Nouveau prix de l’offre {plan}",
+        "heading": "Nouveau prix",
+        "currency": "Devise",
+        "amount": "Montant",
+        "from": "À partir du",
+        "reason": "Motif",
+        "firstHint": "Premier prix dans cette devise : sans date, il s’applique tout de suite.",
+        "noticeHint": "Préavis de {count} jours au moins. La date prend effet à minuit (UTC).",
+        "submit": "Annoncer le prix",
+        "confirm": "Confirmer : ce prix ne se supprime pas",
+        "confirmFrom": "{amount} à partir du {date}. Vérifiez avant de confirmer.",
+        "confirmNow": "{amount} dès maintenant. Vérifiez avant de confirmer."
+      },
+      "availability": {
+        "title": "Vente de l’offre {plan}",
+        "reason": "Motif",
+        "offer": "Proposer l’offre",
+        "withdraw": "Retirer de la vente",
+        "confirmOffer": "Confirmer la mise en vente",
+        "confirmWithdraw": "Confirmer le retrait"
+      },
+      "errors": {
+        "reauthenticate": "Confirmez votre identité pour continuer.",
+        "forbidden": "Votre rôle ne permet pas cette action.",
+        "invalid": "Vérifiez le montant, la date (un an au plus) et le motif.",
+        "notice": "La date est trop proche pour le préavis.",
+        "priceExists": "Un prix existe déjà à cette date dans cette devise.",
+        "noPrice": "Une offre sans prix en vigueur ne peut pas être proposée.",
+        "defaultPlan": "L’offre appliquée à l’ouverture des boutiques ne se retire pas.",
+        "generic": "Une erreur est survenue. Réessayez."
+      }
     },
     "payments": {
       "title": "Paiements",
