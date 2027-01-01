@@ -9,7 +9,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /** Refus au format RFC 9457 ; le front traduit le {@code code}, jamais le texte. */
-@RestControllerAdvice(assignableTypes = {DeliveryController.class, PublicCartController.class})
+@RestControllerAdvice(
+        assignableTypes = {DeliveryController.class, PickupPointController.class, PublicCartController.class})
 class DeliveryErrors {
 
     @ExceptionHandler
@@ -24,6 +25,22 @@ class DeliveryErrors {
                 new Spec(HttpStatus.BAD_REQUEST, "delivery.unknown-area", "Commune non livrée par la boutique");
             case PICKUP_UNAVAILABLE ->
                 new Spec(HttpStatus.BAD_REQUEST, "delivery.pickup-unavailable", "Retrait à la boutique non proposé");
+            case PICKUP_POINT_NOT_FOUND ->
+                new Spec(HttpStatus.NOT_FOUND, "delivery.pickup-point-not-found", "Point de retrait introuvable");
+            case TOO_MANY_PICKUP_POINTS ->
+                new Spec(
+                        HttpStatus.CONFLICT,
+                        "delivery.too-many-pickup-points",
+                        "Nombre maximal de points de retrait atteint");
+            case PICKUP_POINT_REQUIRED ->
+                new Spec(HttpStatus.CONFLICT, "delivery.pickup-point-required", "Choisissez un point de retrait");
+            case PICKUP_POINT_UNAVAILABLE ->
+                new Spec(
+                        HttpStatus.CONFLICT,
+                        "delivery.pickup-point-unavailable",
+                        "Ce point de retrait n'est plus proposé");
+            case NOT_IN_PLAN ->
+                new Spec(HttpStatus.FORBIDDEN, "plan.feature-unavailable", "Fonction non comprise dans l'offre");
             case CONFLICT -> new Spec(HttpStatus.CONFLICT, "delivery.conflict", "Réglages modifiés entre-temps");
         };
         ProblemDetail problem = ProblemDetail.forStatus(spec.status());

@@ -15,11 +15,14 @@ const TOKEN_MARGIN_SECONDS = 30
 export interface DeliveryChoice {
   method: Reception
   area?: string
+  pickupPointId?: string
 }
 
 export type QuoteResult =
   | { ok: true; cart: PricedCart; promoTooMany?: true }
-  | { ok: false; reason: "unknown-area" | "pickup-unavailable" | "error" }
+  | { ok: false; reason: "unknown-area" | "pickup-unavailable" | PickupPointProblem | "error" }
+
+type PickupPointProblem = "pickup-point-required" | "pickup-point-unavailable"
 
 export interface PlaceOrderInput {
   slug: string
@@ -28,7 +31,7 @@ export interface PlaceOrderInput {
   /** Lignes telles que le client les a vues, avec le prix affiché. */
   lines: CartLine[]
   customer: { name: string; phone: string }
-  delivery: { method: Reception; area?: string; district?: string; landmark?: string }
+  delivery: { method: Reception; area?: string; district?: string; landmark?: string; pickupPointId?: string }
   paymentMethod: PaymentMethod
   expectedPayableAmount: number
   smsMarketingConsent: boolean
@@ -56,6 +59,7 @@ export type PlaceOrderResult =
         | "invalid"
         | "unknown-area"
         | "pickup-unavailable"
+        | PickupPointProblem
         | "method-unavailable"
         | "key-reused"
         | "too-many"
@@ -74,7 +78,11 @@ export async function quoteCart(
   promo?: string,
 ): Promise<QuoteResult> {
   if (!SLUG.test(slug) || !UUID.test(cartId)) return { ok: false, reason: "error" }
-  const query = delivery.method === "PICKUP" ? "pickup=true" : `area=${encodeURIComponent(delivery.area ?? "")}`
+  const point = delivery.pickupPointId
+  const query =
+    delivery.method === "PICKUP"
+      ? `pickup=true${point && UUID.test(point) ? `&pickupPointId=${point}` : ""}`
+      : `area=${encodeURIComponent(delivery.area ?? "")}`
   try {
     const ask = (code?: string) =>
       visitorFetch(
@@ -85,12 +93,18 @@ export async function quoteCart(
     // Trop d'essais de codes (429) : le panier est relu sans code plutôt que de bloquer la commande.
     const promoTooMany = promo !== undefined && response.status === 429
     if (promoTooMany) response = await ask()
-    // 409 : le panier est renvoyé avec la ligne à corriger (`ready` faux).
+    // 409 : le panier est renvoyé avec la ligne à corriger (`ready` faux), sauf refus du point de retrait (`code`).
+    let code: string | undefined
     if (response.ok || response.status === 409) {
-      const cart = (await response.json()) as PricedCart
-      return promoTooMany ? { ok: true, cart, promoTooMany: true } : { ok: true, cart }
+      const body = (await response.json()) as PricedCart & { code?: string }
+      code = body.code
+      const cart: PricedCart = body
+      if (!code) return promoTooMany ? { ok: true, cart, promoTooMany: true } : { ok: true, cart }
+    } else {
+      code = (await problem(response)).code
     }
-    const code = (await problem(response)).code
+    if (code === "delivery.pickup-point-required") return { ok: false, reason: "pickup-point-required" }
+    if (code === "delivery.pickup-point-unavailable") return { ok: false, reason: "pickup-point-unavailable" }
     if (code === "delivery.unknown-area") return { ok: false, reason: "unknown-area" }
     if (code === "delivery.pickup-unavailable") return { ok: false, reason: "pickup-unavailable" }
   } catch {
@@ -172,6 +186,10 @@ async function read(response: Response): Promise<PlaceOrderResult> {
       return { ok: false, reason: "unknown-area" }
     case "delivery.pickup-unavailable":
       return { ok: false, reason: "pickup-unavailable" }
+    case "delivery.pickup-point-required":
+      return { ok: false, reason: "pickup-point-required" }
+    case "delivery.pickup-point-unavailable":
+      return { ok: false, reason: "pickup-point-unavailable" }
     case "order.payment-method-unavailable":
       return { ok: false, reason: "method-unavailable" }
     case "order.idempotency-key-reused":

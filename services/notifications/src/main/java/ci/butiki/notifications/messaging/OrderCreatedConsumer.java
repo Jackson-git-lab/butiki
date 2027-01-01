@@ -72,7 +72,8 @@ class OrderCreatedConsumer extends OrderEventConsumer {
                             order.orderNumber(),
                             order.shopName(),
                             order.shopSlug(),
-                            order.deliveryMethod()));
+                            order.deliveryMethod(),
+                            order.pickupName()));
             merchants.save(
                     event.shopId(),
                     new MerchantContacts.Contact(order.merchantPhone(), order.merchantEmail(), order.shopCountry()));
@@ -128,6 +129,7 @@ class OrderCreatedConsumer extends OrderEventConsumer {
             String shopSlug,
             String shopCountry,
             String deliveryMethod,
+            String pickupName,
             String merchantPhone,
             String merchantEmail) {
 
@@ -143,6 +145,7 @@ class OrderCreatedConsumer extends OrderEventConsumer {
                     optional(data, "shopSlug"),
                     optional(data, "shopCountry"),
                     optional(data.path("delivery"), "method"),
+                    optional(data.path("delivery"), "pickupName"),
                     optional(data.path("merchant"), "phone"),
                     optional(data.path("merchant"), "email"));
         }

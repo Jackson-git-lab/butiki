@@ -157,9 +157,13 @@ public class Checkout {
         // Les frais de livraison se calculent sur les articles après remise (livraison offerte comprise).
         DeliveryQuote quote = null;
         DeliveryRejectedException refusedDelivery = null;
+        PickupPoint point = null;
         try {
             quote = delivery.quote(
                     cart.totalAmount() - discount, input.delivery().area());
+            if (quote != null && quote.method() == DeliveryQuote.Method.PICKUP) {
+                point = delivery.pickupPoint(input.delivery().pickupPointId()).orElse(null);
+            }
         } catch (DeliveryRejectedException e) {
             refusedDelivery = e;
         }
@@ -205,7 +209,7 @@ public class Checkout {
                         line.unitPriceAmount()))
                 .toList();
         DeliveryAddress address = fee.method() == DeliveryQuote.Method.PICKUP
-                ? DeliveryAddress.pickup()
+                ? (point == null ? DeliveryAddress.pickup() : DeliveryAddress.pickup(point))
                 : DeliveryAddress.home(
                         fee.area(),
                         input.delivery().district(),
@@ -329,7 +333,8 @@ public class Checkout {
             String promo,
             PlaceOrderRequest request) {
 
-        record Address(DeliveryQuote.Method method, String area, String district, String landmark) {}
+        record Address(
+                DeliveryQuote.Method method, String area, String district, String landmark, UUID pickupPointId) {}
 
         static Input read(PlaceOrderRequest request) {
             List<String> invalid = new ArrayList<>();
@@ -373,7 +378,7 @@ public class Checkout {
                     request.shopSlug().strip().toLowerCase(java.util.Locale.ROOT),
                     name,
                     phone,
-                    new Address(raw.method(), area, district, landmark),
+                    new Address(raw.method(), area, district, landmark, home ? null : raw.pickupPointId()),
                     lines,
                     PromoPricing.normalize(request.promoCode()).orElse(null),
                     request);
@@ -411,6 +416,11 @@ public class Checkout {
             part(canonical, request.paymentMethod());
             part(canonical, request.expectedPayableAmount());
             part(canonical, request.smsMarketingConsent());
+            if (delivery.pickupPointId() != null) {
+                // Même règle que le code promo : l'empreinte d'une commande sans point reste celle d'avant.
+                part(canonical, "pickup-point");
+                part(canonical, delivery.pickupPointId());
+            }
             if (promo != null) {
                 // Seulement avec un code : l'empreinte d'une commande sans code reste celle d'avant les codes promo.
                 part(canonical, "promo");

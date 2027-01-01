@@ -20,6 +20,7 @@ class TemplatesTest {
         // Adresse de boutique la plus longue (40 caractères).
         String link = "a".repeat(40) + ".butiki.ci/s/AbCdEfGh1234";
         Map<String, String> worst = Map.of(
+                "pickupName", "Établissement Kouassi...",
                 "orderNumber", "123456",
                 "shopName", WORST_SHOP_NAME,
                 "total", "1 000 000 FCFA",

@@ -212,7 +212,7 @@ class CartsTest {
                         .lines())
                 .isEmpty();
         assertThat(controller
-                        .validateCart("chez-awa", cartId, null, false, null, request)
+                        .validateCart("chez-awa", cartId, null, false, null, null, request)
                         .getStatusCode())
                 .isEqualTo(HttpStatus.CONFLICT);
         assertThat(controller
@@ -232,7 +232,7 @@ class CartsTest {
                 .isTrue();
         when(store.load(shopId, cartId)).thenReturn(List.of(new CartLine(attieke, null, 1, null)));
         assertThat(controller
-                        .validateCart("chez-awa", cartId, null, false, null, request)
+                        .validateCart("chez-awa", cartId, null, false, null, null, request)
                         .getStatusCode())
                 .isEqualTo(HttpStatus.OK);
         PricedCart delivered = controller
@@ -244,7 +244,7 @@ class CartsTest {
         long price = delivered.payableAmount();
         long gross = PaymentFees.gross(price, 250, 150);
         assertThat(controller
-                        .validateCart("chez-awa", cartId, "Koumassi", false, null, request)
+                        .validateCart("chez-awa", cartId, "Koumassi", false, null, null, request)
                         .getBody()
                         .paymentOptions())
                 .containsExactly(

@@ -8,6 +8,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- **Points de retrait** (offre Business, pas encore en vente) : jusqu'à dix points saisis dans l'écran Livraison, choisis à la commande, rappelés sur la confirmation, le suivi, le détail de commande, le bon et le SMS « prête au retrait ». Sans point actif ou sans l'offre, le retrait se fait à la boutique comme avant.
 - **Équipe d'une boutique** (offres Pro et Business, pas encore en vente) : invitation d'un employé par e-mail ou téléphone avec un lien à usage unique valable 7 jours, profils Vendeur, Préparateur et Gérant, renvoi, annulation, changement de profil et retrait immédiat. Le back-office a une carte « Équipe » dans les paramètres, une page d'invitation, un menu qui suit le profil et un choix de boutique.
 - **Numéros bloqués** : le commerçant, ou un employé qui gère les clients, bloque un numéro depuis le détail d'une commande ou la page « Numéros bloqués » des clients, et le débloque. Les nouvelles commandes de ce numéro sont refusées sans que l'acheteur sache pourquoi. Le blocage est effacé avec le client, avec le compte de la personne et à la fermeture de la boutique, et figure dans les exports.
 - **Provisionnement des serveurs** (Ansible, `infra/ansible`) : comptes, SSH par clé, mises à jour de sécurité, pare-feu ouvert à Cloudflare seulement sur 80 et 443, WireGuard et Docker ([serveurs](docs/exploitation/serveurs.md)).

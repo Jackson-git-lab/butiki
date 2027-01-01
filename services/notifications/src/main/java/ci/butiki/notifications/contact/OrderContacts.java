@@ -31,11 +31,13 @@ public class OrderContacts {
         return jdbc.update(
                         """
                 INSERT INTO notifications.order_contacts
-                    (shop_id, order_id, phone, locale, order_number, shop_name, shop_slug, delivery_method)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    (shop_id, order_id, phone, locale, order_number, shop_name, shop_slug, delivery_method,
+                     pickup_name)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (shop_id, order_id) DO UPDATE SET phone = EXCLUDED.phone, locale = EXCLUDED.locale,
                     order_number = EXCLUDED.order_number, shop_name = EXCLUDED.shop_name,
-                    shop_slug = EXCLUDED.shop_slug, delivery_method = EXCLUDED.delivery_method
+                    shop_slug = EXCLUDED.shop_slug, delivery_method = EXCLUDED.delivery_method,
+                    pickup_name = EXCLUDED.pickup_name
                 WHERE order_contacts.phone <> ?
                 """,
                         shopId,
@@ -46,6 +48,7 @@ public class OrderContacts {
                         contact.shopName(),
                         contact.shopSlug(),
                         contact.deliveryMethod(),
+                        contact.pickupName(),
                         ERASED_PHONE)
                 == 1;
     }
@@ -93,7 +96,7 @@ public class OrderContacts {
         return jdbc
                 .query(
                         """
-                        SELECT phone, locale, order_number, shop_name, shop_slug, delivery_method
+                        SELECT phone, locale, order_number, shop_name, shop_slug, delivery_method, pickup_name
                         FROM notifications.order_contacts WHERE shop_id = ? AND order_id = ?
                         """,
                         (rs, row) -> new Contact(
@@ -102,7 +105,8 @@ public class OrderContacts {
                                 rs.getString("order_number"),
                                 rs.getString("shop_name"),
                                 rs.getString("shop_slug"),
-                                rs.getString("delivery_method")),
+                                rs.getString("delivery_method"),
+                                rs.getString("pickup_name")),
                         shopId,
                         orderId)
                 .stream()
@@ -111,7 +115,23 @@ public class OrderContacts {
 
     /** Tout sauf le téléphone et la langue peut manquer (contact enregistré sans ces informations). */
     public record Contact(
-            String phone, String locale, String orderNumber, String shopName, String shopSlug, String deliveryMethod) {
+            String phone,
+            String locale,
+            String orderNumber,
+            String shopName,
+            String shopSlug,
+            String deliveryMethod,
+            String pickupName) {
+
+        public Contact(
+                String phone,
+                String locale,
+                String orderNumber,
+                String shopName,
+                String shopSlug,
+                String deliveryMethod) {
+            this(phone, locale, orderNumber, shopName, shopSlug, deliveryMethod, null);
+        }
 
         /** Client effacé : il n'y a plus personne à prévenir. */
         public boolean erased() {

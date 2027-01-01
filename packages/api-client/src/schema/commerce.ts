@@ -795,6 +795,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shops/{shopId}/delivery/pickup-points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les points de retrait
+         * @description Actifs ou non, dans l'ordre d'ajout.
+         */
+        get: operations["listPickupPoints"];
+        put?: never;
+        /**
+         * Ajouter un point de retrait
+         * @description Dix au plus par boutique.
+         */
+        post: operations["createPickupPoint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/delivery/pickup-points/{pointId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Modifier un point de retrait
+         * @description Remplace tous les champs.
+         */
+        put: operations["updatePickupPoint"];
+        post?: never;
+        /**
+         * Supprimer un point de retrait
+         * @description Les commandes déjà passées gardent son nom et son adresse.
+         */
+        delete: operations["deletePickupPoint"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shops/{shopId}/delivery/zones": {
         parameters: {
             query?: never;
@@ -1669,6 +1717,8 @@ export interface components {
             /** @description Moyens de paiement que la boutique accepte à la commande */
             paymentMethods: ("WAVE" | "CARD" | "CASH_ON_DELIVERY")[];
             pickup: boolean;
+            /** @description Points de retrait proposés ; vide : le retrait se fait à la boutique */
+            pickupPoints: components["schemas"]["PickupPointResponse"][];
             zones: components["schemas"]["Zone"][];
         };
         ExportedBlockedPhone: {
@@ -1884,6 +1934,11 @@ export interface components {
             landmark?: string;
             /** @enum {string} */
             method: "HOME" | "PICKUP";
+            /**
+             * Format: uuid
+             * @description Point de retrait choisi, obligatoire s'il y en a plusieurs
+             */
+            pickupPointId?: string;
         };
         OrderDetail: {
             /** Format: uuid */
@@ -1977,6 +2032,24 @@ export interface components {
             /** Format: int64 */
             pending: number;
         };
+        PickupPointRequest: {
+            active?: boolean;
+            address: string;
+            area?: string;
+            hours?: string;
+            name: string;
+            phone?: string;
+        };
+        PickupPointResponse: {
+            active: boolean;
+            address: string;
+            area?: string;
+            hours?: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            phone?: string;
+        };
         PlaceOrderRequest: {
             /** Format: uuid */
             cartId: string;
@@ -2006,6 +2079,8 @@ export interface components {
             landmark?: string;
             /** @enum {string} */
             method: "HOME" | "PICKUP";
+            pickupAddress?: string;
+            pickupName?: string;
             zoneName?: string;
         };
         PlacedOrderLine: {
@@ -2671,6 +2746,8 @@ export interface components {
             itemCount: number;
             items: components["schemas"]["TrackingItem"][];
             number: string;
+            pickupAddress?: string;
+            pickupName?: string;
             shopName?: string;
             shopSlug?: string;
             smsStopToken?: string;
@@ -3099,7 +3176,7 @@ export interface operations {
                     "*/*": components["schemas"]["PlacedOrderResponse"];
                 };
             };
-            /** @description order.cart-changed (panier recalculé dans cart, y compris quand une autre commande a pris le stock entre-temps), order.total-changed (total actuel dans payableAmount) ou promo.rejected (reason, minOrderAmount si le minimum n'est pas atteint, et le panier sans remise dans cart) */
+            /** @description order.cart-changed (panier recalculé dans cart, y compris quand une autre commande a pris le stock entre-temps), order.total-changed (total actuel dans payableAmount) ou promo.rejected (reason, minOrderAmount si le minimum n'est pas atteint, et le panier sans remise dans cart), delivery.pickup-point-required ou delivery.pickup-point-unavailable */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3455,6 +3532,8 @@ export interface operations {
                 pickup?: boolean;
                 /** @description Code promo saisi (sans état, comme la commune) : remise sur les articles, ou promoProblem s'il est refusé */
                 promo?: string;
+                /** @description Point de retrait choisi (avec pickup) ; obligatoire si la boutique en propose plusieurs */
+                pickupPointId?: string;
             };
             header?: never;
             path: {
@@ -3483,7 +3562,7 @@ export interface operations {
                     "*/*": components["schemas"]["PricedCart"];
                 };
             };
-            /** @description Panier vide ou à corriger */
+            /** @description Panier vide ou à corriger, delivery.pickup-point-required ou delivery.pickup-point-unavailable */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4599,6 +4678,188 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["DeliveryResponse"];
                 };
+            };
+        };
+    };
+    listPickupPoints: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Les points de retrait */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PickupPointResponse"][];
+                };
+            };
+            /** @description plan.feature-unavailable : l'offre n'inclut pas les points */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PickupPointResponse"][];
+                };
+            };
+        };
+    };
+    createPickupPoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickupPointRequest"];
+            };
+        };
+        responses: {
+            /** @description Point créé */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PickupPointResponse"];
+                };
+            };
+            /** @description delivery.invalid (champs dans fields) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PickupPointResponse"];
+                };
+            };
+            /** @description plan.feature-unavailable */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PickupPointResponse"];
+                };
+            };
+            /** @description delivery.too-many-pickup-points */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PickupPointResponse"];
+                };
+            };
+        };
+    };
+    updatePickupPoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                pointId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickupPointRequest"];
+            };
+        };
+        responses: {
+            /** @description Point modifié */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PickupPointResponse"];
+                };
+            };
+            /** @description delivery.invalid (champs dans fields) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PickupPointResponse"];
+                };
+            };
+            /** @description plan.feature-unavailable */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PickupPointResponse"];
+                };
+            };
+            /** @description delivery.pickup-point-not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PickupPointResponse"];
+                };
+            };
+            /** @description delivery.conflict : modifié entre-temps */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PickupPointResponse"];
+                };
+            };
+        };
+    };
+    deletePickupPoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                pointId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Point supprimé */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description plan.feature-unavailable */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description delivery.pickup-point-not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
