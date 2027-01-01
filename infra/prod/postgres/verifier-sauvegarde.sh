@@ -5,9 +5,21 @@
 # Variables : POSTGRES_USER (superutilisateur du cluster), PGBACKREST_REPO1_*,
 # BUTIKI_POSTGRES_IMAGE, BUTIKI_DOCKER_ARGS (options Docker en plus, pour les essais), BUTIKI_DATABASES (défaut : identity commerce payments notifications),
 # SAUVEGARDE_ALERTE_URL (sonde appelée en cas de succès, ou avec /fail).
+# Sans POSTGRES_USER (cron), POSTGRES_USER et PGBACKREST_* sont lus dans le conteneur PostgreSQL en marche
+# (BUTIKI_ENV_FILE et COMPOSE_FILES comme pour sauvegarder.sh).
 set -euo pipefail
 
 dossier="$(cd "$(dirname "$0")" && pwd)"
+if [ -z "${POSTGRES_USER:-}" ]; then
+  # shellcheck disable=SC2206  # COMPOSE_FILES : « -f a.yaml -f b.yaml », découpé volontairement
+  compose=(docker compose ${COMPOSE_FILES:--f "$dossier/../compose.yaml"} --env-file "${BUTIKI_ENV_FILE:-/etc/butiki/butiki.env}")
+  reglages="$("${compose[@]}" exec -T "${POSTGRES_SERVICE:-postgres}" env | grep -E '^(POSTGRES_USER|PGBACKREST_[A-Z0-9_]+)=')" || {
+    echo "Réglages illisibles : le conteneur PostgreSQL doit tourner." >&2
+    [ -z "${SAUVEGARDE_ALERTE_URL:-}" ] || curl -fsS -m 10 --retry 3 "${SAUVEGARDE_ALERTE_URL}/fail" >/dev/null || true
+    exit 1
+  }
+  while IFS= read -r reglage; do export "${reglage?}"; done <<<"$reglages"
+fi
 image="${BUTIKI_POSTGRES_IMAGE:-butiki-postgres:16}"
 bases="${BUTIKI_DATABASES:-identity commerce payments notifications}"
 utilisateur="${POSTGRES_USER:?POSTGRES_USER est requis}"

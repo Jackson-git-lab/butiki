@@ -35,6 +35,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Corrigé
 
+- L'administration n'obtenait pas de certificat derrière le pare-feu : Caddy le signe désormais avec sa propre autorité. Installer sa racine sur les postes d'administration ([serveurs](docs/exploitation/serveurs.md#certificat-de-ladministration)).
+- Les tâches planifiées suivent le déploiement (compte `butiki`, `~/butiki`), copie de Garage comprise, et le contrôle hebdomadaire de restauration lit ses réglages seul. Réinstaller avec `crontab ~/butiki/infra/prod/postgres/crontab`.
 - Une invitation d'employé envoyée avant la fermeture d'une boutique ne peut plus être acceptée, même après une réouverture. Déployer Identité avant la prochaine fermeture, pour que sa file existe.
 - Le reversement d'une commande se rouvre quand le commerçant déclare avoir remboursé.
 - Les routes manquantes de la passerelle sont ajoutées.

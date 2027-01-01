@@ -11,6 +11,7 @@ import ci.butiki.commerce.tenancy.TeamNotInPlanException;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
@@ -146,8 +147,14 @@ class TeamInvitationTest {
 
     private org.springframework.http.ResponseEntity<TeamInvitationController.Response> invite() {
         String url = "http://127.0.0.1:" + identity.getAddress().getPort();
+        // Délais larges : à froid, sur une machine chargée, le premier appel dépasse ceux de la production.
+        var patience = Duration.ofMinutes(1);
         var client = new IdentityTeam(
-                RestClient.builder(), new ShopProperties(url, "secret", "butiki.ci"), new ObjectMapper());
+                RestClient.builder(),
+                new ShopProperties(url, "secret", "butiki.ci"),
+                new ObjectMapper(),
+                patience,
+                patience);
         var controller = new TeamInvitationController(reads, plans, client);
         var result = new AtomicReference<org.springframework.http.ResponseEntity<TeamInvitationController.Response>>();
         ShopContext.run(
