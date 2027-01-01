@@ -3,6 +3,7 @@ import { cn } from "@butiki/ui/lib/utils"
 import { useLocale, useMessages, useTranslations } from "next-intl"
 import { CartLink } from "./cart-link"
 import { SearchBox } from "./search-box"
+import { Ticker } from "./shop-ads"
 import type { CSSProperties, ReactNode } from "react"
 import type { PublicShop } from "../lib/storefront"
 
@@ -17,7 +18,15 @@ export function shopStyle(shop: PublicShop): CSSProperties {
 }
 
 /** En-tête (logo ou nom) et pied de page (contact, À propos, vendeur) de chaque page de la boutique. */
-export function ShopFrame({ shop, children }: { shop: PublicShop; children: ReactNode }) {
+export function ShopFrame({
+  shop,
+  ticker = [],
+  children,
+}: {
+  shop: PublicShop
+  ticker?: string[]
+  children: ReactNode
+}) {
   const t = useTranslations("vitrine.shop")
   const myData = useTranslations("vitrine.myData")
   const searchLabels = { ...(useMessages() as Messages).vitrine.search, search: t("search") }
@@ -29,6 +38,7 @@ export function ShopFrame({ shop, children }: { shop: PublicShop; children: Reac
   const centered = shop.template === "FASHION"
   return (
     <div style={shopStyle(shop)} data-template={shop.template ?? "GENERAL"} className="flex min-h-svh flex-col">
+      <Ticker messages={ticker} />
       <header className="border-b border-border/60">
         <div
           className={cn(

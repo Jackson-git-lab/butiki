@@ -562,6 +562,103 @@
         "field": "Value refused, please check this field."
       }
     },
+    "ads": {
+      "tabAppearance": "Appearance",
+      "tab": "Ads",
+      "loading": "Loading ads…",
+      "slides": {
+        "title": "Banners",
+        "description": "At the top of the home page. Customers swipe through them. They replace the banner image.",
+        "empty": "No banner. The home page keeps its usual image.",
+        "limit": "5 banners at most. Customers see the first one on arrival.",
+        "add": "Add a banner"
+      },
+      "tiles": {
+        "title": "Promo tiles",
+        "description": "Cards in the middle of the home page to highlight a category or an offer.",
+        "empty": "No tile.",
+        "limit": "4 tiles at most.",
+        "add": "Add a tile"
+      },
+      "status": {
+        "shown": "Shown",
+        "hidden": "Hidden",
+        "ended": "Ended"
+      },
+      "until": "Until {date}",
+      "hideShort": "Hide",
+      "showShort": "Show",
+      "editShort": "Edit",
+      "deleteShort": "Delete",
+      "removeShort": "Remove",
+      "up": "Move “{title}” up",
+      "down": "Move “{title}” down",
+      "edit": "Edit “{title}”",
+      "hide": "Hide “{title}”",
+      "show": "Show “{title}”",
+      "delete": "Delete “{title}”",
+      "form": {
+        "newSlide": "New banner",
+        "newTile": "New tile",
+        "editSlide": "Edit banner",
+        "editTile": "Edit tile",
+        "slideHint": "Landscape, preferably 2000 × 1000 pixels.",
+        "tileHint": "Landscape or square.",
+        "image": "Image",
+        "title": "Title",
+        "body": "Text",
+        "cta": "Button label",
+        "target": "Link to",
+        "allProducts": "All products",
+        "sales": "Deals",
+        "category": "Category: {name}",
+        "product": "Product: {name}",
+        "currentTarget": "Previously chosen page",
+        "tone": "Text colour",
+        "toneDark": "White, on a dark image",
+        "toneLight": "Black, on a light image",
+        "terms": "Offer terms",
+        "termsHint": "For a promotion, state its terms clearly.",
+        "endsOn": "Last day shown (optional)",
+        "endsOnHint": "After this date the banner disappears on its own.",
+        "active": "Show in the shop",
+        "cancel": "Cancel",
+        "save": "Save",
+        "missingImage": "Add an image.",
+        "missingTitle": "Enter a title.",
+        "refused": "Some fields were refused. Check the image and the link."
+      },
+      "ticker": {
+        "title": "Announcement bar",
+        "description": "Short messages at the very top of every page.",
+        "label": "New message",
+        "placeholder": "For example: New arrivals every Friday",
+        "add": "Add",
+        "remove": "Remove “{message}”"
+      },
+      "flash": {
+        "title": "Flash sale",
+        "description": "Shows your discounted products on the home page, with the end date.",
+        "end": "Ends on",
+        "save": "Save date",
+        "stop": "Stop flash sale",
+        "invalid": "Choose a future date, within a year."
+      },
+      "confirm": {
+        "title": "Delete this ad?",
+        "description": "It disappears from the shop. To keep it without showing it, hide it instead.",
+        "cancel": "Cancel",
+        "delete": "Delete"
+      },
+      "saved": "Ad saved",
+      "deleted": "Ad deleted",
+      "settingsSaved": "Saved",
+      "errors": {
+        "generic": "Something went wrong. Try again shortly.",
+        "conflict": "The list changed in the meantime. It has been reloaded.",
+        "limit": "Maximum reached."
+      }
+    },
     "delivery": {
       "nav": "Delivery",
       "title": "Delivery",
@@ -2085,6 +2182,17 @@
     "unavailable": {
       "title": "This shop is unavailable",
       "description": "It is not taking orders at the moment. Please come back later."
+    },
+    "ads": {
+      "ticker": "Shop announcements",
+      "banners": "Shop offers",
+      "tiles": "Don’t miss",
+      "pick": "Choose a banner",
+      "slide": "Banner {number} of {total}",
+      "discover": "Discover",
+      "until": "Until {date}",
+      "flashTitle": "Flash sale",
+      "allSales": "See all deals"
     },
     "product": {
       "from": "From {price}",

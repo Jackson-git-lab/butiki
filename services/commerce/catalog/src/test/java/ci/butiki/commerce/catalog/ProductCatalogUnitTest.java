@@ -277,7 +277,7 @@ class ProductCatalogUnitTest {
                 .thenAnswer(call -> new PageImpl<>(List.of(robe), call.getArgument(3, Pageable.class), 1));
         when(categories.findAllByOrderByPositionAscNameAsc()).thenReturn(List.of());
 
-        var found = publicController.publicProducts("chez-awa", "  robe, wax! ", null, 0, 24);
+        var found = publicController.publicProducts("chez-awa", "  robe, wax! ", null, 0, 24, false);
         assertThat(found.getBody().items()).extracting(PublicProduct::name).containsExactly("Robe en wax");
         assertThat(found.getHeaders().getCacheControl()).contains("max-age=60");
         verify(products).searchOnSale(eq("robe wax"), eq("robe:* & wax:*"), eq(null), any(Pageable.class));
@@ -292,12 +292,39 @@ class ProductCatalogUnitTest {
         assertThat(publicController.publicProduct("inconnue", robe.getId()).getStatusCode())
                 .isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(publicController
-                        .publicProducts("inconnue", null, null, 0, 24)
+                        .publicProducts("inconnue", null, null, 0, 24, false)
                         .getStatusCode())
                 .isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(publicController.publicCategories("chez-awa").getBody()).isEmpty();
         assertThat(publicController.publicCategories("inconnue").getStatusCode())
                 .isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void promotionsAreReadInBoundedPages() {
+        var page = ArgumentCaptor.forClass(Pageable.class);
+        when(products.findAll(org.mockito.ArgumentMatchers.<Specification<Product>>any(), page.capture()))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        assertThat(inShop(() -> catalog.promotions(-1, 500)).getContent()).isEmpty();
+
+        assertThat(page.getValue().getPageNumber()).isZero();
+        assertThat(page.getValue().getPageSize()).isLessThan(500);
+    }
+
+    @Test
+    void anAdCanOnlyTargetWhatTheShopHas() {
+        var targets = new CatalogAdTargets(categories, products);
+        var product = inShop(() -> catalog.create(ProductTest.request("Brouillon", 1_000L), ProductTest.XOF));
+        var key = new ShopScopedId(shopId, product.getId());
+        when(products.findById(key)).thenReturn(Optional.of(product));
+        when(products.existsById(key)).thenReturn(true);
+        when(categories.existsById(key)).thenReturn(true);
+
+        assertThat(inShop(() -> targets.hasProduct(product.getId()))).isTrue();
+        assertThat(inShop(() -> targets.isOnSale(product.getId()))).isFalse();
+        assertThat(inShop(() -> targets.hasCategory(product.getId()))).isTrue();
+        assertThat(inShop(() -> targets.hasCategory(UUID.randomUUID()))).isFalse();
     }
 
     @Test

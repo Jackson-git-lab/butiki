@@ -8,6 +8,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- **Publicités de la boutique** (toutes les offres) : onglet « Publicités » d'Apparence pour 5 bannières, 4 emplacements, un bandeau de messages et une vente flash datée. La vitrine les affiche sans script supplémentaire ni défilement automatique. Les images sont des médias de la boutique et les liens mènent toujours à une page de la boutique ; tout est effacé avec les photos à la fermeture.
 - **Export comptable** (offre Business) : le propriétaire télécharge depuis les paramètres un CSV des ventes et des remboursements, ou des factures d’abonnement, sur 366 jours au plus, après une authentification récente. Le montant d’un remboursement déclaré par le commerçant, qui n’est pas conservé sur la commande, reste vide.
 - **Écrans des données personnelles** : page « Compte et données » du back-office, annulation d'une suppression par le lien reçu, page « Mes données » des boutiques pour les acheteurs, politique de confidentialité à jour.
 - **Suppression d'un compte** (désactivée par défaut) : demande avec authentification récente, avis à tous les contacts, 7 jours pour annuler, effacement de l'identité dans les commandes et les fiches clients puis suppression du compte. Refusée tant qu'une boutique n'est pas fermée et effacée. Identité se connecte désormais à RabbitMQ, dont la panne ne bloque pas la connexion.

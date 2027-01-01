@@ -1,28 +1,52 @@
 import { cn } from "@butiki/ui/lib/utils"
 import { useTranslations } from "next-intl"
 import { shopMarket } from "../lib/market"
-import type { PublicProduct, PublicShop } from "../lib/storefront"
+import type { PublicProduct, PublicShop, ShopAds } from "../lib/storefront"
+import { AdCarousel, AdTiles, FlashSale } from "./shop-ads"
 import type { Template } from "./product-card"
 import { ProductGrid } from "./product-grid"
 
 /**
  * Accueil d'une boutique en ligne. Élégance : bannière plein écran et titres de magazine. Galerie : panneau clair,
- * sélection puis promotions. Marché : bannière arrondie et nouveautés.
+ * sélection puis promotions. Marché : bannière arrondie et nouveautés. Les bannières publicitaires, s'il y en a,
+ * remplacent l'image d'accueil.
  */
-export function ShopHome({ shop, products }: { shop: PublicShop; products: PublicProduct[] }) {
+export function ShopHome({
+  shop,
+  products,
+  ads,
+  flashProducts = [],
+}: {
+  shop: PublicShop
+  products: PublicProduct[]
+  ads?: ShopAds
+  flashProducts?: PublicProduct[]
+}) {
   const t = useTranslations("vitrine.shop")
   const template = (shop.template ?? "GENERAL") as Template
   const about = shop.theme?.about
   const currency = shopMarket(shop).currency
   const fashion = template === "FASHION"
   const gallery = template === "GENERAL"
-  const onSale = gallery ? products.filter((p) => (p.compareAtAmount ?? 0) > (p.priceAmount ?? 0)).slice(0, 8) : []
+  const slides = ads?.slides ?? []
+  const flash = Boolean(ads?.flashSaleEndsAt) && flashProducts.length > 0
+  const onSale =
+    gallery && !flash ? products.filter((p) => (p.compareAtAmount ?? 0) > (p.priceAmount ?? 0)).slice(0, 8) : []
 
   return (
     <div className="flex flex-col gap-12">
-      <Hero shop={shop} template={template} />
+      {slides.length > 0 ? (
+        <>
+          <h1 className="sr-only">{shop.name}</h1>
+          <AdCarousel slides={slides} />
+        </>
+      ) : (
+        <Hero shop={shop} template={template} />
+      )}
 
       <div className={cn("mx-auto flex w-full max-w-7xl flex-col px-5 md:px-10", fashion ? "gap-20" : "gap-12")}>
+        {ads && <FlashSale ads={ads} products={flashProducts} shop={shop} currency={currency} />}
+
         <section aria-labelledby="nouveautes" className="flex flex-col gap-6">
           <SectionTitle id="nouveautes">{t(fashion ? "collection" : "newest")}</SectionTitle>
           {products.length === 0 ? (
@@ -31,6 +55,8 @@ export function ShopHome({ shop, products }: { shop: PublicShop; products: Publi
             <ProductGrid products={products} template={template} currency={currency} />
           )}
         </section>
+
+        <AdTiles tiles={ads?.tiles ?? []} />
 
         {onSale.length > 0 && (
           <section aria-labelledby="promotions" className="flex flex-col gap-6">

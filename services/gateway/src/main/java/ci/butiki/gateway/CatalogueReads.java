@@ -18,7 +18,8 @@ final class CatalogueReads {
             parse("/public/shops/{slug}/products"),
             parse("/public/shops/{slug}/products/{productId}"),
             parse("/public/shops/{slug}/categories"),
-            parse("/public/shops/{slug}/delivery"));
+            parse("/public/shops/{slug}/delivery"),
+            parse("/public/shops/{slug}/ads"));
 
     private CatalogueReads() {}
 

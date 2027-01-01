@@ -33,7 +33,8 @@ class PublicProductController {
     @Operation(
             summary = "Produits en vente",
             description = "Sans connexion. Seulement les produits en vente d'une boutique en ligne, les plus récents"
-                    + " d'abord ; avec q, les plus pertinents (sans accents, début de mot, fautes de frappe).")
+                    + " d'abord ; avec q, les plus pertinents (sans accents, début de mot, fautes de frappe). Avec promo,"
+                    + " seulement les produits au prix barré ; q et categoryId sont alors ignorés.")
     @ApiResponse(responseCode = "200", description = "Une page de produits")
     @ApiResponse(responseCode = "404", description = "Boutique inconnue ou pas encore en ligne")
     ResponseEntity<PublicProductPage> publicProducts(
@@ -41,11 +42,16 @@ class PublicProductController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "24") int size) {
+            @RequestParam(defaultValue = "24") int size,
+            @RequestParam(defaultValue = "false") boolean promo) {
         return directory
                 .publishedShopId(slug)
                 .map(shopId -> ShopContext.run(
-                        shopId, () -> PublicProductPage.of(catalog.searchOnSale(q, categoryId, page, size))))
+                        shopId,
+                        () -> PublicProductPage.of(
+                                promo
+                                        ? catalog.promotions(page, size)
+                                        : catalog.searchOnSale(q, categoryId, page, size))))
                 .map(PublicProductController::cached)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

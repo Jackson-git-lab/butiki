@@ -5,11 +5,13 @@ import { Input } from "@butiki/ui/components/ui/input"
 import { Label } from "@butiki/ui/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@butiki/ui/components/ui/radio-group"
 import { toast } from "@butiki/ui/components/ui/sonner"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@butiki/ui/components/ui/tabs"
 import { Textarea } from "@butiki/ui/components/ui/textarea"
 import { cn } from "@butiki/ui/lib/utils"
 import { useEffect, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
+import { AdsPanel } from "../ads/ads-panel"
 import { saveAppearance } from "../appearance/appearance-api"
 import { ShopPreview } from "../appearance/shop-preview"
 import { AuthError } from "../auth/auth-api"
@@ -55,6 +57,7 @@ type State = { kind: "loading" } | { kind: "error" } | { kind: "no-shop" } | { k
 /** Apparence de la boutique : modèle, couleur, logo, bannière, phrase d'accueil, pages À propos et Contact. */
 export function AppearancePage() {
   const { t } = useTranslation(undefined, { keyPrefix: "backoffice.appearance" })
+  const { t: tAds } = useTranslation(undefined, { keyPrefix: "backoffice.ads" })
   const [state, setState] = useState<State>({ kind: "loading" })
 
   useEffect(() => {
@@ -82,7 +85,19 @@ export function AppearancePage() {
         </Button>
       )}
       {state.kind === "ready" && (
-        <AppearanceForm shop={state.shop} onSaved={(shop) => setState({ kind: "ready", shop })} />
+        <Tabs defaultValue="appearance" className="gap-5">
+          <TabsList>
+            <TabsTrigger value="appearance">{tAds("tabAppearance")}</TabsTrigger>
+            <TabsTrigger value="ads">{tAds("tab")}</TabsTrigger>
+          </TabsList>
+          {/* Gardé monté : changer d'onglet ne fait pas perdre la saisie. */}
+          <TabsContent value="appearance" forceMount className="data-[state=inactive]:hidden">
+            <AppearanceForm shop={state.shop} onSaved={(shop) => setState({ kind: "ready", shop })} />
+          </TabsContent>
+          <TabsContent value="ads">
+            <AdsPanel shopId={state.shop.id!} />
+          </TabsContent>
+        </Tabs>
       )}
     </div>
   )

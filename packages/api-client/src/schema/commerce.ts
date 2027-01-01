@@ -221,6 +221,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/shops/{slug}/ads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Publicités de la boutique
+         * @description Sans connexion. Seulement ce qui est affiché et pas terminé, dans le fuseau du pays.
+         */
+        get: operations["publicAds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/shops/{slug}/carts/{cartId}": {
         parameters: {
             query?: never;
@@ -314,7 +334,7 @@ export interface paths {
         };
         /**
          * Produits en vente
-         * @description Sans connexion. Seulement les produits en vente d'une boutique en ligne, les plus récents d'abord ; avec q, les plus pertinents (sans accents, début de mot, fautes de frappe).
+         * @description Sans connexion. Seulement les produits en vente d'une boutique en ligne, les plus récents d'abord ; avec q, les plus pertinents (sans accents, début de mot, fautes de frappe). Avec promo, seulement les produits au prix barré ; q et categoryId sont alors ignorés.
          */
         get: operations["publicProducts"];
         put?: never;
@@ -520,6 +540,94 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/ads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les publicités
+         * @description Bannières, emplacements, bandeau et vente flash.
+         */
+        get: operations["listShopAds"];
+        put?: never;
+        /**
+         * Ajouter une publicité
+         * @description En dernière place. 5 bannières et 4 emplacements au plus. L'image est un média prêt de la boutique ; la cible est une page de la boutique, jamais une adresse libre.
+         */
+        post: operations["createShopAd"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/ads/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Changer l'ordre
+         * @description Tous les identifiants des bannières, ou des emplacements, dans le nouvel ordre.
+         */
+        put: operations["reorderShopAds"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/ads/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Bandeau et vente flash
+         * @description Remplace les deux. 5 messages de 70 caractères au plus ; la fin de la vente flash est à venir, un an au plus.
+         */
+        put: operations["changeShopAdSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shops/{shopId}/ads/{adId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Modifier une publicité
+         * @description Remplace ses réglages. If-Match porte la version lue.
+         */
+        put: operations["updateShopAd"];
+        post?: never;
+        /**
+         * Supprimer une publicité
+         * @description L'image reste parmi les médias de la boutique.
+         */
+        delete: operations["deleteShopAd"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1355,6 +1463,66 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AdOrderRequest: {
+            ids?: string[];
+            /** @enum {string} */
+            kind?: "SLIDE" | "TILE";
+        };
+        AdRequest: {
+            active?: boolean;
+            body?: string;
+            cta?: string;
+            /** Format: date */
+            endsOn?: string;
+            /** @enum {string} */
+            kind?: "SLIDE" | "TILE";
+            /** Format: uuid */
+            mediaId?: string;
+            /** Format: uuid */
+            targetId?: string;
+            /** @enum {string} */
+            targetType?: "COLLECTION" | "SALES" | "CATEGORY" | "PRODUCT";
+            terms?: string;
+            title?: string;
+            /** @enum {string} */
+            tone?: "DARK" | "LIGHT";
+        };
+        AdResponse: {
+            active?: boolean;
+            body?: string;
+            cta?: string;
+            /** Format: date */
+            endsOn?: string;
+            expired?: boolean;
+            /** Format: uuid */
+            id?: string;
+            imageUrl?: string;
+            /** @enum {string} */
+            kind?: "SLIDE" | "TILE";
+            /** Format: uuid */
+            mediaId?: string;
+            /** Format: uuid */
+            targetId?: string;
+            /** @enum {string} */
+            targetType?: "COLLECTION" | "SALES" | "CATEGORY" | "PRODUCT";
+            terms?: string;
+            title?: string;
+            /** @enum {string} */
+            tone?: "DARK" | "LIGHT";
+            /** Format: int64 */
+            version?: number;
+        };
+        AdSettingsRequest: {
+            /** Format: date-time */
+            flashSaleEndsAt?: string;
+            ticker?: string[];
+        };
+        AdsResponse: {
+            ads?: components["schemas"]["AdResponse"][];
+            /** Format: date-time */
+            flashSaleEndsAt?: string;
+            ticker?: string[];
+        };
         AppearanceRequest: {
             /** @enum {string} */
             template?: "FASHION" | "GROCERY" | "GENERAL";
@@ -2159,6 +2327,32 @@ export interface components {
             minOrderAmount?: number;
             /** @enum {string} */
             reason?: "invalid" | "not-started" | "expired" | "min-not-reached" | "exhausted" | "customer-limit";
+        };
+        PublicAd: {
+            body?: string;
+            cta?: string;
+            /** Format: date */
+            endsOn?: string;
+            /** Format: uuid */
+            id?: string;
+            imageUrl?: string;
+            srcset?: string;
+            /** Format: uuid */
+            targetId?: string;
+            /** @enum {string} */
+            targetType?: "COLLECTION" | "SALES" | "CATEGORY" | "PRODUCT";
+            terms?: string;
+            title?: string;
+            /** @enum {string} */
+            tone?: "DARK" | "LIGHT";
+        };
+        PublicAdsResponse: {
+            /** Format: date-time */
+            flashSaleEndsAt?: string;
+            slides?: components["schemas"]["PublicAd"][];
+            ticker?: string[];
+            tiles?: components["schemas"]["PublicAd"][];
+            timeZone?: string;
         };
         PublicPlan: {
             /** Format: int64 */
@@ -3225,6 +3419,37 @@ export interface operations {
             };
         };
     };
+    publicAds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bannières, emplacements, bandeau et vente flash */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicAdsResponse"];
+                };
+            };
+            /** @description Boutique inconnue ou pas en ligne */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicAdsResponse"];
+                };
+            };
+        };
+    };
     getCart: {
         parameters: {
             query?: {
@@ -3458,6 +3683,7 @@ export interface operations {
                 categoryId?: string;
                 page?: number;
                 size?: number;
+                promo?: boolean;
             };
             header?: never;
             path: {
@@ -3905,6 +4131,199 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ShopResponse"];
                 };
+            };
+        };
+    };
+    listShopAds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdsResponse"];
+                };
+            };
+        };
+    };
+    createShopAd: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdRequest"];
+            };
+        };
+        responses: {
+            /** @description Publicité ajoutée */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdResponse"];
+                };
+            };
+            /** @description ad.invalid (champs dans fields) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdResponse"];
+                };
+            };
+            /** @description ad.limit-reached ou shop.closed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdResponse"];
+                };
+            };
+        };
+    };
+    reorderShopAds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description ad.conflict : la liste a changé entre-temps */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdsResponse"];
+                };
+            };
+        };
+    };
+    changeShopAdSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description ad.invalid (champs dans fields) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdsResponse"];
+                };
+            };
+        };
+    };
+    updateShopAd: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                shopId: string;
+                adId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdRequest"];
+            };
+        };
+        responses: {
+            /** @description ad.invalid (champs dans fields, dont If-Match absent) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdResponse"];
+                };
+            };
+            /** @description ad.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdResponse"];
+                };
+            };
+            /** @description ad.conflict ou shop.closed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdResponse"];
+                };
+            };
+        };
+    };
+    deleteShopAd: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+                adId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Publicité supprimée */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ad.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

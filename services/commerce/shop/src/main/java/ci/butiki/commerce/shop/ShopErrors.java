@@ -45,6 +45,10 @@ class ShopErrors {
             case ORDERS_IN_PROGRESS ->
                 new Spec(HttpStatus.CONFLICT, "shop.orders-in-progress", "Des commandes sont en cours");
             case NOT_REOPENABLE -> new Spec(HttpStatus.CONFLICT, "shop.not-reopenable", "Réouverture impossible");
+            case INVALID_AD -> new Spec(HttpStatus.BAD_REQUEST, "ad.invalid", "Publicité invalide");
+            case AD_LIMIT -> new Spec(HttpStatus.CONFLICT, "ad.limit-reached", "Nombre maximal atteint");
+            case AD_CONFLICT -> new Spec(HttpStatus.CONFLICT, "ad.conflict", "Publicité modifiée entre-temps");
+            case AD_NOT_FOUND -> new Spec(HttpStatus.NOT_FOUND, "ad.not-found", "Publicité introuvable");
         };
         ProblemDetail problem = ProblemDetail.forStatus(spec.status());
         problem.setTitle(spec.title());

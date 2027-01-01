@@ -275,6 +275,8 @@ Identité émet les jetons ([ADR 0009](adr/0009-authentification-sans-etat-jwt-r
 
 Une boutique n'enregistre que ses propres images : le logo, la bannière et les photos de produit doivent commencer par `MEDIA_PUBLIC_URL/shops/{shopId}/media/`. Une adresse enregistrée avant cette règle reste acceptée tant qu'elle n'est pas modifiée et s'affiche comme avant. Le serveur de la vitrine n'appelle, pour l'icône de l'application installée, que les adresses sous `MEDIA_PUBLIC_URL`, sans suivre de redirection et dans la limite de 2 Mo.
 
+Les **publicités** d'une boutique (`/shops/{id}/ads`, réservées au propriétaire) ne prennent que l'identifiant d'un média prêt de la boutique : le module des médias fournit les adresses, le catalogue vérifie la catégorie ou le produit visé. La lecture publique (`/public/shops/{slug}/ads`) ne rend que ce qui est affiché et pas terminé dans le fuseau du pays ; une cible disparue ou retirée de la vente renvoie à tous les produits. La purge des originaux ne touche pas les tailles générées.
+
 ## Import de produits (CSV)
 
 Réservé au propriétaire de la boutique, pour les offres qui incluent l'import (`plans.csv_import`, lu par le catalogue via `PlanLimits` ; pendant l'essai, pas d'import). Sinon : 403 `plan.feature-unavailable`.
