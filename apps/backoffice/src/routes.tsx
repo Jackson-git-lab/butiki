@@ -8,6 +8,7 @@ import { CustomerDetailPage } from "./pages/customer-detail"
 import { CustomersPage } from "./pages/customers"
 import { DeletionCancelPage } from "./pages/deletion-cancel"
 import { DashboardPage } from "./pages/dashboard"
+import { InvitationPage } from "./pages/invitation"
 import { OrderDetailPage } from "./pages/order-detail"
 import { OrderSlipPage } from "./pages/order-slip"
 import { OrdersPage } from "./pages/orders"
@@ -42,6 +43,8 @@ export const routes: RouteObject[] = [
     element: <SecondFactorGate />,
     children: [
       { path: "/bienvenue/boutique", element: <ShopWizardPage /> },
+      // Lien d'invitation : un compte protégé saisit d'abord son second facteur.
+      { path: "/invitation", element: <InvitationPage /> },
       // Imprimé pleine page : sans l'en-tête du back-office.
       { path: "/commandes/:orderId/bon", element: <OrderSlipPage /> },
       // Affiche imprimée pleine page.

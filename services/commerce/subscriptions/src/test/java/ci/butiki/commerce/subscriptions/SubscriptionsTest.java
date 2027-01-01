@@ -18,6 +18,7 @@ import ci.butiki.commerce.subscriptions.Plans.Plan;
 import ci.butiki.commerce.subscriptions.SubscriptionRejectedException.Reason;
 import ci.butiki.commerce.tenancy.CatalogUsage;
 import ci.butiki.commerce.tenancy.Country;
+import ci.butiki.commerce.tenancy.PlanLimits;
 import ci.butiki.commerce.tenancy.ShopCreated;
 import ci.butiki.commerce.tenancy.ShopPause;
 import java.time.Clock;
@@ -360,7 +361,7 @@ class SubscriptionsTest {
         when(charges.open(shop)).thenReturn(Optional.empty());
         CatalogUsage catalog = mock(CatalogUsage.class);
         when(catalog.products(shop)).thenReturn(new CatalogUsage.ProductUsage(12, 200));
-        var views = new SubscriptionViews(subscriptions, plans, charges, catalog);
+        var views = new SubscriptionViews(subscriptions, plans, charges, catalog, mock(PlanLimits.class));
 
         SubscriptionResponse view = views.of(shop);
 
@@ -414,7 +415,7 @@ class SubscriptionsTest {
                         UUID.randomUUID(), NOW, NOW.plusSeconds(60), 5000, 153, 5153, "XOF", "ESSENTIEL", 150, 150)));
         CatalogUsage catalog = mock(CatalogUsage.class);
         when(catalog.products(shop)).thenReturn(new CatalogUsage.ProductUsage(1, 200));
-        var views = new SubscriptionViews(subscriptions, plans, charges, catalog);
+        var views = new SubscriptionViews(subscriptions, plans, charges, catalog, mock(PlanLimits.class));
 
         ci.butiki.commerce.tenancy.ShopContext.run(shop, () -> {
             var response = new SubscriptionController(views).get(shop);

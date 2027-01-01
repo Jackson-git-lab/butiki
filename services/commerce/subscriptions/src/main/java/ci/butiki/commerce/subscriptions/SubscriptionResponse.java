@@ -12,6 +12,7 @@ import java.util.UUID;
  * @param publishable l'abonnement permet de publier la boutique
  * @param pricing prix de l'offre et frais de paiement ; {@code null} sans paiement en ligne possible
  * @param openCharge échéance en attente de paiement, s'il y en a une
+ * @param teamIncluded l'offre payée comprend une équipe d'employés
  */
 public record SubscriptionResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) SubscriptionStatus status,
@@ -26,7 +27,8 @@ public record SubscriptionResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean publishable,
         Pricing pricing,
         OpenCharge openCharge,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Quotas quotas) {
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Quotas quotas,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean teamIncluded) {
 
     /** Montants en unités mineures de la devise de la boutique. */
     public record Pricing(

@@ -1,12 +1,34 @@
 import { Logo } from "@butiki/ui/components/logo"
 import { useTranslation } from "react-i18next"
-import { Link, Outlet } from "react-router"
+import { Link, Navigate, Outlet, useLocation } from "react-router"
 import { LanguageSwitch } from "./language-switch"
 import { OfflineBanner } from "./pwa"
 import { SubscriptionNotice } from "./subscription/notice"
+import { firstPage, mayOpen, useAccess } from "./team/access"
+import { ShopSwitch } from "./team/shop-switch"
+
+const NAV = [
+  ["/commandes", "backoffice.orders.nav"],
+  ["/clients", "backoffice.customers.nav"],
+  ["/messages", "backoffice.messages.nav"],
+  ["/produits", "backoffice.products.nav"],
+  ["/apparence", "backoffice.appearance.nav"],
+  ["/partager", "backoffice.share.nav"],
+  ["/livraison", "backoffice.delivery.nav"],
+  ["/codes-promo", "backoffice.promo.nav"],
+  ["/statistiques", "backoffice.stats.nav"],
+  ["/paiements", "backoffice.payments.nav"],
+  ["/offres", "backoffice.plans.nav"],
+  ["/parametres", "backoffice.settings.nav"],
+  ["/compte", "backoffice.account.nav"],
+] as const
 
 export function Layout() {
   const { t } = useTranslation()
+  const access = useAccess()
+  const { pathname } = useLocation()
+  // Un employé qui arrive sur une page fermée (l'accueil, par exemple) va sur la première qui lui est ouverte.
+  if (access?.staff && !mayOpen(access, pathname)) return <Navigate to={firstPage(access)} replace />
   return (
     <div className="min-h-svh bg-background text-foreground">
       <header className="border-b border-border/60 bg-card">
@@ -15,84 +37,16 @@ export function Layout() {
             <Logo className="h-6" />
           </Link>
           <div className="flex flex-wrap items-center gap-x-4">
-            <Link
-              to="/commandes"
-              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
-            >
-              {t("backoffice.orders.nav")}
-            </Link>
-            <Link
-              to="/clients"
-              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
-            >
-              {t("backoffice.customers.nav")}
-            </Link>
-            <Link
-              to="/messages"
-              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
-            >
-              {t("backoffice.messages.nav")}
-            </Link>
-            <Link
-              to="/produits"
-              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
-            >
-              {t("backoffice.products.nav")}
-            </Link>
-            <Link
-              to="/apparence"
-              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
-            >
-              {t("backoffice.appearance.nav")}
-            </Link>
-            <Link
-              to="/partager"
-              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
-            >
-              {t("backoffice.share.nav")}
-            </Link>
-            <Link
-              to="/livraison"
-              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
-            >
-              {t("backoffice.delivery.nav")}
-            </Link>
-            <Link
-              to="/codes-promo"
-              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
-            >
-              {t("backoffice.promo.nav")}
-            </Link>
-            <Link
-              to="/statistiques"
-              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
-            >
-              {t("backoffice.stats.nav")}
-            </Link>
-            <Link
-              to="/paiements"
-              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
-            >
-              {t("backoffice.payments.nav")}
-            </Link>
-            <Link
-              to="/offres"
-              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
-            >
-              {t("backoffice.plans.nav")}
-            </Link>
-            <Link
-              to="/parametres"
-              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
-            >
-              {t("backoffice.settings.nav")}
-            </Link>
-            <Link
-              to="/compte"
-              className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
-            >
-              {t("backoffice.account.nav")}
-            </Link>
+            {NAV.filter(([to]) => mayOpen(access, to)).map(([to, label]) => (
+              <Link
+                key={to}
+                to={to}
+                className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
+              >
+                {t(label)}
+              </Link>
+            ))}
+            {access && <ShopSwitch current={access.shopId} />}
             <LanguageSwitch />
             <Link
               to="/connexion"

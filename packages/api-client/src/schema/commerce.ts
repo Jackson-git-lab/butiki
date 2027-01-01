@@ -1355,6 +1355,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shops/{shopId}/team-invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Inviter un employé
+         * @description Par e-mail ou par téléphone. Le lien n'est rendu qu'ici et au renvoi. Réservé au propriétaire, avec une authentification de moins de 10 minutes.
+         */
+        post: operations["inviteMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shops/{shopId}/theme": {
         parameters: {
             query?: never;
@@ -2580,6 +2600,7 @@ export interface components {
             quotas: components["schemas"]["Quotas"];
             /** @enum {string} */
             status: "TRIALING" | "TRIAL_ENDED" | "ACTIVE" | "PAST_DUE" | "PAUSED" | "CLOSED";
+            teamIncluded: boolean;
             /** Format: date-time */
             trialEndsAt?: string;
         };
@@ -2590,6 +2611,21 @@ export interface components {
         };
         SuggestionList: {
             suggestions?: components["schemas"]["Suggestion"][];
+        };
+        TeamInvitationRequest: {
+            displayName: string;
+            email?: string;
+            phone?: string;
+            /** @enum {string} */
+            profile?: "SELLER" | "ORDER_PREPARER" | "MANAGER";
+        };
+        TeamInvitationSent: {
+            emailed: boolean;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: uuid */
+            invitationId: string;
+            link: string;
         };
         TextPart: {
             match?: boolean;
@@ -5849,6 +5885,77 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CheckoutResponse"];
+                };
+            };
+        };
+    };
+    inviteMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamInvitationRequest"];
+            };
+        };
+        responses: {
+            /** @description Invitation créée */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TeamInvitationSent"];
+                };
+            };
+            /** @description team.contact-invalid ou team.name-invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TeamInvitationSent"];
+                };
+            };
+            /** @description auth.forbidden, auth.reauthentication-required ou team.not-in-plan */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TeamInvitationSent"];
+                };
+            };
+            /** @description team.limit-reached, team.already-invited ou team.already-member */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TeamInvitationSent"];
+                };
+            };
+            /** @description team.too-many */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TeamInvitationSent"];
+                };
+            };
+            /** @description team.unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TeamInvitationSent"];
                 };
             };
         };

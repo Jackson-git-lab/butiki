@@ -3536,6 +3536,9 @@
             ],
             "type": "string"
           },
+          "teamIncluded": {
+            "type": "boolean"
+          },
           "trialEndsAt": {
             "format": "date-time",
             "type": "string"
@@ -3547,7 +3550,8 @@
           "planName",
           "publishable",
           "quotas",
-          "status"
+          "status",
+          "teamIncluded"
         ],
         "type": "object"
       },
@@ -3572,6 +3576,56 @@
             "type": "array"
           }
         },
+        "type": "object"
+      },
+      "TeamInvitationRequest": {
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "profile": {
+            "enum": [
+              "SELLER",
+              "ORDER_PREPARER",
+              "MANAGER"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "displayName"
+        ],
+        "type": "object"
+      },
+      "TeamInvitationSent": {
+        "properties": {
+          "emailed": {
+            "type": "boolean"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "invitationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "link": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "emailed",
+          "expiresAt",
+          "invitationId",
+          "link"
+        ],
         "type": "object"
       },
       "TextPart": {
@@ -8741,6 +8795,99 @@
         "summary": "Payer l'abonnement",
         "tags": [
           "Abonnement"
+        ]
+      }
+    },
+    "/shops/{shopId}/team-invitations": {
+      "post": {
+        "description": "Par e-mail ou par téléphone. Le lien n'est rendu qu'ici et au renvoi. Réservé au propriétaire, avec une authentification de moins de 10 minutes.",
+        "operationId": "inviteMember",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shopId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamInvitationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamInvitationSent"
+                }
+              }
+            },
+            "description": "Invitation créée"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamInvitationSent"
+                }
+              }
+            },
+            "description": "team.contact-invalid ou team.name-invalid"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamInvitationSent"
+                }
+              }
+            },
+            "description": "auth.forbidden, auth.reauthentication-required ou team.not-in-plan"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamInvitationSent"
+                }
+              }
+            },
+            "description": "team.limit-reached, team.already-invited ou team.already-member"
+          },
+          "429": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamInvitationSent"
+                }
+              }
+            },
+            "description": "team.too-many"
+          },
+          "503": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamInvitationSent"
+                }
+              }
+            },
+            "description": "team.unavailable"
+          }
+        },
+        "summary": "Inviter un employé",
+        "tags": [
+          "Équipe"
         ]
       }
     },

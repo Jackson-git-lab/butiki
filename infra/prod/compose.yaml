@@ -272,6 +272,9 @@ services:
       ACCOUNT_DELETION_ENABLED: ${ACCOUNT_DELETION_ENABLED:-false}
       ACCOUNT_DELETION_CANCEL_URL: https://pro.${ROOT_DOMAIN:-butiki.ci}/annuler-suppression
       ERASURE_REPLAY_ENABLED:
+      # Liens d'invitation d'employés ; le SMS reste éteint sans fournisseur.
+      BACKOFFICE_URL: https://pro.${ROOT_DOMAIN:-butiki.ci}
+      TEAM_SMS_ENABLED:
     mem_limit: 384m
     cpus: 1
 
@@ -470,6 +473,9 @@ services:
       ACCOUNT_DELETION_ENABLED: ${ACCOUNT_DELETION_ENABLED:-false}
       ACCOUNT_DELETION_CANCEL_URL: https://pro.${ROOT_DOMAIN:-butiki.ci}/annuler-suppression
       ERASURE_REPLAY_ENABLED:
+      # Liens d'invitation d'employés ; le SMS reste éteint sans fournisseur.
+      BACKOFFICE_URL: https://pro.${ROOT_DOMAIN:-butiki.ci}
+      TEAM_SMS_ENABLED:
     mem_limit: 384m
     cpus: 1
 

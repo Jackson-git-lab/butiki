@@ -43,11 +43,12 @@ export function slugAvailability(slug: string, signal?: AbortSignal) {
 }
 
 /**
- * Crée la boutique, puis renouvelle la session : le nouveau jeton porte le rôle de propriétaire et l'identifiant
+ * Crée la boutique, puis fait passer la session dessus : le nouveau jeton porte le rôle de propriétaire et l'identifiant
  * de la boutique.
  */
 export async function createShop(body: CreateShop) {
   const shop = await call(() => withRefresh(() => api.commerce.POST("/shops", { body })))
-  await api.identity.POST("/auth/refresh")
+  // Passe sur la nouvelle boutique, même pour qui travaillait déjà dans une autre.
+  await api.identity.POST("/auth/shop", { body: { shopId: shop.id! } })
   return shop
 }

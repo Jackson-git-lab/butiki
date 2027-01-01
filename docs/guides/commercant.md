@@ -65,3 +65,9 @@ La boutique se prépare gratuitement. Pour la publier, choisissez une offre mens
 À l'échéance, la boutique reste active pendant 7 jours de grâce. Chaque renouvellement se paie par un nouveau lien : il n'y a pas de prélèvement automatique.
 
 Les abonnements sont encaissés sur le compte de Butiki. Un paiement en panne ne met jamais la boutique en pause.
+
+## Équipe
+
+Les offres Pro et Business, qui ne sont pas encore en vente, permettront d'ajouter des employés. Dans Paramètres, la carte « Équipe » sert à inviter une personne par e-mail ou par téléphone, avec un profil : Vendeur (commandes et catalogue), Préparateur (commandes) ou Gérant (commandes, catalogue, clients, livraison, codes promo, statistiques). L'argent, l'apparence et la publication restent à vous.
+
+Le lien d'invitation est affiché une seule fois et vaut 7 jours. La personne doit se connecter avec l'adresse ou le numéro que vous avez indiqué. Un numéro de téléphone ne reçoit pas de SMS : partagez le lien vous-même. Retirer une personne coupe son accès aussitôt, sans toucher à son compte.

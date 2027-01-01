@@ -1662,6 +1662,98 @@
       "offline": "You are offline. Check your network and try again.",
       "unavailable": "The server is not responding. Try again in a moment.",
       "signIn": "Sign in"
+    },
+    "team": {
+      "title": "Team",
+      "description": "Invite employees to help you, with limited access. Money stays with you alone.",
+      "places": "Seats used: {used} of {max}. Money stays with you alone.",
+      "notInPlan": "Your plan does not include a team: your employees no longer have access to the shop. You can remove them.",
+      "empty": "Nobody yet.",
+      "unnamed": "Employee",
+      "noProfile": "No access",
+      "profileOf": "Profile of {name}",
+      "profiles": {
+        "SELLER": "Seller",
+        "ORDER_PREPARER": "Order preparer",
+        "MANAGER": "Manager"
+      },
+      "profileHints": {
+        "SELLER": "Orders and catalogue.",
+        "ORDER_PREPARER": "Orders only.",
+        "MANAGER": "Orders, catalogue, customers, delivery, promo codes and statistics."
+      },
+      "pending": "Invitation sent, valid until {date}",
+      "resend": "Send again",
+      "cancelInvitation": "Cancel invitation",
+      "remove": "Remove",
+      "removeTitle": "Remove {name}?",
+      "removeDescription": "This person will lose access to your shop. Their account and other shops are not affected.",
+      "removeConfirm": "Remove from team",
+      "removedNow": "Access removed.",
+      "removedSoon": "Access removed within 5 minutes at most.",
+      "changedNow": "Profile changed.",
+      "changedSoon": "Profile changed, applied within 5 minutes at most.",
+      "resentTitle": "New link",
+      "resentDescription": "The previous link no longer works.",
+      "cancel": "Cancel",
+      "invite": {
+        "open": "Invite someone",
+        "title": "Invite someone",
+        "description": "They must sign in with the address or number you enter.",
+        "name": "Name",
+        "contact": "E-mail address or phone number",
+        "contactHint": "Number with its country code, for example +225 07 12 34 56 78. E-mail is recommended.",
+        "profile": "Profile",
+        "send": "Create invitation",
+        "sending": "Sending…",
+        "done": "Done"
+      },
+      "link": {
+        "label": "Invitation link",
+        "emailed": "The invitation was sent by e-mail. You can also share this link.",
+        "texted": "The invitation was sent by SMS. You can also share this link.",
+        "share": "Share this link with the person you invited. It will not be shown again.",
+        "copy": "Copy link",
+        "copied": "Link copied",
+        "whatsapp": "Share on WhatsApp",
+        "message": "Here is your invitation to join my team on Butiki: {link}"
+      },
+      "switch": {
+        "label": "Shop shown",
+        "mine": "My shop",
+        "unnamed": "Shop {number}",
+        "failed": "Could not switch."
+      },
+      "errors": {
+        "notInPlan": "Your plan does not include a team.",
+        "limitReached": "All the seats of your plan are taken.",
+        "alreadyInvited": "An invitation is already pending for this contact: send it again from the list.",
+        "alreadyMember": "This person is already part of the shop.",
+        "contactInvalid": "Invalid e-mail address or number.",
+        "contactRequired": "Enter an e-mail address or a number.",
+        "nameInvalid": "This name is not valid.",
+        "nameRequired": "Enter the person’s name.",
+        "tooMany": "Too many requests. Try again in an hour.",
+        "resendTooSoon": "Invitation already sent. Wait a minute before sending it again.",
+        "resendLimit": "This invitation has been sent too many times: cancel it and create a new one.",
+        "unavailable": "Inviting is not possible right now. Check the list before trying again.",
+        "gone": "This person is no longer in the team.",
+        "unknownInvitation": "This link no longer works: it has expired, been cancelled or already used.",
+        "wrongAccount": "This invitation is for another address or number. Sign in with the right contact.",
+        "suspended": "This account is suspended.",
+        "offline": "You are offline.",
+        "generic": "The service is not responding right now. Try again."
+      }
+    },
+    "invitation": {
+      "title": "Invitation",
+      "loading": "Loading…",
+      "missing": "This link is incomplete.",
+      "summary": "You are invited to join the team of {shop}, as “{profile}”.",
+      "contact": "Sign in with {contact} to accept.",
+      "accept": "Accept invitation",
+      "accepting": "Accepting…",
+      "otherAccount": "Use another account"
     }
   },
   "admin": {
