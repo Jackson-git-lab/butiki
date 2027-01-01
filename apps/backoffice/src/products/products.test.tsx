@@ -161,6 +161,20 @@ describe("fiche produit", () => {
     ])
     expect(body.images).toEqual(robe.images)
   })
+
+  it("montre le motif d'un produit retiré par Butiki", async () => {
+    fakeApi({
+      "GET /me": me,
+      [`GET /shops/${SHOP_ID}`]: shop,
+      [`GET /shops/${SHOP_ID}/categories`]: () => Response.json([]),
+      [`GET /shops/${SHOP_ID}/products/${PRODUCT_ID}`]: () =>
+        Response.json({ ...robe, status: "DRAFT", moderationStatus: "REMOVED", moderationReason: "Contrefaçon" }),
+    })
+    renderAt(`/produits/${PRODUCT_ID}`)
+
+    expect(await screen.findByText("Produit retiré par Butiki")).toBeInTheDocument()
+    expect(screen.getByText(/Contrefaçon/)).toBeInTheDocument()
+  })
 })
 
 describe("modèle du formulaire", () => {

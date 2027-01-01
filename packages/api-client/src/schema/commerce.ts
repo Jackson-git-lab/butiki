@@ -41,7 +41,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/plans": {
+    "/admin/reports": {
         parameters: {
             query?: never;
             header?: never;
@@ -49,10 +49,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Offres et tarifs
-         * @description SUPPORT ou ADMIN. Toutes les offres, proposées ou non, avec leurs plafonds, leurs fonctions, les prix en vigueur et à venir, et la durée de l'essai.
+         * Lister les signalements
+         * @description SUPPORT ou ADMIN. Les plus récents d'abord, par statut (ouverts par défaut), 100 au plus par page.
          */
-        get: operations["listAdminPlans"];
+        get: operations["listProductReports"];
         put?: never;
         post?: never;
         delete?: never;
@@ -61,27 +61,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/plans/{code}/availability": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Proposer ou retirer une offre
-         * @description ADMIN seulement, avec une authentification récente. Une offre sans prix en vigueur ne peut pas être proposée ; l'offre appliquée à l'ouverture des boutiques reste proposée. Les abonnements existants ne changent pas. Le changement est journalisé.
-         */
-        put: operations["setAdminPlanAvailability"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/plans/{code}/prices": {
+    "/admin/reports/products/{shopId}/{productId}/restore": {
         parameters: {
             query?: never;
             header?: never;
@@ -91,10 +71,50 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Ajouter un prix à une offre
-         * @description ADMIN seulement, avec une authentification récente. Le prix s'applique à partir de sa date, 30 jours au moins plus tard sauf pour le premier prix d'une devise. Une échéance déjà ouverte garde le sien. Le changement est journalisé.
+         * Rétablir un produit retiré
+         * @description ADMIN seulement, avec une authentification récente et un motif. Le produit reste en brouillon : le commerçant le remet en vente.
          */
-        post: operations["addAdminPlanPrice"];
+        post: operations["restoreProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/reports/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Traiter un signalement
+         * @description ADMIN seulement, avec une authentification de moins de 10 minutes et un motif. UPHOLD retire le produit signalé et clôt ses autres signalements ouverts ; DISMISS classe sans suite. La décision est journalisée.
+         */
+        post: operations["decideProductReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/reports/{id}/erasure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Effacer le contenu personnel d'un signalement
+         * @description ADMIN seulement, avec une authentification récente et un motif. Efface le commentaire et l'empreinte d'adresse, pour une demande d'effacement reçue par e-mail.
+         */
+        post: operations["eraseProductReport"];
         delete?: never;
         options?: never;
         head?: never;
@@ -113,26 +133,6 @@ export interface paths {
          * @description SUPPORT ou ADMIN. De la plus récente à la plus ancienne ; filtres facultatifs par modération (ACTIVE, SUSPENDED, BANNED), statut de publication et pays ; recherche q sur le nom ou l'adresse (60 caractères au plus). Aucune information légale ni contact dans la liste.
          */
         get: operations["list"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/shops/verifications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Lister les vérifications de vendeurs
-         * @description SUPPORT ou ADMIN. Les boutiques qui ont un compte de paiement, de la plus récemment changée à la plus ancienne ; filtre facultatif par état. Aucune pièce ni donnée de Jèko.
-         */
-        get: operations["listVerifications"];
         put?: never;
         post?: never;
         delete?: never;
@@ -195,26 +195,6 @@ export interface paths {
          * @description ADMIN seulement, avec une authentification de moins de 10 minutes et un motif de 3 à 500 caractères, dans les 30 jours qui suivent la fermeture. La boutique redevient un brouillon. Si le compte de paiement était déjà fermé, il n'est pas rétabli.
          */
         post: operations["reopen"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/shops/{id}/verification/decision": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Confirmer le nouveau nom du vendeur ou retirer le badge
-         * @description ADMIN seulement, avec une authentification de moins de 10 minutes et un motif de 3 à 500 caractères. CONFIRM_NAME exige le nom examiné et un compte actif ; il rétablit aussi un badge retiré. Chaque décision est journalisée en ajout seul.
-         */
-        post: operations["decideVerification"];
         delete?: never;
         options?: never;
         head?: never;
@@ -579,6 +559,26 @@ export interface paths {
         get: operations["publicProduct"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/shops/{slug}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Signaler un produit ou la boutique
+         * @description Sans connexion. La réponse est la même que le signalement soit gardé ou non (boutique ou produit inconnu, déjà signalé, plus de 5 par heure depuis la même adresse).
+         */
+        post: operations["reportToShop"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1812,6 +1812,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Offres et tarifs
+         * @description SUPPORT ou ADMIN. Toutes les offres, proposées ou non, avec leurs plafonds, leurs fonctions, les prix en vigueur et à venir, et la durée de l'essai.
+         */
+        get: operations["listAdminPlans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/plans/{code}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Proposer ou retirer une offre
+         * @description ADMIN seulement, avec une authentification récente. Une offre sans prix en vigueur ne peut pas être proposée ; l'offre appliquée à l'ouverture des boutiques reste proposée. Les abonnements existants ne changent pas. Le changement est journalisé.
+         */
+        put: operations["setAdminPlanAvailability"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/plans/{code}/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ajouter un prix à une offre
+         * @description ADMIN seulement, avec une authentification récente. Le prix s'applique à partir de sa date, 30 jours au moins plus tard sauf pour le premier prix d'une devise. Une échéance déjà ouverte garde le sien. Le changement est journalisé.
+         */
+        post: operations["addAdminPlanPrice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/shops/verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les vérifications de vendeurs
+         * @description SUPPORT ou ADMIN. Les boutiques qui ont un compte de paiement, de la plus récemment changée à la plus ancienne ; filtre facultatif par état. Aucune pièce ni donnée de Jèko.
+         */
+        get: operations["listVerifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/shops/{id}/verification/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmer le nouveau nom du vendeur ou retirer le badge
+         * @description ADMIN seulement, avec une authentification de moins de 10 minutes et un motif de 3 à 500 caractères. CONFIRM_NAME exige le nom examiné et un compte actif ; il rétablit aussi un badge retiré. Chaque décision est journalisée en ajout seul.
+         */
+        post: operations["decideVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shops/{shopId}/verification": {
         parameters: {
             query?: never;
@@ -1894,73 +1994,41 @@ export interface components {
             /** @description Domaine acheté par le commerçant */
             host: string;
         };
-        AdminAvailabilityRequest: {
-            active?: boolean;
-            /** @description 3 à 500 caractères */
-            reason?: string;
-        };
-        AdminPlan: {
-            /** @description Proposée à la vente */
-            active: boolean;
-            code: string;
-            /** @description Fonctions incluses, triées */
-            features: string[];
-            /** Format: int32 */
-            maxProducts: number;
-            /**
-             * Format: int32
-             * @description Absent : pas de plafond
-             */
-            maxStaff?: number;
-            name: string;
-            /** Format: int32 */
-            periodMonths: number;
-            /** @description Prix en vigueur et à venir */
-            prices: components["schemas"]["AdminPlanPrice"][];
-        };
-        AdminPlanCurrency: {
-            code: string;
-            /**
-             * Format: int32
-             * @description Nombre de décimales
-             */
-            exponent: number;
-        };
-        AdminPlanList: {
-            /** @description Devises où un prix peut être fixé */
-            currencies: components["schemas"]["AdminPlanCurrency"][];
-            /**
-             * Format: int32
-             * @description Préavis d'un changement de prix, en jours
-             */
-            noticeDays: number;
-            plans: components["schemas"]["AdminPlan"][];
-            /**
-             * Format: int32
-             * @description Durée de l'essai gratuit, en jours
-             */
-            trialDays: number;
-        };
-        AdminPlanPrice: {
-            /** Format: int64 */
-            amount: number;
-            currency: string;
-            /** @description Pas encore en vigueur */
-            upcoming: boolean;
+        AdminReport: {
+            comment?: string;
             /** Format: date-time */
-            validFrom: string;
+            createdAt: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            /** @description Motif de la dernière décision */
+            decisionReason?: string;
+            /** Format: uuid */
+            id: string;
+            matchedWord?: string;
+            /** Format: uuid */
+            productId?: string;
+            /** @enum {string} */
+            productModeration?: "ACTIVE" | "REMOVED";
+            productName?: string;
+            /** @enum {string} */
+            reason: "PROHIBITED" | "COUNTERFEIT" | "FRAUD" | "DANGEROUS" | "OFFENSIVE" | "OTHER";
+            /** Format: uuid */
+            shopId: string;
+            shopName?: string;
+            shopSlug?: string;
+            /** @enum {string} */
+            source: "CUSTOMER" | "AUTO";
+            /** @enum {string} */
+            status: "OPEN" | "DISMISSED" | "UPHELD";
         };
-        AdminPriceRequest: {
+        AdminReportPage: {
+            items: components["schemas"]["AdminReport"][];
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            offset: number;
             /** Format: int64 */
-            amount?: number;
-            currency?: string;
-            /** @description 3 à 500 caractères */
-            reason?: string;
-            /**
-             * Format: date-time
-             * @description Absent seulement pour le premier prix d'une devise : il s'applique tout de suite
-             */
-            validFrom?: string;
+            total: number;
         };
         AdsResponse: {
             ads?: components["schemas"]["AdResponse"][];
@@ -2212,14 +2280,6 @@ export interface components {
             toHandle: components["schemas"]["ToHandle"];
             today: components["schemas"]["Sales"];
             week: components["schemas"]["Sales"];
-        };
-        DecisionRequest: {
-            /** @enum {string} */
-            decision: "CONFIRM_NAME" | "WITHDRAW";
-            /** @description 3 à 500 caractères, sans donnée personnelle */
-            reason: string;
-            /** @description Nom examiné ; exigé pour CONFIRM_NAME, qui est refusé s'il a changé entre-temps */
-            sellerName?: string;
         };
         DeliveryOptionsRequest: {
             cashOnDelivery: boolean;
@@ -2741,6 +2801,17 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        ProductReportRequest: {
+            /** @description 300 caractères au plus, sans donnée personnelle */
+            comment?: string;
+            /**
+             * Format: uuid
+             * @description Produit visé ; absent : la boutique
+             */
+            productId?: string;
+            /** @enum {string} */
+            reason: "PROHIBITED" | "COUNTERFEIT" | "FRAUD" | "DANGEROUS" | "OFFENSIVE" | "OTHER";
+        };
         ProductRequest: {
             attributes?: {
                 [key: string]: string;
@@ -2794,6 +2865,11 @@ export interface components {
             lowStock?: boolean;
             /** Format: int32 */
             lowStockThreshold?: number;
+            /** Format: date-time */
+            moderatedAt?: string;
+            moderationReason?: string;
+            /** @enum {string} */
+            moderationStatus?: "ACTIVE" | "REMOVED";
             name?: string;
             /** Format: int64 */
             priceAmount?: number;
@@ -3039,6 +3115,16 @@ export interface components {
         ReopeningResponse: {
             /** @description Le compte de paiement avait déjà été fermé : le paiement en ligne n'est pas rétabli */
             paymentAccountClosed: boolean;
+        };
+        ReportDecisionRequest: {
+            /** @enum {string} */
+            decision: "DISMISS" | "UPHOLD";
+            /** @description 3 à 500 caractères, sans donnée personnelle ; montré au commerçant au retrait */
+            reason: string;
+        };
+        ReportReasonRequest: {
+            /** @description 3 à 500 caractères */
+            reason: string;
         };
         Sales: {
             /** Format: int64 */
@@ -3412,13 +3498,6 @@ export interface components {
             /** Format: int64 */
             totalAmount: number;
         };
-        UpcomingPrice: {
-            /** Format: int64 */
-            amount: number;
-            currency: string;
-            /** Format: date-time */
-            validFrom: string;
-        };
         UploadRequest: {
             contentType?: string;
             /** Format: int64 */
@@ -3471,6 +3550,116 @@ export interface components {
             /** Format: int32 */
             stockQuantity?: number;
         };
+        Zone: {
+            areas: string[];
+            delay: string;
+            /** Format: int64 */
+            feeAmount: number;
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        ZoneRequest: {
+            /**
+             * @example [
+             *       "Koumassi",
+             *       "Port-Bouët"
+             *     ]
+             */
+            areas: string[];
+            /** @example 24 h */
+            delay: string;
+            /**
+             * Format: int64
+             * @example 1500
+             */
+            feeAmount: number;
+            /** @example Abidjan sud */
+            name: string;
+        };
+        AdminAvailabilityRequest: {
+            active?: boolean;
+            /** @description 3 à 500 caractères */
+            reason?: string;
+        };
+        AdminPlan: {
+            /** @description Proposée à la vente */
+            active: boolean;
+            code: string;
+            /** @description Fonctions incluses, triées */
+            features: string[];
+            /** Format: int32 */
+            maxProducts: number;
+            /**
+             * Format: int32
+             * @description Absent : pas de plafond
+             */
+            maxStaff?: number;
+            name: string;
+            /** Format: int32 */
+            periodMonths: number;
+            /** @description Prix en vigueur et à venir */
+            prices: components["schemas"]["AdminPlanPrice"][];
+        };
+        AdminPlanCurrency: {
+            code: string;
+            /**
+             * Format: int32
+             * @description Nombre de décimales
+             */
+            exponent: number;
+        };
+        AdminPlanList: {
+            /** @description Devises où un prix peut être fixé */
+            currencies: components["schemas"]["AdminPlanCurrency"][];
+            /**
+             * Format: int32
+             * @description Préavis d'un changement de prix, en jours
+             */
+            noticeDays: number;
+            plans: components["schemas"]["AdminPlan"][];
+            /**
+             * Format: int32
+             * @description Durée de l'essai gratuit, en jours
+             */
+            trialDays: number;
+        };
+        AdminPlanPrice: {
+            /** Format: int64 */
+            amount: number;
+            currency: string;
+            /** @description Pas encore en vigueur */
+            upcoming: boolean;
+            /** Format: date-time */
+            validFrom: string;
+        };
+        AdminPriceRequest: {
+            /** Format: int64 */
+            amount?: number;
+            currency?: string;
+            /** @description 3 à 500 caractères */
+            reason?: string;
+            /**
+             * Format: date-time
+             * @description Absent seulement pour le premier prix d'une devise : il s'applique tout de suite
+             */
+            validFrom?: string;
+        };
+        DecisionRequest: {
+            /** @enum {string} */
+            decision: "CONFIRM_NAME" | "WITHDRAW";
+            /** @description 3 à 500 caractères, sans donnée personnelle */
+            reason: string;
+            /** @description Nom examiné ; exigé pour CONFIRM_NAME, qui est refusé s'il a changé entre-temps */
+            sellerName?: string;
+        };
+        UpcomingPrice: {
+            /** Format: int64 */
+            amount: number;
+            currency: string;
+            /** Format: date-time */
+            validFrom: string;
+        };
         VerificationEntry: {
             /**
              * Format: date-time
@@ -3512,33 +3701,6 @@ export interface components {
              * @description Date de la vérification
              */
             verifiedAt?: string;
-        };
-        Zone: {
-            areas: string[];
-            delay: string;
-            /** Format: int64 */
-            feeAmount: number;
-            /** Format: uuid */
-            id: string;
-            name: string;
-        };
-        ZoneRequest: {
-            /**
-             * @example [
-             *       "Koumassi",
-             *       "Port-Bouët"
-             *     ]
-             */
-            areas: string[];
-            /** @example 24 h */
-            delay: string;
-            /**
-             * Format: int64
-             * @example 1500
-             */
-            feeAmount: number;
-            /** @example Abidjan sud */
-            name: string;
         };
     };
     responses: never;
@@ -3632,22 +3794,26 @@ export interface operations {
             };
         };
     };
-    listAdminPlans: {
+    listProductReports: {
         parameters: {
-            query?: never;
+            query?: {
+                status?: "OPEN" | "DISMISSED" | "UPHELD";
+                limit?: number;
+                offset?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Les offres */
+            /** @description Une page de signalements */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AdminPlanList"];
+                    "*/*": components["schemas"]["AdminReportPage"];
                 };
             };
             /** @description auth.forbidden */
@@ -3656,42 +3822,95 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AdminPlanList"];
+                    "*/*": components["schemas"]["AdminReportPage"];
                 };
             };
         };
     };
-    setAdminPlanAvailability: {
+    restoreProduct: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                code: string;
+                shopId: string;
+                productId: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AdminAvailabilityRequest"];
+                "application/json": components["schemas"]["ReportReasonRequest"];
             };
         };
         responses: {
-            /** @description L'offre à jour */
+            /** @description Produit rétabli */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description report.decision-invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description report.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description product.not-removed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    decideProductReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Le signalement traité */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AdminPlan"];
+                    "*/*": components["schemas"]["AdminReport"];
                 };
             };
-            /** @description plans.change-invalid */
+            /** @description report.decision-invalid */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AdminPlan"];
+                    "*/*": components["schemas"]["AdminReport"];
                 };
             };
             /** @description auth.forbidden, auth.reauthentication-required */
@@ -3700,60 +3919,60 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AdminPlan"];
+                    "*/*": components["schemas"]["AdminReport"];
                 };
             };
-            /** @description plans.not-found */
+            /** @description report.not-found */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AdminPlan"];
+                    "*/*": components["schemas"]["AdminReport"];
                 };
             };
-            /** @description plans.no-price, plans.default-plan */
+            /** @description report.already-decided */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AdminPlan"];
+                    "*/*": components["schemas"]["AdminReport"];
                 };
             };
         };
     };
-    addAdminPlanPrice: {
+    eraseProductReport: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                code: string;
+                id: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AdminPriceRequest"];
+                "application/json": components["schemas"]["ReportReasonRequest"];
             };
         };
         responses: {
-            /** @description L'offre à jour */
+            /** @description Le signalement sans commentaire */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AdminPlan"];
+                    "*/*": components["schemas"]["AdminReport"];
                 };
             };
-            /** @description plans.change-invalid, plans.notice-too-short */
+            /** @description report.decision-invalid */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AdminPlan"];
+                    "*/*": components["schemas"]["AdminReport"];
                 };
             };
             /** @description auth.forbidden, auth.reauthentication-required */
@@ -3762,25 +3981,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AdminPlan"];
+                    "*/*": components["schemas"]["AdminReport"];
                 };
             };
-            /** @description plans.not-found */
+            /** @description report.not-found */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AdminPlan"];
-                };
-            };
-            /** @description plans.price-exists */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AdminPlan"];
+                    "*/*": components["schemas"]["AdminReport"];
                 };
             };
         };
@@ -3826,39 +4036,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ShopPage"];
-                };
-            };
-        };
-    };
-    listVerifications: {
-        parameters: {
-            query?: {
-                status?: "NOT_VERIFIED" | "PENDING" | "VERIFIED" | "NAME_TO_REVIEW" | "WITHDRAWN" | "SUSPENDED";
-                limit?: number;
-                offset?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Une page */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["VerificationPage"];
-                };
-            };
-            /** @description auth.forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["VerificationPage"];
                 };
             };
         };
@@ -4023,68 +4200,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ReopeningResponse"];
-                };
-            };
-        };
-    };
-    decideVerification: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DecisionRequest"];
-            };
-        };
-        responses: {
-            /** @description La vérification à jour */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["VerificationResponse"];
-                };
-            };
-            /** @description shop.moderation-reason-invalid, shop.invalid-filter */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["VerificationResponse"];
-                };
-            };
-            /** @description auth.forbidden, auth.reauthentication-required */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["VerificationResponse"];
-                };
-            };
-            /** @description Boutique inconnue */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["VerificationResponse"];
-                };
-            };
-            /** @description shop.verification-not-allowed */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["VerificationResponse"];
                 };
             };
         };
@@ -4997,6 +5112,37 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["PublicProductDetail"];
                 };
+            };
+        };
+    };
+    reportToShop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductReportRequest"];
+            };
+        };
+        responses: {
+            /** @description Reçu */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description report.invalid : motif absent ou commentaire trop long */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -7212,7 +7358,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description product.conflict ou catalog.quota-reached */
+            /** @description product.conflict, product.removed ou catalog.quota-reached */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7782,6 +7928,254 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ShopResponse"];
+                };
+            };
+        };
+    };
+    listAdminPlans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Les offres */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlanList"];
+                };
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlanList"];
+                };
+            };
+        };
+    };
+    setAdminPlanAvailability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminAvailabilityRequest"];
+            };
+        };
+        responses: {
+            /** @description L'offre à jour */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+            /** @description plans.change-invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+            /** @description plans.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+            /** @description plans.no-price, plans.default-plan */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+        };
+    };
+    addAdminPlanPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPriceRequest"];
+            };
+        };
+        responses: {
+            /** @description L'offre à jour */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+            /** @description plans.change-invalid, plans.notice-too-short */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+            /** @description plans.not-found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+            /** @description plans.price-exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPlan"];
+                };
+            };
+        };
+    };
+    listVerifications: {
+        parameters: {
+            query?: {
+                status?: "NOT_VERIFIED" | "PENDING" | "VERIFIED" | "NAME_TO_REVIEW" | "WITHDRAWN" | "SUSPENDED";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Une page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationPage"];
+                };
+            };
+            /** @description auth.forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationPage"];
+                };
+            };
+        };
+    };
+    decideVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description La vérification à jour */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationResponse"];
+                };
+            };
+            /** @description shop.moderation-reason-invalid, shop.invalid-filter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationResponse"];
+                };
+            };
+            /** @description auth.forbidden, auth.reauthentication-required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationResponse"];
+                };
+            };
+            /** @description Boutique inconnue */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationResponse"];
+                };
+            };
+            /** @description shop.verification-not-allowed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VerificationResponse"];
                 };
             };
         };

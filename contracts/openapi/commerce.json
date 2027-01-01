@@ -171,165 +171,118 @@
         ],
         "type": "object"
       },
-      "AdminAvailabilityRequest": {
+      "AdminReport": {
         "properties": {
-          "active": {
-            "type": "boolean"
-          },
-          "reason": {
-            "description": "3 à 500 caractères",
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "AdminPlan": {
-        "properties": {
-          "active": {
-            "description": "Proposée à la vente",
-            "type": "boolean"
-          },
-          "code": {
+          "comment": {
             "type": "string"
           },
-          "features": {
-            "description": "Fonctions incluses, triées",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "maxProducts": {
-            "format": "int32",
-            "type": "integer"
-          },
-          "maxStaff": {
-            "description": "Absent : pas de plafond",
-            "format": "int32",
-            "type": "integer"
-          },
-          "name": {
-            "type": "string"
-          },
-          "periodMonths": {
-            "format": "int32",
-            "type": "integer"
-          },
-          "prices": {
-            "description": "Prix en vigueur et à venir",
-            "items": {
-              "$ref": "#/components/schemas/AdminPlanPrice"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "active",
-          "code",
-          "features",
-          "maxProducts",
-          "name",
-          "periodMonths",
-          "prices"
-        ],
-        "type": "object"
-      },
-      "AdminPlanCurrency": {
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "exponent": {
-            "description": "Nombre de décimales",
-            "format": "int32",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "code",
-          "exponent"
-        ],
-        "type": "object"
-      },
-      "AdminPlanList": {
-        "properties": {
-          "currencies": {
-            "description": "Devises où un prix peut être fixé",
-            "items": {
-              "$ref": "#/components/schemas/AdminPlanCurrency"
-            },
-            "type": "array"
-          },
-          "noticeDays": {
-            "description": "Préavis d'un changement de prix, en jours",
-            "format": "int32",
-            "type": "integer"
-          },
-          "plans": {
-            "items": {
-              "$ref": "#/components/schemas/AdminPlan"
-            },
-            "type": "array"
-          },
-          "trialDays": {
-            "description": "Durée de l'essai gratuit, en jours",
-            "format": "int32",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "currencies",
-          "noticeDays",
-          "plans",
-          "trialDays"
-        ],
-        "type": "object"
-      },
-      "AdminPlanPrice": {
-        "properties": {
-          "amount": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "currency": {
-            "type": "string"
-          },
-          "upcoming": {
-            "description": "Pas encore en vigueur",
-            "type": "boolean"
-          },
-          "validFrom": {
+          "createdAt": {
             "format": "date-time",
             "type": "string"
-          }
-        },
-        "required": [
-          "amount",
-          "currency",
-          "upcoming",
-          "validFrom"
-        ],
-        "type": "object"
-      },
-      "AdminPriceRequest": {
-        "properties": {
-          "amount": {
-            "format": "int64",
-            "type": "integer"
           },
-          "currency": {
+          "decidedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "decisionReason": {
+            "description": "Motif de la dernière décision",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "matchedWord": {
+            "type": "string"
+          },
+          "productId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "productModeration": {
+            "enum": [
+              "ACTIVE",
+              "REMOVED"
+            ],
+            "type": "string"
+          },
+          "productName": {
             "type": "string"
           },
           "reason": {
-            "description": "3 à 500 caractères",
+            "enum": [
+              "PROHIBITED",
+              "COUNTERFEIT",
+              "FRAUD",
+              "DANGEROUS",
+              "OFFENSIVE",
+              "OTHER"
+            ],
             "type": "string"
           },
-          "validFrom": {
-            "description": "Absent seulement pour le premier prix d'une devise : il s'applique tout de suite",
-            "format": "date-time",
+          "shopId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "shopSlug": {
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "CUSTOMER",
+              "AUTO"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "DISMISSED",
+              "UPHELD"
+            ],
             "type": "string"
           }
         },
+        "required": [
+          "createdAt",
+          "id",
+          "reason",
+          "shopId",
+          "source",
+          "status"
+        ],
+        "type": "object"
+      },
+      "AdminReportPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminReport"
+            },
+            "type": "array"
+          },
+          "limit": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "offset": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "offset",
+          "total"
+        ],
         "type": "object"
       },
       "AdsResponse": {
@@ -1097,30 +1050,6 @@
           "toHandle",
           "today",
           "week"
-        ],
-        "type": "object"
-      },
-      "DecisionRequest": {
-        "properties": {
-          "decision": {
-            "enum": [
-              "CONFIRM_NAME",
-              "WITHDRAW"
-            ],
-            "type": "string"
-          },
-          "reason": {
-            "description": "3 à 500 caractères, sans donnée personnelle",
-            "type": "string"
-          },
-          "sellerName": {
-            "description": "Nom examiné ; exigé pour CONFIRM_NAME, qui est refusé s'il a changé entre-temps",
-            "type": "string"
-          }
-        },
-        "required": [
-          "decision",
-          "reason"
         ],
         "type": "object"
       },
@@ -2758,6 +2687,34 @@
         },
         "type": "object"
       },
+      "ProductReportRequest": {
+        "properties": {
+          "comment": {
+            "description": "300 caractères au plus, sans donnée personnelle",
+            "type": "string"
+          },
+          "productId": {
+            "description": "Produit visé ; absent : la boutique",
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "PROHIBITED",
+              "COUNTERFEIT",
+              "FRAUD",
+              "DANGEROUS",
+              "OFFENSIVE",
+              "OTHER"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "ProductRequest": {
         "properties": {
           "attributes": {
@@ -2873,6 +2830,20 @@
           "lowStockThreshold": {
             "format": "int32",
             "type": "integer"
+          },
+          "moderatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "moderationReason": {
+            "type": "string"
+          },
+          "moderationStatus": {
+            "enum": [
+              "ACTIVE",
+              "REMOVED"
+            ],
+            "type": "string"
           },
           "name": {
             "type": "string"
@@ -3547,6 +3518,38 @@
         },
         "required": [
           "paymentAccountClosed"
+        ],
+        "type": "object"
+      },
+      "ReportDecisionRequest": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "DISMISS",
+              "UPHOLD"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "description": "3 à 500 caractères, sans donnée personnelle ; montré au commerçant au retrait",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "ReportReasonRequest": {
+        "properties": {
+          "reason": {
+            "description": "3 à 500 caractères",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
         ],
         "type": "object"
       },
@@ -4727,27 +4730,6 @@
         ],
         "type": "object"
       },
-      "UpcomingPrice": {
-        "properties": {
-          "amount": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "currency": {
-            "type": "string"
-          },
-          "validFrom": {
-            "format": "date-time",
-            "type": "string"
-          }
-        },
-        "required": [
-          "amount",
-          "currency",
-          "validFrom"
-        ],
-        "type": "object"
-      },
       "UploadRequest": {
         "properties": {
           "contentType": {
@@ -4854,6 +4836,278 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "Zone": {
+        "properties": {
+          "areas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "delay": {
+            "type": "string"
+          },
+          "feeAmount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "areas",
+          "delay",
+          "feeAmount",
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "ZoneRequest": {
+        "properties": {
+          "areas": {
+            "example": [
+              "Koumassi",
+              "Port-Bouët"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "delay": {
+            "example": "24 h",
+            "type": "string"
+          },
+          "feeAmount": {
+            "example": 1500,
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "example": "Abidjan sud",
+            "type": "string"
+          }
+        },
+        "required": [
+          "areas",
+          "delay",
+          "feeAmount",
+          "name"
+        ],
+        "type": "object"
+      },
+      "AdminAvailabilityRequest": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "3 à 500 caractères",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AdminPlan": {
+        "properties": {
+          "active": {
+            "description": "Proposée à la vente",
+            "type": "boolean"
+          },
+          "code": {
+            "type": "string"
+          },
+          "features": {
+            "description": "Fonctions incluses, triées",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "maxProducts": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "maxStaff": {
+            "description": "Absent : pas de plafond",
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "periodMonths": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "prices": {
+            "description": "Prix en vigueur et à venir",
+            "items": {
+              "$ref": "#/components/schemas/AdminPlanPrice"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "active",
+          "code",
+          "features",
+          "maxProducts",
+          "name",
+          "periodMonths",
+          "prices"
+        ],
+        "type": "object"
+      },
+      "AdminPlanCurrency": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "exponent": {
+            "description": "Nombre de décimales",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "exponent"
+        ],
+        "type": "object"
+      },
+      "AdminPlanList": {
+        "properties": {
+          "currencies": {
+            "description": "Devises où un prix peut être fixé",
+            "items": {
+              "$ref": "#/components/schemas/AdminPlanCurrency"
+            },
+            "type": "array"
+          },
+          "noticeDays": {
+            "description": "Préavis d'un changement de prix, en jours",
+            "format": "int32",
+            "type": "integer"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/AdminPlan"
+            },
+            "type": "array"
+          },
+          "trialDays": {
+            "description": "Durée de l'essai gratuit, en jours",
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currencies",
+          "noticeDays",
+          "plans",
+          "trialDays"
+        ],
+        "type": "object"
+      },
+      "AdminPlanPrice": {
+        "properties": {
+          "amount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "upcoming": {
+            "description": "Pas encore en vigueur",
+            "type": "boolean"
+          },
+          "validFrom": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "currency",
+          "upcoming",
+          "validFrom"
+        ],
+        "type": "object"
+      },
+      "AdminPriceRequest": {
+        "properties": {
+          "amount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "reason": {
+            "description": "3 à 500 caractères",
+            "type": "string"
+          },
+          "validFrom": {
+            "description": "Absent seulement pour le premier prix d'une devise : il s'applique tout de suite",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "DecisionRequest": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "CONFIRM_NAME",
+              "WITHDRAW"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "description": "3 à 500 caractères, sans donnée personnelle",
+            "type": "string"
+          },
+          "sellerName": {
+            "description": "Nom examiné ; exigé pour CONFIRM_NAME, qui est refusé s'il a changé entre-temps",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "UpcomingPrice": {
+        "properties": {
+          "amount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "validFrom": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "currency",
+          "validFrom"
+        ],
         "type": "object"
       },
       "VerificationEntry": {
@@ -4963,72 +5217,6 @@
         "required": [
           "identityVerified",
           "state"
-        ],
-        "type": "object"
-      },
-      "Zone": {
-        "properties": {
-          "areas": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "delay": {
-            "type": "string"
-          },
-          "feeAmount": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "id": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "areas",
-          "delay",
-          "feeAmount",
-          "id",
-          "name"
-        ],
-        "type": "object"
-      },
-      "ZoneRequest": {
-        "properties": {
-          "areas": {
-            "example": [
-              "Koumassi",
-              "Port-Bouët"
-            ],
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "delay": {
-            "example": "24 h",
-            "type": "string"
-          },
-          "feeAmount": {
-            "example": 1500,
-            "format": "int64",
-            "type": "integer"
-          },
-          "name": {
-            "example": "Abidjan sud",
-            "type": "string"
-          }
-        },
-        "required": [
-          "areas",
-          "delay",
-          "feeAmount",
-          "name"
         ],
         "type": "object"
       }
@@ -5155,130 +5343,94 @@
         ]
       }
     },
-    "/admin/plans": {
+    "/admin/reports": {
       "get": {
-        "description": "SUPPORT ou ADMIN. Toutes les offres, proposées ou non, avec leurs plafonds, leurs fonctions, les prix en vigueur et à venir, et la durée de l'essai.",
-        "operationId": "listAdminPlans",
+        "description": "SUPPORT ou ADMIN. Les plus récents d'abord, par statut (ouverts par défaut), 100 au plus par page.",
+        "operationId": "listProductReports",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "OPEN",
+              "enum": [
+                "OPEN",
+                "DISMISSED",
+                "UPHELD"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminPlanList"
+                  "$ref": "#/components/schemas/AdminReportPage"
                 }
               }
             },
-            "description": "Les offres"
+            "description": "Une page de signalements"
           },
           "403": {
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminPlanList"
+                  "$ref": "#/components/schemas/AdminReportPage"
                 }
               }
             },
             "description": "auth.forbidden"
           }
         },
-        "summary": "Offres et tarifs",
+        "summary": "Lister les signalements",
         "tags": [
-          "Offres"
+          "Modération"
         ]
       }
     },
-    "/admin/plans/{code}/availability": {
-      "put": {
-        "description": "ADMIN seulement, avec une authentification récente. Une offre sans prix en vigueur ne peut pas être proposée ; l'offre appliquée à l'ouverture des boutiques reste proposée. Les abonnements existants ne changent pas. Le changement est journalisé.",
-        "operationId": "setAdminPlanAvailability",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "code",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminAvailabilityRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminPlan"
-                }
-              }
-            },
-            "description": "L'offre à jour"
-          },
-          "400": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminPlan"
-                }
-              }
-            },
-            "description": "plans.change-invalid"
-          },
-          "403": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminPlan"
-                }
-              }
-            },
-            "description": "auth.forbidden, auth.reauthentication-required"
-          },
-          "404": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminPlan"
-                }
-              }
-            },
-            "description": "plans.not-found"
-          },
-          "409": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminPlan"
-                }
-              }
-            },
-            "description": "plans.no-price, plans.default-plan"
-          }
-        },
-        "summary": "Proposer ou retirer une offre",
-        "tags": [
-          "Offres"
-        ]
-      }
-    },
-    "/admin/plans/{code}/prices": {
+    "/admin/reports/products/{shopId}/{productId}/restore": {
       "post": {
-        "description": "ADMIN seulement, avec une authentification récente. Le prix s'applique à partir de sa date, 30 jours au moins plus tard sauf pour le premier prix d'une devise. Une échéance déjà ouverte garde le sien. Le changement est journalisé.",
-        "operationId": "addAdminPlanPrice",
+        "description": "ADMIN seulement, avec une authentification récente et un motif. Le produit reste en brouillon : le commerçant le remet en vente.",
+        "operationId": "restoreProduct",
         "parameters": [
           {
             "in": "path",
-            "name": "code",
+            "name": "shopId",
             "required": true,
             "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "productId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -5287,7 +5439,55 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AdminPriceRequest"
+                "$ref": "#/components/schemas/ReportReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Produit rétabli"
+          },
+          "400": {
+            "description": "report.decision-invalid"
+          },
+          "403": {
+            "description": "auth.forbidden, auth.reauthentication-required"
+          },
+          "404": {
+            "description": "report.not-found"
+          },
+          "409": {
+            "description": "product.not-removed"
+          }
+        },
+        "summary": "Rétablir un produit retiré",
+        "tags": [
+          "Modération"
+        ]
+      }
+    },
+    "/admin/reports/{id}/decision": {
+      "post": {
+        "description": "ADMIN seulement, avec une authentification de moins de 10 minutes et un motif. UPHOLD retire le produit signalé et clôt ses autres signalements ouverts ; DISMISS classe sans suite. La décision est journalisée.",
+        "operationId": "decideProductReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportDecisionRequest"
               }
             }
           },
@@ -5298,27 +5498,27 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminPlan"
+                  "$ref": "#/components/schemas/AdminReport"
                 }
               }
             },
-            "description": "L'offre à jour"
+            "description": "Le signalement traité"
           },
           "400": {
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminPlan"
+                  "$ref": "#/components/schemas/AdminReport"
                 }
               }
             },
-            "description": "plans.change-invalid, plans.notice-too-short"
+            "description": "report.decision-invalid"
           },
           "403": {
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminPlan"
+                  "$ref": "#/components/schemas/AdminReport"
                 }
               }
             },
@@ -5328,26 +5528,99 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminPlan"
+                  "$ref": "#/components/schemas/AdminReport"
                 }
               }
             },
-            "description": "plans.not-found"
+            "description": "report.not-found"
           },
           "409": {
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminPlan"
+                  "$ref": "#/components/schemas/AdminReport"
                 }
               }
             },
-            "description": "plans.price-exists"
+            "description": "report.already-decided"
           }
         },
-        "summary": "Ajouter un prix à une offre",
+        "summary": "Traiter un signalement",
         "tags": [
-          "Offres"
+          "Modération"
+        ]
+      }
+    },
+    "/admin/reports/{id}/erasure": {
+      "post": {
+        "description": "ADMIN seulement, avec une authentification récente et un motif. Efface le commentaire et l'empreinte d'adresse, pour une demande d'effacement reçue par e-mail.",
+        "operationId": "eraseProductReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReport"
+                }
+              }
+            },
+            "description": "Le signalement sans commentaire"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReport"
+                }
+              }
+            },
+            "description": "report.decision-invalid"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReport"
+                }
+              }
+            },
+            "description": "auth.forbidden, auth.reauthentication-required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReport"
+                }
+              }
+            },
+            "description": "report.not-found"
+          }
+        },
+        "summary": "Effacer le contenu personnel d'un signalement",
+        "tags": [
+          "Modération"
         ]
       }
     },
@@ -5453,76 +5726,6 @@
           }
         },
         "summary": "Lister les boutiques",
-        "tags": [
-          "Modération"
-        ]
-      }
-    },
-    "/admin/shops/verifications": {
-      "get": {
-        "description": "SUPPORT ou ADMIN. Les boutiques qui ont un compte de paiement, de la plus récemment changée à la plus ancienne ; filtre facultatif par état. Aucune pièce ni donnée de Jèko.",
-        "operationId": "listVerifications",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "status",
-            "required": false,
-            "schema": {
-              "enum": [
-                "NOT_VERIFIED",
-                "PENDING",
-                "VERIFIED",
-                "NAME_TO_REVIEW",
-                "WITHDRAWN",
-                "SUSPENDED"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "default": 50,
-              "format": "int32",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "offset",
-            "required": false,
-            "schema": {
-              "default": 0,
-              "format": "int32",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/VerificationPage"
-                }
-              }
-            },
-            "description": "Une page"
-          },
-          "403": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/VerificationPage"
-                }
-              }
-            },
-            "description": "auth.forbidden"
-          }
-        },
-        "summary": "Lister les vérifications de vendeurs",
         "tags": [
           "Modération"
         ]
@@ -5742,89 +5945,6 @@
           }
         },
         "summary": "Rouvrir une boutique fermée",
-        "tags": [
-          "Modération"
-        ]
-      }
-    },
-    "/admin/shops/{id}/verification/decision": {
-      "post": {
-        "description": "ADMIN seulement, avec une authentification de moins de 10 minutes et un motif de 3 à 500 caractères. CONFIRM_NAME exige le nom examiné et un compte actif ; il rétablit aussi un badge retiré. Chaque décision est journalisée en ajout seul.",
-        "operationId": "decideVerification",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DecisionRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/VerificationResponse"
-                }
-              }
-            },
-            "description": "La vérification à jour"
-          },
-          "400": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/VerificationResponse"
-                }
-              }
-            },
-            "description": "shop.moderation-reason-invalid, shop.invalid-filter"
-          },
-          "403": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/VerificationResponse"
-                }
-              }
-            },
-            "description": "auth.forbidden, auth.reauthentication-required"
-          },
-          "404": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/VerificationResponse"
-                }
-              }
-            },
-            "description": "Boutique inconnue"
-          },
-          "409": {
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/VerificationResponse"
-                }
-              }
-            },
-            "description": "shop.verification-not-allowed"
-          }
-        },
-        "summary": "Confirmer le nouveau nom du vendeur ou retirer le badge",
         "tags": [
           "Modération"
         ]
@@ -7216,6 +7336,44 @@
           }
         },
         "summary": "Fiche produit",
+        "tags": [
+          "Vitrine"
+        ]
+      }
+    },
+    "/public/shops/{slug}/reports": {
+      "post": {
+        "description": "Sans connexion. La réponse est la même que le signalement soit gardé ou non (boutique ou produit inconnu, déjà signalé, plus de 5 par heure depuis la même adresse).",
+        "operationId": "reportToShop",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Reçu"
+          },
+          "400": {
+            "description": "report.invalid : motif absent ou commentaire trop long"
+          }
+        },
+        "summary": "Signaler un produit ou la boutique",
         "tags": [
           "Vitrine"
         ]
@@ -10626,7 +10784,7 @@
                 }
               }
             },
-            "description": "product.conflict ou catalog.quota-reached"
+            "description": "product.conflict, product.removed ou catalog.quota-reached"
           }
         },
         "summary": "Modifier un produit",
@@ -11449,6 +11607,355 @@
         "summary": "Dépublier la boutique",
         "tags": [
           "Boutique"
+        ]
+      }
+    },
+    "/admin/plans": {
+      "get": {
+        "description": "SUPPORT ou ADMIN. Toutes les offres, proposées ou non, avec leurs plafonds, leurs fonctions, les prix en vigueur et à venir, et la durée de l'essai.",
+        "operationId": "listAdminPlans",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlanList"
+                }
+              }
+            },
+            "description": "Les offres"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlanList"
+                }
+              }
+            },
+            "description": "auth.forbidden"
+          }
+        },
+        "summary": "Offres et tarifs",
+        "tags": [
+          "Offres"
+        ]
+      }
+    },
+    "/admin/plans/{code}/availability": {
+      "put": {
+        "description": "ADMIN seulement, avec une authentification récente. Une offre sans prix en vigueur ne peut pas être proposée ; l'offre appliquée à l'ouverture des boutiques reste proposée. Les abonnements existants ne changent pas. Le changement est journalisé.",
+        "operationId": "setAdminPlanAvailability",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminAvailabilityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "L'offre à jour"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "plans.change-invalid"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "auth.forbidden, auth.reauthentication-required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "plans.not-found"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "plans.no-price, plans.default-plan"
+          }
+        },
+        "summary": "Proposer ou retirer une offre",
+        "tags": [
+          "Offres"
+        ]
+      }
+    },
+    "/admin/plans/{code}/prices": {
+      "post": {
+        "description": "ADMIN seulement, avec une authentification récente. Le prix s'applique à partir de sa date, 30 jours au moins plus tard sauf pour le premier prix d'une devise. Une échéance déjà ouverte garde le sien. Le changement est journalisé.",
+        "operationId": "addAdminPlanPrice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminPriceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "L'offre à jour"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "plans.change-invalid, plans.notice-too-short"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "auth.forbidden, auth.reauthentication-required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "plans.not-found"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPlan"
+                }
+              }
+            },
+            "description": "plans.price-exists"
+          }
+        },
+        "summary": "Ajouter un prix à une offre",
+        "tags": [
+          "Offres"
+        ]
+      }
+    },
+    "/admin/shops/verifications": {
+      "get": {
+        "description": "SUPPORT ou ADMIN. Les boutiques qui ont un compte de paiement, de la plus récemment changée à la plus ancienne ; filtre facultatif par état. Aucune pièce ni donnée de Jèko.",
+        "operationId": "listVerifications",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "NOT_VERIFIED",
+                "PENDING",
+                "VERIFIED",
+                "NAME_TO_REVIEW",
+                "WITHDRAWN",
+                "SUSPENDED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationPage"
+                }
+              }
+            },
+            "description": "Une page"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationPage"
+                }
+              }
+            },
+            "description": "auth.forbidden"
+          }
+        },
+        "summary": "Lister les vérifications de vendeurs",
+        "tags": [
+          "Modération"
+        ]
+      }
+    },
+    "/admin/shops/{id}/verification/decision": {
+      "post": {
+        "description": "ADMIN seulement, avec une authentification de moins de 10 minutes et un motif de 3 à 500 caractères. CONFIRM_NAME exige le nom examiné et un compte actif ; il rétablit aussi un badge retiré. Chaque décision est journalisée en ajout seul.",
+        "operationId": "decideVerification",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResponse"
+                }
+              }
+            },
+            "description": "La vérification à jour"
+          },
+          "400": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResponse"
+                }
+              }
+            },
+            "description": "shop.moderation-reason-invalid, shop.invalid-filter"
+          },
+          "403": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResponse"
+                }
+              }
+            },
+            "description": "auth.forbidden, auth.reauthentication-required"
+          },
+          "404": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResponse"
+                }
+              }
+            },
+            "description": "Boutique inconnue"
+          },
+          "409": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResponse"
+                }
+              }
+            },
+            "description": "shop.verification-not-allowed"
+          }
+        },
+        "summary": "Confirmer le nouveau nom du vendeur ou retirer le badge",
+        "tags": [
+          "Modération"
         ]
       }
     },

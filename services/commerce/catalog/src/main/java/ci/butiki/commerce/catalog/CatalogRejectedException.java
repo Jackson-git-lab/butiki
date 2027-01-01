@@ -15,7 +15,9 @@ public class CatalogRejectedException extends RuntimeException {
         QUOTA_REACHED,
         /** Le produit a changé depuis sa lecture (verrou optimiste). */
         CONFLICT,
-        NOT_FOUND
+        NOT_FOUND,
+        /** Retiré par l'équipe : impossible à remettre en vente. */
+        PRODUCT_REMOVED
     }
 
     private final Reason reason;

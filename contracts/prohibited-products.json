@@ -1,0 +1,26 @@
+{
+  "reviewedOn": null,
+  "entries": [
+    {
+      "category": "WEAPONS",
+      "words": ["arme à feu", "pistolet", "fusil", "revolver", "munition", "explosif", "grenade"],
+      "countries": []
+    },
+    { "category": "DRUGS", "words": ["cannabis", "cocaïne", "héroïne", "tramadol", "ecstasy"], "countries": [] },
+    {
+      "category": "MEDICINES",
+      "words": ["médicament sur ordonnance", "antibiotique", "cytotec", "misoprostol"],
+      "countries": []
+    },
+    {
+      "category": "WILDLIFE",
+      "words": ["ivoire d'éléphant", "défense d'éléphant", "écaille de tortue", "pangolin", "peau de léopard"],
+      "countries": []
+    },
+    {
+      "category": "COUNTERFEIT",
+      "words": ["contrefaçon", "faux billet", "faux diplôme", "faux permis"],
+      "countries": []
+    }
+  ]
+}

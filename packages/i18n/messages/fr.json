@@ -1329,6 +1329,12 @@
         "count": "{count, plural, one {# en stock} other {# en stock}}",
         "low": ", bientôt épuisé"
       },
+      "moderation": {
+        "title": "Produit retiré par Butiki",
+        "reason": "Motif : {reason}",
+        "help": "Il n’est plus visible et ne peut pas être remis en vente. Les commandes déjà passées restent à honorer. Écrivez-nous si vous pensez qu’il s’agit d’une erreur.",
+        "badge": "Retiré"
+      },
       "photos": {
         "title": "Photos",
         "description": "Montrez le produit sous plusieurs angles, en détail et porté si possible.",
@@ -1415,7 +1421,8 @@
       "errors": {
         "generic": "Une erreur est survenue. Réessayez dans un instant.",
         "conflict": "Ce produit a été modifié ailleurs entre-temps. Rechargez la page pour voir la dernière version.",
-        "quota": "Vous avez atteint le nombre de produits de votre offre. Archivez-en un ou changez d’offre."
+        "quota": "Vous avez atteint le nombre de produits de votre offre. Archivez-en un ou changez d’offre.",
+        "removed": "Ce produit a été retiré par Butiki : il ne peut pas être remis en vente."
       },
       "importLink": "Importer un fichier CSV"
     },
@@ -2182,6 +2189,83 @@
         "generic": "Une erreur est survenue. Réessayez."
       }
     },
+    "moderation": {
+      "title": "Modération",
+      "intro": "Signalements des clients et de la détection automatique. Un signalement ne retire rien tant qu’il n’est pas traité.",
+      "filterStatus": "Statut",
+      "status": {
+        "OPEN": "À traiter",
+        "DISMISSED": "Classé sans suite",
+        "UPHELD": "Fondé"
+      },
+      "columns": {
+        "date": "Date",
+        "shop": "Boutique",
+        "target": "Objet",
+        "reason": "Motif",
+        "source": "Origine",
+        "actions": "Actions"
+      },
+      "open": "Ouvrir",
+      "empty": "Aucun signalement.",
+      "loading": "Chargement…",
+      "total": "Signalements : {count}",
+      "wholeShop": "La boutique entière",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "reason": {
+        "PROHIBITED": "Produit interdit",
+        "COUNTERFEIT": "Contrefaçon",
+        "FRAUD": "Arnaque ou tromperie",
+        "DANGEROUS": "Produit dangereux",
+        "OFFENSIVE": "Contenu choquant",
+        "OTHER": "Autre"
+      },
+      "source": {
+        "CUSTOMER": "Client",
+        "AUTO": "Détection automatique"
+      },
+      "detail": {
+        "title": "Signalement : {target}",
+        "comment": "Commentaire",
+        "noComment": "Aucun commentaire.",
+        "matched": "Mot trouvé : {word}",
+        "removed": "Produit retiré de la vente.",
+        "decisionReason": "Motif de la décision : {reason}",
+        "shopHint": "Pour agir sur la boutique, ouvrir sa fiche dans Boutiques."
+      },
+      "decision": {
+        "legend": "Décision",
+        "DISMISS": "Classer sans suite",
+        "UPHOLD_PRODUCT": "Retirer le produit",
+        "UPHOLD_SHOP": "Signalement fondé",
+        "reason": "Motif",
+        "hint": "3 à 500 caractères, sans donnée personnelle. En cas de retrait, le commerçant le voit.",
+        "submit": "Décider",
+        "confirm": "Confirmer : {action} ?",
+        "confirmYes": "Confirmer",
+        "confirmNo": "Annuler"
+      },
+      "restore": {
+        "title": "Rétablir le produit",
+        "reason": "Motif du rétablissement",
+        "submit": "Rétablir"
+      },
+      "erase": {
+        "title": "Effacer le commentaire",
+        "reason": "Motif de l’effacement",
+        "hint": "Pour une demande d’effacement reçue par e-mail.",
+        "submit": "Effacer"
+      },
+      "errors": {
+        "generic": "L’action a échoué. Réessayez.",
+        "forbidden": "Votre rôle ne permet pas cette action.",
+        "reauthenticate": "Confirmez votre identité avec un code, puis réessayez.",
+        "alreadyDecided": "Ce signalement a déjà été traité.",
+        "invalid": "Le motif doit contenir 3 à 500 caractères.",
+        "notRemoved": "Ce produit n’est plus retiré."
+      }
+    },
     "risk": {
       "title": "Signaux",
       "observation": "Mode observation : les dossiers marqués ainsi sont calculés et ouverts sans déclencher d’alerte ni de retenue.",
@@ -2355,6 +2439,7 @@
     "nav": {
       "shops": "Boutiques",
       "search": "Rechercher",
+      "moderation": "Modération",
       "risk": "Signaux",
       "verifications": "Vérifications",
       "payments": "Paiements",
@@ -2705,6 +2790,30 @@
       "addToCart": "Ajouter au panier",
       "added": "Ajouté au panier.",
       "seeCart": "Voir le panier"
+    },
+    "report": {
+      "link": "Signaler",
+      "productLink": "Signaler ce produit",
+      "title": "Signaler",
+      "product": "Produit signalé : {name}",
+      "shop": "Boutique signalée : {name}",
+      "intro": "Votre signalement est envoyé à l’équipe Butiki, pas au vendeur. Aucun compte ni contact n’est demandé.",
+      "reasonLabel": "Motif",
+      "reason": {
+        "PROHIBITED": "Produit interdit à la vente",
+        "COUNTERFEIT": "Contrefaçon",
+        "FRAUD": "Arnaque ou tromperie",
+        "DANGEROUS": "Produit dangereux",
+        "OFFENSIVE": "Contenu choquant",
+        "OTHER": "Autre"
+      },
+      "comment": "Précisions (facultatif)",
+      "commentHint": "300 caractères au plus. N’indiquez ni nom ni numéro de téléphone.",
+      "privacy": "Une empreinte de votre adresse IP est gardée pour limiter les abus ; elle est effacée avec vos précisions un an après le traitement, ou un an après l’envoi s’il n’est pas traité.",
+      "submit": "Envoyer le signalement",
+      "sent": "Merci, votre signalement a été envoyé.",
+      "failed": "Le signalement n’est pas parti. Réessayez dans un instant.",
+      "back": "Retour à la boutique"
     },
     "contact": {
       "title": "Contact",

@@ -10,7 +10,8 @@ import org.springframework.context.annotation.Configuration;
     CatalogProperties.class,
     StockProperties.class,
     SearchProperties.class,
-    ImportImageProperties.class
+    ImportImageProperties.class,
+    ReportProperties.class
 })
 class CatalogConfiguration {
 

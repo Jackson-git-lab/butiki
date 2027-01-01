@@ -23,6 +23,7 @@ class CatalogErrors {
                 new Spec(HttpStatus.CONFLICT, "catalog.quota-reached", "Nombre maximal de produits atteint");
             case CONFLICT -> new Spec(HttpStatus.CONFLICT, "product.conflict", "Produit modifié entre-temps");
             case NOT_FOUND -> new Spec(HttpStatus.NOT_FOUND, "catalog.not-found", "Produit ou catégorie introuvable");
+            case PRODUCT_REMOVED -> new Spec(HttpStatus.CONFLICT, "product.removed", "Produit retiré par Butiki");
         };
         return problem(spec, e);
     }

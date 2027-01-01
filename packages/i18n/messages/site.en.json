@@ -821,6 +821,7 @@
                 "Security: sessions, devices and IP addresses used to sign in, rejected attempts, to detect suspicious access.",
                 "Shop customers: name, phone number, delivery address (district, neighbourhood, landmark), order contents. The cart is kept in the browser and for up to 30 days on our servers.",
                 "Online payments: transaction status and reference sent by the provider. Butiki neither sees nor keeps card numbers or Wave codes.",
+                "Reports of a product or a shop, with no account or contact asked: the reason, the optional comment and a fingerprint of the IP address (never the address itself).",
                 "This public website: no advertising or analytics trackers; only your appearance choice is kept in your browser."
               ]
             }
@@ -834,6 +835,7 @@
                 "Provide the service: create the shop, take and track orders, send confirmation and tracking messages.",
                 "Bill the subscription and meet accounting and tax obligations.",
                 "Keep the service secure and fight fraud.",
+                "Review reports, remove prohibited products and limit abuse of the report forms.",
                 "Send offers only with your prior consent, with a free way to stop."
               ]
             },
@@ -863,6 +865,7 @@
                 "Subscription invoices, with the buyer’s name and contact: ten years, unaltered. [[period to be confirmed]]",
                 "Contact details used for messages: 90 days. Number used to pay online: erased after 90 days; a fingerprint and a masked number remain for up to 3 years. Cart: 30 days.",
                 "Anti-fraud signals, stored as fingerprints rather than in clear: from 90 days to 3 years.",
+                "Reports: the comment and the IP address fingerprint are erased one year after the decision, or one year after sending if the report was never reviewed.",
                 "Encrypted backups: erased data may remain there for about five weeks."
               ]
             }
