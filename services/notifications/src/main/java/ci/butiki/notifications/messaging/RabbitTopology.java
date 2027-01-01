@@ -48,6 +48,9 @@ class RabbitTopology {
     static final String SHOP_PURGE_QUEUE = "notifications.shop-purge";
     static final String PURGE_ANNOUNCED_KEY = "commerce.shop.purge-announced";
 
+    static final String SHOP_DOMAIN_QUEUE = "notifications.shop-domain";
+    static final String DOMAIN_FAILING_KEY = "commerce.shop.domain-failing";
+
     static final String RISK_QUEUE = "notifications.risk";
     static final String RISK_FLAGGED_KEY = "payments.risk.flagged";
 
@@ -119,5 +122,10 @@ class RabbitTopology {
     @Bean
     Declarables shopPurgeQueues(TopicExchange commerceExchange, DirectExchange deadLetterExchange) {
         return ConsumerQueues.declare(SHOP_PURGE_QUEUE, commerceExchange, deadLetterExchange, PURGE_ANNOUNCED_KEY);
+    }
+
+    @Bean
+    Declarables shopDomainQueues(TopicExchange commerceExchange, DirectExchange deadLetterExchange) {
+        return ConsumerQueues.declare(SHOP_DOMAIN_QUEUE, commerceExchange, deadLetterExchange, DOMAIN_FAILING_KEY);
     }
 }

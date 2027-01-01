@@ -58,11 +58,11 @@ class ShopPausesUnitTest {
         shop.changeLegal(new SellerLegalInfo(
                 "Awa Koné", "Cocody Riviera 2, Abidjan", "awa@example.com", "+2250712345678", null, null, null, true));
         shop.publish(NOW);
-        var online = PublicShopResponse.of(ShopResponse.of(shop), null);
+        var online = PublicShopResponse.of(ShopResponse.of(shop), null, null);
         shop.pause(NOW);
         var response = ShopResponse.of(shop);
 
-        var publicView = PublicShopResponse.of(response, null);
+        var publicView = PublicShopResponse.of(response, null, null);
 
         assertThat(online.published()).isTrue();
         assertThat(response.paused()).isTrue();

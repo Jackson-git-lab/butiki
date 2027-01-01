@@ -1,6 +1,6 @@
 import { majorAmount } from "@butiki/ui/lib/utils"
 import type { Metadata } from "next"
-import { ROOT_DOMAIN } from "./host"
+import { shopOrigin } from "./host"
 import { shopMarket } from "./market"
 import type { PublicProduct, PublicProductDetail, PublicShop } from "./storefront"
 
@@ -10,10 +10,11 @@ export const PRIVATE_PATHS = ["/panier", "/commande", "/paiement", "/suivi", "/s
 /** Au plus 50 000 adresses par plan de site (limite du protocole). */
 export const SITEMAP_LIMIT = 50_000
 
-/** Adresse publique de la boutique : un sous-domaine du domaine des boutiques (http en développement local). */
-export function shopOrigin(slug: string, root: string = ROOT_DOMAIN): string {
-  const local = root === "localhost" || root.endsWith(".localhost")
-  return `${local ? "http" : "https"}://${slug}.${root}`
+export { shopOrigin }
+
+/** Adresse canonique de la boutique : son domaine principal s'il est servi, sinon son sous-domaine. */
+export function originOf(shop: Pick<PublicShop, "slug" | "primaryHost">): string {
+  return shop.primaryHost ? `https://${shop.primaryHost}` : shopOrigin(shop.slug ?? "")
 }
 
 /** Une boutique est référencée seulement quand elle est en ligne : ni brouillon, ni suspendue, ni fermée. */
@@ -28,14 +29,14 @@ const clip = (text: string | undefined, max: number) => {
 
 /** Canonical et langue : une boutique n'a qu'une langue, annoncée avec `x-default` pour les moteurs. */
 function alternates(shop: PublicShop, path: string): Metadata["alternates"] {
-  const url = `${shopOrigin(shop.slug ?? "")}${path}`
+  const url = `${originOf(shop)}${path}`
   const lang = shop.locale ?? "fr"
   return { canonical: url, languages: { [lang]: url, "x-default": url } }
 }
 
 function social(shop: PublicShop, path: string, title: string, description: string | undefined, image?: string) {
   const images = image ? [image] : undefined
-  const url = `${shopOrigin(shop.slug ?? "")}${path}`
+  const url = `${originOf(shop)}${path}`
   return {
     openGraph: {
       type: "website" as const,
@@ -61,7 +62,7 @@ export function pageMetadata(
   const title = options.title ?? shop.name ?? ""
   const description = clip(options.description ?? shop.theme?.tagline ?? shop.theme?.about, 160)
   return {
-    metadataBase: new URL(shopOrigin(shop.slug ?? "")),
+    metadataBase: new URL(originOf(shop)),
     title,
     description,
     alternates: alternates(shop, path),
@@ -76,7 +77,7 @@ export function productMetadata(shop: PublicShop, product: PublicProduct): Metad
   const title = `${product.name} · ${shop.name ?? ""}`
   const description = clip(product.description, 160) ?? shop.theme?.tagline
   return {
-    metadataBase: new URL(shopOrigin(shop.slug ?? "")),
+    metadataBase: new URL(originOf(shop)),
     title,
     description,
     alternates: alternates(shop, path),
@@ -91,9 +92,9 @@ export function shopJsonLd(shop: PublicShop) {
   return {
     "@context": "https://schema.org",
     "@type": "Store",
-    "@id": `${shopOrigin(shop.slug ?? "")}/#store`,
+    "@id": `${originOf(shop)}/#store`,
     name: shop.name,
-    url: shopOrigin(shop.slug ?? ""),
+    url: originOf(shop),
     description: clip(shop.theme?.tagline ?? shop.theme?.about, 300),
     logo: shop.theme?.logoUrl,
     image: shopImage(shop),
@@ -110,7 +111,7 @@ export function shopJsonLd(shop: PublicShop) {
 export function productJsonLd(shop: PublicShop, detail: PublicProductDetail) {
   const product = detail.product!
   const { currency } = shopMarket(shop)
-  const url = `${shopOrigin(shop.slug ?? "")}/produits/${product.id}`
+  const url = `${originOf(shop)}/produits/${product.id}`
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -133,7 +134,7 @@ export function productJsonLd(shop: PublicShop, detail: PublicProductDetail) {
 
 /** Fil d'Ariane : accueil, produits, fiche. */
 export function breadcrumbJsonLd(shop: PublicShop, trail: { name: string; path: string }[]) {
-  const origin = shopOrigin(shop.slug ?? "")
+  const origin = originOf(shop)
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -150,7 +151,7 @@ export function breadcrumbJsonLd(shop: PublicShop, trail: { name: string; path: 
 export function robotsTxt(shop: Pick<PublicShop, "slug" | "published" | "status">): string {
   if (!isIndexable(shop)) return "User-agent: *\nDisallow: /\n"
   const lines = ["User-agent: *", "Allow: /", ...PRIVATE_PATHS.map((p) => `Disallow: ${p}`)]
-  return `${lines.join("\n")}\n\nSitemap: ${shopOrigin(shop.slug ?? "")}/sitemap.xml\n`
+  return `${lines.join("\n")}\n\nSitemap: ${originOf(shop)}/sitemap.xml\n`
 }
 
 const escapeXml = (text: string) =>
@@ -163,7 +164,7 @@ const escapeXml = (text: string) =>
 
 /** sitemap.xml : accueil, produits, pages d'information et fiches des produits en vente (jamais les autres). */
 export function sitemapXml(shop: Pick<PublicShop, "slug" | "theme">, products: Pick<PublicProduct, "id">[]): string {
-  const origin = shopOrigin(shop.slug ?? "")
+  const origin = originOf(shop)
   const paths = ["", "/produits", "/contact"]
   if (shop.theme?.about) paths.push("/a-propos")
   paths.push(...products.filter((p) => p.id).map((p) => `/produits/${p.id}`))

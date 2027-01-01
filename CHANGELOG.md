@@ -8,6 +8,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
 ### Ajouté
 
+- **Domaine personnalisé** (offres Pro et Business) : le commerçant sert sa boutique à l'adresse qu'il a achetée, après preuve de propriété et contrôle DNS repris chaque jour ; certificat à la demande, adresse canonique, avis en cas d'échec. La vitrine répond désormais 404 à un hôte inconnu. Installation existante : créer l'enregistrement `boutiques.<domaine>` et voir [le déploiement](docs/exploitation/deploiement.md#domaines-personnalisés) ; déployer Notifications avant Commerce.
 - **Export comptable** (offre Business) : le propriétaire télécharge depuis les paramètres un CSV des ventes et des remboursements, ou des factures d’abonnement, sur 366 jours au plus, après une authentification récente. Le montant d’un remboursement déclaré par le commerçant, qui n’est pas conservé sur la commande, reste vide.
 - **Écrans des données personnelles** : page « Compte et données » du back-office, annulation d'une suppression par le lien reçu, page « Mes données » des boutiques pour les acheteurs, politique de confidentialité à jour.
 - **Suppression d'un compte** (désactivée par défaut) : demande avec authentification récente, avis à tous les contacts, 7 jours pour annuler, effacement de l'identité dans les commandes et les fiches clients puis suppression du compte. Refusée tant qu'une boutique n'est pas fermée et effacée. Identité se connecte désormais à RabbitMQ, dont la panne ne bloque pas la connexion.

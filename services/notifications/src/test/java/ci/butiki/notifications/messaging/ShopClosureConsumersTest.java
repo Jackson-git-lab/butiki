@@ -71,4 +71,22 @@ class ShopClosureConsumersTest {
                         eq(true));
         verify(merchants, never()).delete(any());
     }
+
+    @Test
+    void theOwnerIsWarnedThatTheirDomainStoppedWorking() {
+        var consumer = new DomainFailingConsumer(
+                json, TransactionOperations.withoutTransaction(), processed, messages, metrics);
+
+        consumer.onMessage(message("commerce.shop.domain-failing", """
+                {"shopName":"Chez Awa","shopCountry":"CI","host":"www.chez-awa.com",\
+                "disabledFrom":"2027-01-28T10:00:00Z","merchant":{"phone":"+2250712345678"}}"""));
+
+        verify(messages)
+                .send(
+                        any(),
+                        eq("merchant-domain-failing"),
+                        eq(new MerchantContacts.Contact("+2250712345678", null, "CI")),
+                        eq(Map.of("shopName", "Chez Awa", "host", "www.chez-awa.com", "date", "28 janvier 2027")),
+                        eq(true));
+    }
 }

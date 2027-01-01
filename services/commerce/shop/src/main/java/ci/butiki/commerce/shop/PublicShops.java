@@ -20,9 +20,12 @@ class PublicShops implements ShopDirectory {
     private final ShopReads reads;
     private final ShopRepository shops;
     private final JdbcTemplate jdbc;
+    private final CustomDomains domains;
 
-    PublicShops(ShopSlugRepository slugs, ShopReads reads, ShopRepository shops, JdbcTemplate jdbc) {
+    PublicShops(
+            ShopSlugRepository slugs, ShopReads reads, ShopRepository shops, JdbcTemplate jdbc, CustomDomains domains) {
         this.jdbc = jdbc;
+        this.domains = domains;
         this.slugs = slugs;
         this.reads = reads;
         this.shops = shops;
@@ -33,15 +36,25 @@ class PublicShops implements ShopDirectory {
                 .flatMap(id -> ShopContext.run(
                         id,
                         () -> Optional.ofNullable(reads.get(id))
-                                .map(shop -> PublicShopResponse.of(shop, sellerName(id)))));
+                                .map(shop -> PublicShopResponse.of(
+                                        shop,
+                                        sellerName(id),
+                                        domains.primaryHost(id).orElse(null)))));
     }
 
     /** Vrai pour une boutique publiée, même en pause ou suspendue : sa page d'indisponibilité reste servie. */
     boolean isPublished(String slug) {
-        return idOf(slug)
-                .map(id -> ShopContext.run(id, () -> reads.get(id)))
-                .filter(shop -> shop.status() == ShopStatus.PUBLISHED)
-                .isPresent();
+        return idOf(slug).map(this::isPublished).orElse(false);
+    }
+
+    boolean isPublished(UUID shopId) {
+        ShopResponse shop = ShopContext.run(shopId, () -> reads.get(shopId));
+        return shop != null && shop.status() == ShopStatus.PUBLISHED;
+    }
+
+    @Override
+    public Optional<String> primaryHostOf(UUID shopId) {
+        return domains.primaryHost(shopId);
     }
 
     @Override

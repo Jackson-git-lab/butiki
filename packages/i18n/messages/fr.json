@@ -562,6 +562,61 @@
         "field": "Valeur refusée, vérifiez ce champ."
       }
     },
+    "domain": {
+      "title": "Votre domaine",
+      "description": "Servez votre boutique à votre propre adresse, par exemple www.maboutique.com. Vous achetez le domaine chez le bureau d’enregistrement de votre choix ; Butiki ne le vend pas.",
+      "loading": "Chargement de vos domaines…",
+      "upsell": "Le domaine personnalisé est inclus dans les offres Pro et Business.",
+      "seePlans": "Voir les offres",
+      "lost": "Votre offre ne comprend plus de domaine : les visiteurs sont renvoyés vers votre adresse Butiki.",
+      "host": "Domaine",
+      "hostHint": "Sans https://. Deux domaines au plus, par exemple avec et sans www.",
+      "add": "Ajouter le domaine",
+      "status": {
+        "PENDING": "À configurer",
+        "ACTIVE": "Actif",
+        "FAILING": "À corriger",
+        "DISABLED": "Désactivé"
+      },
+      "primary": "Principal",
+      "instructions": "Chez votre bureau d’enregistrement, créez ces enregistrements DNS, puis contrôlez. La propagation peut prendre plusieurs heures.",
+      "records": {
+        "ownership": "Preuve de propriété",
+        "routing": "Adresse",
+        "type": "Type",
+        "name": "Nom",
+        "value": "Valeur",
+        "ok": "Correct",
+        "ko": "À corriger",
+        "unknown": "Pas encore contrôlé",
+        "apex": "Si le CNAME n’est pas accepté (domaine sans www), créez des enregistrements A ou AAAA vers : {addresses}"
+      },
+      "problems": {
+        "TXT_MISSING": "L’enregistrement TXT est introuvable.",
+        "TXT_MISMATCH": "L’enregistrement TXT n’a pas la bonne valeur.",
+        "TARGET_MISSING": "Le domaine ne mène nulle part.",
+        "TARGET_WRONG": "Le domaine mène ailleurs que vers Butiki.",
+        "TAKEN": "Une autre boutique utilise déjà ce domaine.",
+        "RESOLVER_UNAVAILABLE": "Le contrôle n’a pas pu avoir lieu. Réessayez plus tard."
+      },
+      "disabledFrom": "Sans correction, il sera désactivé le {date}.",
+      "checkedAt": "Dernier contrôle : {date}",
+      "check": "Contrôler",
+      "makePrimary": "Rendre principal",
+      "remove": "Retirer",
+      "notice": "Sur votre domaine, le panier et l’application installée sont séparés de ceux de votre adresse Butiki, qui reste ouverte.",
+      "errors": {
+        "generic": "Une erreur est survenue. Réessayez.",
+        "invalid": "Ce domaine n’est pas accepté. Saisissez un nom comme www.maboutique.com.",
+        "alreadyAdded": "Vous avez déjà ajouté ce domaine.",
+        "limit": "Vous avez atteint le maximum de deux domaines.",
+        "notActive": "Ce domaine n’est pas encore actif.",
+        "tooOften": "Trop de contrôles. Réessayez dans une heure.",
+        "plan": "Votre offre ne comprend pas de domaine personnalisé.",
+        "closed": "La boutique est fermée.",
+        "reauthentication": "Confirmez votre identité pour continuer."
+      }
+    },
     "delivery": {
       "nav": "Livraison",
       "title": "Livraison",

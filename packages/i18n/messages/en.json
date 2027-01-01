@@ -562,6 +562,61 @@
         "field": "Value refused, please check this field."
       }
     },
+    "domain": {
+      "title": "Your domain",
+      "description": "Serve your shop at your own address, for example www.myshop.com. You buy the domain from the registrar of your choice; Butiki does not sell it.",
+      "loading": "Loading your domains…",
+      "upsell": "A custom domain is included in the Pro and Business plans.",
+      "seePlans": "See the plans",
+      "lost": "Your plan no longer includes a domain: visitors are sent to your Butiki address.",
+      "host": "Domain",
+      "hostHint": "Without https://. Two domains at most, for example with and without www.",
+      "add": "Add the domain",
+      "status": {
+        "PENDING": "To set up",
+        "ACTIVE": "Active",
+        "FAILING": "Needs fixing",
+        "DISABLED": "Disabled"
+      },
+      "primary": "Primary",
+      "instructions": "At your registrar, create these DNS records, then check. Changes can take several hours to spread.",
+      "records": {
+        "ownership": "Proof of ownership",
+        "routing": "Address",
+        "type": "Type",
+        "name": "Name",
+        "value": "Value",
+        "ok": "Correct",
+        "ko": "Needs fixing",
+        "unknown": "Not checked yet",
+        "apex": "If a CNAME is not accepted (domain without www), create A or AAAA records pointing to: {addresses}"
+      },
+      "problems": {
+        "TXT_MISSING": "The TXT record cannot be found.",
+        "TXT_MISMATCH": "The TXT record does not have the right value.",
+        "TARGET_MISSING": "The domain does not point anywhere.",
+        "TARGET_WRONG": "The domain does not point to Butiki.",
+        "TAKEN": "Another shop already uses this domain.",
+        "RESOLVER_UNAVAILABLE": "The check could not be run. Try again later."
+      },
+      "disabledFrom": "If not fixed, it will be disabled on {date}.",
+      "checkedAt": "Last check: {date}",
+      "check": "Check",
+      "makePrimary": "Make primary",
+      "remove": "Remove",
+      "notice": "On your domain, the cart and the installed app are separate from those of your Butiki address, which stays open.",
+      "errors": {
+        "generic": "Something went wrong. Try again.",
+        "invalid": "This domain is not accepted. Enter a name such as www.myshop.com.",
+        "alreadyAdded": "You have already added this domain.",
+        "limit": "You have reached the maximum of two domains.",
+        "notActive": "This domain is not active yet.",
+        "tooOften": "Too many checks. Try again in an hour.",
+        "plan": "Your plan does not include a custom domain.",
+        "closed": "The shop is closed.",
+        "reauthentication": "Confirm your identity to continue."
+      }
+    },
     "delivery": {
       "nav": "Delivery",
       "title": "Delivery",

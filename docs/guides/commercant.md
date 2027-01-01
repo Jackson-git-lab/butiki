@@ -28,6 +28,16 @@ Pour vous reconnecter, ouvrez **Connexion**.
 | Paramètres | Mentions légales, publication ou mise hors ligne de la boutique, export comptable |
 | Compte et données | Télécharger vos données personnelles (ouvert aussi aux employés) |
 
+## Votre domaine
+
+Avec les offres Pro et Business, la boutique peut être servie à votre propre adresse, par exemple `www.maboutique.com`. Achetez le domaine chez le bureau d'enregistrement de votre choix (Butiki n'en vend pas), puis, dans **Apparence**, ajoutez-le. Chez ce bureau, créez les deux enregistrements affichés : le **TXT**, qui prouve que le domaine est à vous, et le **CNAME** (ou A/AAAA pour un domaine sans www). Cliquez sur **Contrôler** ; la propagation peut prendre quelques heures, et le contrôle a aussi lieu chaque jour.
+
+- Deux domaines au plus ; choisissez le principal, l'autre renvoie vers lui.
+- Votre adresse Butiki reste ouverte : les liens déjà envoyés fonctionnent toujours.
+- Le panier des clients et l'application installée sont propres à chaque adresse.
+- Ne supprimez pas les enregistrements : sans eux, vous êtes prévenu et le domaine est désactivé après 7 jours.
+- Si votre offre ne comprend plus de domaine, vos visiteurs sont renvoyés vers votre adresse Butiki.
+
 ## Vos données personnelles
 
 L'écran **Compte et données** télécharge un fichier JSON : votre compte et vos connexions, vos commandes, et pour vos boutiques leurs informations, factures et compte de paiement (numéro masqué). Il demande de confirmer votre identité, est limité à 5 fois par jour, et vous êtes prévenu à chaque fois. Gardez ce fichier en lieu sûr.

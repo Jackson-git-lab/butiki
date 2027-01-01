@@ -144,6 +144,11 @@ butiki:
     # Secret partagé des appels entre services : le même que butiki.internal.token d'Identité.
     internal-token: ${INTERNAL_TOKEN:dev-seulement-a-remplacer}
     root-domain: ${ROOT_DOMAIN:butiki.ci}
+  domains:
+    # Domaines personnalisés : adresses des serveurs acceptées pour un domaine nu (séparées par des virgules ; vide :
+    # celles de boutiques.<domaine>), résolveurs interrogés.
+    addresses: ${DOMAIN_SERVER_ADDRESSES:}
+    resolvers: ${DNS_RESOLVERS:1.1.1.1,8.8.8.8}
   privacy:
     # Boutique fermée : identité du vendeur, médias et identité des clients effacés après ce délai, le propriétaire
     # étant prévenu avant. L'équipe peut la rouvrir jusque-là.
